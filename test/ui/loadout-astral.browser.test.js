@@ -10,6 +10,9 @@
 // - (#29's review of fd2ff2f7) in the card view, with every picture failing to load: a portrait's initial and an alliance's
 //   dot, measured in pixels, read on what is drawn behind them in both looks, with and without the layer's color-mix() rules;
 //   and the card view's caption, its only title, stays shown while the other headers' captions (over tabs or a title) go.
+//   (`noArt` bypasses the service worker: it fetches /assets/~hash/ itself, past the page's request interception.)
+// - the chosen header tab's label 1.5 px clear of its pill's diamonds at every size; below 1200 px, where the layers widen
+//   the tabs' padding for them, the strips still fit and stay clear of the header's sides.
 // - (#29's audit) the name's tier band, measured in pixels, keeps the white name at 4.5:1 for all six tiers in the built-in
 //   look and Classic, desktop and phone; the round portrait never clips the tier chip or the customized flag (a normal and
 //   a customized operator, desktop and phone); and no element the base sheets colour by its own class is repainted by a
@@ -83,6 +86,9 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
     await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
     // (`noArt`: every picture fails to load, as on a machine without the art: the fallbacks are what is drawn)
     if (noArt) {
+      // (past the service worker too: once it controls a page it fetches /assets/~hash/ itself, a request the page's
+      // interception never sees, so the picture would load and its fallback never be drawn)
+      await page.setBypassServiceWorker(true);
       await page.setRequestInterception(true);
       page.on('request', (r) => (r.resourceType() === 'image' && !r.url().startsWith('data:') ? r.abort() : r.continue()));
     }
@@ -135,7 +141,14 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
     const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); const q = [...r.getClientRects()].filter((x) => x.width > 0); return q.length ? { l: Math.min(...q.map((x) => x.left)), r: Math.max(...q.map((x) => x.right)) } : null; };
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const inside = (label, el, box, pad = 0) => { const t = text(el); if (!t) return; const b = box.getBoundingClientRect(); if (t.l < b.left + pad - 1 || t.r > b.right - pad + 1) out.push(`${label} ${el.textContent.trim().slice(0, 30)}: text ${t.l.toFixed(0)}–${t.r.toFixed(0)} in ${(b.left + pad).toFixed(0)}–${(b.right - pad).toFixed(0)}`); };
-    for (const tab of document.querySelectorAll('.lo-tab, .st-tab')) inside('tab', tab, tab, tab.classList.contains('is-on') ? .09 * rem : 0);
+    for (const tab of document.querySelectorAll('.lo-tab, .st-tab')) {
+      inside('tab', tab, tab);
+      // the chosen pill's diamonds end .09rem in from its edge: its label (and icon) at least 1.5 px clear of them, no
+      // tolerance (with 1 px of it, a label 0.4 px into a diamond at 844×390 passed)
+      if (!tab.classList.contains('is-on')) continue;
+      const t = text(tab); const b = tab.getBoundingClientRect(); const d = .09 * rem + 1.5;
+      if (t && (t.l < b.left + d || t.r > b.right - d)) out.push(`the chosen tab ${tab.textContent.trim().slice(0, 30)}: ${(t.l - b.left).toFixed(1)} / ${(b.right - t.r).toFixed(1)} px from its edges, under ${d.toFixed(1)}`);
+    }
     for (const c of document.querySelectorAll('.lo-chip')) if (c.getBoundingClientRect().width) inside('chip', c, c);
     for (const c of document.querySelectorAll('.st-card')) for (const k of c.querySelectorAll('.st-card__num, .st-card__label')) inside('tile', k, c);
     for (const t of document.querySelectorAll('.lo-bbar__tier')) inside('tier', t, t);
@@ -158,6 +171,44 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
         }
       }
       assert.deepEqual([...new Set(problems)], []);
+    });
+  }
+
+  // below 1200 px the layers widen the tabs' padding for the diamonds (the base's .08rem is less than they take), a few px a
+  // tab: the strip is centred in the header, so it still fits where it fitted and stays clear of the header's two sides
+  // where it was, and every tab keeps the diamonds' room (measured in the labels test above at 844×390 too)
+  for (const [w, h, mobile] of [[1199, 700, false], [1024, 600, false], [844, 390, true]]) {
+    test(`${w}×${h}: below 1200 px the wider tabs still fit their strip and stay clear of the header's sides (en / ja / ko, 中 and 特大)`, async () => {
+      const problems = []; const grown = []; let seen = 0;
+      const strip = (page) => page.evaluate(() => {
+        const s = [...document.querySelectorAll('.lo-tabs, .st-tabs')].find((e) => e.getBoundingClientRect().width);
+        const top = s.closest('.lo-top, .st-top'); const r = s.getBoundingClientRect();
+        const side = (k) => [...top.querySelectorAll(`:scope [class$="-top__${k}"]`)].map((e) => e.getBoundingClientRect()).filter((b) => b.width);
+        return { fits: s.scrollWidth <= s.clientWidth + 1, widths: [...s.children].map((c) => c.offsetWidth),
+          clearL: Math.min(...side('left').map((b) => r.left - b.right)), clearR: Math.min(...side('right').map((b) => b.left - r.right)) };
+      });
+      for (const lang of ['en', 'ja', 'ko']) {
+        for (const size of ['md', 'xl']) {
+          for (const [name, go] of [['list', VIEWS.list], ['stats', VIEWS['stats-0']]]) {
+            const page = await lobby({ w, h, mobile, lang, size });
+            await go(page); await settle(page);
+            await layers(page, false); await wait(300); const off = await strip(page);
+            await layers(page, true); await wait(300); const on = await strip(page);
+            const at = `${lang} ${size} ${name}`;
+            assert.equal(on.widths.length, off.widths.length, `${at}: reads the strip`);
+            assert.ok([off.clearL, off.clearR, on.clearL, on.clearR].every(Number.isFinite), `${at}: reads the header's two sides`);
+            seen += on.widths.length;
+            grown.push(Math.max(...on.widths.map((x, i) => x - off.widths[i])));
+            if (off.fits && !on.fits) problems.push(`${at}: the strip scrolls`);
+            if (off.clearL >= 0 && on.clearL < 0) problems.push(`${at}: the strip runs into the header's left side (${on.clearL.toFixed(1)} px)`);
+            if (off.clearR >= 0 && on.clearR < 0) problems.push(`${at}: the strip runs into the header's right side (${on.clearR.toFixed(1)} px)`);
+            await page.close();
+          }
+        }
+      }
+      assert.equal(seen, 42); // 干员调配's three tabs and 统计数据's four, in three languages at two sizes
+      assert.ok(Math.max(...grown) <= 8, `a tab grows a few px at most: ${Math.max(...grown)}`);
+      assert.deepEqual(problems, []);
     });
   }
 
@@ -507,7 +558,7 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
     }
   });
   for (const [w, h, mobile] of [[1600, 900, false], [844, 390, true]]) {
-    test(`${w}×${h}: the card view without its pictures — every tier's initial (4.5:1) and an alliance's dot (3:1) read, both looks, with and without color-mix()`, async () => {
+    test(`${w}×${h}: the card view without its pictures — every tier's initial (4.5:1) and an alliance's dot (3:1) read, both looks, with and without color-mix()`, async (t) => {
       const problems = []; const seen = [];
       for (const classic of [false, true]) {
         for (const mix of [true, false]) {
@@ -535,11 +586,12 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
         }
       }
       assert.equal(seen.length, 28, seen.join(' · '));
+      t.diagnostic(seen.join(' · '));
       assert.deepEqual(problems, [], seen.join(' · '));
     });
   }
 
-  test('the card view keeps its caption, its only title, readable on the sky (4.5:1, both looks); the headers over tabs or a title hide theirs (desktop)', async () => {
+  test('the card view keeps its caption, its only title, readable on the sky (4.5:1, both looks); the headers over tabs or a title hide theirs (desktop)', async (t) => {
     const caption = (page) => page.evaluate(() => {
       const m = document.querySelector('.lo-top__center > .micro'); const r = m.getBoundingClientRect();
       return { text: m.textContent.trim(), shown: getComputedStyle(m).visibility === 'visible' && r.width > 0 && r.height > 0 };
@@ -564,5 +616,6 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
       await page.close();
     }
     assert.equal(seen.length, 2, seen.join(' · '));
+    t.diagnostic(seen.join(' · '));
   });
 });

@@ -298,3 +298,25 @@ test('the header\'s English caption is hidden only where a title or the tabs sta
     assert.ok(contrast('var(--accent-700)', 'var(--accent-800)', th) < 4.5, `${name}: the caption's own ink would not read`);
   }
 });
+
+test('below 1200 px a header tab has room for its chosen pill\'s diamonds: its padding covers them and 1.5 px more', () => {
+  // (the base's tighter tabs, .08rem, are narrower than the diamonds' .02rem + .07rem: they touched the label on a phone;
+  // measured in Chrome: test/ui/loadout-astral.browser.test.js)
+  const rem = (v) => { const m = /^(-?[\d.]+)rem$/.exec(v.trim()); assert.ok(m, `a rem length: ${v}`); return Number(m[1]); };
+  for (const [file, tab] of [[LO, '.lo-tab'], [ST, '.st-tab']]) {
+    const on = rulesOf(file).find((r) => r.sel === `${G}${tab}.is-on`);
+    assert.ok(on, `${file}: ${tab}.is-on`);
+    // each diamond: `var(--cw-diamond) left|right <offset> center / <w> <h> no-repeat`
+    const marks = [...on.decls.background.matchAll(/var\(--cw-diamond\) (left|right) ([\d.]+rem) center \/ ([\d.]+rem) [\d.]+rem/g)];
+    assert.deepEqual(marks.map((m) => m[1]), ['left', 'right'], `${file}: a diamond each side`);
+    const reach = Math.max(...marks.map((m) => rem(m[2]) + rem(m[3])));
+    const narrow = /@media \(max-width: 1200px\) \{([^{}]*\{[^{}]*\})*[^{}]*\}/g;
+    const blocks = [...strip(read(file)).matchAll(narrow)].map((m) => m[0]).filter((b) => b.includes(`${G}${tab} {`));
+    assert.equal(blocks.length, 1, `${file}: one narrow rule for ${tab}`);
+    for (const side of ['left', 'right']) {
+      const m = new RegExp(`padding-${side}: calc\\(([\\d.]+rem) \\+ ([\\d.]+)px\\)`).exec(blocks[0]);
+      assert.ok(m, `${file}: ${tab}'s narrow padding-${side}`);
+      assert.ok(rem(m[1]) >= reach - 1e-9 && Number(m[2]) >= 1.5, `${file}: padding-${side} ${m[1]} + ${m[2]}px against the diamonds' ${reach}rem`);
+    }
+  }
+});

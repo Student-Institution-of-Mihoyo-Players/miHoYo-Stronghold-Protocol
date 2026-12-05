@@ -173,6 +173,12 @@ html:not([data-sp-official]) .lo-stats__cap { color: var(--text-lo); }
    has its own line. A section's caption keeps its weight — lighter, a long one at 特大 on a phone fits one line where it
    wrapped, and its section moves (measured with the layer off and on: test/ui/loadout-astral.browser.test.js) */
 html:not([data-sp-official]) .lo-tab { font-weight: 700; letter-spacing: .04em; }
+/* (below 1200 px the base's tighter padding, .08rem, is less than the chosen pill's diamonds take, .02rem out and .07rem
+   wide: they touched its first and last letters on a phone. Room for them and 2 px, all three tabs alike so a choice moves
+   nothing; with the lighter type no tab is wider than the base's: test/ui/loadout-astral.browser.test.js) */
+@media (max-width: 1200px) {
+  html:not([data-sp-official]) .lo-tab { padding-left: calc(.09rem + 2px); padding-right: calc(.09rem + 2px); }
+}
 html:not([data-sp-official]) .lo-dhead__name { font-weight: 700; letter-spacing: .02em; }
 
 /* ---- 干员持有 and 自选编队: the tier's caption Currency Wars' band (「5-Cost Character [0/9]」, curr_7); a row a dark slab
