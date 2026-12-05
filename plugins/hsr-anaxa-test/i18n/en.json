@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_anaxa_test_anaxa_a": {
+        "trait": { "desc": "A multi-hit attacker; the hit count and multipliers are still being designed.", "descRaw": "A multi-hit attacker; the hit count and multipliers are still being designed." }
+      },
+      "chess_x_hsr_anaxa_test_anaxa_b": {
+        "trait": { "desc": "A multi-hit attacker; the hit count and multipliers are still being designed.", "descRaw": "A multi-hit attacker; the hit count and multipliers are still being designed." }
+      }
+    }
+  }
+}

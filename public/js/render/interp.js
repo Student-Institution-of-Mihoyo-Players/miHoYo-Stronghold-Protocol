@@ -235,6 +235,7 @@ export class SnapshotBuffer {
     this.events = [];
     /** @type {Map<number|string, number[]>} Parasite attachment blink times, retained after cosmetic fx is consumed. */
     this.parasiteBlinkTimes = new Map();
+    this.chimeraVisuals = new Map();
     this.meta = null; // latest snapshot's extra fields (dp, killed, total, boss…)
     return this;
   }
@@ -264,6 +265,7 @@ export class SnapshotBuffer {
       if (dt > 0 && dt < 2) this.interval = this.interval * 0.8 + dt * 0.2;
     }
     this.snaps.push(s);
+    for (const c of s.raw?.chimeras ?? []) if (c?.[2]) this.chimeraVisuals.set(c[0], c[2]);
     this.meta = s.raw;
     // rate estimate over a ~1.5 s window of arrivals
     this.arrivals.push({ t: s.t, at: now });
@@ -400,6 +402,25 @@ export class SnapshotBuffer {
   blackHolesAt(time = this.renderT) {
     const i = this._indexAt(time);
     return i >= 0 ? this.snaps[i].blackHoles : undefined;
+  }
+
+  /** Non-combat companions interpolate independently of the nine-field unit tuples. */
+  chimerasAt(time = this.renderT) {
+    const i = this._indexAt(time);
+    const a = this.snaps[Math.max(0, i)];
+    if (!a) return [];
+    const b = this.snaps[i + 1];
+    const k = b && b.t > a.t ? clamp((time - a.t) / (b.t - a.t), 0, 1) : 0;
+    const next = new Map((b?.raw?.chimeras ?? []).map((v) => [v[0], v]));
+    return (a.raw?.chimeras ?? []).filter((v) => Array.isArray(v) && typeof v[0] === 'string'
+      && Number.isFinite(v[3]) && Number.isFinite(v[4])).map((v) => {
+      const n = next.get(v[0]);
+      return { key: v[0], ownerId: v[1], visual: v[2] || this.chimeraVisuals.get(v[0]),
+        x: n && Number.isFinite(n[3]) ? v[3] + (n[3] - v[3]) * k : v[3],
+        y: n && Number.isFinite(n[4]) ? v[4] + (n[4] - v[4]) * k : v[4], moving: !!v[5],
+        heading: Number.isFinite(v[6]) && Number.isFinite(v[7]) ? [v[6], v[7]]
+          : n && Number.isFinite(n[3]) && Number.isFinite(n[4]) ? [n[3] - v[3], n[4] - v[4]] : null };
+    });
   }
 
   /**

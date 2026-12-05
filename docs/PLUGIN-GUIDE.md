@@ -110,6 +110,8 @@ Share `<id>-<version>.zip` for server owners to unzip directly into `plugins/` (
 5. Pick safe visual `{ ref }` sources under Borrow Existing Assets.
 6. Save, verify via **Trial Battle**, and pack. CLI equivalent: `node tools/plugin.mjs new operator my-operator --target Texas`.
 
+For new gameplay plugin characters, author an operator-owned **Trait** even if its first effect is simple. If a plugin bond accumulates layers, put each character's way of earning them in that character's trait DSL (for example, `gain` on acquisition), not in the bond effect. Keep the trait's visible text to the trigger and layer grant, in the official style: `<获得时>【奇兽花园】层数+2`. Put the character's combat role and skill characteristics in the info (`!`) line below the trait (`traitBase.desc` for a compact operator); put the full skill explanation in its skill description. The small number below a plugin bond's strip icon is the current layer count, updated as layers change. The separate `members/next threshold` number counts qualifying operators and controls activation. See [operator traits](PLUGIN-DSL.md#10-operator-traits-031-671) and [plugin bond records](PLUGINS.md).
+
 ### Currency Protocol character art
 
 Give each new character three separate images under `assets/art/<character>/`. In the plugin manifest, map them under `assets.chars[<charId>]`.

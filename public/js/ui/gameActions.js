@@ -75,6 +75,7 @@ export const actions = {
   command: (effectId, target) => act('g.command', { effectId, target }, { sfx: 'confirm' }),
   commandChoice: (choiceId, idx) => act('g.commandChoice', { choiceId, idx }, { sfx: 'pick' }),
   buy: (slot) => act('g.buy', { slot }),
+  chimera: (bondId, slot) => act('g.chimera', { bondId, slot }),
   // a tap while the previous g.refresh is still on the wire is dropped (GitHub #501) — see onRefreshBusy above
   refresh: () => {
     if (refreshPending) return Promise.resolve(false);

@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "5038330770357146a885e042c5448b3650c9fa0a38bc3dae65d59d91bcc7a212",
-      "bytes": 2718
+      "sha256": "b3351fa9ef142d5aad00a3996ddb0e62ff2d114ba4b551fce71b4612fa05c722",
+      "bytes": 2710
     },
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
@@ -24,21 +24,37 @@
       "sha256": "2eb95a70851ecf76e77da88779f52b1756823ad8a27dda80266a5f21898392fc",
       "bytes": 3388
     },
+    "assets/chimeras/shuoguaihua/walk-00.png": {
+      "sha256": "5f19b215116df851617916847528b7a8c338f5e9b8c9f98aa041e3924ea61767",
+      "bytes": 778915
+    },
+    "assets/chimeras/shuoguaihua/walk-01.png": {
+      "sha256": "b9a6b85a8d9c419bd3dd88451bd361d1e0f8cd9315982e43d0e1fbd10780e21c",
+      "bytes": 801006
+    },
+    "assets/chimeras/shuoguaihua/walk-02.png": {
+      "sha256": "a6a423d0b6c05d238ce74a5c1849c7ec1a071643efdb205aa44fc055a4435d67",
+      "bytes": 715565
+    },
+    "assets/chimeras/shuoguaihua/walk-03.png": {
+      "sha256": "9e72a3378e1b1de930f88eeea2842a058a7b6769d5743124ea096818ead2b6ee",
+      "bytes": 761060
+    },
     "i18n/en.json": {
-      "sha256": "1caf2744ac201ae775c1d490f0c108650c3b0d4ae36ac84ea80470ed021bc115",
-      "bytes": 1563
+      "sha256": "b0cbe37f8dcf2081b55fecd43a806f611f6bd176eb9504f757d3e783d9134b87",
+      "bytes": 1756
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
       "bytes": 373
     },
-    "modules/bonds/chimera-garden/README.md": {
-      "sha256": "d42d9bca14c28c90e2fad2628c52b3e0853cafba32fe7b8d5b5ce4d0ea772781",
-      "bytes": 1438
+    "modules/bonds/beast-garden/README.md": {
+      "sha256": "4f1b54778d6e700fcf8c8abe99087a79af7db9d36048c6d887dc964f95481144",
+      "bytes": 4614
     },
-    "modules/bonds/chimera-garden/bond.json": {
-      "sha256": "52538cf044f92844534ae7ab0e12d54dc41d92af8f1629590fcc0a79e407a35f",
-      "bytes": 489
+    "modules/bonds/beast-garden/bond.json": {
+      "sha256": "2bf0c816efee44a8ea951dd700d53be108d4b5aa3799ebfc3b4bb93629c6f532",
+      "bytes": 2887
     },
     "modules/bonds/counter/bond.json": {
       "sha256": "3b24239701376faefdd1e18976e995f1c3e58fdec60bab03dedc2a91c92dd2ef",
@@ -73,8 +89,8 @@
       "bytes": 1218
     },
     "plugin.json": {
-      "sha256": "870378b3d46e38e27a17a46472a7f31006cdf56dbdb003ebbb1900ab42ca285e",
-      "bytes": 1453
+      "sha256": "717f2ca8efe88a46d3eca11f3c69262e8c7e632099738ee11446f16e81e8aaa7",
+      "bytes": 1765
     }
   },
   "spine": {}

@@ -146,6 +146,7 @@ import { SnapshotBuffer, frameTime } from './interp.js';
 import { BattlePresentation } from './battlePresentation.js';
 import { TileField } from './tiles.js';
 import { UnitView, ItemView, DeviceView, FORMS, syncView } from './units.js';
+import { ChimeraViews, PrepChimeraRoam, chimeraSpeechLine } from './chimeras.js';
 import { FxSystem, ensureDamageFonts, projSpeed } from './fx.js';
 import { OfficialFx } from './vfx/system.js';
 import { FxWiring } from './vfx/wiring.js';
@@ -172,7 +173,7 @@ import { CAMERA_MS, BOARD3D_STABLE_MS, BOARD3D_RETRY_MS, PEN_CAMERA_MS, RANGE_GR
 import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind, restView, flightView } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
 import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
-import { t } from '../../../shared/i18n.js';
+import { t, getLang } from '../../../shared/i18n.js';
 
 export { ensurePixi } from './app/pixi.js';
 
@@ -366,6 +367,9 @@ export async function createFieldView(host, options = {}) {
   let leaderHidden = true;    // shown only by the boss-field prep camera (leaderShown)
 
   const heightAt = (r, c) => (tiles ? tiles.heightAt(r, c) : 0);
+  const chimeras = new ChimeraViews(P, layers, assets, () => cam, heightAt);
+  const prepChimeras = new PrepChimeraRoam();
+  setupCleanup.push(() => chimeras.destroy());
   const ctx = {
     P, layers, assets, settings, fx: null, shadowTex: shadowTexture(),
     audio: opts.audio || null,   // the prep landings' sound (UnitView.land → audio.deployCue)
@@ -780,6 +784,7 @@ export async function createFieldView(host, options = {}) {
     // a pen laid out before the stage arrived (setPrep / a scouting board first) used the default zones and the old
     // tile heights: lay it out again on this stage
     if (penList) { const l = penList; clearPen(); setPenList(l); }
+    if (mode === 'prep' && lastPrep) setPrep(lastPrep.ps, lastPrep.o);
     return true;
   }
 
@@ -885,6 +890,16 @@ export async function createFieldView(host, options = {}) {
       });
     };
     const src = ps && typeof ps === 'object' ? ps : {};
+    const roamTiles = [], lowTiles = [];
+    for (let row = GEO.NORMAL_RECT.r0; row <= GEO.NORMAL_RECT.r1; row++) {
+      for (let col = GEO.NORMAL_RECT.c0; col <= GEO.NORMAL_RECT.c1; col++) {
+        const d = prepXf.toDisp(row, col), tile = tiles.tile(d.row, d.col);
+        if (tile.h !== 0 || ['#', 'X', 'b'].includes(tile.glyph)) continue;
+        lowTiles.push([row, col]);
+        if (tiles.tile(d.row - 1, d.col).h === 0) roamTiles.push([row, col]);
+      }
+    }
+    prepChimeras.setState(src.shop?.gardens, lowTiles, roamTiles.length ? roamTiles : lowTiles);
     standInList = Array.isArray(src.standIns) ? src.standIns.filter((x) => typeof x === 'string') : [];
     diyPicks = src.diy && typeof src.diy === 'object' ? src.diy : {};
     ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
@@ -1090,6 +1105,8 @@ export async function createFieldView(host, options = {}) {
 
   function enterPrepMode() {
     mode = 'prep';
+    chimeras.sync([]);
+    prepChimeras.clear();
     held.clear();
     cancelReplay();
     clearViews();
@@ -1546,6 +1563,8 @@ export async function createFieldView(host, options = {}) {
     endDragVisual(false);
     cancelReplay();  // the round start's replay is a prep-board thing: none of it reaches a battle (or a scouted board)
     clearViews();
+    chimeras.sync([]);
+    prepChimeras.clear();
     if (prepPieces.length) promoBase = prepPieces;
     prepPieces = [];
     prepMapChars = [];
@@ -1817,6 +1836,11 @@ export async function createFieldView(host, options = {}) {
       }
       case 'status': { const v = views.get(e[1]); if (v) { v.onStatus?.(e[2], !!e[3]); wiring.status(v, e[2], !!e[3]); } break; }
       case 'fx': {
+        if (e[1] === 'chimeraSpeech') {
+          chimeras.speak(e[4]?.lines ? chimeraSpeechLine(e[4].lines, getLang(), e[4].index) : e[4]?.text,
+            Number(e[2]), Number(e[3]), now, e[4]?.key);
+          break;
+        }
         if (e[1] === 'blackHole' && e[4]?.persistent === true) break; // the snapshot owns its lifespan
         if (e[1] === 'copy' && e[4]?.id != null && e[4]?.src != null) {
           const src = infos.get(e[4].src);
@@ -1917,6 +1941,7 @@ export async function createFieldView(host, options = {}) {
     slideAt = interp.nextSnapT(renderT);
     if (slideAt > renderT) interp.forEachUpcoming(renderT, slideAt, startSlide);
     interp.sample(renderT, sample);
+    chimeras.sync(interp.chimerasAt(renderT), renderT);
     for (const [id, s] of sample) {
       let v = views.get(id);
       if (!v && gone.has(id)) {
@@ -2077,6 +2102,18 @@ export async function createFieldView(host, options = {}) {
           }
         }
       } else if (mode === 'prep') {
+        const prepSpeech = prepChimeras.tick(dt);
+        chimeras.sync(prepChimeras.entries().map(entry => {
+          const d = prepXf.toDisp(entry.y, entry.x);
+          const heading = entry.heading;
+          const next = heading ? prepXf.toDisp(entry.y + heading[1], entry.x + heading[0]) : null;
+          return { ...entry, x: d.col, y: d.row,
+            ...(next ? { heading: [next.col - d.col, next.row - d.row] } : {}) };
+        }), clock);
+        for (const event of prepSpeech) {
+          const d = prepXf.toDisp(event.y, event.x);
+          chimeras.speak(chimeraSpeechLine(event.lines, getLang(), event.index, event.roll), d.col, d.row, clock, event.key);
+        }
         // the concealment tiles' loops are the only official effects in prep: run them on the frame clock
         if (ofx.active && grassFx.length) ofx.update(Math.min(0.25, dt));
         for (const [key, pd] of pending) {
@@ -2184,6 +2221,14 @@ export async function createFieldView(host, options = {}) {
 
   view = {
     setStage,
+    prepChimeraPurchase() {
+      if (destroyed || mode !== 'prep') return false;
+      const event = prepChimeras.purchase();
+      if (!event) return false;
+      const d = prepXf.toDisp(event.y, event.x);
+      chimeras.speak(chimeraSpeechLine(event.lines, getLang(), event.index), d.col, d.row, clock, event.key);
+      return true;
+    },
     /** 设置「显示其他玩家的皮肤」 (docs/SKINS.md): whose pieces are this page's own — the rest lose their skin when
      * that switch is off. ui/fieldHost.js calls it with `store.get().me.playerId` on mount. */
     setMe,

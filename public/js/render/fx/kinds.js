@@ -6,6 +6,8 @@
  * kinds fall back to a keyword guess, then to a generic sparkle (fxSpec).
  */
 export const FX_KINDS = Object.freeze({
+  // Speech is drawn by the Chimera overlay in render/app.js, not by a generic particle.
+  chimeraSpeech: { a: 'none', c: 0xffffff },
   // blasts
   // [ASSUMED] Clementia's S3 uses the shared blast placeholder until her official effect is ported.
   blast: { a: 'blast', c: 0xffb35c },

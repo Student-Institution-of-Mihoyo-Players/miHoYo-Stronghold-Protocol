@@ -69,6 +69,19 @@
 }
 .shopbar__cards { display: flex; gap: .08rem; }
 .shopbar__item { display: flex; gap: .08rem; padding-left: .08rem; border-left: 1px dashed var(--line-2); }
+.shopbar__chimera-stock { position: relative; pointer-events: auto; color: var(--text-md); font-size: .16rem; }
+.shopbar__chimera-toggle { cursor: pointer; padding: .07rem .12rem; background: rgb(var(--bg-0-rgb) / .9); border: 1px solid var(--accent-700); color: var(--text-hi); font: inherit; }
+.shopbar__chimera-inventory { position: absolute; z-index: 10; right: 0; bottom: calc(100% + .08rem); width: min(3.6rem, calc(100vw - .5rem)); max-height: 40vh; overflow-y: auto; padding: .12rem; background: rgb(var(--bg-0-rgb) / .97); border: 1px solid var(--accent-500); box-shadow: 0 .08rem .24rem rgba(0, 0, 0, .55); }
+.shopbar__chimera-entry { display: flex; align-items: flex-start; gap: .1rem; }
+.shopbar__chimera-entry + .shopbar__chimera-entry { margin-top: .12rem; padding-top: .12rem; border-top: 1px solid var(--line-2); }
+.shopbar__chimera-art { width: .48rem; height: .48rem; object-fit: contain; flex: none; }
+.shopbar__chimera-entry strong { display: block; color: var(--text-hi); font-size: .17rem; }
+.shopbar__chimera-entry p { margin: .04rem 0 0; color: var(--text-md); font-size: .14rem; line-height: 1.45; }
+.scard--chimera { align-items: center; justify-content: center; gap: .16rem; text-align: center; color: var(--text-hi); border-color: var(--accent-500); }
+.scard--chimera .scard__art { right: -.08rem; height: 64%; top: .15rem; opacity: .72; }
+.scard--chimera strong, .scard--chimera small { position: relative; z-index: 1; text-shadow: 0 1px 4px var(--bg-0); }
+.scard--chimera strong { font-size: .23rem; }
+.scard--chimera small { font-size: .15rem; }
 .shopbar.is-frozen .shopbar__row { border-color: rgb(var(--info-rgb) / .5); border-top-color: var(--info); }
 .shopbar.is-locked .scard:not(.scard--sold) { filter: saturate(.55) brightness(.8); }
 

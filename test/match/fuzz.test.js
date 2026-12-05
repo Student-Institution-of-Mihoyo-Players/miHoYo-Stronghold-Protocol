@@ -39,6 +39,7 @@ function randomIntent(rng, m, ps) {
       return { t, slots: rng() < 0.3 ? [] : Array.from({ length: 1 + rng.int(4) }, pickOne) };
     }
     case 'g.buy': return { t, slot: rng.int(16) };
+    case 'g.chimera': return { t, bondId: rng.pick(Object.keys(DATA.bonds)), slot: rng.int(16) };
     case 'g.sell': case 'g.destroy': return { t, uid: uid() };
     case 'g.move': return { t, uid: uid(), to: to() };
     case 'g.equip': return { t, itemUid: uid(), targetUid: uid() };

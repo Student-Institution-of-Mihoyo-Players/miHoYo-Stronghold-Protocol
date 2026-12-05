@@ -78,6 +78,7 @@
 .dhead { display: flex; gap: .16rem; }
 .dhead__art { position: relative; width: 1.3rem; height: 1.9rem; flex: none; overflow: hidden; background: linear-gradient(180deg, var(--bg-2), var(--bg-0)); border: 1px solid var(--line-2); }
 .dhead__art img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.dhead__art--chimera img { object-fit: contain; }
 .dhead__art.is-golden { border-color: var(--gold); box-shadow: 0 0 .16rem rgb(var(--gold-rgb) / .35); }
 .dhead__art .uthumb { margin: .4rem auto; display: block; }
 .dhead__icon { width: 1.1rem; height: 1.1rem; flex: none; display: grid; place-items: center; background: radial-gradient(circle, var(--bg-3), var(--bg-1)); border: 1px solid var(--line-2); }
@@ -120,6 +121,7 @@
 /* (enemy / token cards: the grid is a direct child of the column-flex scroller — it must not grow to fill the card) */
 .dstats { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .dstats-wrap > .dstats { flex: 1; }
+.dstats--chimera { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* A label wraps instead of 「生命…」 when the column is narrow (1280×720 and below); a value never runs into the next cell. */
 .dstat { display: flex; flex-direction: column; justify-content: center; gap: .01rem; min-width: 0; padding: .04rem .05rem; background: var(--bg-0); }
 .dstat__k { font-size: max(calc(.13 * var(--t)), 12px); line-height: 1.12; letter-spacing: -.02em; color: var(--text-lo); overflow-wrap: anywhere; }

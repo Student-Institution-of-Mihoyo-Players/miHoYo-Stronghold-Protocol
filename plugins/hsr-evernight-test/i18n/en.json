@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_evernight_test_evernight_a": {
+        "trait": { "desc": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies.", "descRaw": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies." }
+      },
+      "chess_x_hsr_evernight_test_evernight_b": {
+        "trait": { "desc": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies.", "descRaw": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies." }
+      }
+    }
+  }
+}

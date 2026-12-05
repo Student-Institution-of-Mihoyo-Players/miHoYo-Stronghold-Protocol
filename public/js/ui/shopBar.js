@@ -39,7 +39,7 @@ import { mountThemeCharacter } from './themeCharacter.js';
 import { themeCharacterKey } from '../../../shared/uiTheme.js';
 import { regLook, regulationCharacter, regChromeUrls, regChromeStyle, regChromeTheme, regUpgradeModel, regShopCardFaceModel, regShopEmptyCardModel, regShopBackdropModel, regTierViImageStyle, prefabCssRotation } from './regHud.js';
 import { usePrefabPack } from './prefab/view.js';
-import { t } from '../../../shared/i18n.js';
+import { t, getLang } from '../../../shared/i18n.js';
 import { itemText } from './showTags.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -546,7 +546,30 @@ function useRegFit(clusterRef, on) {
   }, [on]);
 }
 
-export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onCollapse, onBuy, onLevel, onRefresh, onFreeze, onDetail, onDetailClose, onRefuse, barRef,
+function ChimeraStock({ garden }) {
+  const [expanded, setExpanded] = useState(false);
+  const holdings = Object.entries(garden.inventory || {}).filter(([, count]) => Number.isInteger(count) && count > 0);
+  const total = holdings.reduce((sum, [, count]) => sum + count, 0);
+  const english = getLang().startsWith('en');
+  return html`<div class="shopbar__chimera-stock">
+    <button type="button" class="shopbar__chimera-toggle" aria-expanded=${expanded}
+      onClick=${() => setExpanded((open) => !open)}>${expanded ? '▼' : '▶'} ${t('奇美拉')} ×${total}</button>
+    ${expanded && holdings.length ? html`<div class="shopbar__chimera-inventory">
+      ${holdings.map(([id, count]) => {
+        const species = garden.species?.find((s) => s.id === id);
+        const name = english ? species?.nameEn || species?.name : species?.name;
+        const description = english ? species?.descriptionEn || species?.description : species?.description;
+        const key = species?.visual?.spriteKey;
+        return html`<div class="shopbar__chimera-entry" key=${id}>
+          ${key ? html`<${Img} src=${uiUrl(data.get('assets'), `${key}/0`)} class="shopbar__chimera-art" />` : null}
+          <div><strong>${name || id} ×${count}</strong>${description ? html`<p>${description}</p>` : null}</div>
+        </div>`;
+      })}
+    </div>` : null}
+  </div>`;
+}
+
+export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onCollapse, onBuy, onChimera, onLevel, onRefresh, onFreeze, onDetail, onDetailClose, onRefuse, barRef,
   reward = null, onReward, onRewardLater, onArm = null, offBonds = null }) {
   const settings = useSettings();
   const themeCharacter = themePack(settings?.uiTheme)?.character || null;
@@ -572,6 +595,21 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
   const covenantBacking = ownFace ? faceModels?.chess?.[0]?.backing || null : null;
   const shop = priv?.shop || {};
   const slots = Array.isArray(shop.slots) ? shop.slots : [];
+  const gardens = Array.isArray(shop.gardens) ? shop.gardens : [];
+  const chimeraName = (s) => getLang().startsWith('en') ? s.nameEn || s.name : s.name;
+  const chimeraDescription = (s) => getLang().startsWith('en') ? s.descriptionEn || s.description : s.description;
+  const chimeraAt = (i) => gardens.map((g) => ({ garden: g, card: g.overlays?.[i] })).find((x) => x.card);
+  const chimeraKey = (i, x) => armKey('g', i, { id: `${x.garden.bondId}:${x.card.id}` });
+  const chimeraCard = (i, x) => html`<button type="button" class=${cx('scard', 'scard--chimera', armed === chimeraKey(i, x) && 'is-armed')} key=${`chimera:${x.garden.bondId}:${i}`} data-shop-slot=${i}
+    onClick=${() => {
+      const key = chimeraKey(i, x);
+      if (armed !== key || !editable) { if (editable) setArmed(key); onDetail(x.card, 'chimera'); return; }
+      setArmed(null); onDetailClose?.(); onChimera?.(x.garden.bondId, i);
+    }} title=${chimeraDescription(x.card)}>
+    <${Img} src=${x.card.visual?.spriteKey ? uiUrl(data.get('assets'), `${x.card.visual.spriteKey}/0`) : null} class="scard__art" />
+    <span class="scard__free">${t('免费')}</span><strong>${chimeraName(x.card)}</strong><small>${t('奇美拉')}</small>
+    ${armed === chimeraKey(i, x) ? html`<${ArmedTag} free=${true} />` : null}
+  </button>`;
   // Empty slots have no kind: layout identifies empty equipment positions after an upgrade. Existing cards
   // always use their own kind, including a special refresh that changes the types of the advertised slots.
   // [ASSUMED] Old frames without layout keep their empty positions in the operator row.
@@ -594,7 +632,11 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
     if (!lvReason) keys.add(levelKey);
     // a reward offer hides the shop's cards (operators and the equipment slot, #617): only its own cards arm
     if (showReward) reward.slots.forEach((s, i) => { if (s && !s.sold) keys.add(armKey('r', i, s)); });
-    else slots.forEach((s, i) => { if (s && !s.sold) keys.add(armKey(s.kind === 'item' ? 'i' : 'c', i, s)); });
+    else slots.forEach((s, i) => {
+      const cover = chimeraAt(i);
+      if (cover) keys.add(chimeraKey(i, cover));
+      else if (s && !s.sold) keys.add(armKey(s.kind === 'item' ? 'i' : 'c', i, s));
+    });
   }
   const [armed, setArmed] = useTwoTap({ editable, keys });
   // the armed card's slot (game.js lights the tile a merge's elite will take — gameLogic.mergeTarget); kept before the
@@ -642,6 +684,7 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
         data-reg-theme=${regChromeTheme(groups, settings?.uiTheme) || undefined} ref=${barRef} aria-label=${t('调度中心')}>
       <div class="shopbar__cluster" ref=${clusterRef}>
         <div class="shopbar__tools">
+          ${gardens.map((g) => html`<${ChimeraStock} garden=${g} key=${g.bondId} />`)}
           <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
           <button type="button" class=${cx('toolbtn', 'toolbtn--ice', frozen && 'is-on')} disabled=${!!frzReason} onClick=${onFreeze}
             title=${frzReason || (frozen ? t('解冻商店 · {key}', { key: hk.freeze }) : t('冻结商店（下回合保留） · {key}', { key: hk.freeze }))}>
@@ -662,6 +705,8 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
               armed=${armed} onTap=${tapCard} offBonds=${offBonds} reg=${true} faceModels=${faceModels} facePack=${facePack} still=${still} />`
             : html`<div class="shopbar__cards">
             ${chessSlots.map(({ s, i }) => {
+              const cover = chimeraAt(i);
+              if (cover) return chimeraCard(i, cover);
               if (!s) return html`<${EmptyCard} key=${`e${i}`} reg=${true} face=${emptyFace} />`;
               if (s.sold) return html`<${SoldCard} key=${`s${i}`} reg=${true} face=${emptyFace} />`;
               const reason = shopBlockReason('buy', { config: data.get('config'), priv, editable, slot: s, ...LOOKUPS });
@@ -673,6 +718,8 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
           ${showReward ? null : html`<div class="shopbar__item">
             ${itemSlots.length
               ? itemSlots.map(({ s, i }) => {
+                const cover = chimeraAt(i);
+                if (cover) return chimeraCard(i, cover);
                 if (!s) return html`<${EmptyCard} key=${`ie${i}`} item=${true} reg=${true} face=${emptyFace} />`;
                 if (s.sold) return html`<${SoldCard} key=${`is${i}`} item=${true} reg=${true} face=${emptyFace} />`;
                 const reason = shopBlockReason('buy', { config: data.get('config'), priv, editable, slot: s, ...LOOKUPS });
@@ -697,6 +744,7 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
 
   return html`<${Fragment}><${ShopBackdrop} model=${backdrop} /><section class=${cx('shopbar', frozen && 'is-frozen', !editable && 'is-locked', showReward && 'has-reward', armed && 'has-armed')} ref=${barRef} aria-label=${t('调度中心')}>
     <div class="shopbar__tools">
+      ${gardens.map((g) => html`<${ChimeraStock} garden=${g} key=${g.bondId} />`)}
       <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
       <button type="button" class=${cx('toolbtn', 'toolbtn--ice', frozen && 'is-on')} disabled=${!!frzReason} onClick=${onFreeze}
         title=${frzReason || (frozen ? t('解冻商店 · {key}', { key: hk.freeze }) : t('冻结商店（下回合保留） · {key}', { key: hk.freeze }))}>
@@ -716,6 +764,8 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
           armed=${armed} onTap=${tapCard} offBonds=${offBonds} backing=${covenantBacking} />`
         : html`<div class="shopbar__cards">
         ${chessSlots.map(({ s, i }) => {
+          const cover = chimeraAt(i);
+          if (cover) return chimeraCard(i, cover);
           if (!s) return html`<${EmptyCard} key=${`e${i}`} face=${emptyFace} />`;
           if (s.sold) return html`<${SoldCard} key=${`s${i}`} face=${emptyFace} />`;
           const reason = shopBlockReason('buy', { config: data.get('config'), priv, editable, slot: s, ...LOOKUPS });
@@ -726,6 +776,8 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
       ${showReward ? null : html`<div class="shopbar__item">
         ${itemSlots.length
           ? itemSlots.map(({ s, i }) => {
+            const cover = chimeraAt(i);
+            if (cover) return chimeraCard(i, cover);
             if (!s) return html`<${EmptyCard} key=${`ie${i}`} item=${true} face=${emptyFace} />`;
             if (s.sold) return html`<${SoldCard} key=${`is${i}`} item=${true} face=${emptyFace} />`;
             const reason = shopBlockReason('buy', { config: data.get('config'), priv, editable, slot: s, ...LOOKUPS });

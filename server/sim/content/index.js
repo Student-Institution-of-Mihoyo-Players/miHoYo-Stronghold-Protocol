@@ -40,6 +40,7 @@ import { withUnitLoadouts } from '../simdata.js';
 import { isPotential } from '../../../shared/potential.js';
 import { RECORD_MAPS } from '../../../shared/plugins/dataUtils.js';
 import { isVersionData } from './support/index.js';
+import { installChimeras } from './chimeras.js';
 
 // Content files are loaded with guarded dynamic imports: a module that fails to load (syntax error, throwing
 // top-level code, missing file) is logged and replaced by an empty module instead of breaking the server.
@@ -393,6 +394,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     }
   }
   if (mode === 'full') {
+    installChimeras(battle);
     installExtensions(battle);
     for (const [name, mod] of MODULES) {
       if (typeof mod.install !== 'function') continue;

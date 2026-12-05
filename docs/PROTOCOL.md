@@ -9,6 +9,12 @@ Sections 8 and 14 keep their original numbering so existing references to the pr
 
 ## 8. Network protocol (shared/protocol.js is normative)
 
+For Beast Garden, the owner receives `m.private.shop.gardens` (cumulative bond layers as progress, pending free picks, inventory, visible
+covers). `g.chimera {bondId, slot}` claims a cover; the underlying `shop.slots[slot]` stays untouched. Battle
+snapshots may include `chimeras` as `[key, ownerId, visual, x, y, moving, headingX, headingY]` display tuples. The heading
+points toward the next path tile while moving and may be absent when idle. These companions are
+not units and never appear in `units` or deployment commands.
+
 Transport: one WebSocket per tab at `/ws`, JSON text frames `{ t: '<type>', ...payload }`. Client requests may carry `rid` (request id); the server's direct reply echoes `rid` (`ok` or `error`). Server pushes have no `rid`. Max frame 64 KB inbound (a compressed frame counts its inflated size); rate limit 40 msgs/s per connection (excess dropped with `error RATE`). Frames from 1 KB up are compressed with permessage-deflate (RFC 7692; `server/http/websocket.js WS_DEFLATE`: server context takeover — the deflate window is kept from one frame to the next —, an 8 KB server window (windowBits 13), zlib memLevel 7, about 105 KB of zlib state per connection); smaller frames go out plain — decided at the send site on the frame's UTF-8 length, because ws applies its own `threshold` only when the extension negotiated `*_no_context_takeover` — and a client that offers no compression, or caps the server window below 8 KB, gets plain frames. A measured 4-player match (one client's stream, a real ws round trip: 3,339 KiB of frames in 1,127 messages, the median of three runs): 284 KiB on the wire, against 809 KiB with per-message deflate and a 2 KB window (windowBits 15 would reach about 160 KiB at about 140 KiB more state per connection).
 
 ### 8.1 Session & lobby

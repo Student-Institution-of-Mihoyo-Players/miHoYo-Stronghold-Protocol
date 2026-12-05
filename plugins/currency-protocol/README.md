@@ -10,7 +10,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 ## Current module
 
-- `modules/bonds/chimera-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
+- `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
 - `modules/bonds/express-rail/`: temporary Trailblaze Silver Rail (开拓银轨) bond definition, referenced by March 7th's character plugin.
 - `modules/bonds/follow-up/` and `modules/bonds/guard/`: March’s Follow-Up and Guard styles. [ASSUMED] Each displays at one deployed member with no additional team bonus.
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
@@ -19,7 +19,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 Hysilens uses Beast Garden and the Damage over Time style bond. [ASSUMED] The style is displayed with one deployed member and has no additional team bonus.
 
-Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. The special shop, Chimera collection/progress, and battle button/effects remain future implementation work; see the module README for the recorded assumptions.
+Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 

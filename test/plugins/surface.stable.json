@@ -336,6 +336,10 @@
     "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
   },
   {
+    "name": "record.operator.traitBase",
+    "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
+  },
+  {
     "name": "record.operator.origin",
     "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
   },

@@ -1,4 +1,13 @@
 {
+  "免费": "Free",
+  "奇美拉": "Chimera",
+  "施放间隔": "Cast interval",
+  "持续时间": "Duration",
+  "作用范围": "Area",
+  "效果数值": "Effect value",
+  "半径 {n} 格": "Radius {n} tiles",
+  "再次点击商店卡片领取": "Tap the shop card again to claim",
+  "单次叠加": "One-time stacking",
   "离线导入（不下载官方数据表）": "Import offline (do not download official data tables)",
   "_meta": {
     "type": "lang",

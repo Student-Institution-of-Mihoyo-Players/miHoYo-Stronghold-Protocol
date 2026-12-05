@@ -4,7 +4,8 @@
   "files": {
     "bonds": {
       "bond_x_currency_protocol_chimera_garden": {
-        "name": "Beast Garden"
+        "name": "Beast Garden",
+        "desc": "At 3 members, choose one free Chimera on first activation and every 40 Beast Garden layers. At 6 members, each shop slot has a 10% chance to offer a free Chimera on refresh."
       },
       "bond_x_currency_protocol_damage_over_time": {
         "name": "Damage over Time",

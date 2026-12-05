@@ -119,7 +119,8 @@ function operator(data, r, pluginId, validateDsl) {
     return { status, stats: { ...stats, ...f.stats }, immunities: {}, rangeId: null, rangeGrid: f.rangeGrid,
       dmgType, attackKind, projectile: r.projectile ?? (attackKind === 'melee' ? 'none' : dmgType === 'heal' ? 'orb' : dmgType === 'arts' ? 'bolt' : 'arrow'),
       canHitFly: r.canHitFly ?? (attackKind === 'ranged' && r.subProfessionId !== 'fortress'), targetPriority: r.targetPriority ?? null,
-      trait: text(f.trait ?? r.trait), talents: (f.talents ?? r.talents ?? []).map((t, index) => ({ index, name: '', tokenKey: null, hidden: false, fromModule: false, ...text(t) })),
+      trait: text(f.traitBase ?? (f.trait?.dsl === undefined ? f.trait : null) ?? r.traitBase ?? r.trait),
+      talents: (f.talents ?? r.talents ?? []).map((t, index) => ({ index, name: '', tokenKey: null, hidden: false, fromModule: false, ...text(t) })),
       skills: expanded, modules: [], tokens: [], displayTokens: [], ...b,
       ...(placeOnRanged ? { placeOnRanged: true } : {}) };
   };

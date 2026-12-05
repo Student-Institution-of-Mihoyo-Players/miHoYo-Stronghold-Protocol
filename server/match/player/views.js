@@ -12,6 +12,7 @@ import { bountyText, bountyCard } from '../choices.js';
 import { bandProgressView } from '../bandProgress.js';
 import { commandBondOverrides, commandView, commandDraftView } from '../bandCommands.js';
 import { commandDisplayEffects } from '../../../shared/commandDisplay.js';
+import { gardenView } from '../beastGarden.js';
 
 export class PlayerViews {
   /**
@@ -107,6 +108,7 @@ export class PlayerViews {
 
   privateView() {
     const slots = this.shop.slots.map((s) => (s ? { kind: s.kind, id: s.id, price: this.priceOf(s), basePrice: s.basePrice, sold: !!s.sold, frozen: !!s.frozen } : null));
+    const gardens = gardenView(this);
     const offer = this.offers[0] || null;
     const free = this.shop.freeRefreshes > 0;
     const board = [];
@@ -140,6 +142,7 @@ export class PlayerViews {
         frozen: this.shop.frozen,
         layout: { ...(this.shop.layout || this.gd.shopSlots(this.shop.level)) },
         slots,
+        ...(gardens.length ? { gardens } : {}),
         // `source` 'merge' = the promotion reward (晋升奖励); any other offer (a strategy, an item, a 特质) carries the
         // `label` the bar shows instead; `queued` = offers waiting behind it (player report #6 after 0.1.0)
         rewardOffer: offer ? { tier: offer.tier, source: offer.source === 'merge' ? 'merge' : 'special', label: offer.label || null, queued: this.offers.length - 1, slots: offer.slots.map((s) => ({ kind: s.kind === 'item' ? 'item' : 'chess', id: s.id, price: s.price, sold: !!s.sold })) } : null,

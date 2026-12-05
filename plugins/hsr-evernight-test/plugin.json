@@ -101,5 +101,6 @@
     }
   },
   "data": ["data/token.json"],
-  "operators": ["data/operator.json"]
+  "operators": ["data/operator.json"],
+  "i18n": { "en": "i18n/en.json" }
 }

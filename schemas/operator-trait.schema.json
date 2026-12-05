@@ -42,6 +42,7 @@
         "battleStart",
         "attack",
         "hitDealt",
+        "damageDealt",
         "hitTaken",
         "kill",
         "allyDeath",
@@ -60,6 +61,7 @@
         "enemiesInRange",
         "bondActive",
         "skillActive",
+        "damageType",
         "element",
         "targetOnField",
         "selfOnField"
@@ -69,6 +71,7 @@
       "enum": [
         "buff",
         "status",
+        "statusZone",
         "damage",
         "heal",
         "sp",
@@ -488,6 +491,19 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "ownedToken"
+          ],
+          "properties": {
+            "ownedToken": {
+              "type": "string",
+              "pattern": "^token_x_[a-z0-9_]+$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "enemiesInRadius"
           ],
           "properties": {
@@ -523,6 +539,9 @@
         },
         {
           "$ref": "#/definitions/actStatus"
+        },
+        {
+          "$ref": "#/definitions/actStatusZone"
         },
         {
           "$ref": "#/definitions/actDamage"
@@ -577,6 +596,88 @@
         ],
         "properties": {
           "buff": {
+            "type": "object",
+            "required": [
+              "then"
+            ]
+          }
+        }
+      }
+    },
+    "actStatusZone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statusZone"
+      ],
+      "properties": {
+        "statusZone": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "radius",
+            "duration"
+          ],
+          "properties": {
+            "at": {
+              "enum": [
+                "self",
+                "target",
+                "source",
+                "lastSpawn",
+                "firstEnemyInRange"
+              ]
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "radius": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/value"
+                },
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 10
+                }
+              ]
+            },
+            "duration": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/value"
+                },
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 30
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/definitions/value"
+            },
+            "fx": {
+              "type": "string",
+              "minLength": 1
+            },
+            "then": {
+              "$ref": "#/definitions/actionList"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/actionList"
+        }
+      },
+      "not": {
+        "required": [
+          "then",
+          "statusZone"
+        ],
+        "properties": {
+          "statusZone": {
             "type": "object",
             "required": [
               "then"
@@ -962,6 +1063,42 @@
     "damageBody": {
       "type": "object",
       "additionalProperties": false,
+      "if": {
+        "required": [
+          "interval"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "lose"
+              ],
+              "properties": {
+                "lose": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "required": [
+                "minRemain"
+              ]
+            },
+            {
+              "required": [
+                "isAttack"
+              ],
+              "properties": {
+                "isAttack": {
+                  "const": true
+                }
+              }
+            }
+          ]
+        }
+      },
       "properties": {
         "target": {
           "$ref": "#/definitions/targetSpec"
@@ -973,6 +1110,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 8
+        },
+        "interval": {
+          "type": "number",
+          "minimum": 0.03333333333333333,
+          "maximum": 30
         },
         "type": {
           "type": "string"
@@ -1133,6 +1275,9 @@
         },
         "mem": {
           "type": "string"
+        },
+        "uniqueOwner": {
+          "type": "boolean"
         },
         "fx": {
           "type": "boolean"
@@ -1355,6 +1500,9 @@
         "dmgType": {
           "type": "string"
         },
+        "noAttack": {
+          "type": "boolean"
+        },
         "onHitStatus": {
           "$ref": "#/definitions/onHitStatus"
         }
@@ -1362,8 +1510,58 @@
     },
     "skill": {
       "type": "object",
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "endCooldown"
+            ]
+          },
+          "then": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "duration"
+              }
+            }
+          }
+        }
+      ],
       "additionalProperties": false,
+      "if": {
+        "required": [
+          "attack"
+        ],
+        "properties": {
+          "attack": {
+            "required": [
+              "noAttack"
+            ],
+            "properties": {
+              "noAttack": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "duration"
+          }
+        }
+      },
       "properties": {
+        "endCooldown": {
+          "type": "number",
+          "minimum": 0
+        },
         "kind": {
           "$ref": "#/definitions/skillKind"
         },
@@ -1490,6 +1688,14 @@
           "type": [
             "boolean",
             "string"
+          ]
+        },
+        "damageType": {
+          "enum": [
+            "phys",
+            "arts",
+            "true",
+            "elemental"
           ]
         },
         "element": {
@@ -1628,6 +1834,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "splashRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "splashScale": {
+          "type": "number",
+          "minimum": 0
+        },
         "onHitStatus": {
           "$ref": "#/definitions/onHitStatus"
         },

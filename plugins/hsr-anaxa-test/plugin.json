@@ -24,6 +24,7 @@
   },
   "permissions": [
     "data.add",
+    "dsl",
     "assets.add"
   ],
   "assets": {
@@ -64,5 +65,6 @@
   },
   "operators": [
     "data/operator.json"
-  ]
+  ],
+  "i18n": { "en": "i18n/en.json" }
 }

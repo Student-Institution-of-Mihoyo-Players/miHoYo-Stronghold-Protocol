@@ -2272,6 +2272,9 @@
                 }
               ]
             },
+            "traitBase": {
+              "type": "object"
+            },
             "origin": {
               "type": "object",
               "minProperties": 1,
@@ -5074,6 +5077,9 @@
                     ]
                   }
                 ]
+              },
+              "traitBase": {
+                "type": "object"
               },
               "origin": {
                 "type": "object",
@@ -7891,6 +7897,9 @@
                         ]
                       }
                     ]
+                  },
+                  "traitBase": {
+                    "type": "object"
                   },
                   "origin": {
                     "type": "object",

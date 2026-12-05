@@ -18,7 +18,7 @@ export const AI_ACTIONS = Object.freeze({
   band: ['g.band', 'g.bandSkip', 'g.bandFocus'],
   card: ['g.choice'],
   offer: ['g.offer', 'g.offerRefresh'],
-  prep: ['g.buy', 'g.sell', 'g.move', 'g.refresh', 'g.freeze', 'g.levelUp', 'g.equip', 'g.unequip', 'g.art', 'g.destroy', 'g.reward', 'g.choice', 'g.ready', 'g.offer', 'g.offerRefresh'],
+  prep: ['g.buy', 'g.chimera', 'g.sell', 'g.move', 'g.refresh', 'g.freeze', 'g.levelUp', 'g.equip', 'g.unequip', 'g.art', 'g.destroy', 'g.reward', 'g.choice', 'g.ready', 'g.offer', 'g.offerRefresh'],
 });
 const clone = value => JSON.parse(JSON.stringify(value));
 // §35.62 [ASSUMED]: a failed or late prep call keeps the last accepted direction (bonds, buy/keep/sell, items,
@@ -75,8 +75,9 @@ function battleReport(round, ps, ev, gates) {
 // offer earlier in the same reply can put something else there: the shortcut is then refused, not re-aimed (round-54
 // manual play: "refresh" then "buy slot 4" bought the operator the refresh rolled in).
 function slotExpectations(observation) {
-  const { slots, rewardOffer } = observation.private.shop;
+  const { slots, rewardOffer, gardens } = observation.private.shop;
   return new Map(observation.digest.actions.flatMap(({ id, intent }) => intent.t === 'g.buy' ? [[id, slots[intent.slot]?.id ?? null]]
+    : intent.t === 'g.chimera' ? [[id, gardens?.find((g) => g.bondId === intent.bondId)?.overlays?.[intent.slot]?.id ?? null]]
     : intent.t === 'g.reward' ? [[id, rewardOffer?.slots[intent.idx]?.id ?? null]] : []));
 }
 function staleShortcut(job, ps, action) {
@@ -86,7 +87,8 @@ function staleShortcut(job, ps, action) {
   if (intent.t === 'g.reward' && (ps.offers?.[0] ?? null) !== job.rewardOffer) {
     return { error: 'STALE_ACTION', detail: `${action} was for ${want} in an offer that is no longer the current one` };
   }
-  const now = (intent.t === 'g.buy' ? ps.shop.slots[intent.slot] : ps.offers[0]?.slots[intent.idx])?.id ?? null;
+  const now = intent.t === 'g.chimera' ? ps.gardens[intent.bondId]?.overlays?.[intent.slot] ?? null
+    : (intent.t === 'g.buy' ? ps.shop.slots[intent.slot] : ps.offers[0]?.slots[intent.idx])?.id ?? null;
   return now === want ? null : { error: 'STALE_ACTION', detail: `${action} was for ${want}; that slot now holds ${now ?? 'nothing'}` };
 }
 

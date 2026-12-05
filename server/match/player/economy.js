@@ -10,6 +10,7 @@ import { freeSlot } from '../board.js';
 import { computeBonds } from '../bondsMeta.js';
 import { OK, fail } from './common.js';
 import { syncCommand } from '../bandCommands.js';
+import { claimGarden, clearGardenRollOverlays, drawGardenOverlays, gardenEntries, resizeGardenOverlays } from '../beastGarden.js';
 
 export class PlayerEconomy {
   addFunds(n, { reason = '' } = {}) {
@@ -112,6 +113,7 @@ export class PlayerEconomy {
     this.shop.slots = slots;
     this.shop.layout = { chess: nChess, item: nItem };
     this._applyBondRefresh(fresh, nChess);
+    drawGardenOverlays(this, { rolled: true });
     for (const s of slots) if (s) s.frozen = this.shop.frozen;
     this.dirty();
   }
@@ -204,11 +206,13 @@ export class PlayerEconomy {
     while (items.length < nItem) items.push(null);
     this.shop.slots = [...chess, ...items];
     this.shop.layout = { chess: chess.length, item: items.length };
+    resizeGardenOverlays(this, layout.chess, chess.length, old.length, this.shop.slots.length);
   }
 
   /** Combat start: unfrozen slots are emptied (research 01 A1). */
   clearUnfrozenShop() {
     this.shop.slots = this.shop.slots.map((s) => (s && s.frozen && !s.sold ? s : null));
+    clearGardenRollOverlays(this);
     this.dirty();
   }
 
@@ -221,6 +225,7 @@ export class PlayerEconomy {
   buy(slotIdx) {
     const g = this._gate(); if (g) return g;
     if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= this.shop.slots.length) return fail(ERR.BAD_TARGET);
+    if (gardenEntries(this.gd).some(({ bondId }) => this.gardens[bondId]?.overlays[slotIdx])) return fail(ERR.BAD_TARGET);
     const slot = this.shop.slots[slotIdx];
     if (!slot) return fail(ERR.BAD_TARGET);
     if (slot.sold) return fail(ERR.SOLD_OUT);
@@ -254,6 +259,11 @@ export class PlayerEconomy {
     this._afterSpend(price, 'buy');
     this.recompute();
     return OK;
+  }
+
+  claimChimera(bondId, slot) {
+    const g = this._gate(); if (g) return g;
+    return claimGarden(this, bondId, slot) ? OK : fail(ERR.BAD_TARGET);
   }
 
   refresh() {

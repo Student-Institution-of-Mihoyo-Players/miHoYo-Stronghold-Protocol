@@ -84,6 +84,8 @@ composed data). Never hand-edit the lock. Native production execution additional
 
 ## Gameplay authoring self-check
 
+Give each new gameplay plugin character an operator-owned trait. For any plugin bond that stacks layers, put the layer-grant trigger and amount in its member characters' trait DSL, not in the bond effect or an implicit purchase rule. Show only that trigger and grant in the trait text (`<获得时>【奇兽花园】层数+2`); put role and skill characteristics in the detail card's info line below it (`traitBase.desc` for compact operators), and fuller mechanics in the skill description. The bond effect reads layers and grants rewards; the small number beneath every layer-tracking plugin bond icon shows current layers, while the separate member fraction shows activation progress. Do not hide the layer count with `noStack`. See [PLUGIN-DSL §10](../docs/PLUGIN-DSL.md#10-operator-traits-031-671).
+
 Use `new numbers`, `new operator --target <official name>`, `new dsl`, `new meta`, or `new mode`. These are the same
 modules as the browser wizard. `new ui` wraps the UI template; `new script` wraps the SDK template including its
 harness test. `--options <json-file>` supplies wizard options. Do not copy official game art; operator `art.ref`

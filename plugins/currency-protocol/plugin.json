@@ -5,7 +5,7 @@
     "zh": "货币协议",
     "en": "Currency Protocol"
   },
-  "version": "0.1.6",
+  "version": "0.1.7",
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "content",
@@ -24,6 +24,12 @@
     "assets.add"
   ],
   "assets": {
+    "ui": {
+      "chimera/shuoguaihua/0": "assets/chimeras/shuoguaihua/walk-00.png",
+      "chimera/shuoguaihua/1": "assets/chimeras/shuoguaihua/walk-01.png",
+      "chimera/shuoguaihua/2": "assets/chimeras/shuoguaihua/walk-02.png",
+      "chimera/shuoguaihua/3": "assets/chimeras/shuoguaihua/walk-03.png"
+    },
     "bonds": {
       "bond_x_currency_protocol_chimera_garden": "assets/bonds/beast-garden.png",
       "bond_x_currency_protocol_express_rail": "assets/bonds/trailblaze-silver-rail.png",
@@ -32,7 +38,7 @@
     }
   },
   "data": [
-    "modules/bonds/chimera-garden/bond.json",
+    "modules/bonds/beast-garden/bond.json",
     "modules/bonds/express-rail/bond.json",
     "modules/bonds/damage-over-time/bond.json",
     "modules/bonds/area-attack/bond.json",

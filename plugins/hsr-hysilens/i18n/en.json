@@ -7,8 +7,8 @@
         "name": "Hysilens",
         "subProfessionName": "Core Caster",
         "trait": {
-          "desc": "Deals Arts damage to one enemy.",
-          "descRaw": "Deals Arts damage to one enemy."
+          "desc": "Attacks one enemy for Arts damage.",
+          "descRaw": "Attacks one enemy for Arts damage."
         },
         "skill": {
           "name": "Tide Strings",
@@ -27,8 +27,8 @@
         "name": "Hysilens",
         "subProfessionName": "Core Caster",
         "trait": {
-          "desc": "Deals Arts damage to one enemy.",
-          "descRaw": "Deals Arts damage to one enemy."
+          "desc": "Attacks one enemy for Arts damage.",
+          "descRaw": "Attacks one enemy for Arts damage."
         },
         "skill": {
           "name": "Tide Strings",

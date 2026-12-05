@@ -1192,6 +1192,7 @@ function MatchScreen() {
     try {
       const ok = await actions.buy(i);
       if (ok && slot?.kind === 'chess') noteThemeBuy({ trigger: buyVoiceTrigger({ tier, ownedCopies: owned }) });
+      if (ok) live.current.view?.prepChimeraPurchase?.();
       return ok;
     } finally { buyPending.current.delete(i); }
   }, []);
@@ -1799,6 +1800,11 @@ function MatchScreen() {
         if (!card || !barRef.current?.contains(card)) return;
         const idx = Number(card.dataset.shopSlot);
         if (!Number.isInteger(idx) || idx < 0) return;
+        if (card.classList.contains('scard--chimera')) {
+          const garden = L.priv.shop?.gardens?.find((g) => g.overlays?.[idx]);
+          if (garden) await actions.chimera(garden.bondId, idx);
+          return;
+        }
         const reason = shopBlockReason('buy', { config: data.get('config'), priv: L.priv, editable: L.editable, slot: L.priv.shop?.slots?.[idx] });
         if (reason) { toast(reason, 'warn'); audio.sfx('error', { volume: 0.5 }); return; }
         await buy(idx);
@@ -2011,9 +2017,10 @@ function MatchScreen() {
 
       ${showShop ? html`<${ShopBar} priv=${priv} editable=${editable} collapsed=${barCollapsed} refreshBusy=${refreshBusy} onCollapse=${setCollapsed}
         barRef=${barRef} offBonds=${offBonds}
-        onBuy=${buy} onLevel=${() => actions.levelUp()} onRefresh=${() => actions.refresh()} onFreeze=${() => actions.freeze()}
-        onDetail=${(id, kind, hint) => setDetail({ kind: kind === 'item' ? 'item' : 'chess', id, hint: hint || null, tap: ++cardTap.current })}
-        onDetailClose=${() => setDetail((d) => (d?.kind === 'chess' || d?.kind === 'item' ? null : d))}
+        onBuy=${buy} onChimera=${(bondId, slot) => actions.chimera(bondId, slot)} onLevel=${() => actions.levelUp()} onRefresh=${() => actions.refresh()} onFreeze=${() => actions.freeze()}
+        onDetail=${(id, kind, hint) => setDetail(kind === 'chimera' ? { kind: 'chimera', chimera: id }
+          : { kind: kind === 'item' ? 'item' : 'chess', id, hint: hint || null, tap: ++cardTap.current })}
+        onDetailClose=${() => setDetail((d) => (d?.kind === 'chess' || d?.kind === 'item' || d?.kind === 'chimera' ? null : d))}
         onRefuse=${(reason) => { toast(reason, 'warn'); audio.sfx('error', { volume: 0.5 }); }}
         reward=${phase === PHASE.PREP && !rewardMin ? priv?.shop?.rewardOffer || null : null}
         onReward=${(i) => actions.reward(i)} onRewardLater=${() => setRewardMin(true)} onArm=${setArmedCard} />` : null}
@@ -2069,6 +2076,7 @@ function MatchScreen() {
         }} />` : null}
 
       ${resolved ? html`<${DetailPanel} detail=${resolved} snapHp=${snapHp} onClose=${() => { setDetail(null); setSel(null); }}
+        claimable=${showShop && editable && resolved.type === 'chimera'}
         bonds=${detailBonds} offBonds=${offBonds} loadout=${detailLoadout} ops=${priv?.ops ?? null} side=${dSide} shopOpen=${shopOpen} live=${liveStats} bondTimers=${bondTimers} voice=${true}
         morphMode=${morphMode} unequipAllowed=${unequipAllow}
         onUnequip=${editable && unequipAllow ? (itemUid) => actions.unequip(itemUid) : null}

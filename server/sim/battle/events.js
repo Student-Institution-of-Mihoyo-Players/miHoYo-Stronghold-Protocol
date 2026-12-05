@@ -118,6 +118,19 @@ export class BattleEvents {
       // `killed` above counts every counted knock-out (runtime splits / summons too) and may exceed `total`.
       resolved: this.resolved,
     };
+    if (this.chimeraAgents?.length) {
+      this._chimeraVisualSent ??= new Map();
+      snap.chimeras = this.chimeraAgents.filter((a) => a.ready).map((a) => {
+        // A one-second visual keyframe also lets a late spectator recover without the battle's first snapshot.
+        const lastVisual = this._chimeraVisualSent.get(a.key);
+        const visual = lastVisual == null || this.time - lastVisual >= 1 ? a.visual : null;
+        if (visual) this._chimeraVisualSent.set(a.key, this.time);
+        const next = a.path?.[0];
+        return [a.key, a.ownerId, visual, Math.round(a.x * 100) / 100, Math.round(a.y * 100) / 100,
+          !!next, next ? Math.round((next[1] - a.x) * 100) / 100 : null,
+          next ? Math.round((next[0] - a.y) * 100) / 100 : null];
+      });
+    }
     if (this._blackHoleFields?.length) {
       this._blackHoleFields = this._blackHoleFields.filter((field) => field[5] > this.time);
       if (this._blackHoleFields.length) snap.blackHoles = this._blackHoleFields.map((field) => field.slice());

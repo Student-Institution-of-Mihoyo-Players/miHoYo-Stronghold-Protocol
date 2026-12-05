@@ -86,6 +86,8 @@ Attach combat specs under compact operator `kit.dsl` (`permissions: ["data.add",
 
 Data plugins may declare `trait: { "desc": "...", "dsl": "data/trait.json", "translations": { "en": "..." } }` (or inline object / `kit.dsl.trait`, never both; forms inherit unless `forms.normal.trait` / `forms.elite.trait` overrides; `schemas/operator-trait.schema.json`). Existing operators only need `{ "op": 1, "charId": "char_4145_ulpia", "trait": { … } }` with `data.add`, `data.patch`, `dsl`; add `"overrides": ["trait:char_4145_ulpia"]` to replace rather than stack atop official Garrison Attributes (`[ASSUMED]`).
 
+New gameplay plugin characters should each declare a trait. For a layer-based plugin bond, put the character's layer-grant trigger and amount in that operator-owned trait's DSL, such as `meta.on` with `when: "gain"` and a `layers` action. Keep its displayed `desc` to the trigger and grant in the official style (`<获得时>【奇兽花园】层数+2`). Put combat role and skill characteristics in the separate info line below the trait (`traitBase.desc` for compact operators), and details in the skill description. The bond record reads the accumulated layers; its strip icon's small number displays those layers, separately from the member activation count. This is an authoring convention, not a schema-enforced requirement for legacy records.
+
 ```json
 { "dsl": 1, "meta": { "on": [
   { "when": "gain", "do": [{ "gainItem": { "item": "chess_item_3_07_e_a", "count": 1 } }] }

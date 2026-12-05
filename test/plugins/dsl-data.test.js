@@ -145,6 +145,30 @@ function characterContent(t, id) {
   return set;
 }
 
+for (const [id, stem] of [
+  ['hsr-anaxa-test', 'anaxa_test_anaxa'],
+  ['hsr-evernight-test', 'evernight_test_evernight'],
+  ['hsr-hysilens', 'hysilens_one'],
+  ['hsr-mydei', 'mydei_one'],
+]) test(`${id} separates Garden layer trait from the info line`, t => {
+  const set = characterContent(t, id);
+  const overlay = JSON.parse(contentSetFiles(set).get('i18n/en.json').body);
+  for (const form of ['a', 'b']) {
+    const chessId = `chess_x_hsr_${stem}_${form}`;
+    const chess = set.data.chess[chessId];
+    const garrison = chess.garrisonIds.map(key => set.data.garrisons[key]).find(g => g?.operatorTrait);
+    assert.ok(garrison);
+    assert.equal(garrison.desc, '<获得时>【奇兽花园】层数+2');
+    assert.equal(garrison.eventTypeDesc, '单次叠加');
+    assert.equal(garrison.eventTypeIcon, 'icon_bond');
+    assert.doesNotMatch(garrison.desc, /攻击|水母|定位|战技/);
+    assert.ok(chess.trait.desc, 'the info line is present');
+    assert.doesNotMatch(chess.trait.desc, /奇兽花园层数/);
+    assert.ok(overlay.files.chess[chessId].trait.desc, 'the info line is translated');
+    assert.doesNotMatch(overlay.files.chess[chessId].trait.desc, /Beast Garden/);
+  }
+});
+
 test('both March forms block two and hit a single enemy four tiles straight ahead', (t) => {
   const set = characterContent(t, 'hsr-march-test');
   for (const form of ['a', 'b']) {

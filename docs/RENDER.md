@@ -6,6 +6,14 @@ The section numbers match the original technical references.
 
 ## 9. Client rendering contract (public/js/render)
 
+**Roaming Chimeras.** `b.snap.chimeras` contains `[key, ownerId, visual, x, y, moving, headingX, headingY]` tuples. The renderer
+interpolates their world coordinates independently of unit tuples and displays frame sprites from the plugin UI
+asset keys `<visual.spriteKey>/0` through `<visual.frames - 1>` at the declared cycle and dimensions. Bodies use the same foot-depth ordering as units, with a small offset behind
+an occupied foot point; shadows remain on the ground. The sim treats friendly and enemy units as pass-through and
+routes around impassable terrain. Low tiles behind raised blocks remain traversable so they do not cut routes to an
+unbuffed ally; visible stopping places are preferred. The heading turns the sprite along its projected travel direction.
+A `chimeraSpeech` FX event displays a short bubble above the companion.
+
 Normal healing ranges use cyan-blue battlefield highlights; damaging ranges keep orange. Placement previews and
 inspected operators / healing summons resolve the same loadout record (dmgType heal or attackKind heal).
 The solid fill, Pixi stripes and SVG stripes share that choice, preserving highlight groups and orientation.

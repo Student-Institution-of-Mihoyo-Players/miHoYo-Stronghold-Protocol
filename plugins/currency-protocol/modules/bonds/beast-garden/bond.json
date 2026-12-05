@@ -1,0 +1,60 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_chimera_garden",
+      "value": {
+        "name": "奇兽花园",
+        "desc": "【3名】首次激活和奇兽花园每累计40层时，在普通商店免费选择1只奇美拉。【6名】普通商店刷新时每个卡位有10%概率出现免费奇美拉。",
+        "thresholds": [3, 6],
+        "countMode": "BOARD",
+        "isCore": true,
+        "garden": {
+          "progressGoal": 40,
+          "overlayTier": 2,
+          "overlayChance": 0.1,
+          "species": [
+            {
+              "id": "shuoguaihua",
+              "name": "说怪话",
+              "nameEn": "Shuo Guai Hua",
+              "visual": { "spriteKey": "chimera/shuoguaihua", "frames": 4, "cycle": 0.6, "width": 1.05, "height": 0.72, "facing": "left", "turnInterval": 4.2, "turnDuration": 0.3 },
+              "roam": { "moveSpeed": 1.6, "pause": 2.5, "movingSpeechChance": 0.2, "idleSpeechMin": 10, "idleSpeechMax": 12, "idleSpeechChance": 0.3, "purchaseSpeechChance": 0.1 },
+              "description": "每8秒优先前往一名未受此效果的友方附近，使中心3×3范围内的友方攻击速度+10，持续12秒。",
+              "descriptionEn": "Every 8 seconds, preferably visit an ally without this effect and grant +10 attack speed to allies in a centred 3×3 area for 12 seconds.",
+              "weight": 1,
+              "battle": {
+                "cadence": 8,
+                "idleRoam": { "pause": 2, "minDistance": 2 },
+                "targetSide": "ally",
+                "preferAttacking": true,
+                "attackingWindow": 1,
+                "preferUnbuffed": true,
+                "preferDistinctTargets": true,
+                "area": { "shape": "square", "radius": 1 },
+                "effect": { "kind": "buff", "stat": "aspd", "value": 10, "duration": 12, "stack": "refresh" },
+                "speech": {
+                  "idleEvery": 12,
+                  "idle": {
+                    "zh": ["老板好认真呀~", "老板真忙呢~", "你好会上班呀~"],
+                    "en": ["Boss, you're so diligent~", "Boss is making it big~", "Boss is so smart!", "Boss sure is busy~", "You're killing it at work today~"]
+                  },
+                  "moving": {
+                    "zh": ["老板真有想法呢~", "真拼呢~"],
+                    "en": ["Boss sure has some interesting ideas~", "Working hard~"]
+                  },
+                  "afterBattle": {
+                    "zh": ["老板好英明~", "老板真厉害呀"],
+                    "en": ["Boss, you are amazing~", "Looking mighty impressive~"]
+                  },
+                  "treasure": { "zh": ["老板捡到宝了"], "en": ["Boss picked up a good one~"] }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

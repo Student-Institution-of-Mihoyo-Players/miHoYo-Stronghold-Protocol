@@ -797,6 +797,7 @@ changing a default skill requires keeping `skill` equal to its `skills[]` entry.
 **Compact operators** (`operators` manifest files; `schemas/records.schema.json`): one object or an array, with `op: 1`,
 `charId`, `name`, `profession`, `subProfessionId`, `position`, `rarity`, `as`, `forms.normal`, `forms.elite` and `skills`.
 Each form supplies `stats` and `rangeGrid`; optional form `skills`, `trait` and `talents` override the shared ones.
+Authoring rule for new gameplay plugin operators: give every character its own operator-owned `trait` (and a trait DSL for gameplay). The schema still accepts older records without one; this rule is not a new validation requirement. When a plugin bond stacks layers, each layer grant is defined by the contributing character's trait; the bond record defines activation, thresholds and the effect of accumulated layers. Do not grant layers just because a member was purchased or deployed unless that member's trait explicitly says so. Keep a layer-granting trait's text to its trigger and amount (for example, `<获得时>【奇兽花园】层数+2`). Put role and skill characteristics in the info line below it (`traitBase.desc` on compact operators), with detailed mechanics in `skills[].desc`.
 A MELEE form may set `placeOnRanged: true` [ASSUMED] (no official plugin source; the Simplified trait line still places when the flag is absent). The expander copies only that boolean onto the shop chess and the 自选 form. A RANGED form's flag, and any value other than `true`, is ignored.
 `skills` has exactly one `default: true`, and each skill supplies `skillId`; the expander fills index, SP, trigger,
 blackboards and display fields. `as: "chess"` needs `chess: { tier, bonds, price?, garrisonIds?, sellPrice?, identifier?,
@@ -855,6 +856,7 @@ Supported files: enemies, waves, stages, modes, items, bands, garrisons, effects
   (elite pieces, including duplicates). Members come from chess `bonds`, including patches to official pieces;
   composition rebuilds `members` and `visibleMembers`. Defaults [ASSUMED]: extra/REGULAR, order and identifier 10000, icon by id; `isCore: true` defaults to SEASON. Layers use the existing persistent state and caps. Strip,
   popup, shop and bots read the same records. Icons use cosmetic `art.bonds[<bondId>]`.
+  For plugin bonds, the small number below the strip icon displays the player's current layer count and follows layer changes (including `0` before any grant). The separate `count/next threshold` label displays member progress toward activation; it is not the layer count. New layer-granting behavior belongs to the contributing operator's trait DSL, while the bond may read layers for its effects and rewards. Do not set `noStack` on a new plugin bond that tracks layers.
   No behavior follows from a name or description [ASSUMED]: prep `dsl` files can guard funds/layers/gainItem with
   `if: { bondActive: "<id>" }`; members may use `kit.dsl.talents` with the same condition, or sandbox kits.
 - Complete item records may omit a base when their `buffs` use existing item handler pairs (`key` and `bbStr.key`).

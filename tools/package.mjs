@@ -149,7 +149,7 @@ const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap(id =>
     ...(id === 'hsr-hyacine' ? ['data/token.json'] : [])].map(file => `plugins/${id}/${file}`));
 const CURRENCY_PROTOCOL_FILES = [
   'README.md', 'plugin.json', 'plugin.lock.json', 'i18n/en.json',
-  'modules/bonds/chimera-garden/README.md', 'modules/bonds/chimera-garden/bond.json',
+  'modules/bonds/beast-garden/README.md', 'modules/bonds/beast-garden/bond.json',
   'modules/bonds/damage-over-time/bond.json',
   'modules/bonds/area-attack/bond.json',
   'modules/bonds/guard/bond.json',

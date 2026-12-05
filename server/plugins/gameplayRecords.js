@@ -6,6 +6,75 @@ import { validateData } from '../../shared/plugins/validate.js';
 import { officialBbMax, rememberOfficialBounds } from '../../shared/plugins/officialBounds.js';
 import { isStepKey } from '../../shared/plugins/limits.js';
 import { PLUGIN_LIMITS } from '../../shared/plugins/manifest.js';
+import { MOD_KEYS } from '../../shared/plugins/skillSpec.js';
+
+function validChimeraSpeech(speech) {
+  if (!object(speech) || Object.keys(speech).some(key => !['idleEvery', 'idle', 'moving', 'afterBattle', 'treasure'].includes(key))
+    || speech.idleEvery != null && (!Number.isFinite(speech.idleEvery) || speech.idleEvery < 2 || speech.idleEvery > 120)) return false;
+  for (const key of ['idle', 'moving', 'afterBattle', 'treasure']) {
+    const pool = speech[key];
+    if (pool == null) continue;
+    if (!object(pool) || Object.keys(pool).some(lang => !['zh', 'en'].includes(lang))) return false;
+    for (const lines of Object.values(pool)) if (!Array.isArray(lines) || !lines.length || lines.length > 8
+      || lines.some(line => typeof line !== 'string' || !line || line.length > 80)) return false;
+  }
+  return true;
+}
+
+function validGarden(g) {
+  if (!object(g) || !Number.isInteger(g.progressGoal) || g.progressGoal < 1 || g.progressGoal > 1000
+    || !Number.isInteger(g.overlayTier) || g.overlayTier < 1 || g.overlayTier > 16
+    || !Number.isFinite(g.overlayChance) || g.overlayChance < 0 || g.overlayChance > 1
+    || !Array.isArray(g.species) || !g.species.length || g.species.length > 16) return false;
+  const ids = new Set();
+  for (const s of g.species) {
+    if (!object(s) || typeof s.id !== 'string' || !/^[a-z][a-z0-9-]{1,31}$/.test(s.id) || ids.has(s.id)
+      || typeof s.name !== 'string' || !s.name || s.name.length > 80
+      || typeof s.description !== 'string' || s.description.length > 300
+      || s.nameEn != null && (typeof s.nameEn !== 'string' || s.nameEn.length > 80)
+      || s.descriptionEn != null && (typeof s.descriptionEn !== 'string' || s.descriptionEn.length > 300)
+      || !object(s.visual) || typeof s.visual.spriteKey !== 'string' || !/^[a-z0-9/-]{1,80}$/.test(s.visual.spriteKey)
+      || !Number.isInteger(s.visual.frames) || s.visual.frames < 1 || s.visual.frames > 16
+      || !Number.isFinite(s.visual.cycle) || s.visual.cycle <= 0 || s.visual.cycle > 10
+      || !Number.isFinite(s.visual.width) || s.visual.width <= 0 || s.visual.width > 4
+      || !Number.isFinite(s.visual.height) || s.visual.height <= 0 || s.visual.height > 4
+      || s.visual.facing != null && !['left', 'right'].includes(s.visual.facing)
+      || s.visual.turnInterval != null && (!Number.isFinite(s.visual.turnInterval) || s.visual.turnInterval < 1 || s.visual.turnInterval > 120)
+      || s.visual.turnDuration != null && (s.visual.turnInterval == null || !Number.isFinite(s.visual.turnDuration)
+        || s.visual.turnDuration <= 0 || s.visual.turnDuration > s.visual.turnInterval / 2)
+      || s.roam != null && (!object(s.roam) || Object.keys(s.roam).some(key => !['moveSpeed', 'pause', 'movingSpeechChance', 'idleSpeechMin', 'idleSpeechMax', 'idleSpeechChance', 'purchaseSpeechChance'].includes(key))
+        || s.roam.moveSpeed != null && (!Number.isFinite(s.roam.moveSpeed) || s.roam.moveSpeed <= 0 || s.roam.moveSpeed > 8)
+        || s.roam.pause != null && (!Number.isFinite(s.roam.pause) || s.roam.pause < 0.5 || s.roam.pause > 60)
+        || ['movingSpeechChance', 'idleSpeechChance', 'purchaseSpeechChance'].some(key => s.roam[key] != null
+          && (!Number.isFinite(s.roam[key]) || s.roam[key] < 0 || s.roam[key] > 1))
+        || ['idleSpeechMin', 'idleSpeechMax'].some(key => s.roam[key] != null
+          && (!Number.isFinite(s.roam[key]) || s.roam[key] < 1 || s.roam[key] > 120))
+        || (s.roam.idleSpeechMax ?? 12) < (s.roam.idleSpeechMin ?? 10))
+      || !Number.isFinite(s.weight) || s.weight <= 0 || s.weight > 100
+      || !object(s.battle)) return false;
+    ids.add(s.id);
+    const b = s.battle, e = b.effect;
+    if (!Number.isFinite(b.cadence) || b.cadence < 0.1 || b.cadence > 120
+      || !['ally', 'enemy'].includes(b.targetSide) || typeof b.preferAttacking !== 'boolean'
+      || b.idleRoam != null && (!object(b.idleRoam)
+        || Object.keys(b.idleRoam).some(key => !['pause', 'minDistance'].includes(key))
+        || !Number.isFinite(b.idleRoam.pause) || b.idleRoam.pause < 0.5 || b.idleRoam.pause > 30
+        || !Number.isInteger(b.idleRoam.minDistance) || b.idleRoam.minDistance < 1 || b.idleRoam.minDistance > 10)
+      || b.attackingWindow != null && (!Number.isFinite(b.attackingWindow) || b.attackingWindow <= 0 || b.attackingWindow > 10)
+      || typeof b.preferUnbuffed !== 'boolean'
+      || b.preferDistinctTargets != null && typeof b.preferDistinctTargets !== 'boolean' || !object(b.area)
+      || !['square', 'circle'].includes(b.area.shape) || !Number.isInteger(b.area.radius)
+      || b.area.radius < 0 || b.area.radius > 4 || !object(e)
+      || !['buff', 'damage', 'heal'].includes(e.kind) || !Number.isFinite(e.value)
+      || e.value <= 0 || e.value > 1000000 || b.speech != null && !validChimeraSpeech(b.speech)
+      || b.moveSpeed != null && (!Number.isFinite(b.moveSpeed) || b.moveSpeed <= 0 || b.moveSpeed > 8)) return false;
+    if (e.kind === 'buff' && (!MOD_KEYS.includes(e.stat) || !Number.isFinite(e.duration) || e.duration <= 0
+      || e.duration > 120 || !['refresh', 'independent'].includes(e.stack)
+      || e.maxStacks != null && (e.stack !== 'independent' || !Number.isInteger(e.maxStacks) || e.maxStacks < 1 || e.maxStacks > 32))) return false;
+    if (e.kind === 'damage' && !['phys', 'arts', 'true'].includes(e.type)) return false;
+  }
+  return true;
+}
 
 export const GAMEPLAY_RECORDS = Object.freeze({ bonds: 'bond_x', items: 'item_x' });
 export const GAMEPLAY_RECORD_SURFACE = Object.freeze([
@@ -50,6 +119,7 @@ export function expandGameplayRecords(data, records, opts) {
         || v.thresholds.some((n, i) => !Number.isInteger(n) || n < 1 || n > 100 || i > 0 && n <= v.thresholds[i - 1])
         || !['BOARD', 'BOARD_AND_DECK', 'BOARD_ALL_CHESS'].includes(v.countMode ?? 'BOARD') || typeof (v.isCore ?? false) !== 'boolean'
         || ['identifier', 'bondOrder'].some(k => v[k] != null && !Number.isFinite(v[k]))) { bad('name, desc, ascending positive thresholds, countMode, isCore and numeric order required'); continue; }
+      if (v.garden != null && !validGarden(v.garden)) { bad('garden needs bounded progress, overlays and valid species battle specs'); continue; }
       // [ASSUMED] Data alone has no behavior. DSL prep specs and member talents / script kits supply it.
       const effectId = v.effectId ?? r.id.replace(/^bond_x_/, 'effect_x_');
       if (!out.effects[effectId]) {

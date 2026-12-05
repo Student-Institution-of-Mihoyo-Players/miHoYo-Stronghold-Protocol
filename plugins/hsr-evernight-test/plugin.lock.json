@@ -65,8 +65,8 @@
       "bytes": 299
     },
     "data/operator.json": {
-      "sha256": "f4bd8ff988f4b5228395214962bd11c2299311b1c58c48120ef127d39fa954bc",
-      "bytes": 2168
+      "sha256": "1f183d63de2fb12275704e41fe331f6ffa4886ada4e53b6987c49d5d4dd6e458",
+      "bytes": 2470
     },
     "data/token.json": {
       "sha256": "7d84534ec197b073e978b91486724e26ee10696594d748a9d10338d2ee67fa5e",
@@ -76,9 +76,13 @@
       "sha256": "bd915dbcd536963bc3b528137ec4efbdc224c2c8d997b5e363b60f211618c66d",
       "bytes": 599546
     },
+    "i18n/en.json": {
+      "sha256": "305e8db9269556314deea3f921efd1dd94387a109a3d8553f19f4e43635e9ddd",
+      "bytes": 777
+    },
     "plugin.json": {
-      "sha256": "ededa877473f0ef6aad2d8f30c96b0737e5597751c0226f11f147a37fb279c00",
-      "bytes": 3880
+      "sha256": "1213d79ef0f64ed6bb21cc50746a00e002c49db83ac75291cb370b8fa0a36241",
+      "bytes": 3916
     },
     "voice/cn/attack-assist.ogg": {
       "sha256": "43dafa8ce4c903e9e989a0430106382eb1595931f75c2beb1c66d3451f21a1a6",

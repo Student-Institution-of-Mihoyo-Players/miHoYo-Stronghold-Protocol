@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "files": {
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
@@ -17,6 +17,22 @@
     "assets/bonds/trailblaze-silver-rail.png": {
       "sha256": "2eb95a70851ecf76e77da88779f52b1756823ad8a27dda80266a5f21898392fc",
       "bytes": 3388
+    },
+    "assets/chimeras/shuoguaihua/walk-00.png": {
+      "sha256": "5f19b215116df851617916847528b7a8c338f5e9b8c9f98aa041e3924ea61767",
+      "bytes": 778915
+    },
+    "assets/chimeras/shuoguaihua/walk-01.png": {
+      "sha256": "b9a6b85a8d9c419bd3dd88451bd361d1e0f8cd9315982e43d0e1fbd10780e21c",
+      "bytes": 801006
+    },
+    "assets/chimeras/shuoguaihua/walk-02.png": {
+      "sha256": "a6a423d0b6c05d238ce74a5c1849c7ec1a071643efdb205aa44fc055a4435d67",
+      "bytes": 715565
+    },
+    "assets/chimeras/shuoguaihua/walk-03.png": {
+      "sha256": "9e72a3378e1b1de930f88eeea2842a058a7b6769d5743124ea096818ead2b6ee",
+      "bytes": 761060
     }
   }
 }

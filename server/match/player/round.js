@@ -10,6 +10,7 @@ import { boardOrder, pieceDir } from '../board.js';
 import { equippedItemProgress } from '../itemProgress.js';
 import { syncCommand, commandBattleInput, keepsFunds } from '../bandCommands.js';
 import { computeBonds, bondSnapshot, activatedLayers, bondsWithGains } from '../bondsMeta.js';
+import { gardenBattleInput, syncGardens } from '../beastGarden.js';
 
 export class PlayerRound {
   startRound(r) {
@@ -88,6 +89,7 @@ export class PlayerRound {
     // the states the last recompute stored: the change since then is reported once (_reportActiveBonds)
     const before = this.bonds;
     this.bonds = computeBonds(this.gd, this);
+    syncGardens(this);
     syncCommand(this);
     this.dirty();
     this._reportActiveBonds(before, this.bonds);
@@ -173,6 +175,7 @@ export class PlayerRound {
       }
     }
     const bandProgress = this.bandProgressView();
+    const chimeras = gardenBattleInput(this);
     const input = {
       playerId: this.playerId,
       seat: this.seat,
@@ -181,6 +184,7 @@ export class PlayerRound {
       units,
       ...commandBattleInput(this, units),
       bonds: bondSnapshot(reached ? this.bondsView() : this.bonds),
+      ...(chimeras.length ? { chimeras } : {}),
       bandId: this.bandId,
       ...(bandProgress ? { bandProgress } : {}),
       playerEffects: this.effects.filter((e) => e.battle !== false).map((e) => ({

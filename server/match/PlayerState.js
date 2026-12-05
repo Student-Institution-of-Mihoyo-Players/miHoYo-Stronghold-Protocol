@@ -126,6 +126,7 @@
 
 import { FIELD } from './board.js';
 import { computeBonds } from './bondsMeta.js';
+import { gardenEntries } from './beastGarden.js';
 import { HAND_SIZE, TEMP_SIZE } from './player/common.js';
 import { PlayerBasics } from './player/basics.js';
 import { PlayerPieces } from './player/pieces.js';
@@ -222,6 +223,9 @@ export class PlayerState {
     this.layers = {};
     /** computed bond states */
     this.bonds = {};
+    /** Match-long Chimera inventories and shop covers, keyed by the declaring bond. */
+    this.gardens = Object.fromEntries(gardenEntries(this.gd).map(({ bondId }) =>
+      [bondId, { rewardsGranted: 0, pending: 0, firstGranted: false, inventory: {}, overlays: [] }]));
     /**
      * this round's IN_BATTLE layer gains of the finished normal battle ({ [bondId]: n }, Match._finishCombat) until
      * settle() makes them persistent — the views add them (bondsView, DESIGN §20.15); null otherwise

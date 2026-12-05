@@ -23,7 +23,7 @@ export const RECORD_SCHEMA = {
         kit: { anyOf: [{ enum: ['generic'] }, { type: 'object', required: ['ref'], properties: { ref: str }, additionalProperties: false },
           { type: 'object', required: ['spec'], properties: { spec: { anyOf: [str, SKILL_SPEC_SCHEMA] } }, additionalProperties: false },
           { type: 'object', required: ['dsl'], properties: { dsl: { $ref: 'dsl.schema.json' } }, additionalProperties: false }] },
-        talentMods: MODS_SCHEMA, talents: { type: 'array', items: obj }, trait: obj,
+        talentMods: MODS_SCHEMA, talents: { type: 'array', items: obj }, trait: obj, traitBase: obj,
         // [ASSUMED] Origin is provenance; art assets are exact manifest ids, not URLs or copied files.
         origin: OPERATOR_ORIGIN_SCHEMA, art: OPERATOR_ART_SCHEMA,
         nationId: { anyOf: [str, { type: 'null' }] }, powers: ids, dmgType: str, attackKind: str, projectile: str, canHitFly: { type: 'boolean' }, targetPriority: str,
