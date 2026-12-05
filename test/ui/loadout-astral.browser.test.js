@@ -504,24 +504,30 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
     return out;
   };
   for (const [w, h, mobile] of [[1600, 900, false], [844, 390, true]]) {
-    test(`${w}×${h}: every difficulty's name reads at 4.5:1 on its row, at rest and hovered, built-in look and Classic (measured)`, async () => {
+    test(`${w}×${h}: every difficulty's name reads at 4.5:1 on its row, at rest and hovered, built-in look and Classic, with and without color-mix() (measured)`, async (t) => {
       const problems = []; const seen = [];
       for (const classic of [false, true]) {
-        const page = await lobby({ w, h, mobile, classic });
-        await VIEWS['stats-0'](page); await settle(page);
-        for (const hover of [false, true]) {
-          const cells = await diffContrast(page, hover);
-          assert.equal(cells.length, 4, 'the four difficulties of the played history');
-          if (hover) assert.ok(cells.every((c) => c.hovered), 'the row is hovered');
-          assert.equal(new Set(cells.map((c) => c.ink)).size, 4, 'four colours');
-          for (const c of cells) {
-            seen.push(`${classic ? 'classic' : 'astral'}${hover ? ' hover' : ''} ${c.name} ${c.ratio.toFixed(2)}`);
-            if (c.ratio < 4.5) problems.push(`${classic ? 'Classic' : 'built-in'}${hover ? ' hovered' : ''} ${c.name} ${c.ink}: ${c.ratio.toFixed(2)}:1 (${c.fs.toFixed(0)} px)`);
+        for (const mix of [true, false]) {
+          const page = await lobby({ w, h, mobile, classic });
+          await VIEWS['stats-0'](page); await settle(page);
+          // (without color-mix(): Safari before 16.2 — the layer's @supports blocks taken out, the cell's own --d-ink drawn)
+          if (!mix) { await dropColorMix(page, 'stats-astral'); await wait(200); }
+          const look = `${classic ? 'Classic' : 'built-in'}${mix ? '' : ' without color-mix()'}`;
+          for (const hover of [false, true]) {
+            const cells = await diffContrast(page, hover);
+            assert.equal(cells.length, 4, 'the four difficulties of the played history');
+            if (hover) assert.ok(cells.every((c) => c.hovered), 'the row is hovered');
+            assert.equal(new Set(cells.map((c) => c.ink)).size, 4, 'four colours');
+            for (const c of cells) {
+              seen.push(`${look}${hover ? ' hover' : ''} ${c.name} ${c.ratio.toFixed(2)}`);
+              if (c.ratio < 4.5) problems.push(`${look}${hover ? ' hovered' : ''} ${c.name} ${c.ink}: ${c.ratio.toFixed(2)}:1 (${c.fs.toFixed(0)} px)`);
+            }
           }
+          await page.close();
         }
-        await page.close();
       }
-      assert.equal(seen.length, 16, seen.join(' · '));
+      assert.equal(seen.length, 32, seen.join(' · '));
+      t.diagnostic(seen.join(' · '));
       assert.deepEqual(problems, [], seen.join(' · '));
     });
   }
@@ -551,12 +557,12 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
     }, png, info, sel);
   };
   /** A browser without color-mix(): the layer's @supports blocks taken out of the page. */
-  const dropColorMix = (page) => page.evaluate(() => {
+  const dropColorMix = (page, sheet = 'loadout-astral') => page.evaluate((sheet) => {
     for (const s of document.styleSheets) {
-      if (!/\/loadout-astral\.css/.test(s.href || '')) continue;
+      if (!(s.href || '').endsWith(`/${sheet}.css`)) continue;
       for (let i = s.cssRules.length - 1; i >= 0; i--) if (s.cssRules[i] instanceof CSSSupportsRule) s.deleteRule(i);
     }
-  });
+  }, sheet);
   for (const [w, h, mobile] of [[1600, 900, false], [844, 390, true]]) {
     test(`${w}×${h}: the card view without its pictures — every tier's initial (4.5:1) and an alliance's dot (3:1) read, both looks, with and without color-mix()`, async (t) => {
       const problems = []; const seen = [];

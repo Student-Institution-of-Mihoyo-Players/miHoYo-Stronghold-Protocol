@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { G, read, strip, rulesOf, THEMES, colour, contrast, variantCollisions, ungatedColorMix, split, outranks, oklab } from '../helpers/astralLayer.js';
 import { DIFFICULTY_COLORS } from '../../shared/constants.js';
+import { DIFFICULTY_INKS, DIFFICULTY_INK_SHARE, liftToWhite } from '../../public/js/ui/stats.js';
 
 const LO = 'public/css/screens/loadout-astral.css';
 const ST = 'public/css/screens/stats-astral.css';
@@ -88,8 +89,9 @@ test('the states the base sheets tell apart stay apart (the gate outranks them: 
   // (a generic cell rule outranks a variant stated on the element: #29's audit — the check reads element-final rules too)
   const probe = [...ST_RULES.filter((r) => r.sel !== `${G}.st-table td.st-diff`)];
   assert.ok(variantCollisions(probe).some((x) => /\.st-table td\.st-diff \{ color \}/.test(x)), 'the check sees a variant on an element');
-  // the statistics cells the base sheet tells apart: a difficulty in its colour, the time and the chevron secondary (the grey the base draws them in)
-  assert.equal(rule(ST_RULES, '.st-table td.st-diff').color, 'var(--d-color, var(--text-md))');
+  // the statistics cells the base sheet tells apart: a difficulty in its colour (its lifted ink, --d-ink, where the cell has
+  // one), the time and the chevron secondary (the grey the base draws them in)
+  assert.equal(rule(ST_RULES, '.st-table td.st-diff').color, 'var(--d-ink, var(--d-color, var(--text-md)))');
   assert.equal(rule(ST_RULES, '.st-table td.st-t').color, 'var(--text-md)');
   assert.equal(rule(ST_RULES, '.st-table td.st-go').color, 'var(--text-md)');
 });
@@ -166,12 +168,22 @@ test('every row rings in its own tier: a base default that outranks its tier var
   assert.equal(rule(LO_RULES, '.lo-card__art')['box-shadow'], '0 0 0 2px var(--tc)');
 });
 
-test('a difficulty\'s name reads on its row in both looks (4.5:1), the hues in their order, the four no closer than before', () => {
-  // the raw colour where color-mix() is missing, lifted toward the theme's white behind @supports (the last rule wins)
+test('a difficulty\'s name reads on its row in both looks (4.5:1), with or without color-mix(), the hues in their order, the four no closer than before', () => {
+  // where color-mix() is missing (Safari before 16.2), the cell's own --d-ink (the colour lifted toward white in the page,
+  // ui/stats.js DIFFICULTY_INKS); behind @supports, lifted toward the theme's --text-hi (the last rule wins)
   const [plain, lifted] = ST_RULES.filter((r) => r.sel === `${G}.st-table td.st-diff`).map((r) => r.decls.color);
-  assert.equal(plain, 'var(--d-color, var(--text-md))');
+  assert.equal(plain, 'var(--d-ink, var(--d-color, var(--text-md)))');
   const m = /^color-mix\(in srgb, var\(--d-color, var\(--text-md\)\) ([\d.]+)%, var\(--text-hi\)\)$/.exec(lifted || '');
   assert.ok(m, `the lifted ink: ${lifted}`);
+  // the fallback ink is the same share of the colour, the rest white, for every difficulty, and the table writes it
+  assert.equal(DIFFICULTY_INK_SHARE * 100, Number(m[1]), 'one share for both paths');
+  assert.deepEqual(Object.keys(DIFFICULTY_INKS), Object.keys(DIFFICULTY_COLORS));
+  for (const [d, c] of Object.entries(DIFFICULTY_COLORS)) {
+    const want = colour(`color-mix(in srgb, ${c} ${m[1]}%, #ffffff)`, THEMES.astral).map(Math.round);
+    assert.deepEqual(colour(DIFFICULTY_INKS[d], THEMES.astral), want, `${d}: ${DIFFICULTY_INKS[d]}`);
+  }
+  assert.equal(liftToWhite('#000000', .6), '#666666'); assert.equal(liftToWhite('red'), null);
+  assert.match(read('public/js/screens/stats.js'), /<td class="st-diff" style=\$\{DIFFICULTY_COLORS\[d\] \? `--d-color:\$\{DIFFICULTY_COLORS\[d\]\};--d-ink:\$\{DIFFICULTY_INKS\[d\]\}`/);
   assert.match(strip(read(ST)), /@supports \(color: color-mix\(in srgb, red 50%, blue\)\) \{\s*html:not\(\[data-sp-official\]\) \.st-table td\.st-diff \{[^}]*color: color-mix/);
   // the row's face: the dark slab (bg-0 at .5; hovered bg-1 at .75) over the sky — never lighter than --bg-3 (measured in
   // Chrome: test/ui/loadout-astral.browser.test.js), so the bound here is --bg-3 itself, opaque. The name is 14 px bold.
@@ -184,6 +196,7 @@ test('a difficulty\'s name reads on its row in both looks (4.5:1), the hues in t
     const raw = Object.values(DIFFICULTY_COLORS).map((v) => colour(v, th));
     const ink = (v) => `color-mix(in srgb, ${v} ${m[1]}%, var(--text-hi))`;
     const inks = Object.values(DIFFICULTY_COLORS).map((v) => colour(ink(v), th));
+    const fallback = Object.values(DIFFICULTY_INKS).map((v) => colour(v, th));
     // (the raw reds are the audit's finding: the check sees them)
     assert.ok(Object.values(DIFFICULTY_COLORS).some((v) => contrast(v, 'var(--bg-3)', th) < 4.5), `${name}: the raw colours would fail`);
     const names = Object.keys(DIFFICULTY_COLORS);
@@ -191,10 +204,16 @@ test('a difficulty\'s name reads on its row in both looks (4.5:1), the hues in t
       const r = contrast(ink(v), 'var(--bg-3)', th);
       if (r < 4.5) failures.push(`${name} ${d}: ${r.toFixed(2)}:1`);
     }
+    for (const [d, v] of Object.entries(DIFFICULTY_INKS)) {
+      const r = contrast(v, 'var(--bg-3)', th);
+      if (r < 4.5) failures.push(`${name} ${d} without color-mix(): ${r.toFixed(2)}:1`);
+    }
     // amber → orange → red → crimson, in that order still (each its hue family; the four apart, below)
     const order = (cs) => cs.map((c, j) => [hue(c), j]).sort((a, b) => b[0] - a[0]).map(([, j]) => names[j]).join(' > ');
     if (order(inks) !== order(raw)) failures.push(`${name}: hue order ${order(inks)} (was ${order(raw)})`);
     if (apart(inks) < apart(raw)) failures.push(`${name}: the closest two ΔE ${apart(inks).toFixed(1)} < ${apart(raw).toFixed(1)} before`);
+    if (order(fallback) !== order(raw)) failures.push(`${name} without color-mix(): hue order ${order(fallback)} (was ${order(raw)})`);
+    if (apart(fallback) < apart(raw)) failures.push(`${name} without color-mix(): the closest two ΔE ${apart(fallback).toFixed(1)} < ${apart(raw).toFixed(1)} before`);
   }
   assert.deepEqual(failures, []);
 });

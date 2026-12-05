@@ -138,14 +138,15 @@ html:not([data-sp-official]) .st-table tr.is-clickable:hover .st-go { color: var
 /* the cells the base sheet tells apart keep their meaning (the generic cell above outranks them): a difficulty in its own
    colour; the time and the row's chevron secondary, in the grey the base draws them (its `.st-table td` outranks their
    own `.st-t` / `.st-go`), under the white of the other cells */
-html:not([data-sp-official]) .st-table td.st-diff { color: var(--d-color, var(--text-md)); }
-/* …lifted toward the theme's white so the bold name (14px, 11px on a phone) reads on the dark row (the raw Perilous / Dire /
-   Ultimate reds measured 3.1–4.5:1): 60% keeps the four in their order (amber, orange, red, crimson) and no closer than
-   before, each at least 4.7:1 on --bg-3, lighter than any row's face in either look (test/ui/loadout-astral.test.js);
-   without color-mix() the raw colour stays */
+/* …lifted toward white so the bold name (14px, 11px on a phone) reads on the dark row (the raw Perilous / Dire / Ultimate
+   reds measured 3.1–4.5:1): 60% keeps the four in their order (amber, orange, red, crimson) and no closer than before,
+   each at least 4.7:1 on --bg-3, lighter than any row's face in either look (test/ui/loadout-astral.test.js). Without
+   color-mix() (Safari before 16.2) the cell's own --d-ink, the same 60% toward white worked out in the page
+   (ui/stats.js DIFFICULTY_INKS); with it, toward the theme's own --text-hi */
+html:not([data-sp-official]) .st-table td.st-diff { color: var(--d-ink, var(--d-color, var(--text-md))); }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   html:not([data-sp-official]) .st-table td.st-diff {
-    color: var(--d-color, var(--text-md)); /* fallback: no color-mix() (the static guard; supported here) */
+    color: var(--d-ink, var(--d-color, var(--text-md))); /* fallback: no color-mix() (the static guard; supported here) */
     color: color-mix(in srgb, var(--d-color, var(--text-md)) 60%, var(--text-hi));
   }
 }
