@@ -539,22 +539,30 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
     });
   }
 
-  test('the card view keeps its caption, its only title; the headers over tabs or a title hide theirs (desktop)', async () => {
+  test('the card view keeps its caption, its only title, readable on the sky (4.5:1, both looks); the headers over tabs or a title hide theirs (desktop)', async () => {
     const caption = (page) => page.evaluate(() => {
       const m = document.querySelector('.lo-top__center > .micro'); const r = m.getBoundingClientRect();
       return { text: m.textContent.trim(), shown: getComputedStyle(m).visibility === 'visible' && r.width > 0 && r.height > 0 };
     });
-    const page = await lobby();
-    await VIEWS.list(page); await settle(page);
-    assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: false }, 'over the tabs: decoration');
-    await page.click('[data-testid=loadout-view-deck]'); await page.waitForSelector('.lo-op__pick', { visible: true }); await settle(page);
-    assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: true }, 'the card view\'s title');
-    // without the note under it (locked, 快速配置 closed) it is all the header's middle says
-    await page.evaluate(() => document.querySelector('.lo-top__note')?.remove()); await wait(100);
-    assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: true }, 'alone');
-    // the card view's 干员持有: its <h2> is the title, the caption decoration again
-    await page.click('[data-testid=loadout-ownership]'); await page.waitForSelector('.lo-top__title', { visible: true }); await settle(page);
-    assert.deepEqual(await caption(page), { text: 'OPERATOR ROSTER', shown: false }, 'over a title: decoration');
-    await page.close();
+    const seen = [];
+    for (const classic of [false, true]) {
+      const look = classic ? 'Classic' : 'built-in';
+      const page = await lobby({ classic });
+      await VIEWS.list(page); await settle(page);
+      assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: false }, `${look}: over the tabs, decoration`);
+      await page.click('[data-testid=loadout-view-deck]'); await page.waitForSelector('.lo-op__pick', { visible: true }); await settle(page);
+      assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: true }, `${look}: the card view's title`);
+      // without the note under it (locked, 快速配置 closed) it is all the header's middle says; small type: 4.5:1
+      await page.evaluate(() => document.querySelector('.lo-top__note')?.remove()); await wait(100);
+      assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: true }, `${look}: alone`);
+      const r = await behind(page, '.lo-top__center > .micro', 'text');
+      seen.push(`${look} ${r.toFixed(2)}`);
+      assert.ok(r >= 4.5, `${look}: the caption ${r.toFixed(2)}:1`);
+      // the card view's 干员持有: its <h2> is the title, the caption decoration again
+      await page.click('[data-testid=loadout-ownership]'); await page.waitForSelector('.lo-top__title', { visible: true }); await settle(page);
+      assert.deepEqual(await caption(page), { text: 'OPERATOR ROSTER', shown: false }, `${look}: over a title, decoration`);
+      await page.close();
+    }
+    assert.equal(seen.length, 2, seen.join(' · '));
   });
 });

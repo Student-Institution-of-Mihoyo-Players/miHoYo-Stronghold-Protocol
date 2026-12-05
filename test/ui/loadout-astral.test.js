@@ -289,4 +289,12 @@ test('the header\'s English caption is hidden only where a title or the tabs sta
   assert.equal(src.match(/lo-top__heading/g).length, 1, 'only the card view\'s 干员调配 caption is a heading');
   assert.match(src, /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : 'SELF-SELECT SQUAD'\}<\/\/>\n\s*<h2 class="lo-top__title">/);
   assert.match(src, /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : tab === 'diy' \? 'SELF-SELECT SQUAD' : 'OPERATOR LOADOUT'\}<\/\/>\n\s*<div class="lo-tabs"/);
+  // the heading reads as one: the header's white ink, not the caption's accent (the sky's own glow), on the sky's colours
+  const ink = rule(LO_RULES, '.lo-top__heading').color;
+  assert.equal(ink, 'var(--text-hi)');
+  for (const [name, th] of Object.entries(THEMES)) {
+    const r = contrast(ink, 'var(--accent-800)', th);
+    assert.ok(r >= 4.5, `${name}: the heading ${r.toFixed(2)}:1 on the sky`);
+    assert.ok(contrast('var(--accent-700)', 'var(--accent-800)', th) < 4.5, `${name}: the caption's own ink would not read`);
+  }
 });

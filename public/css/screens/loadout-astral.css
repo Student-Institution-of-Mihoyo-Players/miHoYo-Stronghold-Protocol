@@ -27,6 +27,7 @@ html:not([data-sp-official]) .lo-top { background: linear-gradient(180deg, rgb(v
 html:not([data-sp-official]) .lo-top::after { display: none; }
 /* (the English caption over the tabs or a title; the card view's own caption is its only title, so it stays: .lo-top__heading) */
 html:not([data-sp-official]) .lo-top__center > .micro:not(.lo-top__heading) { visibility: hidden; }
+html:not([data-sp-official]) .lo-top__heading { color: var(--text-hi); } /* (the header's white type: the caption's accent is the sky's own glow) */
 html:not([data-sp-official]) .lo-top__icon { color: var(--text-hi); }
 html:not([data-sp-official]) .lo-tabs { border-radius: var(--radius-pill); background: rgb(var(--bg-0-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim-hi); }
 html:not([data-sp-official]) .lo-tab { border-radius: var(--radius-pill); border-bottom-color: transparent; color: var(--text-md); }
