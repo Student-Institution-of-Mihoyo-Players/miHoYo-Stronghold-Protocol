@@ -195,7 +195,8 @@ test('the tier marker: the official shopLevelSprite tag of that tier, the CSS ma
   const art = TierMark({ m, tier: 5, count: 18 });
   assert.ok(hasClass(art, 'lo-tmark') && hasClass(art, 'tier--5'));
   assert.equal(art.props['aria-hidden'], 'true');
-  const img = find(art, (v) => v.type === Img)[0];
+  // (OfficialImg: the sprite under an official-art theme, the CSS marker in the built-in look — menus' own test)
+  const img = find(art, (v) => v.type === Img || v.type?.name === 'OfficialImg')[0];
   assert.equal(img.props.src, '/assets/ui/shopLevelSprite/shop_level_tag_5.png');
   assert.equal(img.props.class, 'lo-tmark__art');
   assert.equal(textOf(byClass(art, 'lo-tmark__cnt')[0]), '18');
@@ -204,7 +205,7 @@ test('the tier marker: the official shopLevelSprite tag of that tier, the CSS ma
   assert.ok(hasClass(css, 'lo-tmark__css'));
   assert.equal(textOf(byClass(css, 'lo-tmark__no')[0]), 'NO.');
   assert.equal(textOf(byClass(css, 'lo-tmark__n')[0]), 'V');
-  assert.equal(find(TierMark({ m: null, tier: 2, count: 1 }), (v) => v.type === Img)[0].props.src, null, 'no manifest: the CSS marker');
+  assert.equal(find(TierMark({ m: null, tier: 2, count: 1 }), (v) => v.type === Img || v.type?.name === 'OfficialImg')[0].props.src, null, 'no manifest: the CSS marker');
 });
 
 test('the ⓘ sheet has its own name, not the official tutorial chapter\'s 调度手册', () => {
