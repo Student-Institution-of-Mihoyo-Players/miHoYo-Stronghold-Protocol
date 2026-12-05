@@ -25,7 +25,8 @@ html:not([data-sp-official]) .lo__bg { background: var(--accent-800); background
 /* ---- the header: white type over a hairline; the tabs the dark track with the light pill (curr_5 Hot Strategies) ---- */
 html:not([data-sp-official]) .lo-top { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .5), rgb(var(--bg-0-rgb) / 0)); border-bottom-color: var(--rim-hi); }
 html:not([data-sp-official]) .lo-top::after { display: none; }
-html:not([data-sp-official]) .lo-top__center > .micro { visibility: hidden; }
+/* (the English caption over the tabs or a title; the card view's own caption is its only title, so it stays: .lo-top__heading) */
+html:not([data-sp-official]) .lo-top__center > .micro:not(.lo-top__heading) { visibility: hidden; }
 html:not([data-sp-official]) .lo-top__icon { color: var(--text-hi); }
 html:not([data-sp-official]) .lo-tabs { border-radius: var(--radius-pill); background: rgb(var(--bg-0-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim-hi); }
 html:not([data-sp-official]) .lo-tab { border-radius: var(--radius-pill); border-bottom-color: transparent; color: var(--text-md); }
@@ -221,20 +222,24 @@ html:not([data-sp-official]) .lo--deck .lo__bg { background: var(--accent-800); 
 html:not([data-sp-official]) .lo-op__card { background: rgb(var(--bg-0-rgb) / .78); border-color: var(--rim); box-shadow: 0 .05rem .16rem rgba(0, 0, 0, .35); }
 html:not([data-sp-official]) .lo-op:hover .lo-op__card { border-color: var(--rim-hi); }
 html:not([data-sp-official]) .lo-op.is-sel .lo-op__card { border-color: var(--paper); box-shadow: 0 0 0 1px var(--paper), 0 .05rem .16rem rgba(0, 0, 0, .35); }
+/* (the face without color-mix(): a dark slab, never the base's pale paper under the layer's light inks) */
+html:not([data-sp-official]) .lo-op__pick { border-color: rgb(var(--paper-rgb) / .28); background: var(--bg-2); }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   html:not([data-sp-official]) .lo-op__pick {
     background: var(--bg-2); /* fallback: no color-mix() (the static guard; supported here) */
     background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 14%, var(--bg-2)), color-mix(in srgb, var(--tc) 55%, var(--bg-1)) 82%);
   }
 }
-html:not([data-sp-official]) .lo-op__pick { border-color: rgb(var(--paper-rgb) / .28); }
-html:not([data-sp-official]) .lo-op__glyph { color: var(--text-lo); }
+/* a portrait that fails to load: its initial on a dark plate of its own (no tier's gradient is ground for type) */
+html:not([data-sp-official]) .lo-op__glyph { color: var(--text-md); background: var(--bg-1); }
 html:not([data-sp-official]) .lo-op__kit { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .4), rgb(var(--bg-0-rgb) / .88)); }
 html:not([data-sp-official]) .lo-op__slot { border-color: var(--rim-hi); }
 html:not([data-sp-official]) .lo-op__lv { border-radius: 0; border-color: var(--rim); background: rgb(var(--bg-1-rgb) / .7); }
 html:not([data-sp-official]) .lo-op__mark { background: var(--paper); box-shadow: none; }
 html:not([data-sp-official]) .lo-op__bond { border-radius: 0; transform: rotate(45deg) scale(.78); background: var(--paper); border-color: var(--paper); }
 html:not([data-sp-official]) .lo-op__bond img { transform: rotate(-45deg); filter: brightness(0); }
+/* (an icon that fails to load: its dot is the badge's ink, as the icon is) */
+html:not([data-sp-official]) .lo-op__bond .lo-bond__dot { background: var(--text-on-paper); }
 html:not([data-sp-official]) .lo-op__pot i.is-on { background: var(--paper); }
 html:not([data-sp-official]) .lo-op__quick { background: rgb(var(--bg-0-rgb) / .86); border-color: var(--rim); }
 html:not([data-sp-official]) .lo-op--diy { background: rgb(var(--bg-0-rgb) / .5); border-color: var(--rim-hi); }

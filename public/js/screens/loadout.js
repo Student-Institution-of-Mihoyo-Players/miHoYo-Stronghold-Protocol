@@ -881,7 +881,7 @@ function LoadoutScreen({ st }) {
         ${deck ? html`<button type="button" class="lo-info" data-testid="loadout-help" onClick=${() => setHelp(true)} aria-label=${t('卡片视图说明')} title=${t('卡片视图说明')}><${Icon} name="info" /></button>` : null}
       </div>
       ${deck ? html`<div class="lo-top__center">
-        ${tab === 'loadout' ? html`<${MicroLabel} tone="mint">${quick ? 'QUICK ASSEMBLE' : 'OPERATOR LOADOUT'}<//>
+        ${tab === 'loadout' ? html`<${MicroLabel} tone="mint" class="lo-top__heading">${quick ? 'QUICK ASSEMBLE' : 'OPERATOR LOADOUT'}<//>
           ${deckNote ? html`<p class="lo-top__note" title=${deckNote}>${deckNote}</p>` : null}`
         : html`<${MicroLabel} tone="mint">${tab === 'ownership' ? 'OPERATOR ROSTER' : 'SELF-SELECT SQUAD'}<//>
           <h2 class="lo-top__title">${tab === 'ownership' ? t('干员持有') : t('自选编队')}</h2>`}

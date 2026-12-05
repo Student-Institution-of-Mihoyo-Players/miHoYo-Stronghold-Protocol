@@ -36,7 +36,7 @@ test('every rule steps aside for an official-art theme; no keyframes of their ow
 
 test('only decoration and official art are hidden: English captions, the old backdrop and seams, the event\'s sprites and frames', () => {
   const allowed = [
-    /^\.(lo|st)-top::after$/, /^\.(lo|st)-top__center > \.micro$/, /^\.lo-sec__head h3 > \.micro$/, /^\.st-card > \.micro$/,
+    /^\.(lo|st)-top::after$/, /^\.st-top__center > \.micro$/, /^\.lo-top__center > \.micro:not\(\.lo-top__heading\)$/, /^\.lo-sec__head h3 > \.micro$/, /^\.st-card > \.micro$/,
     /^\.lo-quickbtn__txt small$/, /^\.lo-tmark__no$/,
     // official sprites (the built-in look draws its own): the selected skill's frame and pointer, the statistics plates
     /^\.lo-sicon \.lo-sicon__outline$/, /^\.lo-skill__deco img$/,
@@ -226,4 +226,67 @@ test('the card view\'s tier marker: the event\'s sprite only under an official-a
   const src = read('public/js/screens/loadout.js');
   assert.match(src, /function OfficialImg\(\{ src, \.\.\.props \}\) \{\n\s*const official = useOfficialLook\(\);\n\s*return html`<\$\{Img\} src=\$\{official \? src : null\} \.\.\.\$\{props\} \/>`;/);
   assert.match(src, /<\$\{OfficialImg\} src=\$\{uiUrl\(m, `shopLevelSprite\/shop_level_tag_\$\{tier\}`\)\} class="lo-tmark__art"/);
+});
+
+// ---- #29's review of fd2ff2f7: the card view's fallbacks and its title -------------------------------------------------
+
+/** The layer's rules a browser without color-mix() applies: the @supports gate's blocks taken out. */
+const withoutColorMix = (file) => {
+  let css = strip(read(file));
+  const gate = '@supports (color: color-mix(in srgb, red 50%, blue))';
+  for (let at = css.indexOf(gate); at >= 0; at = css.indexOf(gate)) {
+    let i = css.indexOf('{', at) + 1;
+    for (let depth = 1; depth; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+    css = css.slice(0, at) + css.slice(i);
+  }
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, head, body]) => head.split(/,(?![^(]*\))/).map((s) => ({
+    sel: s.trim().replace(/\s+/g, ' '), decls: Object.fromEntries([...body.matchAll(/([\w-]+)\s*:\s*([^;]+)/g)].map(([, p, v]) => [p.trim(), v.trim()])),
+  })));
+};
+
+test('a portrait that fails to load: its initial on a dark plate of its own, readable in both looks, with or without color-mix()', () => {
+  // (review P2: --text-lo over the tier's gradient measured 1.53:1 for Classic's tier 2; without color-mix() the base's pale
+  // gradient stayed under the light ink, 1.52:1)
+  const glyph = rule(LO_RULES, '.lo-op__glyph');
+  assert.match(glyph.background || '', /^var\(--bg-\d\)$/, 'an opaque surface role: the card\'s gradient never shows through the letter');
+  assert.match(glyph.color || '', /^var\(--text-(hi|md)\)$/, 'a text role');
+  // the card's face where color-mix() is missing: a dark surface role, not the base's pale paper
+  const plain = withoutColorMix(LO).filter((r) => r.sel === `${G}.lo-op__pick` && r.decls.background).map((r) => r.decls.background);
+  assert.deepEqual(plain, ['var(--bg-2)'], 'the card\'s face without color-mix()');
+  const failures = [];
+  for (const [name, th] of Object.entries(THEMES)) {
+    const r = contrast(glyph.color, glyph.background, th);
+    if (r < 4.5) failures.push(`${name}: the initial ${r.toFixed(2)}:1`);
+    // (and the old ink over the brightest stop of the old gradient fails: the check is not blind)
+    const old = Math.min(...[1, 2, 3, 4, 5, 6].map((t) => contrast('var(--text-lo)', `color-mix(in srgb, var(--tier-${t}) 55%, var(--bg-1))`, th)));
+    if (name === 'classic') assert.ok(old < 3, `classic: the old ink measured ${old.toFixed(2)}:1`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('a missing alliance icon: its dot is the light badge\'s ink (3:1 at least for a drawn mark), in both looks', () => {
+  // (review P3: the base's dot on the --paper badge measured 1.44:1)
+  const badge = rule(LO_RULES, '.lo-op__bond').background;
+  assert.equal(badge, 'var(--paper)');
+  const dot = rule(LO_RULES, '.lo-op__bond .lo-bond__dot').background;
+  assert.equal(dot, 'var(--text-on-paper)', 'the ink that belongs on --paper (a drawn mark: theme-tokens.test.js TEXT_MARKS)');
+  for (const [name, th] of Object.entries(THEMES)) {
+    const r = contrast(dot, badge, th);
+    assert.ok(r >= 3, `${name}: the dot ${r.toFixed(2)}:1`);
+  }
+  // the markup: both the card's badges and the dot it falls back to
+  assert.match(read('public/js/screens/loadout.js'), /<span key=\$\{b\} class="lo-op__bond"[^\n]*\n\s*<\$\{Img\} src=\$\{bondIconUrl\(m, b\)\} fallback=\$\{html`<i class="lo-bond__dot"><\/i>`\} \/>/);
+});
+
+test('the header\'s English caption is hidden only where a title or the tabs stand under it: the card view\'s own title stays', () => {
+  // (review P3: in the card view OPERATOR LOADOUT is the only title; locked, with 快速配置 closed, the header was empty)
+  const hidden = LO_RULES.filter((r) => r.decls.visibility === 'hidden' && /\.lo-top__center/.test(r.sel)).map((r) => r.sel.slice(G.length));
+  assert.deepEqual(hidden, ['.lo-top__center > .micro:not(.lo-top__heading)']);
+  const src = read('public/js/screens/loadout.js');
+  // the card view's 干员调配 header: the caption is its heading (a note may follow it, never a title)
+  assert.match(src, /\$\{tab === 'loadout' \? html`<\$\{MicroLabel\} tone="mint" class="lo-top__heading">\$\{quick \? 'QUICK ASSEMBLE' : 'OPERATOR LOADOUT'\}<\/\/>\n\s*\$\{deckNote \? html`<p class="lo-top__note"/);
+  // every other caption stands over the tabs or a title (<h2 class="lo-top__title">): those stay decoration
+  assert.equal(src.match(/lo-top__heading/g).length, 1, 'only the card view\'s 干员调配 caption is a heading');
+  assert.match(src, /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : 'SELF-SELECT SQUAD'\}<\/\/>\n\s*<h2 class="lo-top__title">/);
+  assert.match(src, /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : tab === 'diy' \? 'SELF-SELECT SQUAD' : 'OPERATOR LOADOUT'\}<\/\/>\n\s*<div class="lo-tabs"/);
 });

@@ -7,6 +7,9 @@
 //   a chip's and a tile's text inside its box;
 // - the built-in look draws the sky, round tier-ringed portraits and the drawn tier marker; an official-art theme (a flip of
 //   html[data-sp-official]) brings back the old look and the event's tier sprite.
+// - (#29's review of fd2ff2f7) in the card view, with every picture failing to load: a portrait's initial and an alliance's
+//   dot, measured in pixels, read on what is drawn behind them in both looks, with and without the layer's color-mix() rules;
+//   and the card view's caption, its only title, stays shown while the other headers' captions (over tabs or a title) go.
 // - (#29's audit) the name's tier band, measured in pixels, keeps the white name at 4.5:1 for all six tiers in the built-in
 //   look and Classic, desktop and phone; the round portrait never clips the tier chip or the customized flag (a normal and
 //   a customized operator, desktop and phone); and no element the base sheets colour by its own class is repainted by a
@@ -75,9 +78,14 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
   });
 
   /** The lobby (盟约, a played history) in a fresh context at a viewport, language and 文字大小. */
-  const lobby = async ({ w = 1600, h = 900, mobile = false, lang = 'en', size = null, classic = false, loadout = null } = {}) => {
+  const lobby = async ({ w = 1600, h = 900, mobile = false, lang = 'en', size = null, classic = false, loadout = null, noArt = false } = {}) => {
     const page = await (await browser.createBrowserContext()).newPage();
     await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
+    // (`noArt`: every picture fails to load, as on a machine without the art: the fallbacks are what is drawn)
+    if (noArt) {
+      await page.setRequestInterception(true);
+      page.on('request', (r) => (r.resourceType() === 'image' && !r.url().startsWith('data:') ? r.abort() : r.continue()));
+    }
     await page.evaluateOnNewDocument((size, stats, classic, loadout) => {
       try {
         if (size || classic) localStorage.setItem('sp.pref.settings', JSON.stringify({ ...(size ? { textSize: size } : {}), ...(classic ? { uiTheme: 'preset:classic' } : {}) }));
@@ -466,4 +474,87 @@ describe('the data screens\' layers in headless Chrome', { skip }, () => {
       assert.deepEqual(problems, [], seen.join(' · '));
     });
   }
+
+  /** The lowest contrast of an element's ink against the pixels drawn behind it: `text` hides its glyphs (the ink is its
+   *  colour), `mark` hides the element itself (the ink is its fill); its box, 1px in from each edge, is shot. */
+  const behind = async (page, sel, mode) => {
+    const info = await page.evaluate((sel, mode) => {
+      const el = document.querySelector(sel); el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+      const ink = mode === 'text' ? cs.color : cs.backgroundColor;
+      if (mode === 'text') { el.style.color = 'transparent'; el.style.textShadow = 'none'; } else el.style.visibility = 'hidden';
+      return { ink, x: r.left + 1, y: r.top + 1, w: r.width - 2, h: r.height - 2 };
+    }, sel, mode);
+    await wait(150);
+    const png = await page.screenshot({ clip: { x: info.x, y: info.y, width: Math.max(1, info.w), height: Math.max(1, info.h) }, captureBeyondViewport: false, encoding: 'base64' });
+    return page.evaluate(async (png, info, sel) => {
+      const el = document.querySelector(sel); el.style.color = ''; el.style.textShadow = ''; el.style.visibility = '';
+      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, img.width, img.height).data;
+      const L = (r, gg, b) => [r, gg, b].map((c) => { const s = c / 255; return s <= .03928 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4; }).reduce((a, x, k) => a + x * [.2126, .7152, .0722][k], 0);
+      const ch = info.ink.match(/[\d.]+/g).slice(0, 3).map(Number); const li = L(...(/^color\(srgb/.test(info.ink) ? ch.map((c) => c * 255) : ch));
+      let min = Infinity;
+      for (let k = 0; k < d.length; k += 4) { const lp = L(d[k], d[k + 1], d[k + 2]); min = Math.min(min, (Math.max(li, lp) + .05) / (Math.min(li, lp) + .05)); }
+      return min;
+    }, png, info, sel);
+  };
+  /** A browser without color-mix(): the layer's @supports blocks taken out of the page. */
+  const dropColorMix = (page) => page.evaluate(() => {
+    for (const s of document.styleSheets) {
+      if (!/\/loadout-astral\.css/.test(s.href || '')) continue;
+      for (let i = s.cssRules.length - 1; i >= 0; i--) if (s.cssRules[i] instanceof CSSSupportsRule) s.deleteRule(i);
+    }
+  });
+  for (const [w, h, mobile] of [[1600, 900, false], [844, 390, true]]) {
+    test(`${w}×${h}: the card view without its pictures — every tier's initial (4.5:1) and an alliance's dot (3:1) read, both looks, with and without color-mix()`, async () => {
+      const problems = []; const seen = [];
+      for (const classic of [false, true]) {
+        for (const mix of [true, false]) {
+          const page = await lobby({ w, h, mobile, classic, noArt: true });
+          await VIEWS.deck(page); await settle(page);
+          if (!mix) { await dropColorMix(page); await wait(200); }
+          const look = `${classic ? 'Classic' : 'built-in'}${mix ? '' : ' without color-mix()'}`;
+          for (let t = 1; t <= 6; t++) {
+            const sel = `.lo-op--t${t}:not(.lo-op--diy) .lo-op__glyph`;
+            // (the pictures load lazily: a card's request, and so its fallback, comes once it is on screen)
+            await page.evaluate((t) => document.querySelector(`.lo-op--t${t}:not(.lo-op--diy) .lo-op__pick`)
+              ?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }), t);
+            await page.waitForSelector(sel, { visible: true, timeout: 5000 }).catch(() => null);
+            assert.ok(await page.$(sel), `${look}: tier ${t}'s card draws its initial`);
+            const r = await behind(page, sel, 'text');
+            seen.push(`${look} t${t} ${r.toFixed(2)}`);
+            if (r < 4.5) problems.push(`${look} tier ${t}'s initial: ${r.toFixed(2)}:1`);
+          }
+          const dot = '.lo-op:not(.lo-op--diy) .lo-op__bond .lo-bond__dot';
+          assert.ok(await page.$(dot), `${look}: an alliance badge draws its dot`);
+          const r = await behind(page, dot, 'mark');
+          seen.push(`${look} dot ${r.toFixed(2)}`);
+          if (r < 3) problems.push(`${look} an alliance's dot: ${r.toFixed(2)}:1`);
+          await page.close();
+        }
+      }
+      assert.equal(seen.length, 28, seen.join(' · '));
+      assert.deepEqual(problems, [], seen.join(' · '));
+    });
+  }
+
+  test('the card view keeps its caption, its only title; the headers over tabs or a title hide theirs (desktop)', async () => {
+    const caption = (page) => page.evaluate(() => {
+      const m = document.querySelector('.lo-top__center > .micro'); const r = m.getBoundingClientRect();
+      return { text: m.textContent.trim(), shown: getComputedStyle(m).visibility === 'visible' && r.width > 0 && r.height > 0 };
+    });
+    const page = await lobby();
+    await VIEWS.list(page); await settle(page);
+    assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: false }, 'over the tabs: decoration');
+    await page.click('[data-testid=loadout-view-deck]'); await page.waitForSelector('.lo-op__pick', { visible: true }); await settle(page);
+    assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: true }, 'the card view\'s title');
+    // without the note under it (locked, 快速配置 closed) it is all the header's middle says
+    await page.evaluate(() => document.querySelector('.lo-top__note')?.remove()); await wait(100);
+    assert.deepEqual(await caption(page), { text: 'OPERATOR LOADOUT', shown: true }, 'alone');
+    // the card view's 干员持有: its <h2> is the title, the caption decoration again
+    await page.click('[data-testid=loadout-ownership]'); await page.waitForSelector('.lo-top__title', { visible: true }); await settle(page);
+    assert.deepEqual(await caption(page), { text: 'OPERATOR ROSTER', shown: false }, 'over a title: decoration');
+    await page.close();
+  });
 });
