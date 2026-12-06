@@ -165,7 +165,7 @@ const TEXT_PROPS = /^(color|-webkit-text-fill-color|--btn-fg|--hex-fg|--sw-ink|-
 /** Small drawn marks (dots, plus bars, knobs, pips, a ring's tick) and ink plates on an accent fill: text colour is right there. */
 const TEXT_MARKS = [
   /\.readybtn\.is-on \.readybtn__box$/, /\.team__spmark\.is-turn i$/, /\.rseat__plus::before, \.rseat__plus::after$/,
-  /\.status-dot$/, /\.lo-op__pot i\.is-on$/, /\.set-toggle i::after$/, /\.eqr__aline::before$/, /\.lo-mglyph__slash::after$/,
+  /\.status-dot$/, /\.lo-op__pot i\.is-on$/, /\.lo-op__bond \.lo-bond__dot$/, /\.set-toggle i::after$/, /\.eqr__aline::before$/, /\.lo-mglyph__slash::after$/,
   /\.medal__check$/, /\.gtop__frame::before, \.gtop__frame::after$/, /^\.gtop__frame/, /^\.gtop__plus$/,
 ];
 

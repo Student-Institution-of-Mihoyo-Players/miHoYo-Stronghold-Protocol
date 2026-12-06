@@ -43,7 +43,7 @@ import { ResultView } from './result.js';
 import { toast, toastError } from '../ui/toasts.js';
 import {
   loadStats, peekStatsRecords, saveStats, emptyStats, importStats, exportStats, aggregateStats, countsTowardStats, selfRowOf, roundsOf, isModdedRecord,
-  recordToResult, MAX_RECORDS, FULL_KEEP, IMPORT_MAX_CHARS,
+  recordToResult, MAX_RECORDS, FULL_KEEP, IMPORT_MAX_CHARS, DIFFICULTY_INKS,
   trophyMedalOf, strategyBadgeIds, bondMemberChess, highestBondRecord, achievementRecords, recordVersion, recordsOfVersion, recordsOfSeason,
 } from '../ui/stats.js';
 import { t, N_ } from '../../../shared/i18n.js';
@@ -231,7 +231,7 @@ function Overview({ agg, gd, nickname, records }) {
         ${rows.map((d) => {
           const v = agg.byDifficulty[d];
           return html`<tr key=${d}>
-            <td class="st-diff" style=${`--d-color:${DIFFICULTY_COLORS[d] || 'var(--text-lo)'}`}>${difficultyName(d)}</td>
+            <td class="st-diff" style=${DIFFICULTY_COLORS[d] ? `--d-color:${DIFFICULTY_COLORS[d]};--d-ink:${DIFFICULTY_INKS[d]}` : '--d-color:var(--text-lo)'}>${difficultyName(d)}</td>
             <td class="num">${fmtNum(v.games)}</td>
             <td class="num">${fmtNum(v.wins)}</td>
             <td class="num">${pct(v.wins, v.games)}</td>

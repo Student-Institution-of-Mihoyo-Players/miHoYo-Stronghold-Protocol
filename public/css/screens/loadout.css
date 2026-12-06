@@ -230,7 +230,8 @@
 /* the detail's 潜能 / 练度 section */
 .lo-sec--cult { padding: .08rem .1rem .1rem; margin-bottom: .14rem; background: rgb(var(--bg-0-rgb) / .22); border: 1px solid var(--line); border-left: 3px solid var(--accent-500); }
 .lo-sec--cult .lo-sec__head .lo-badge { margin-left: auto; }
-.lo-cult__row { display: grid; grid-template-columns: max(.5rem, 30px) minmax(0, 1fr); align-items: center; gap: .08rem; }
+/* the label column takes its label's width, at least .5rem (a fixed .5rem ran English 「Development」 under 未精英化) */
+.lo-cult__row { display: grid; grid-template-columns: minmax(max(.5rem, 30px), max-content) minmax(0, 1fr); align-items: center; gap: .08rem; }
 .lo-cult__k { font-size: max(.13rem, 10px); color: var(--text-dim); letter-spacing: .08em; }
 .lo .lo-cult__row .lo-seg { margin-left: 0; flex-wrap: wrap; justify-self: start; }
 .lo-seg--pot button { min-width: max(.36rem, 26px); font-family: var(--font-num); }
