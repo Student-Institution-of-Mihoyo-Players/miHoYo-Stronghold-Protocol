@@ -43,13 +43,20 @@ const PLATE_SPRITES = Object.freeze([
  * 272/211 × 236/178 of it, right edges aligned, its bottom 8/178 of the box above the box's bottom (the box clips the rest).
  */
 const CHAR_BACKDROPS = Object.freeze({
-  'sprites/closure_back_active.webp': Object.freeze({ sprite: 'sprites/bg_open.webp', w: 272 / 211, h: 236 / 178, bottom: 8 / 178 }),
+  'sprites/closure_back_active.webp': Object.freeze({
+    sprite: 'sprites/bg_open.webp',
+    w: 272 / 211,
+    h: 236 / 178,
+    bottom: 8 / 178,
+  }),
 });
 
 /** The plate URL's backdrop, from the same pack, or null. @param {any} groups @param {string|null|undefined} themeId @param {string} plateUrl */
 function charBackdrop(groups, themeId, plateUrl) {
   if (!plateUrl) return null;
-  const group = chainOf(themeId).find((g) => Object.keys(CHAR_BACKDROPS).some((name) => groupUrl(groups, g, name) === plateUrl));
+  const group = chainOf(themeId).find((g) =>
+    Object.keys(CHAR_BACKDROPS).some((name) => groupUrl(groups, g, name) === plateUrl),
+  );
   if (!group) return null;
   const plate = Object.keys(CHAR_BACKDROPS).find((name) => groupUrl(groups, group, name) === plateUrl);
   const back = CHAR_BACKDROPS[plate];
@@ -62,7 +69,11 @@ function charBackdrop(groups, themeId, plateUrl) {
 // frozen_bg_unlock (乌萨斯齐心团, 可露希尔); group_disable is bg_lock or frozen_bg_disable.
 const CHROME_SPRITES = Object.freeze({
   refresh: Object.freeze(['sprites/refresh_bg_normal.webp']),
-  refreshLock: Object.freeze(['sprites/bg_lock.webp', 'sprites/refresh_bg_lock.webp', 'sprites/refresh_bg_disable.webp']),
+  refreshLock: Object.freeze([
+    'sprites/bg_lock.webp',
+    'sprites/refresh_bg_lock.webp',
+    'sprites/refresh_bg_disable.webp',
+  ]),
   frozen: Object.freeze(['sprites/frozen_bg_normal.webp']),
   frozenOn: Object.freeze(['sprites/frozen_bg_unselect.webp', 'sprites/frozen_bg_unlock.webp']),
   frozenLock: Object.freeze(['sprites/bg_lock.webp', 'sprites/frozen_bg_disable.webp']),
@@ -151,7 +162,9 @@ function layoutBoxes(box) {
 }
 
 function boxAt(boxes, suffix, base) {
-  const found = boxes.find((entry) => suffix.every((name, i) => entry.path[entry.path.length - suffix.length + i] === name));
+  const found = boxes.find((entry) =>
+    suffix.every((name, i) => entry.path[entry.path.length - suffix.length + i] === name),
+  );
   if (!found) return null;
   const baseLeft = base?.globalLeft ?? base?.left ?? 0;
   const baseTop = base?.globalTop ?? base?.top ?? 0;
@@ -205,7 +218,8 @@ export function regPrefabImageStyle(node, box, pack, { unitRemX = 0.01, unitRemY
     const dx = -speed[0] * duration * (box.w / tile[0]) * unitRemX;
     const dy = speed[1] * duration * (box.h / tile[1]) * unitRemY;
     style['--reg-prefab-scroll-from'] = material.mask ? '0 0, 0 0' : '0 0';
-    style['--reg-prefab-scroll-to'] = `${Number(dx.toFixed(5))}rem ${Number(dy.toFixed(5))}rem${material.mask ? ', 0 0' : ''}`;
+    style['--reg-prefab-scroll-to'] =
+      `${Number(dx.toFixed(5))}rem ${Number(dy.toFixed(5))}rem${material.mask ? ', 0 0' : ''}`;
     style.animation = `reg-prefab-uv-scroll ${Number(duration.toFixed(3))}s linear infinite`;
   }
   return style;
@@ -228,8 +242,10 @@ export function layoutGroupCss(layout) {
   const pad = Array.isArray(layout.pad) ? layout.pad.map((v) => Number(v) || 0) : null;
   // longhands only: a `padding` shorthand next to a longhand is re-applied by Preact's style diff and wipes the longhand
   if (pad && pad.some(Boolean)) {
-    st.paddingLeft = `${pad[0] / 100}rem`; st.paddingRight = `${pad[1] / 100}rem`;
-    st.paddingTop = `${pad[2] / 100}rem`; st.paddingBottom = `${pad[3] / 100}rem`;
+    st.paddingLeft = `${pad[0] / 100}rem`;
+    st.paddingRight = `${pad[1] / 100}rem`;
+    st.paddingTop = `${pad[2] / 100}rem`;
+    st.paddingBottom = `${pad[3] / 100}rem`;
   }
   if (layout.spacing != null && Number.isFinite(Number(layout.spacing))) st.gap = `${Number(layout.spacing) / 100}rem`;
   return st;
@@ -279,14 +295,21 @@ export function regMaterialStyle(image, box, pack, { unitRemX = 0.01, unitRemY =
   const offset = Array.isArray(m.offset) ? m.offset.map((v) => Number(v) || 0) : [0, 0];
   const per = [(box?.w > 0 ? box.w / tile[0] : 0) * unitRemX, (box?.h > 0 ? box.h / tile[1] : 0) * unitRemY];
   const start = [-offset[0] * per[0], offset[1] * per[1]];
-  if (start[0] || start[1]) style.backgroundPosition = `${Number(start[0].toFixed(5))}rem ${Number(start[1].toFixed(5))}rem`;
+  if (start[0] || start[1])
+    style.backgroundPosition = `${Number(start[0].toFixed(5))}rem ${Number(start[1].toFixed(5))}rem`;
   const rgb = [r * tr, g * tg, b * tb].map((v) => Math.round(v / 255));
-  if (rgb.some((v) => v !== 255)) { style.backgroundColor = `rgb(${rgb.join(' ')})`; style.backgroundBlendMode = 'multiply'; }
+  if (rgb.some((v) => v !== 255)) {
+    style.backgroundColor = `rgb(${rgb.join(' ')})`;
+    style.backgroundBlendMode = 'multiply';
+  }
   const mask = m.mask ? pack.texture(m.mask) : null;
   if (mask) {
-    style.WebkitMaskImage = `url("${mask}")`; style.maskImage = `url("${mask}")`;
-    style.WebkitMaskSize = '100% 100%'; style.maskSize = '100% 100%';
-    style.WebkitMaskRepeat = 'no-repeat'; style.maskRepeat = 'no-repeat';
+    style.WebkitMaskImage = `url("${mask}")`;
+    style.maskImage = `url("${mask}")`;
+    style.WebkitMaskSize = '100% 100%';
+    style.maskSize = '100% 100%';
+    style.WebkitMaskRepeat = 'no-repeat';
+    style.maskRepeat = 'no-repeat';
   }
   if (alpha < 1) style.opacity = String(Number(alpha.toFixed(3)));
   const speed = Array.isArray(m.speed) ? m.speed.map(Number) : null;
@@ -368,44 +391,61 @@ export function regShopCardFaceModel(pack, opts = {}) {
   const rootTier = boxAt(boxes, ['root', 'panel_main', 'btn_card', 'root_tier'], card);
   const badgeName = findNode(root, 'img_chess_level') ? 'img_chess_level' : 'img_tier';
   const badge = boxAt(boxes, ['root', 'panel_main', 'btn_card', 'root_tier', badgeName], card);
-  const namePath = kind === 'item'
-    ? ['root', 'panel_main', 'btn_card', 'group_equip', 'root_name']
-    : ['root', 'panel_main', 'btn_card', 'group_char', 'root_name'];
+  const namePath =
+    kind === 'item'
+      ? ['root', 'panel_main', 'btn_card', 'group_equip', 'root_name']
+      : ['root', 'panel_main', 'btn_card', 'group_char', 'root_name'];
   const namebar = boxAt(boxes, namePath, card);
   const costBox = boxAt(boxes, ['root', 'panel_main', 'root_cost'], card);
-  const cost = costBox ? {
-    style: {
-      left: `${Number((((costBox.left + costBox.w / 2) / card.w) * 100).toFixed(4))}%`,
-      top: `${Number((((costBox.top + costBox.h / 2) / card.h) * 100).toFixed(4))}%`,
-    },
-    width: costBox.w,
-    height: costBox.h,
-  } : null;
-  const bonds = kind === 'chess'
-    ? boxAt(boxes, ['root', 'panel_main', 'btn_card', 'group_char', 'bond_list'], card)
-    : null;
-  const part = (path, parent) => boxAt(boxes, path, parent);
-  const nameParts = kind === 'item'
+  const cost = costBox
     ? {
-      icon: part([...namePath, 'icon'], namebar),
-      name: part([...namePath, 'eqiup_name'], namebar),
-    }
-    : {
-      icon: part([...namePath, 'prof_icon'], namebar),
-      name: part([...namePath, 'char_name'], namebar),
-    };
-  const tierBoxStyle = rootTier && boxCss(rootTier, card);
-  const badgeStyle = badge && rootTier && boxCss({ ...badge, left: badge.left - rootTier.left, top: badge.top - rootTier.top }, rootTier);
-  const viBox = tier === 6
-    ? boxAt(boxes, ['root', 'panel_main', 'btn_card', 'root_tier', 'chess_level_obj_container', 'chess_level_6_obj', 'img_lv'], card)
+        style: {
+          left: `${Number((((costBox.left + costBox.w / 2) / card.w) * 100).toFixed(4))}%`,
+          top: `${Number((((costBox.top + costBox.h / 2) / card.h) * 100).toFixed(4))}%`,
+        },
+        width: costBox.w,
+        height: costBox.h,
+      }
     : null;
-  const vi = viBox && badge ? {
-    node: viBox.node,
-    box: viBox,
-    style: boxCss({ ...viBox, left: viBox.left - badge.left, top: viBox.top - badge.top }, badge),
-  } : null;
+  const bonds =
+    kind === 'chess' ? boxAt(boxes, ['root', 'panel_main', 'btn_card', 'group_char', 'bond_list'], card) : null;
+  const part = (path, parent) => boxAt(boxes, path, parent);
+  const nameParts =
+    kind === 'item'
+      ? {
+          icon: part([...namePath, 'icon'], namebar),
+          name: part([...namePath, 'eqiup_name'], namebar),
+        }
+      : {
+          icon: part([...namePath, 'prof_icon'], namebar),
+          name: part([...namePath, 'char_name'], namebar),
+        };
+  const tierBoxStyle = rootTier && boxCss(rootTier, card);
+  const badgeStyle =
+    badge &&
+    rootTier &&
+    boxCss({ ...badge, left: badge.left - rootTier.left, top: badge.top - rootTier.top }, rootTier);
+  const viBox =
+    tier === 6
+      ? boxAt(
+          boxes,
+          ['root', 'panel_main', 'btn_card', 'root_tier', 'chess_level_obj_container', 'chess_level_6_obj', 'img_lv'],
+          card,
+        )
+      : null;
+  const vi =
+    viBox && badge
+      ? {
+          node: viBox.node,
+          box: viBox,
+          style: boxCss({ ...viBox, left: viBox.left - badge.left, top: viBox.top - badge.top }, badge),
+        }
+      : null;
   // the pack's own look only (§37.237): a theme that borrows ac_n_initial's card prefab keeps our dark face
-  const backing = opts.backing === false ? null : cardBacking(boxAt(boxes, ['root', 'panel_main', 'btn_card', 'bkg'], card), card, pack);
+  const backing =
+    opts.backing === false
+      ? null
+      : cardBacking(boxAt(boxes, ['root', 'panel_main', 'btn_card', 'bkg'], card), card, pack);
   const layers = [];
   const pushLayer = (suffix) => {
     const box = boxAt(boxes, suffix, card);
@@ -455,19 +495,28 @@ export function regShopCardFaceModel(pack, opts = {}) {
     cost,
     vi,
     namebar: kind === 'chess' && namebar ? boxCss(namebar, card) : null,
-    profession: kind === 'chess' && nameParts.icon ? {
-      style: boxCss(nameParts.icon, namebar),
-      color: nameParts.icon.node.image?.color || '#FFFFFF',
-    } : null,
-    name: kind === 'chess' && nameParts.name ? {
-      style: boxCss(nameParts.name, namebar),
-      color: nameParts.name.node.text?.color || '#FFFFFF',
-      fontSize: Number(nameParts.name.node.text?.fontSize || 16) / 100,
-    } : null,
+    profession:
+      kind === 'chess' && nameParts.icon
+        ? {
+            style: boxCss(nameParts.icon, namebar),
+            color: nameParts.icon.node.image?.color || '#FFFFFF',
+          }
+        : null,
+    name:
+      kind === 'chess' && nameParts.name
+        ? {
+            style: boxCss(nameParts.name, namebar),
+            color: nameParts.name.node.text?.color || '#FFFFFF',
+            fontSize: Number(nameParts.name.node.text?.fontSize || 16) / 100,
+          }
+        : null,
     // the box AND its layout group: the rows stack from the bottom-left (LowerLeft), not from the top; the rows' own inset
     // from the card edge (BOND_ROW_INSET) keeps the icons inside the frame
-    bonds: bonds && { ...boxCss(bonds, card), ...layoutGroupCss(bonds.node?.layout),
-      paddingLeft: `${Math.max(BOND_ROW_INSET, Number(bonds.node?.layout?.pad?.[0]) || 0) / 100}rem` },
+    bonds: bonds && {
+      ...boxCss(bonds, card),
+      ...layoutGroupCss(bonds.node?.layout),
+      paddingLeft: `${Math.max(BOND_ROW_INSET, Number(bonds.node?.layout?.pad?.[0]) || 0) / 100}rem`,
+    },
     item,
     layers,
     backing,
@@ -488,9 +537,15 @@ export function regShopCardFaceModel(pack, opts = {}) {
 function cardBacking(box, card, pack) {
   const image = box?.node?.image;
   if (!image || !(box.w > 0) || !(box.h > 0) || !(card?.w > 0) || !(card?.h > 0)) return null;
-  const colour = typeof image.color === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(image.color) ? image.color : '#FFFFFF';
+  const colour =
+    typeof image.color === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(image.color) ? image.color : '#FFFFFF';
   // [ASSUMED] the three packs tint their bkg #FFFFFF; a sprite is drawn untinted
-  const sprite = image.sprite && !image.external ? (typeof pack?.sprite === 'function' ? pack.sprite(image.sprite, image.file) : '') : null;
+  const sprite =
+    image.sprite && !image.external
+      ? typeof pack?.sprite === 'function'
+        ? pack.sprite(image.sprite, image.file)
+        : ''
+      : null;
   if (sprite === '') return null;
   const pct = (n) => `${Number((n * 100).toFixed(4))}%`;
   // background-position: p% puts the image's p% point on the box's p% point (p = offset / (box − image))
@@ -527,7 +582,15 @@ export function regShopEmptyCardModel(pack, opts = {}) {
   if (!card) return null;
   const layer = layerFrom(boxAt(boxes, ['root', 'state_empty'], card), card, pack, { still: !!opts.still });
   // card: the official card's box, so a 盟约 card (narrower) can lay the empty card out at its own proportions (§37.238)
-  return layer ? { theme: pack.group?.replace(/^themes\//, '') || '', card: { w: card.w, h: card.h }, node: layer.node, style: layer.style, image: layer.image } : null;
+  return layer
+    ? {
+        theme: pack.group?.replace(/^themes\//, '') || '',
+        card: { w: card.w, h: card.h },
+        node: layer.node,
+        style: layer.style,
+        image: layer.image,
+      }
+    : null;
 }
 
 /** One official prefab unit in rem: the prefab HUD's OFFICIAL_SCALE / 100 (ui/prefab/hud.js, a component module, so not imported). */
@@ -764,7 +827,10 @@ const UP_CLOSURE = Object.freeze({
     { s: 'doublecheck_arrow', r: [-1, -27, 14, 7], on: 'armed' },
     { s: 'inner_bg_glow', r: [-0.3, 27.7, 124, 116], a: 0.25 },
     { s: 'inner_bg', r: [-0.3, 27.7, 96, 92] },
-    { grad: 'linear-gradient(180deg, transparent 46%, rgba(125, 172, 255, .5) 64%, rgba(247, 247, 247, .92) 84%)', r: [0, 28.85, 93, 89.7] },
+    {
+      grad: 'linear-gradient(180deg, transparent 46%, rgba(125, 172, 255, .5) 64%, rgba(247, 247, 247, .92) 84%)',
+      r: [0, 28.85, 93, 89.7],
+    },
     { num: 'img', s: 'upgrade_lv_', r: [0, 19, 53, 56], color: '#080808' },
     { s: 'upgrade_level', r: [5.7, 47.7, 64, 32] },
     { s: 'upgrade_arrow_left', r: [-28.5, 28, 36, 32] },
@@ -795,8 +861,14 @@ const UP_CSS = Object.freeze({
   cost: 80,
   normal: Object.freeze([
     { fill: 'var(--accent-800)', r: [0, -1, 112, 188] },
-    { grad: 'linear-gradient(180deg, rgb(var(--accent-700-rgb) / .5), rgb(var(--accent-700-rgb) / 0) 60%)', r: [0, -1, 112, 188] },
-    { grad: 'linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 45%, rgb(var(--bg-0-rgb) / .3))', r: [0, -1, 112, 188] },
+    {
+      grad: 'linear-gradient(180deg, rgb(var(--accent-700-rgb) / .5), rgb(var(--accent-700-rgb) / 0) 60%)',
+      r: [0, -1, 112, 188],
+    },
+    {
+      grad: 'linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 45%, rgb(var(--bg-0-rgb) / .3))',
+      r: [0, -1, 112, 188],
+    },
     { fill: 'rgb(var(--bg-0-rgb) / .3)', r: [0, 9, 101, 85] },
     { line: 'rgba(255, 255, 255, .4)', r: [0, 15, 100, 84] },
     { text: 'LEVEL', r: [1, 40, 70, 14], size: 12, color: 'var(--text-md)' },
@@ -836,9 +908,12 @@ function upBox([x, y, w, h]) {
 function upTint(url, color) {
   return {
     backgroundColor: color,
-    WebkitMaskImage: url, maskImage: url,
-    WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
-    WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+    WebkitMaskImage: url,
+    maskImage: url,
+    WebkitMaskSize: '100% 100%',
+    maskSize: '100% 100%',
+    WebkitMaskRepeat: 'no-repeat',
+    maskRepeat: 'no-repeat',
   };
 }
 
@@ -874,7 +949,11 @@ export function regUpgradeModel(groups, themeId, opts = {}) {
     const box = upBox(e.r);
     if (e.tip || e.text || e.num === 'text') {
       const text = e.num ? ROMAN[lv] : e.text;
-      parts.push({ kind: e.tip ? 'tip' : e.num ? 'num' : 'text', ...(e.tip ? { tip: e.tip } : { text }), style: { ...box, color: e.color, fontSize: upRem(e.size) } });
+      parts.push({
+        kind: e.tip ? 'tip' : e.num ? 'num' : 'text',
+        ...(e.tip ? { tip: e.tip } : { text }),
+        style: { ...box, color: e.color, fontSize: upRem(e.size) },
+      });
       continue;
     }
     if (e.num === 'img') {
@@ -882,15 +961,34 @@ export function regUpgradeModel(groups, themeId, opts = {}) {
       if (src) parts.push({ kind: 'num', style: { ...box, ...upTint(src, e.color) } });
       continue;
     }
-    if (e.fill) { parts.push({ kind: 'layer', style: { ...box, backgroundColor: e.fill, ...(e.radius ? { borderRadius: upRem(e.radius) } : {}) } }); continue; }
-    if (e.grad) { parts.push({ kind: 'layer', style: { ...box, backgroundImage: e.grad } }); continue; }
-    if (e.line) { parts.push({ kind: 'layer', style: { ...box, border: `${upRem(2)} solid ${e.line}` } }); continue; }
+    if (e.fill) {
+      parts.push({
+        kind: 'layer',
+        style: { ...box, backgroundColor: e.fill, ...(e.radius ? { borderRadius: upRem(e.radius) } : {}) },
+      });
+      continue;
+    }
+    if (e.grad) {
+      parts.push({ kind: 'layer', style: { ...box, backgroundImage: e.grad } });
+      continue;
+    }
+    if (e.line) {
+      parts.push({ kind: 'layer', style: { ...box, border: `${upRem(2)} solid ${e.line}` } });
+      continue;
+    }
     const src = url(e.s);
     if (!src) continue;
     /** @type {Record<string, string>} */
-    const look = e.tint ? upTint(src, e.tint)
-      : e.slice ? { borderStyle: 'solid', borderWidth: upRem(e.slice), borderImage: `${src} ${e.slice} fill / ${upRem(e.slice)} stretch` }
-        : e.tile ? { backgroundImage: src, backgroundRepeat: 'repeat', backgroundSize: `${upRem(e.tile)} ${upRem(e.tile)}` }
+    const look = e.tint
+      ? upTint(src, e.tint)
+      : e.slice
+        ? {
+            borderStyle: 'solid',
+            borderWidth: upRem(e.slice),
+            borderImage: `${src} ${e.slice} fill / ${upRem(e.slice)} stretch`,
+          }
+        : e.tile
+          ? { backgroundImage: src, backgroundRepeat: 'repeat', backgroundSize: `${upRem(e.tile)} ${upRem(e.tile)}` }
           : { backgroundImage: src };
     if (e.a != null) look.opacity = String(e.a);
     if (e.flip === 'x') look.transform = 'scaleX(-1)';

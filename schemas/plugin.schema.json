@@ -3,11 +3,7 @@
   "title": "plugin.json — the manifest of a plugin (manifest 2)",
   "description": "A plugin of 卫戍协议：盟约 (Stronghold Protocol: Alliance): plugins/<id>/plugin.json beside the files it names. docs/PLUGINS.md §3–§5 (the manifest, permissions, files), §9 (the asset overlay: overlay.schema.json). Accepted here = node tools/plugin.mjs check finds neither a problem nor a warning in the manifest itself; what only the check sees: the folder (the id is its name; the files exist, of the types the class carries, inside the folder), the running game's version against \"app\", a plugin both required and in conflict or both after and before, a setting's min ≤ max and its default within them, a theme naming a URL, the limits.",
   "type": "object",
-  "required": [
-    "manifest",
-    "class",
-    "version"
-  ],
+  "required": ["manifest", "class", "version"],
   "properties": {
     "$schema": {
       "type": "string",
@@ -83,36 +79,21 @@
       "description": "The plugin API level (this game: 1–2)."
     },
     "class": {
-      "enum": [
-        "lang",
-        "cosmetic",
-        "content",
-        "script",
-        "ui",
-        "trusted"
-      ],
+      "enum": ["lang", "cosmetic", "content", "script", "ui", "trusted"],
       "description": "cosmetic: art, models, audio. lang: a language. content: data, DSL. ui: an interface page in a sandboxed frame (P4). script, trusted: code (not loaded by this version)."
     },
     "scope": {
       "description": "Who switches it on: room (the host, for the room), personal (a player, for themself), server (trusted only).",
       "anyOf": [
         {
-          "enum": [
-            "room",
-            "personal",
-            "server"
-          ]
+          "enum": ["room", "personal", "server"]
         },
         {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "enum": [
-              "room",
-              "personal",
-              "server"
-            ]
+            "enum": ["room", "personal", "server"]
           }
         }
       ]
@@ -223,9 +204,7 @@
         "oneOf": [
           {
             "type": "object",
-            "required": [
-              "type"
-            ],
+            "required": ["type"],
             "properties": {
               "type": {
                 "const": "boolean"
@@ -256,10 +235,7 @@
           },
           {
             "type": "object",
-            "required": [
-              "type",
-              "options"
-            ],
+            "required": ["type", "options"],
             "properties": {
               "type": {
                 "const": "enum"
@@ -308,11 +284,7 @@
           },
           {
             "type": "object",
-            "required": [
-              "type",
-              "min",
-              "max"
-            ],
+            "required": ["type", "min", "max"],
             "properties": {
               "type": {
                 "const": "integer"
@@ -357,11 +329,7 @@
           },
           {
             "type": "object",
-            "required": [
-              "type",
-              "min",
-              "max"
-            ],
+            "required": ["type", "min", "max"],
             "properties": {
               "type": {
                 "const": "number"
@@ -450,17 +418,11 @@
     "notices": {
       "type": "array",
       "maxItems": 20,
-      "uniqueItemProperties": [
-        "id"
-      ],
+      "uniqueItemProperties": ["id"],
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "id",
-          "title",
-          "body"
-        ],
+        "required": ["id", "title", "body"],
         "properties": {
           "id": {
             "type": "string",
@@ -490,10 +452,7 @@
             "additionalProperties": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "title",
-                "body"
-              ],
+              "required": ["title", "body"],
               "properties": {
                 "title": {
                   "type": "string",
@@ -629,9 +588,7 @@
             },
             {
               "type": "object",
-              "required": [
-                "vars"
-              ],
+              "required": ["vars"],
               "additionalProperties": false,
               "properties": {
                 "vars": {
@@ -977,12 +934,7 @@
     "slots": {
       "type": "array",
       "items": {
-        "enum": [
-          "hud.right",
-          "result.tab",
-          "stats.tab",
-          "room.panel"
-        ]
+        "enum": ["hud.right", "result.tab", "stats.tab", "room.panel"]
       },
       "uniqueItems": true,
       "minItems": 1,
@@ -1013,28 +965,16 @@
       "description": "Gameplay rule switches (DESIGN §34.15). Absent means today's rules. Only a content, script or trusted plugin may set any of these.",
       "properties": {
         "shopBias": {
-          "enum": [
-            "official",
-            "bondBias"
-          ]
+          "enum": ["official", "bondBias"]
         },
         "prepLoadout": {
-          "enum": [
-            "locked",
-            "prep"
-          ]
+          "enum": ["locked", "prep"]
         },
         "morphPairing": {
-          "enum": [
-            "official",
-            "plus"
-          ]
+          "enum": ["official", "plus"]
         },
         "unequip": {
-          "enum": [
-            "official",
-            "allow"
-          ]
+          "enum": ["official", "allow"]
         }
       }
     },
@@ -1073,13 +1013,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": {
-        "enum": [
-          "act2autochess",
-          "act2autochess@V2_1",
-          "act1autochess",
-          "act1autochess@V1_1",
-          "act3autochess@V3_1"
-        ]
+        "enum": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"]
       },
       "description": "Supported official versions for gameplay plugins; absent means act2autochess only. Cosmetics apply to all versions."
     }
@@ -1093,25 +1027,19 @@
             "const": "lang"
           }
         },
-        "required": [
-          "class"
-        ]
+        "required": ["class"]
       },
       "then": {
         "properties": {
           "scope": {
             "anyOf": [
               {
-                "enum": [
-                  "personal"
-                ]
+                "enum": ["personal"]
               },
               {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "personal"
-                  ]
+                  "enum": ["personal"]
                 }
               }
             ]
@@ -1140,9 +1068,7 @@
           },
           "files": {
             "type": "object",
-            "required": [
-              "ui"
-            ],
+            "required": ["ui"],
             "properties": {
               "ui": {
                 "allOf": [
@@ -1178,10 +1104,7 @@
           "overrides": false,
           "offers": false
         },
-        "required": [
-          "lang",
-          "files"
-        ]
+        "required": ["lang", "files"]
       }
     },
     {
@@ -1191,38 +1114,26 @@
             "const": "cosmetic"
           }
         },
-        "required": [
-          "class"
-        ]
+        "required": ["class"]
       },
       "then": {
         "properties": {
           "scope": {
             "anyOf": [
               {
-                "enum": [
-                  "room",
-                  "personal"
-                ]
+                "enum": ["room", "personal"]
               },
               {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "room",
-                    "personal"
-                  ]
+                  "enum": ["room", "personal"]
                 }
               }
             ]
           },
           "permissions": {
             "items": {
-              "enum": [
-                "assets.override",
-                "assets.add",
-                "theme"
-              ]
+              "enum": ["assets.override", "assets.add", "theme"]
             }
           },
           "data": false,
@@ -1251,25 +1162,16 @@
           "overrides": false,
           "offers": false
         },
-        "required": [
-          "app",
-          "api"
-        ],
+        "required": ["app", "api"],
         "anyOf": [
           {
-            "required": [
-              "assets"
-            ]
+            "required": ["assets"]
           },
           {
-            "required": [
-              "theme"
-            ]
+            "required": ["theme"]
           },
           {
-            "required": [
-              "notices"
-            ],
+            "required": ["notices"],
             "properties": {
               "notices": {
                 "minItems": 1
@@ -1286,39 +1188,26 @@
             "const": "content"
           }
         },
-        "required": [
-          "class"
-        ]
+        "required": ["class"]
       },
       "then": {
         "properties": {
           "scope": {
             "anyOf": [
               {
-                "enum": [
-                  "room"
-                ]
+                "enum": ["room"]
               },
               {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "room"
-                  ]
+                  "enum": ["room"]
                 }
               }
             ]
           },
           "permissions": {
             "items": {
-              "enum": [
-                "assets.override",
-                "assets.add",
-                "data.patch",
-                "data.add",
-                "dsl",
-                "offers"
-              ]
+              "enum": ["assets.override", "assets.add", "data.patch", "data.add", "dsl", "offers"]
             }
           },
           "theme": false,
@@ -1340,60 +1229,37 @@
           "slots": false,
           "overrides": false
         },
-        "required": [
-          "app",
-          "api"
-        ],
+        "required": ["app", "api"],
         "anyOf": [
           {
-            "required": [
-              "assets"
-            ]
+            "required": ["assets"]
           },
           {
-            "required": [
-              "data"
-            ]
+            "required": ["data"]
           },
           {
-            "required": [
-              "operators"
-            ]
+            "required": ["operators"]
           },
           {
-            "required": [
-              "enemies"
-            ]
+            "required": ["enemies"]
           },
           {
-            "required": [
-              "modes"
-            ]
+            "required": ["modes"]
           },
           {
-            "required": [
-              "stages"
-            ]
+            "required": ["stages"]
           },
           {
-            "required": [
-              "dsl"
-            ]
+            "required": ["dsl"]
           },
           {
-            "required": [
-              "i18n"
-            ]
+            "required": ["i18n"]
           },
           {
-            "required": [
-              "offers"
-            ]
+            "required": ["offers"]
           },
           {
-            "required": [
-              "rules"
-            ],
+            "required": ["rules"],
             "properties": {
               "rules": {
                 "minProperties": 1
@@ -1410,25 +1276,19 @@
             "const": "script"
           }
         },
-        "required": [
-          "class"
-        ]
+        "required": ["class"]
       },
       "then": {
         "properties": {
           "scope": {
             "anyOf": [
               {
-                "enum": [
-                  "room"
-                ]
+                "enum": ["room"]
               },
               {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "room"
-                  ]
+                  "enum": ["room"]
                 }
               }
             ]
@@ -1466,55 +1326,34 @@
           "numberUnits": false,
           "slots": false
         },
-        "required": [
-          "app",
-          "api"
-        ],
+        "required": ["app", "api"],
         "anyOf": [
           {
-            "required": [
-              "assets"
-            ]
+            "required": ["assets"]
           },
           {
-            "required": [
-              "data"
-            ]
+            "required": ["data"]
           },
           {
-            "required": [
-              "operators"
-            ]
+            "required": ["operators"]
           },
           {
-            "required": [
-              "enemies"
-            ]
+            "required": ["enemies"]
           },
           {
-            "required": [
-              "modes"
-            ]
+            "required": ["modes"]
           },
           {
-            "required": [
-              "stages"
-            ]
+            "required": ["stages"]
           },
           {
-            "required": [
-              "dsl"
-            ]
+            "required": ["dsl"]
           },
           {
-            "required": [
-              "i18n"
-            ]
+            "required": ["i18n"]
           },
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
                 "minProperties": 1
@@ -1522,14 +1361,10 @@
             }
           },
           {
-            "required": [
-              "offers"
-            ]
+            "required": ["offers"]
           },
           {
-            "required": [
-              "rules"
-            ],
+            "required": ["rules"],
             "properties": {
               "rules": {
                 "minProperties": 1
@@ -1546,34 +1381,26 @@
             "const": "ui"
           }
         },
-        "required": [
-          "class"
-        ]
+        "required": ["class"]
       },
       "then": {
         "properties": {
           "scope": {
             "anyOf": [
               {
-                "enum": [
-                  "personal"
-                ]
+                "enum": ["personal"]
               },
               {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "personal"
-                  ]
+                  "enum": ["personal"]
                 }
               }
             ]
           },
           "permissions": {
             "items": {
-              "enum": [
-                "ui.frame"
-              ]
+              "enum": ["ui.frame"]
             }
           },
           "assets": false,
@@ -1586,9 +1413,7 @@
           "dsl": false,
           "i18n": false,
           "entry": {
-            "required": [
-              "client"
-            ],
+            "required": ["client"],
             "properties": {
               "sim": false,
               "meta": false,
@@ -1608,17 +1433,10 @@
           "overrides": false,
           "offers": false
         },
-        "required": [
-          "app",
-          "api",
-          "entry",
-          "slots"
-        ],
+        "required": ["app", "api", "entry", "slots"],
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
                 "minProperties": 1
@@ -1635,27 +1453,19 @@
             "const": "trusted"
           }
         },
-        "required": [
-          "class"
-        ]
+        "required": ["class"]
       },
       "then": {
         "properties": {
           "scope": {
             "anyOf": [
               {
-                "enum": [
-                  "server",
-                  "room"
-                ]
+                "enum": ["server", "room"]
               },
               {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "server",
-                    "room"
-                  ]
+                  "enum": ["server", "room"]
                 }
               }
             ]
@@ -1697,60 +1507,37 @@
           "numberUnits": false,
           "slots": false
         },
-        "required": [
-          "app",
-          "api"
-        ],
+        "required": ["app", "api"],
         "anyOf": [
           {
-            "required": [
-              "assets"
-            ]
+            "required": ["assets"]
           },
           {
-            "required": [
-              "theme"
-            ]
+            "required": ["theme"]
           },
           {
-            "required": [
-              "data"
-            ]
+            "required": ["data"]
           },
           {
-            "required": [
-              "operators"
-            ]
+            "required": ["operators"]
           },
           {
-            "required": [
-              "enemies"
-            ]
+            "required": ["enemies"]
           },
           {
-            "required": [
-              "modes"
-            ]
+            "required": ["modes"]
           },
           {
-            "required": [
-              "stages"
-            ]
+            "required": ["stages"]
           },
           {
-            "required": [
-              "dsl"
-            ]
+            "required": ["dsl"]
           },
           {
-            "required": [
-              "i18n"
-            ]
+            "required": ["i18n"]
           },
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
                 "minProperties": 1
@@ -1758,14 +1545,10 @@
             }
           },
           {
-            "required": [
-              "offers"
-            ]
+            "required": ["offers"]
           },
           {
-            "required": [
-              "rules"
-            ],
+            "required": ["rules"],
             "properties": {
               "rules": {
                 "minProperties": 1
@@ -1777,21 +1560,14 @@
     },
     {
       "if": {
-        "required": [
-          "assets"
-        ]
+        "required": ["assets"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "assets.override",
-                "assets.add"
-              ]
+              "enum": ["assets.override", "assets.add"]
             }
           }
         }
@@ -1799,20 +1575,14 @@
     },
     {
       "if": {
-        "required": [
-          "theme"
-        ]
+        "required": ["theme"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "theme"
-              ]
+              "enum": ["theme"]
             }
           }
         }
@@ -1820,21 +1590,14 @@
     },
     {
       "if": {
-        "required": [
-          "data"
-        ]
+        "required": ["data"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "data.patch",
-                "data.add"
-              ]
+              "enum": ["data.patch", "data.add"]
             }
           }
         }
@@ -1842,20 +1605,14 @@
     },
     {
       "if": {
-        "required": [
-          "operators"
-        ]
+        "required": ["operators"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "data.add"
-              ]
+              "enum": ["data.add"]
             }
           }
         }
@@ -1863,20 +1620,14 @@
     },
     {
       "if": {
-        "required": [
-          "enemies"
-        ]
+        "required": ["enemies"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "data.add"
-              ]
+              "enum": ["data.add"]
             }
           }
         }
@@ -1884,20 +1635,14 @@
     },
     {
       "if": {
-        "required": [
-          "modes"
-        ]
+        "required": ["modes"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "data.add"
-              ]
+              "enum": ["data.add"]
             }
           }
         }
@@ -1905,20 +1650,14 @@
     },
     {
       "if": {
-        "required": [
-          "stages"
-        ]
+        "required": ["stages"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "data.add"
-              ]
+              "enum": ["data.add"]
             }
           }
         }
@@ -1926,20 +1665,14 @@
     },
     {
       "if": {
-        "required": [
-          "dsl"
-        ]
+        "required": ["dsl"]
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
-              "enum": [
-                "dsl"
-              ]
+              "enum": ["dsl"]
             }
           }
         }
@@ -1947,25 +1680,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "script"
           },
           "entry": {
-            "required": [
-              "sim"
-            ]
+            "required": ["sim"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -1977,25 +1703,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "trusted"
           },
           "entry": {
-            "required": [
-              "sim"
-            ]
+            "required": ["sim"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2007,25 +1726,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "script"
           },
           "entry": {
-            "required": [
-              "meta"
-            ]
+            "required": ["meta"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2037,25 +1749,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "trusted"
           },
           "entry": {
-            "required": [
-              "meta"
-            ]
+            "required": ["meta"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2067,25 +1772,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "ui"
           },
           "entry": {
-            "required": [
-              "client"
-            ]
+            "required": ["client"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2097,25 +1795,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "trusted"
           },
           "entry": {
-            "required": [
-              "client"
-            ]
+            "required": ["client"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2127,25 +1818,18 @@
     },
     {
       "if": {
-        "required": [
-          "class",
-          "entry"
-        ],
+        "required": ["class", "entry"],
         "properties": {
           "class": {
             "const": "trusted"
           },
           "entry": {
-            "required": [
-              "server"
-            ]
+            "required": ["server"]
           }
         }
       },
       "then": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2157,9 +1841,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2171,18 +1853,14 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "assets"
-            ]
+            "required": ["assets"]
           }
         ]
       }
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2194,18 +1872,14 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "assets"
-            ]
+            "required": ["assets"]
           }
         ]
       }
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2217,18 +1891,14 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "theme"
-            ]
+            "required": ["theme"]
           }
         ]
       }
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2240,16 +1910,11 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "data"
-            ]
+            "required": ["data"]
           },
           {
             "description": "API 2 operator files may consume this permission in their trait or kit DSL; plugin check validates the referenced records.",
-            "required": [
-              "api",
-              "operators"
-            ],
+            "required": ["api", "operators"],
             "properties": {
               "api": {
                 "const": 2
@@ -2261,9 +1926,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2275,38 +1938,26 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "data"
-            ]
+            "required": ["data"]
           },
           {
-            "required": [
-              "operators"
-            ]
+            "required": ["operators"]
           },
           {
-            "required": [
-              "enemies"
-            ]
+            "required": ["enemies"]
           },
           {
-            "required": [
-              "modes"
-            ]
+            "required": ["modes"]
           },
           {
-            "required": [
-              "stages"
-            ]
+            "required": ["stages"]
           }
         ]
       }
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2318,16 +1969,11 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "dsl"
-            ]
+            "required": ["dsl"]
           },
           {
             "description": "API 2 operator files may consume this permission in their trait or kit DSL; plugin check validates the referenced records.",
-            "required": [
-              "api",
-              "operators"
-            ],
+            "required": ["api", "operators"],
             "properties": {
               "api": {
                 "const": 2
@@ -2339,9 +1985,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2353,14 +1997,10 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "sim"
-                ]
+                "required": ["sim"]
               }
             }
           }
@@ -2369,9 +2009,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2383,14 +2021,10 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "meta"
-                ]
+                "required": ["meta"]
               }
             }
           }
@@ -2399,9 +2033,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2413,26 +2045,18 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "sim"
-                ]
+                "required": ["sim"]
               }
             }
           },
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "meta"
-                ]
+                "required": ["meta"]
               }
             }
           }
@@ -2441,9 +2065,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2455,14 +2077,10 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "client"
-                ]
+                "required": ["client"]
               }
             }
           }
@@ -2471,9 +2089,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2485,14 +2101,10 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "client"
-                ]
+                "required": ["client"]
               }
             }
           }
@@ -2501,9 +2113,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2515,14 +2125,10 @@
       "then": {
         "anyOf": [
           {
-            "required": [
-              "entry"
-            ],
+            "required": ["entry"],
             "properties": {
               "entry": {
-                "required": [
-                  "server"
-                ]
+                "required": ["server"]
               }
             }
           }
@@ -2531,33 +2137,22 @@
     },
     {
       "if": {
-        "required": [
-          "rules"
-        ]
+        "required": ["rules"]
       },
       "then": {
         "properties": {
           "class": {
-            "enum": [
-              "content",
-              "script",
-              "trusted"
-            ]
+            "enum": ["content", "script", "trusted"]
           }
         }
       }
     },
     {
       "if": {
-        "required": [
-          "offers"
-        ]
+        "required": ["offers"]
       },
       "then": {
-        "required": [
-          "api",
-          "permissions"
-        ],
+        "required": ["api", "permissions"],
         "properties": {
           "api": {
             "minimum": 2
@@ -2572,9 +2167,7 @@
     },
     {
       "if": {
-        "required": [
-          "permissions"
-        ],
+        "required": ["permissions"],
         "properties": {
           "permissions": {
             "contains": {
@@ -2584,9 +2177,7 @@
         }
       },
       "then": {
-        "required": [
-          "offers"
-        ]
+        "required": ["offers"]
       }
     }
   ]

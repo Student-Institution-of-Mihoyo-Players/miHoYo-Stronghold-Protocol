@@ -20,7 +20,15 @@ export class BattleEconomy {
 
   /** Settled display-only resource receipt. Live render hosts opt in; headless/golden runs need no extra events. */
   resourceNumber(unit, resource, amount, reason) {
-    if (!this.opts.resourceNumbers || !unit?.alive || !unit.deployed || unit.hidden || !Number.isFinite(amount) || amount === 0) return;
+    if (
+      !this.opts.resourceNumbers ||
+      !unit?.alive ||
+      !unit.deployed ||
+      unit.hidden ||
+      !Number.isFinite(amount) ||
+      amount === 0
+    )
+      return;
     this._ev(['resource', unit.id, resource, amount, reason]);
   }
 
@@ -39,8 +47,18 @@ export class BattleEconomy {
     const live = ps && ps.bonds[bondId] ? (ps.bonds[bondId].layers ?? 0) : (pp.layerGains[bondId] ?? 0);
     if (!(layerGainRoom(live, Infinity) > 0)) return 0;
     const source = opts.source ?? null;
-    const ctx = { playerId, bondId, n, reason, source, tile: Array.isArray(opts.tile) ? opts.tile : this._sourceTile(source) };
-    if (this._hooks.layerGain) { this.emit('layerGain', ctx); if (!(ctx.n > 0) || !Number.isFinite(ctx.n)) return 0; }
+    const ctx = {
+      playerId,
+      bondId,
+      n,
+      reason,
+      source,
+      tile: Array.isArray(opts.tile) ? opts.tile : this._sourceTile(source),
+    };
+    if (this._hooks.layerGain) {
+      this.emit('layerGain', ctx);
+      if (!(ctx.n > 0) || !Number.isFinite(ctx.n)) return 0;
+    }
     const add = layerGainRoom(live, ctx.n);
     if (!(add > 0)) return 0;
     pp.layerGains[bondId] = (pp.layerGains[bondId] ?? 0) + add;

@@ -50,7 +50,10 @@ export class MatchSetupVote {
     const vote = this.setupVote;
     if (vote.id !== voteId) return fail(ERR.BAD_TARGET, 'setup vote changed');
     if (!ps.connected || !vote.voters.includes(ps.playerId)) return fail(ERR.NOT_IN_ROOM);
-    if (!agree) { this.cancelSetupVote(); return OK; }
+    if (!agree) {
+      this.cancelSetupVote();
+      return OK;
+    }
     vote.agreed.add(ps.playerId);
     if (vote.voters.every((id) => vote.agreed.has(id))) return this.completeSetupReroll();
     this.markPublic();

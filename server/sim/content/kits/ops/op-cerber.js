@@ -45,16 +45,36 @@ const S1 = 'skchr_cerber_1';
 const S2 = 'skchr_cerber_2';
 const S3 = 'skchr_cerber_3';
 /** 独行长路's area: her tile and the four next to it (PRTS 能力生效范围 x-5; the data carries no talent grid). */
-const X5 = Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+const X5 = Object.freeze([
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 /** S3's 3-3 when the data carries no grid. */
-const R33 = Object.freeze([[1, 0], [1, 1], [1, 2], [1, 3], [0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-1, 1], [-1, 2], [-1, 3]]);
+const R33 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-1, 3],
+]);
 /** 剥壳's extra damage (a talent instance: never itself followed by 剥壳). */
 const SHELL_TAG = 'cerber:shell';
 const LONE_KEY = 'talent:cerber:lone';
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** An elite or leader enemy (精英或领袖敌人). */
-const isEliteEnemy = (e) => !!e && e.side === 'enemy' && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
+const isEliteEnemy = (e) =>
+  !!e && e.side === 'enemy' && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
 const tagged = (d, tag) => !!(d && d.tags && d.tags.includes(tag));
 /** A module trait that works 在集成战略中 only (ISW modules): nothing of it applies in this mode. */
 const roguelikeOnly = (chess) => /集成战略/.test(String(chess?.trait?.moduleDesc ?? ''));
@@ -76,10 +96,15 @@ function othersAround(battle, unit) {
 
 export default {
   char_2013_cerber: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const onDeploy = /部署时/.test(String(talentRec(chess, 1)?.desc ?? ''));   // CCR-Y stage 2+
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1 = skillRec(chess, S1), s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const onDeploy = /部署时/.test(String(talentRec(chess, 1)?.desc ?? '')); // CCR-Y stage 2+
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1 = skillRec(chess, S1),
+      s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
     return {
       skills: {
         [S1]: {
@@ -99,54 +124,103 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 剥壳: DEF × ratio arts after each hit; CCR-X stage 2+: the ratio climbs on the same target
-          const base = num(t0.basic_atk_scale, num(t0.atk_scale)), delta = num(t0.delta_atk_scale), top = num(t0.max_atk_scale, base);
-          if (!(base > 0)) return;
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) { unit.mem.cerberShellTarget = null; unit.mem.cerberShellScale = base; } }, { owner: unit });
-          battle.on('damaged', (ctx) => {
-            const t = ctx.target, d = ctx.dmg;
-            if (ctx.source !== unit || !t || t.side !== 'enemy' || !d || !d.isAttack || d.isSplash || tagged(d, SHELL_TAG)) return;
-            let sc = base;
-            if (delta > 0) {
-              // "于剥壳伤害前处理": the same target as her previous hit +delta (≤ max), another one back to the base
-              sc = unit.mem.cerberShellTarget === t ? Math.min(top, num(unit.mem.cerberShellScale, base) + delta) : base;
-              unit.mem.cerberShellTarget = t;
-              unit.mem.cerberShellScale = sc;
+        {
+          install(battle, unit) {
+            // 剥壳: DEF × ratio arts after each hit; CCR-X stage 2+: the ratio climbs on the same target
+            const base = num(t0.basic_atk_scale, num(t0.atk_scale)),
+              delta = num(t0.delta_atk_scale),
+              top = num(t0.max_atk_scale, base);
+            if (!(base > 0)) return;
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) {
+                  unit.mem.cerberShellTarget = null;
+                  unit.mem.cerberShellScale = base;
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (ctx) => {
+                const t = ctx.target,
+                  d = ctx.dmg;
+                if (
+                  ctx.source !== unit ||
+                  !t ||
+                  t.side !== 'enemy' ||
+                  !d ||
+                  !d.isAttack ||
+                  d.isSplash ||
+                  tagged(d, SHELL_TAG)
+                )
+                  return;
+                let sc = base;
+                if (delta > 0) {
+                  // "于剥壳伤害前处理": the same target as her previous hit +delta (≤ max), another one back to the base
+                  sc =
+                    unit.mem.cerberShellTarget === t
+                      ? Math.min(top, num(unit.mem.cerberShellScale, base) + delta)
+                      : base;
+                  unit.mem.cerberShellTarget = t;
+                  unit.mem.cerberShellScale = sc;
+                }
+                const def = t.s.def;
+                if (def > 0 && hasHp(t))
+                  battle.dealDamage(unit, t, { amount: def * sc, type: 'arts', tags: [SHELL_TAG] });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 独行长路
+            const mods = { atkPct: num(t1.atk), aspd: num(t1.attack_speed) };
+            if (!mods.atkPct && !mods.aspd) return;
+            if (onDeploy) {
+              // CCR-Y stage 2+: the deployment's check, for the whole deployment
+              const check = () => {
+                if (!up(unit)) return;
+                if (othersAround(battle, unit).length) battle.removeBuff(unit, LONE_KEY);
+                else battle.addBuff(unit, { key: LONE_KEY, mods, tags: ['talent'] });
+              };
+              battle.on('battleStart', check, { owner: unit });
+              battle.on(
+                'deploy',
+                (ctx) => {
+                  if (ctx.unit === unit && battle.started) check();
+                },
+                { owner: unit },
+              );
+              return;
             }
-            const def = t.s.def;
-            if (def > 0 && hasHp(t)) battle.dealDamage(unit, t, { amount: def * sc, type: 'arts', tags: [SHELL_TAG] });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 独行长路
-          const mods = { atkPct: num(t1.atk), aspd: num(t1.attack_speed) };
-          if (!mods.atkPct && !mods.aspd) return;
-          if (onDeploy) {
-            // CCR-Y stage 2+: the deployment's check, for the whole deployment
-            const check = () => {
-              if (!up(unit)) return;
-              if (othersAround(battle, unit).length) battle.removeBuff(unit, LONE_KEY);
-              else battle.addBuff(unit, { key: LONE_KEY, mods, tags: ['talent'] });
-            };
-            battle.on('battleStart', check, { owner: unit });
-            battle.on('deploy', (ctx) => { if (ctx.unit === unit && battle.started) check(); }, { owner: unit });
-            return;
-          }
-          // the base talent, checked every tick: an ordinary ally switches it off; an enemy-like one seen while it is off
-          // keeps it off until that unit leaves the field
-          let on = false;
-          const locks = new Set();
-          battle.on('tick', () => {
-            if (!up(unit)) { on = false; locks.clear(); return; }
-            const near = othersAround(battle, unit);
-            if (on && near.some((a) => !enemyLike(a))) on = false;
-            if (!on) {
-              for (const a of near) if (enemyLike(a)) locks.add(a);
-              for (const a of locks) if (!a.alive || !a.deployed) locks.delete(a);
-              if (!near.length && !locks.size) on = true;
-            }
-          }, { owner: unit, priority: 1 });
-          toggleBuff(battle, unit, LONE_KEY, () => on, mods);
-        } },
+            // the base talent, checked every tick: an ordinary ally switches it off; an enemy-like one seen while it is off
+            // keeps it off until that unit leaves the field
+            let on = false;
+            const locks = new Set();
+            battle.on(
+              'tick',
+              () => {
+                if (!up(unit)) {
+                  on = false;
+                  locks.clear();
+                  return;
+                }
+                const near = othersAround(battle, unit);
+                if (on && near.some((a) => !enemyLike(a))) on = false;
+                if (!on) {
+                  for (const a of near) if (enemyLike(a)) locks.add(a);
+                  for (const a of locks) if (!a.alive || !a.deployed) locks.delete(a);
+                  if (!near.length && !locks.size) on = true;
+                }
+              },
+              { owner: unit, priority: 1 },
+            );
+            toggleBuff(battle, unit, LONE_KEY, () => on, mods);
+          },
+        },
       ],
       install(battle, unit) {
         // module traits (none on the normal form): CCR-X 无视目标10点法术抗性, CCR-Y SP per hit on an elite / leader
@@ -156,24 +230,32 @@ export default {
           if (pen > 0) statBuff(battle, unit, 'trait:cerber:resIgnore', { resIgnoreFlat: pen });
           const sp = num(tb.sp);
           if (sp > 0) {
-            battle.on('damaged', (ctx) => {
-              const d = ctx.dmg;
-              if (ctx.source !== unit || !d || !d.isAttack || d.isSplash || !isEliteEnemy(ctx.target)) return;
-              giveSp(unit, sp, 'trait');
-            }, { owner: unit });
+            battle.on(
+              'damaged',
+              (ctx) => {
+                const d = ctx.dmg;
+                if (ctx.source !== unit || !d || !d.isAttack || d.isSplash || !isEliteEnemy(ctx.target)) return;
+                giveSp(unit, sp, 'trait');
+              },
+              { owner: unit },
+            );
           }
         }
         if (unit.skill?.id === S1) {
           // “很冰的斧” "优先攻击没有被阻挡的目标": the pending attack re-picks its target, unblocked enemies first
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !ctx.isSkill || !ctx.targets.length) return;
-            const prof = ctx.profile;
-            const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-            for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
-            if (!cands.length) return;
-            sortEnemyTargets(battle, unit, cands, prof.priority);
-            ctx.targets = [cands.find((e) => !e.blockedBy) ?? cands[0]];
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || !ctx.isSkill || !ctx.targets.length) return;
+              const prof = ctx.profile;
+              const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+              for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
+              if (!cands.length) return;
+              sortEnemyTargets(battle, unit, cands, prof.priority);
+              ctx.targets = [cands.find((e) => !e.blockedBy) ?? cands[0]];
+            },
+            { owner: unit },
+          );
         }
       },
     };

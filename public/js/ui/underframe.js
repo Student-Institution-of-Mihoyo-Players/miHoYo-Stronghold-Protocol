@@ -68,9 +68,9 @@ export function underframeRect(g, rem = 100) {
   if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.y)) return null;
   const s = g.s > 0 ? g.s : 64;
   const half = s * 1.05;
-  const P = rem * 0.56;                 // plate
-  const H = P + rem * 0.26;             // plate + label
-  const q = half / 2;                   // 25 % / 75 % of the diamond box, from its centre
+  const P = rem * 0.56; // plate
+  const H = P + rem * 0.26; // plate + label
+  const q = half / 2; // 25 % / 75 % of the diamond box, from its centre
   const btnTop = g.y - q - 0.9 * H;
   const left = Math.min(g.x - half, g.x - q - 0.8 * P);
   const right = Math.max(g.x + half, g.x + q - 0.2 * P + P + rem * 0.14);
@@ -81,7 +81,18 @@ export function underframeRect(g, rem = 100) {
  * @param {{ view: any, uid?: number|null, row: number, col: number, actions: { retreat: boolean, sell: number|null, destroy: boolean },
  *   name?: string, busy?: boolean, onRetreat?: () => void, onSell?: () => void, onDestroy?: () => void }} props
  */
-export function Underframe({ view, uid = null, row, col, actions, name = '', busy = false, onRetreat, onSell, onDestroy }) {
+export function Underframe({
+  view,
+  uid = null,
+  row,
+  col,
+  actions,
+  name = '',
+  busy = false,
+  onRetreat,
+  onSell,
+  onDestroy,
+}) {
   const g = useTileScreen(view, row, col);
   if (!g || !actions) return null;
   const s = g.s > 0 ? g.s : 64;
@@ -94,21 +105,42 @@ export function Underframe({ view, uid = null, row, col, actions, name = '', bus
       <path class="uframe__outer" d="M0 -100 L100 0 L0 100 L-100 0 Z" />
       <path class="uframe__corner" d="M-100 0 L-86 -14 M-100 0 L-86 14 M100 0 L86 -14 M100 0 L86 14 M0 -100 L-14 -86 M0 -100 L14 -86 M0 100 L-14 86 M0 100 L14 86" />
     </svg>
-    ${actions.retreat ? html`<button type="button" class="uframe__btn uframe__btn--retreat" disabled=${busy} onPointerDown=${stop}
-        onClick=${(e) => { stop(e); onRetreat?.(); }} title=${actions.sell != null ? t('撤退至整备区（{key}）', { key: keys.retreat }) : t('撤退至整备区')} aria-label=${t('撤退')} aria-keyshortcuts=${actions.sell != null ? keys.retreat : undefined}>
+    ${
+      actions.retreat
+        ? html`<button type="button" class="uframe__btn uframe__btn--retreat" disabled=${busy} onPointerDown=${stop}
+        onClick=${(e) => {
+          stop(e);
+          onRetreat?.();
+        }} title=${actions.sell != null ? t('撤退至整备区（{key}）', { key: keys.retreat }) : t('撤退至整备区')} aria-label=${t('撤退')} aria-keyshortcuts=${actions.sell != null ? keys.retreat : undefined}>
       <${RetreatGlyph} /><span class="uframe__label">${actions.sell != null ? t('撤退[{key}]', { key: keys.retreat }) : t('撤退')}</span>
-    </button>` : null}
-    ${actions.sell != null ? html`<button type="button" class="uframe__btn uframe__btn--sell" disabled=${busy} onPointerDown=${stop}
-        onClick=${(e) => { stop(e); onSell?.(); }} title=${t('出售（+{sell} 资金，{key}）', { sell: actions.sell, key: keys.sell })} aria-label=${t('出售，获得 {sell} 资金', { sell: actions.sell })} aria-keyshortcuts=${keys.sell}>
+    </button>`
+        : null
+    }
+    ${
+      actions.sell != null
+        ? html`<button type="button" class="uframe__btn uframe__btn--sell" disabled=${busy} onPointerDown=${stop}
+        onClick=${(e) => {
+          stop(e);
+          onSell?.();
+        }} title=${t('出售（+{sell} 资金，{key}）', { sell: actions.sell, key: keys.sell })} aria-label=${t('出售，获得 {sell} 资金', { sell: actions.sell })} aria-keyshortcuts=${keys.sell}>
       <${PlateIcon} sprite="icon_sell" glyph="sell" tone="sell" />
       <span class="uframe__label">${t('出售[{key}]', { key: keys.sell })}</span>
       <${HexBadge} value=${`+${actions.sell}`} tone="gold" size="sm" class="uframe__price" />
-    </button>` : null}
-    ${actions.destroy ? html`<button type="button" class=${cx('uframe__btn', 'uframe__btn--destroy')} disabled=${busy} onPointerDown=${stop}
-        onClick=${(e) => { stop(e); onDestroy?.(); }} title=${t('销毁道具')} aria-label=${t('销毁')}>
+    </button>`
+        : null
+    }
+    ${
+      actions.destroy
+        ? html`<button type="button" class=${cx('uframe__btn', 'uframe__btn--destroy')} disabled=${busy} onPointerDown=${stop}
+        onClick=${(e) => {
+          stop(e);
+          onDestroy?.();
+        }} title=${t('销毁道具')} aria-label=${t('销毁')}>
       <${PlateIcon} sprite="icon_destory" glyph="trash" tone="destroy" />
       <span class="uframe__label">${t('销毁')}</span>
-    </button>` : null}
+    </button>`
+        : null
+    }
   </div>`;
 }
 
@@ -124,7 +156,11 @@ export function Underframe({ view, uid = null, row, col, actions, name = '', bus
  * @returns {{ quad: Array<[number, number]>, left: number, right: number, top: number, bottom: number, y: number, side: 'left'|'right' } | null}
  */
 export function tempRowFrame(a, b, { labelW = 0, gap = 8, vw = Infinity } = {}) {
-  const ok = (t) => t && Array.isArray(t.poly) && t.poly.length >= 4 && t.poly.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  const ok = (t) =>
+    t &&
+    Array.isArray(t.poly) &&
+    t.poly.length >= 4 &&
+    t.poly.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
   if (!ok(a) || !ok(b)) return null;
   const backs = [a.poly[0], a.poly[1], b.poly[0], b.poly[1]];
   const fronts = [a.poly[2], a.poly[3], b.poly[2], b.poly[3]];
@@ -133,7 +169,10 @@ export function tempRowFrame(a, b, { labelW = 0, gap = 8, vw = Infinity } = {}) 
   const quad = [minX(backs), maxX(backs), maxX(fronts), minX(fronts)];
   const xs = quad.map((p) => p[0]);
   const ys = quad.map((p) => p[1]);
-  const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+  const left = Math.min(...xs),
+    right = Math.max(...xs),
+    top = Math.min(...ys),
+    bottom = Math.max(...ys);
   const side = left - gap - labelW >= 0 || right + gap + labelW > vw ? 'left' : 'right';
   return { quad, left, right, top, bottom, y: (top + bottom) / 2, side };
 }
@@ -160,21 +199,41 @@ export function TempRowNotice({ view, count, items = 0, label = true, ready = fa
   const a = useTileScreen(view, GEO.TEMP_ROW, GEO.TEMP_C0);
   const b = useTileScreen(view, GEO.TEMP_ROW, GEO.TEMP_C0 + GEO.TEMP_SIZE - 1);
   let rem = 100;
-  try { rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100; } catch { /* default */ }
+  try {
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100;
+  } catch {
+    /* default */
+  }
   const vw = globalThis.innerWidth || 1920;
   const f = equipHand || count > 0 ? tempRowFrame(a, b, { labelW: rem * 2.9, gap: rem * 0.1, vw }) : null;
   if (!f) return null;
   const pts = f.quad.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const pad = rem * 0.1;
-  const style = f.side === 'left' ? `left:${(f.left - pad).toFixed(1)}px;top:${f.y.toFixed(1)}px` : `left:${(f.right + pad).toFixed(1)}px;top:${f.y.toFixed(1)}px`;
+  const style =
+    f.side === 'left'
+      ? `left:${(f.left - pad).toFixed(1)}px;top:${f.y.toFixed(1)}px`
+      : `left:${(f.right + pad).toFixed(1)}px;top:${f.y.toFixed(1)}px`;
   return html`<div class=${equipHand ? 'tempnote tempnote--equipment' : 'tempnote'} aria-hidden="false" data-testid="temp-notice">
     ${!equipHand ? html`<svg class="tempnote__frame" aria-hidden="true"><polygon points=${pts} /></svg>` : null}
-    ${label ? html`<div class=${`tempnote__label is-${f.side}`} style=${style} role="status">
-      <b class="tempnote__title">${equipHand ? t('装备区') : html`<${Icon} name="warn" />`}${equipHand ? null : items > 0 && items === count
-        ? tParts('临时整备区 {n} 件道具待处理', { n: html`<span class="num">${count}</span>`, count })
-        : tParts('临时整备区 {n} 个单位待处理', { n: html`<span class="num">${count}</span>`, count })}</b>
-      ${equipHand ? (count > 0 ? html`<span class="tempnote__rule">${t('暂存 {count} 个单位：{rule}', { count, rule: t('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁') })}</span>` : null)
-        : html`<span class="tempnote__rule">${tempRowRule(ready)}</span>`}
-    </div>` : null}
+    ${
+      label
+        ? html`<div class=${`tempnote__label is-${f.side}`} style=${style} role="status">
+      <b class="tempnote__title">${equipHand ? t('装备区') : html`<${Icon} name="warn" />`}${
+        equipHand
+          ? null
+          : items > 0 && items === count
+            ? tParts('临时整备区 {n} 件道具待处理', { n: html`<span class="num">${count}</span>`, count })
+            : tParts('临时整备区 {n} 个单位待处理', { n: html`<span class="num">${count}</span>`, count })
+      }</b>
+      ${
+        equipHand
+          ? count > 0
+            ? html`<span class="tempnote__rule">${t('暂存 {count} 个单位：{rule}', { count, rule: t('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁') })}</span>`
+            : null
+          : html`<span class="tempnote__rule">${tempRowRule(ready)}</span>`
+      }
+    </div>`
+        : null
+    }
   </div>`;
 }

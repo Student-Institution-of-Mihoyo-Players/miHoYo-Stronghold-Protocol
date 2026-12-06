@@ -22,25 +22,40 @@ import { atPotential, isPotential, POTENTIAL_DEFAULT } from './potential.js';
 export function resolveRecordLoadout(rec, loadout = null) {
   if (!rec || typeof rec !== 'object') return null;
   const skills = Array.isArray(rec.skills) ? rec.skills : null;
-  const defSkill = rec.skill && Number.isInteger(rec.skill.index) ? rec.skill.index : (skills?.find((s) => s && s.isDefault)?.index ?? null);
+  const defSkill =
+    rec.skill && Number.isInteger(rec.skill.index)
+      ? rec.skill.index
+      : (skills?.find((s) => s && s.isDefault)?.index ?? null);
   const lo = loadout && typeof loadout === 'object' ? loadout : {};
   const wantSkill = lo.skillIndex ?? lo.skill;
-  const skillIndex = skills && Number.isInteger(wantSkill) && skills.some((s) => s && s.index === wantSkill) ? wantSkill : defSkill;
+  const skillIndex =
+    skills && Number.isInteger(wantSkill) && skills.some((s) => s && s.index === wantSkill) ? wantSkill : defSkill;
   const mods = Array.isArray(rec.modules) ? rec.modules : null;
   const defMod = mods ? (mods.find((m) => m && m.isDefault)?.uniEquipId ?? 'none') : null;
   const wantMod = lo.moduleId ?? lo.module;
-  const moduleId = mods && (wantMod === 'none' || (typeof wantMod === 'string' && mods.some((m) => m && m.uniEquipId === wantMod))) ? wantMod : defMod;
+  const moduleId =
+    mods && (wantMod === 'none' || (typeof wantMod === 'string' && mods.some((m) => m && m.uniEquipId === wantMod)))
+      ? wantMod
+      : defMod;
   const potential = isPotential(lo.potential) ? lo.potential : POTENTIAL_DEFAULT;
   const skillIsDefault = skillIndex === defSkill;
   const moduleIsDefault = moduleId === defMod;
   const potentialIsDefault = potential === POTENTIAL_DEFAULT;
   return {
-    skillIndex, moduleId, potential, skillIsDefault, moduleIsDefault, potentialIsDefault,
+    skillIndex,
+    moduleId,
+    potential,
+    skillIsDefault,
+    moduleIsDefault,
+    potentialIsDefault,
     isDefault: skillIsDefault && moduleIsDefault && potentialIsDefault,
   };
 }
 
-const clean6 = (v) => (typeof v !== 'number' || !Number.isFinite(v) || Number.isInteger(v) || Math.abs(v) >= 1e6 ? v : Math.round(v * 1e6) / 1e6);
+const clean6 = (v) =>
+  typeof v !== 'number' || !Number.isFinite(v) || Number.isInteger(v) || Math.abs(v) >= 1e6
+    ? v
+    : Math.round(v * 1e6) / 1e6;
 
 /** Stats with a module: the no-module `statsBase` + the module's flat `attr` (same arithmetic as tools/build-data.mjs). */
 export function composeStats(statsBase, attr) {
@@ -72,9 +87,13 @@ export function composeTalents(base, changes) {
       const old = talents[at];
       talents[at] = {
         ...rec,
-        name: rec.name || old.name, desc: rec.desc ?? old.desc, descRaw: rec.descRaw ?? old.descRaw,
-        bb: { ...old.bb, ...rec.bb }, bbStr: { ...old.bbStr, ...rec.bbStr },
-        rangeGrid: rec.rangeGrid || old.rangeGrid, tokenKey: rec.tokenKey || old.tokenKey,
+        name: rec.name || old.name,
+        desc: rec.desc ?? old.desc,
+        descRaw: rec.descRaw ?? old.descRaw,
+        bb: { ...old.bb, ...rec.bb },
+        bbStr: { ...old.bbStr, ...rec.bbStr },
+        rangeGrid: rec.rangeGrid || old.rangeGrid,
+        tokenKey: rec.tokenKey || old.tokenKey,
         hidden: old.hidden && rec.hidden,
       };
     } else {
@@ -99,12 +118,18 @@ export function loadoutRecord(rec0, lo) {
   const rec = lo.potentialIsDefault === false ? atPotential(rec0, lo.potential) : rec0;
   const out = { ...rec };
   if (!lo.moduleIsDefault && Array.isArray(rec.modules)) {
-    const m = lo.moduleId === 'none' ? null : rec.modules.find((x) => x.uniEquipId === lo.moduleId) ?? null;
+    const m = lo.moduleId === 'none' ? null : (rec.modules.find((x) => x.uniEquipId === lo.moduleId) ?? null);
     out.stats = composeStats(rec.statsBase ?? rec.stats, m ? m.attr : null);
     out.trait = (m && m.traitOverride) || rec.traitBase || rec.trait;
     out.talents = composeTalents(rec.talentsBase ?? rec.talents, m ? m.talentChanges : null);
     out.module = m
-      ? { id: m.uniEquipId, name: m.name ?? null, type: m.typeName ?? null, level: m.level ?? rec.module?.level ?? 0, active: true }
+      ? {
+          id: m.uniEquipId,
+          name: m.name ?? null,
+          type: m.typeName ?? null,
+          level: m.level ?? rec.module?.level ?? 0,
+          active: true,
+        }
       : { id: null, name: null, type: null, level: rec.module?.level ?? 0, active: false };
   }
   if (!lo.skillIsDefault && Array.isArray(rec.skills)) {
@@ -172,7 +197,9 @@ export function attackRangeGrid(rec) {
     g = sk.rangeGrid;
   } else if (rec.isGolden && m && m.active && m.id && moduleWidensRange(rec.trait)) {
     const mod = (Array.isArray(rec.modules) ? rec.modules : []).find((x) => x && x.uniEquipId === m.id);
-    const mg = (mod?.talentChanges || []).find((t) => t && t.talentIndex === -1 && Array.isArray(t.rangeGrid) && t.rangeGrid.length)?.rangeGrid;
+    const mg = (mod?.talentChanges || []).find(
+      (t) => t && t.talentIndex === -1 && Array.isArray(t.rangeGrid) && t.rangeGrid.length,
+    )?.rangeGrid;
     if (mg) g = mg;
   }
   const ext = traitRangeExtend(rec);
@@ -209,7 +236,13 @@ export function traitRangeExtend(rec) {
 export function extendedGrid(grid, extend = 0) {
   const out = [];
   const seen = new Set();
-  const add = (dr, dc) => { const k = `${dr},${dc}`; if (!seen.has(k)) { seen.add(k); out.push([dr, dc]); } };
+  const add = (dr, dc) => {
+    const k = `${dr},${dc}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push([dr, dc]);
+    }
+  };
   if (!Array.isArray(grid)) return out;
   const cells = grid.filter((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]));
   for (const [dr, dc] of cells) add(dr, dc);

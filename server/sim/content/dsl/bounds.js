@@ -12,7 +12,13 @@
 // Literal admission runs only after the snapshot is installed. Clamping reads the snapshot at call time
 // and uses the floor when it is not installed, so host and page stay on the same numbers.
 
-import { bbCap, fieldCap, officialBbMax, officialFieldMax, officialBoundsReady } from '../../../../shared/plugins/officialBounds.js';
+import {
+  bbCap,
+  fieldCap,
+  officialBbMax,
+  officialFieldMax,
+  officialBoundsReady,
+} from '../../../../shared/plugins/officialBounds.js';
 
 /** @type {Record<string, string>} mod key → blackboard key */
 const MOD_BB = Object.freeze({
@@ -64,7 +70,13 @@ export function dslBoundForPath(path) {
   const attack = ATTACK_TAIL.exec(path);
   if (attack) return ATTACK_FIELD[attack[1]];
   if (TARGET_MAX.test(path)) return ATTACK_FIELD.maxTargets;
-  if (path.includes('.mods.') || path.includes('.flags.') || path.includes('.attack.') || path.includes('.onHitStatus.')) return null;
+  if (
+    path.includes('.mods.') ||
+    path.includes('.flags.') ||
+    path.includes('.attack.') ||
+    path.includes('.onHitStatus.')
+  )
+    return null;
   const skill = SKILL_TAIL.exec(path);
   if (skill) return SKILL_FIELD[skill[1]];
   return null;

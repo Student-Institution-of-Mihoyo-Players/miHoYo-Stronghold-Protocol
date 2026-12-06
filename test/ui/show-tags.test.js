@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fillShowTags, itemShowStart, garrisonShowStart, itemText, garrisonText } from '../../public/js/ui/showTags.js';
 
-const read = (p) => JSON.parse(readFileSync(new URL(`../../data/versions/act3autochess-v3_1/${p}`, import.meta.url), 'utf8'));
+const read = (p) =>
+  JSON.parse(readFileSync(new URL(`../../data/versions/act3autochess-v3_1/${p}`, import.meta.url), 'utf8'));
 const ITEMS = read('items.json');
 const GARRISONS = read('garrisons.json');
 
@@ -30,12 +31,15 @@ test('定期存折: the shop card reads its starting 0, the held piece what it p
   assert.ok(!itemText(rec).includes('showtag'));
 });
 
-test('特质: upgrading ones start at their first grant, round counters at 0; a piece\'s garrisonTags win', () => {
+test("特质: upgrading ones start at their first grant, round counters at 0; a piece's garrisonTags win", () => {
   assert.deepEqual(garrisonShowStart(GARRISONS.garrison_50_a), [1]);
   assert.deepEqual(garrisonShowStart(GARRISONS.garrison_74_a), [1]);
   assert.equal(garrisonShowStart(GARRISONS.garrison_36_a), null);
   assert.match(garrisonText(GARRISONS.garrison_50_a), /层数<@ba\.vup>\+1<\/>（/);
-  assert.match(garrisonText(GARRISONS.garrison_50_a, { garrisonTags: { garrison_50_a: [3] } }), /层数<@ba\.vup>\+3<\/>（/);
+  assert.match(
+    garrisonText(GARRISONS.garrison_50_a, { garrisonTags: { garrison_50_a: [3] } }),
+    /层数<@ba\.vup>\+3<\/>（/,
+  );
   assert.match(garrisonText(GARRISONS.garrison_36_a), /已获得0名/);
   assert.match(garrisonText(GARRISONS.garrison_36_a, { garrisonTags: { garrison_36_a: [2] } }), /已获得2名/);
   for (const g of Object.values(GARRISONS)) assert.ok(!garrisonText(g).includes('{showtag_value_'), g.garrisonId);

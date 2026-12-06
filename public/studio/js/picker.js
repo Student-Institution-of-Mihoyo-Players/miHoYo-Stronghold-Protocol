@@ -23,20 +23,33 @@ export function TargetPicker({ kinds, onPick, selected = null, autoFocus = false
   const [busy, setBusy] = useState(false);
   const req = useRef(0);
   const input = useRef(null);
-  useEffect(() => { if (autoFocus) input.current?.focus(); }, []);
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, []);
   useEffect(() => {
     const n = ++req.current;
     setBusy(true);
     if (targets) {
       const query = q.trim().toLocaleLowerCase();
-      setList(targets.filter(t => (!kind || t.kind === kind) && `${t.name} ${t.key}`.toLocaleLowerCase().includes(query)).slice(0, 60));
-      setBusy(false); return undefined;
+      setList(
+        targets
+          .filter((t) => (!kind || t.kind === kind) && `${t.name} ${t.key}`.toLocaleLowerCase().includes(query))
+          .slice(0, 60),
+      );
+      setBusy(false);
+      return undefined;
     }
     const timer = setTimeout(() => {
       get(`targets?q=${encodeURIComponent(q)}&kinds=${encodeURIComponent(kind || kinds.join(','))}&limit=60`)
-        .then((r) => { if (n === req.current) setList(r.targets || []); })
-        .catch(() => { if (n === req.current) setList([]); })
-        .finally(() => { if (n === req.current) setBusy(false); });
+        .then((r) => {
+          if (n === req.current) setList(r.targets || []);
+        })
+        .catch(() => {
+          if (n === req.current) setList([]);
+        })
+        .finally(() => {
+          if (n === req.current) setBusy(false);
+        });
     }, 160);
     return () => clearTimeout(timer);
   }, [q, kind, kinds.join(','), targets]);
@@ -45,12 +58,17 @@ export function TargetPicker({ kinds, onPick, selected = null, autoFocus = false
       <input ref=${input} class="st-input" type="search" value=${q} placeholder=${placeholder || t('输入官方名字搜索，例如「德克萨斯」')}
         onInput=${(e) => setQ(e.currentTarget.value)} data-testid="target-search" />
     </div>
-    ${kinds.length > 1 ? html`<div class="st-chips">
+    ${
+      kinds.length > 1
+        ? html`<div class="st-chips">
       <button type="button" class=${cx('st-chip', !kind && 'is-on')} onClick=${() => setKind('')}>${t('全部')}</button>
       ${kinds.map((k) => html`<button type="button" key=${k} class=${cx('st-chip', kind === k && 'is-on')} onClick=${() => setKind(k)}>${kindLabel(k)}</button>`)}
-    </div>` : null}
+    </div>`
+        : null
+    }
     <ul class=${cx('st-picker__list', busy && 'is-busy')}>
-      ${list.map((tg) => html`<li key=${`${tg.kind}:${tg.key}`}>
+      ${list.map(
+        (tg) => html`<li key=${`${tg.kind}:${tg.key}`}>
         <button type="button" class=${cx('st-target', selected && selected.kind === tg.kind && selected.key === tg.key && 'is-on')}
             onClick=${() => onPick(tg)} data-target=${`${tg.kind}:${tg.key}`}>
           <span class="st-target__icon">${tg.icon ? html`<img src=${tg.icon} alt="" loading="lazy" />` : html`<span>${kindLabel(tg.kind).slice(0, 1)}</span>`}</span>
@@ -59,7 +77,8 @@ export function TargetPicker({ kinds, onPick, selected = null, autoFocus = false
             <span class="st-target__meta">${kindLabel(tg.kind)} · <code>${tg.key}</code></span>
           </span>
         </button>
-      </li>`)}
+      </li>`,
+      )}
       ${!busy && !list.length ? html`<li class="st-none">${t('没有找到。换个名字试试，或者切换上面的类别。')}</li>` : null}
     </ul>
   </div>`;

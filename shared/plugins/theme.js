@@ -17,47 +17,147 @@ const THEME_VALUE_LIMIT = 400;
 
 /** @type {Readonly<Record<string, ThemeKind>>} token name → the grammar its value must match */
 export const THEME_TOKENS = Object.freeze({
-  '--bg-0': 'colour', '--bg-1': 'colour', '--bg-2': 'colour', '--bg-3': 'colour', '--bg-4': 'colour', '--bg-glass': 'colour',
-  '--line': 'colour', '--line-2': 'colour', '--line-3': 'colour', '--paper': 'colour', '--paper-2': 'colour',
-  '--rim': 'colour', '--rim-hi': 'colour', '--action': 'colour', '--text-on-action': 'colour',
-  '--commit': 'colour', '--commit-hi': 'colour', '--text-on-commit': 'colour',
-  '--accent-300': 'colour', '--accent-400': 'colour', '--accent-500': 'colour', '--accent-600': 'colour', '--accent-glow': 'colour',
-  '--accent-700': 'colour', '--accent-800': 'colour', '--accent-900': 'colour',
-  '--accent-a10': 'colour', '--accent-a20': 'colour', '--accent-a35': 'colour',
-  '--gold': 'colour', '--gold-2': 'colour', '--gold-a20': 'colour',
-  '--amber': 'colour', '--amber-a20': 'colour',
-  '--orange': 'colour', '--orange-hi': 'colour', '--orange-a20': 'colour',
-  '--red': 'colour', '--red-abyss': 'colour', '--red-premium': 'colour', '--red-a20': 'colour',
-  '--info': 'colour', '--info-a20': 'colour', '--info-900': 'colour',
-  '--text-hi': 'colour', '--text-md': 'colour', '--text-lo': 'colour', '--text-dim': 'colour', '--text-on-accent': 'colour', '--text-on-paper': 'colour',
-  '--diff-funny': 'colour', '--diff-normal': 'colour', '--diff-hard': 'colour', '--diff-abyss': 'colour',
-  '--tier-1': 'colour', '--tier-2': 'colour', '--tier-3': 'colour', '--tier-4': 'colour', '--tier-5': 'colour', '--tier-6': 'colour',
-  '--lv-1': 'colour', '--lv-2': 'colour', '--lv-3': 'colour', '--lv-4': 'colour', '--lv-5': 'colour', '--lv-6': 'colour',
+  '--bg-0': 'colour',
+  '--bg-1': 'colour',
+  '--bg-2': 'colour',
+  '--bg-3': 'colour',
+  '--bg-4': 'colour',
+  '--bg-glass': 'colour',
+  '--line': 'colour',
+  '--line-2': 'colour',
+  '--line-3': 'colour',
+  '--paper': 'colour',
+  '--paper-2': 'colour',
+  '--rim': 'colour',
+  '--rim-hi': 'colour',
+  '--action': 'colour',
+  '--text-on-action': 'colour',
+  '--commit': 'colour',
+  '--commit-hi': 'colour',
+  '--text-on-commit': 'colour',
+  '--accent-300': 'colour',
+  '--accent-400': 'colour',
+  '--accent-500': 'colour',
+  '--accent-600': 'colour',
+  '--accent-glow': 'colour',
+  '--accent-700': 'colour',
+  '--accent-800': 'colour',
+  '--accent-900': 'colour',
+  '--accent-a10': 'colour',
+  '--accent-a20': 'colour',
+  '--accent-a35': 'colour',
+  '--gold': 'colour',
+  '--gold-2': 'colour',
+  '--gold-a20': 'colour',
+  '--amber': 'colour',
+  '--amber-a20': 'colour',
+  '--orange': 'colour',
+  '--orange-hi': 'colour',
+  '--orange-a20': 'colour',
+  '--red': 'colour',
+  '--red-abyss': 'colour',
+  '--red-premium': 'colour',
+  '--red-a20': 'colour',
+  '--info': 'colour',
+  '--info-a20': 'colour',
+  '--info-900': 'colour',
+  '--text-hi': 'colour',
+  '--text-md': 'colour',
+  '--text-lo': 'colour',
+  '--text-dim': 'colour',
+  '--text-on-accent': 'colour',
+  '--text-on-paper': 'colour',
+  '--diff-funny': 'colour',
+  '--diff-normal': 'colour',
+  '--diff-hard': 'colour',
+  '--diff-abyss': 'colour',
+  '--tier-1': 'colour',
+  '--tier-2': 'colour',
+  '--tier-3': 'colour',
+  '--tier-4': 'colour',
+  '--tier-5': 'colour',
+  '--tier-6': 'colour',
+  '--lv-1': 'colour',
+  '--lv-2': 'colour',
+  '--lv-3': 'colour',
+  '--lv-4': 'colour',
+  '--lv-5': 'colour',
+  '--lv-6': 'colour',
   '--bk-c': 'colour',
-  '--ease-out': 'easing', '--ease-in-out': 'easing',
-  '--t-fast': 'time', '--t-med': 'time', '--t-slow': 'time',
+  '--ease-out': 'easing',
+  '--ease-in-out': 'easing',
+  '--t-fast': 'time',
+  '--t-med': 'time',
+  '--t-slow': 'time',
   // the 0.4 names (before the Astral look): still accepted, written as the token they became (LEGACY_TOKEN_NAMES)
-  '--mint-500': 'colour', '--mint-400': 'colour', '--mint-600': 'colour', '--mint-glow': 'colour',
-  '--mint-700': 'colour', '--mint-800': 'colour', '--mint-900': 'colour',
-  '--mint-a10': 'colour', '--mint-a20': 'colour', '--mint-a35': 'colour',
-  '--ice': 'colour', '--ice-a20': 'colour', '--ice-900': 'colour', '--text-on-mint': 'colour',
+  '--mint-500': 'colour',
+  '--mint-400': 'colour',
+  '--mint-600': 'colour',
+  '--mint-glow': 'colour',
+  '--mint-700': 'colour',
+  '--mint-800': 'colour',
+  '--mint-900': 'colour',
+  '--mint-a10': 'colour',
+  '--mint-a20': 'colour',
+  '--mint-a35': 'colour',
+  '--ice': 'colour',
+  '--ice-a20': 'colour',
+  '--ice-900': 'colour',
+  '--text-on-mint': 'colour',
 });
 
 /** A 0.4 token name → the role token that replaced it (public/css/theme.css). Packs and plugins keep working. */
 export const LEGACY_TOKEN_NAMES = Object.freeze({
-  '--mint-400': '--accent-400', '--mint-500': '--accent-500', '--mint-600': '--accent-600', '--mint-glow': '--accent-glow',
-  '--mint-700': '--accent-700', '--mint-800': '--accent-800', '--mint-900': '--accent-900',
-  '--mint-a10': '--accent-a10', '--mint-a20': '--accent-a20', '--mint-a35': '--accent-a35',
-  '--ice': '--info', '--ice-a20': '--info-a20', '--ice-900': '--info-900', '--text-on-mint': '--text-on-accent',
+  '--mint-400': '--accent-400',
+  '--mint-500': '--accent-500',
+  '--mint-600': '--accent-600',
+  '--mint-glow': '--accent-glow',
+  '--mint-700': '--accent-700',
+  '--mint-800': '--accent-800',
+  '--mint-900': '--accent-900',
+  '--mint-a10': '--accent-a10',
+  '--mint-a20': '--accent-a20',
+  '--mint-a35': '--accent-a35',
+  '--ice': '--info',
+  '--ice-a20': '--info-a20',
+  '--ice-900': '--info-900',
+  '--text-on-mint': '--text-on-accent',
 });
 
 /** Colour tokens that the stylesheets also draw see-through, through the twin `--<name>-rgb: r g b`. */
-export const CHANNEL_TOKENS = Object.freeze(new Set([
-  '--bg-0', '--bg-1', '--bg-2', '--bg-3', '--bg-4', '--line', '--paper', '--paper-2',
-  '--accent-400', '--accent-500', '--accent-600', '--accent-glow', '--accent-700', '--accent-800', '--accent-900',
-  '--gold', '--gold-2', '--amber', '--orange', '--orange-hi', '--red', '--red-premium', '--info',
-  '--text-hi', '--text-md', '--text-lo', '--text-on-accent', '--text-on-paper', '--commit',
-]));
+export const CHANNEL_TOKENS = Object.freeze(
+  new Set([
+    '--bg-0',
+    '--bg-1',
+    '--bg-2',
+    '--bg-3',
+    '--bg-4',
+    '--line',
+    '--paper',
+    '--paper-2',
+    '--accent-400',
+    '--accent-500',
+    '--accent-600',
+    '--accent-glow',
+    '--accent-700',
+    '--accent-800',
+    '--accent-900',
+    '--gold',
+    '--gold-2',
+    '--amber',
+    '--orange',
+    '--orange-hi',
+    '--red',
+    '--red-premium',
+    '--info',
+    '--text-hi',
+    '--text-md',
+    '--text-lo',
+    '--text-on-accent',
+    '--text-on-paper',
+    '--commit',
+  ]),
+);
 
 /** The token a name is written as: itself, or the role a 0.4 name became. */
 export function canonicalToken(name) {
@@ -159,7 +259,8 @@ export function acceptEasing(raw) {
  */
 export function acceptThemeValue(name, value) {
   const kind = typeof name === 'string' ? THEME_TOKENS[name] : null;
-  if (!kind || typeof value !== 'string' || value.length > THEME_VALUE_LIMIT || hasUrl(value) || hasForbidden(value)) return null;
+  if (!kind || typeof value !== 'string' || value.length > THEME_VALUE_LIMIT || hasUrl(value) || hasForbidden(value))
+    return null;
   if (kind === 'colour') return acceptColour(value);
   if (kind === 'time') return acceptTime(value);
   if (kind === 'easing') return acceptEasing(value);
@@ -219,7 +320,10 @@ function treeHasUrl(v) {
   const stack = [v];
   for (let i = 0; i < stack.length; i++) {
     const x = stack[i];
-    if (typeof x === 'string') { if (hasUrl(x)) return true; continue; }
+    if (typeof x === 'string') {
+      if (hasUrl(x)) return true;
+      continue;
+    }
     if (x && typeof x === 'object') for (const y of Object.values(x)) stack.push(y);
     if (stack.length > 10000) return true;
   }
@@ -246,12 +350,16 @@ export function readThemeDeclaration(raw, { drop = false } = {}) {
     const obj = /** @type {Record<string, unknown>} */ (raw);
     const keys = Object.keys(obj);
     if (!keys.length) map = {};
-    else if (keys.length === 1 && keys[0] === 'vars') map = isObj(obj.vars) ? /** @type {Record<string, unknown>} */ (obj.vars) : null;
+    else if (keys.length === 1 && keys[0] === 'vars')
+      map = isObj(obj.vars) ? /** @type {Record<string, unknown>} */ (obj.vars) : null;
     else if (keys.every((k) => k.startsWith('--'))) map = obj;
   }
   if (!map) {
-    if (treeHasUrl(raw)) push('PLUGIN_THEME_URL', '"theme" names a URL (a theme sets colours, times and easings)', ['theme']);
-    push('PLUGIN_THEME_SHAPE', '"theme" is not { "vars": { "--token": "value" } } or a flat map of --tokens', ['theme']);
+    if (treeHasUrl(raw))
+      push('PLUGIN_THEME_URL', '"theme" names a URL (a theme sets colours, times and easings)', ['theme']);
+    push('PLUGIN_THEME_SHAPE', '"theme" is not { "vars": { "--token": "value" } } or a flat map of --tokens', [
+      'theme',
+    ]);
     return { vars: null, problems };
   }
   const names = Object.keys(map);

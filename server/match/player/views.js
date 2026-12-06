@@ -41,20 +41,28 @@ export class PlayerViews {
       id: p.id,
       golden: !!(rec && rec.isGolden),
       tier: rec && Number.isInteger(rec.tier) ? rec.tier : null,
-      items: p.kind === 'chess' ? (p.items || []).map((it) => ({ uid: it.uid, id: it.id, ...this._itemProgressView(it) })) : [],
+      items:
+        p.kind === 'chess'
+          ? (p.items || []).map((it) => ({ uid: it.uid, id: it.id, ...this._itemProgressView(it) }))
+          : [],
       ...(p.kind === 'item' ? this._itemProgressView(p) : {}),
       // the live numbers of the record's {showtag_value_N} texts (§37.201, showTags.js) — only 规程 records carry them
       ...(p.kind === 'chess' ? this._garrisonTagsView(p) : {}),
-      count: p.kind === 'token' ? (p.count || 1) : 1,
-      ownerUid: p.kind === 'token' ? p.ownerUid ?? null : null,
+      count: p.kind === 'token' ? p.count || 1 : 1,
+      ownerUid: p.kind === 'token' ? (p.ownerUid ?? null) : null,
       // 皮肤: the prep board / hand / temp views carry it too, so a piece shows its appearance before it is deployed and
       // the deploy wheel's preview matches the model that will actually fight
       ...(skinId ? { skin: skinId } : {}),
       // Only an effect-resolved price. The table price stays on the chess record, so a default view omits this.
       ...(p.meta && typeof p.meta.sellPrice === 'number' && Number.isFinite(p.meta.sellPrice)
-        ? { sellPrice: Math.max(0, Math.trunc(p.meta.sellPrice)) } : {}),
+        ? { sellPrice: Math.max(0, Math.trunc(p.meta.sellPrice)) }
+        : {}),
     };
-    if (rc) { v.row = rc[0]; v.col = rc[1]; v.dir = pieceDir(p); }
+    if (rc) {
+      v.row = rc[0];
+      v.col = rc[1];
+      v.dir = pieceDir(p);
+    }
     return v;
   }
 
@@ -65,22 +73,31 @@ export class PlayerViews {
   effectsView() {
     const out = [];
     const band = this.bandId ? this.gd.band(this.bandId) : null;
-    const legacyBand = () => ({ id: band.effectId || band.bandId, name: band.effectName || band.name, desc: band.desc || '', iconKind: 'band', iconId: band.iconId || band.bandId, ...this.bandProgressView() });
+    const legacyBand = () => ({
+      id: band.effectId || band.bandId,
+      name: band.effectName || band.name,
+      desc: band.desc || '',
+      iconKind: 'band',
+      iconId: band.iconId || band.bandId,
+      ...this.bandProgressView(),
+    });
     if (band?.skills?.length) {
       const command = commandView(this);
       // Current command, then the replacement effects the battle uses, then a retained opening passive.
       // A chain that cannot be resolved keeps the single strategy row, so the column does not go blank.
-      const rows = command && commandDisplayEffects({
-        bands: this.gd.raw.bands,
-        originalBandId: this.bandId,
-        commandEffectId: command.effectId,
-        effectOf: (id) => this.gd.effect(id),
-        progress: this.bandProgressView(),
-        commandType: command.type,
-        bonds: this.gd.raw.bonds,
-        bondStates: this.bondsView(),
-        effectOverrides: commandBondOverrides(this),
-      });
+      const rows =
+        command &&
+        commandDisplayEffects({
+          bands: this.gd.raw.bands,
+          originalBandId: this.bandId,
+          commandEffectId: command.effectId,
+          effectOf: (id) => this.gd.effect(id),
+          progress: this.bandProgressView(),
+          commandType: command.type,
+          bonds: this.gd.raw.bonds,
+          bondStates: this.bondsView(),
+          effectOverrides: commandBondOverrides(this),
+        });
       if (rows?.length) out.push(...rows);
       else out.push(legacyBand());
     } else if (band) {
@@ -88,7 +105,13 @@ export class PlayerViews {
     }
     for (const e of this.effects) {
       if (e.hidden) continue;
-      const v = { id: e.id, name: e.name || e.id, desc: e.desc || '', iconKind: e.iconKind || 'choice', iconId: e.iconId || e.id };
+      const v = {
+        id: e.id,
+        name: e.name || e.id,
+        desc: e.desc || '',
+        iconKind: e.iconKind || 'choice',
+        iconId: e.iconId || e.id,
+      };
       if (e.counter != null) v.counter = e.counter;
       out.push(v);
     }
@@ -99,15 +122,24 @@ export class PlayerViews {
       const left = b.roundsLeft >= 90 ? null : b.roundsLeft;
       const eff = b.card.effectId ? this.gd.effect(b.card.effectId) : null;
       out.push({
-        id: b.id, name: b.card.name || '悬赏', desc: bountyText((eff && eff.descRaw) || b.card.desc || '', b.card), iconKind: 'choice', iconId: b.card.effectId || 'bounty', // i18n-ignore: a data-less card's fallback name
-        counter: left, counterText: left == null ? '之后的每场作战' : `还剩 ${left} 场作战`, // i18n-ignore: older clients (ui/effectsList.js builds it from counter)
+        id: b.id,
+        name: b.card.name || '悬赏', // i18n-ignore: a data-less card's fallback name
+        desc: bountyText((eff && eff.descRaw) || b.card.desc || '', b.card),
+        iconKind: 'choice',
+        iconId: b.card.effectId || 'bounty',
+        counter: left,
+        counterText: left == null ? '之后的每场作战' : `还剩 ${left} 场作战`, // i18n-ignore: older clients (ui/effectsList.js builds it from counter)
       });
     }
     return out;
   }
 
   privateView() {
-    const slots = this.shop.slots.map((s) => (s ? { kind: s.kind, id: s.id, price: this.priceOf(s), basePrice: s.basePrice, sold: !!s.sold, frozen: !!s.frozen } : null));
+    const slots = this.shop.slots.map((s) =>
+      s
+        ? { kind: s.kind, id: s.id, price: this.priceOf(s), basePrice: s.basePrice, sold: !!s.sold, frozen: !!s.frozen }
+        : null,
+    );
     const gardens = gardenView(this);
     const offer = this.offers[0] || null;
     const free = this.shop.freeRefreshes > 0;
@@ -126,13 +158,20 @@ export class PlayerViews {
       bandId: this.bandId,
       ...(this.command ? { command: commandView(this), commandDraft: commandDraftView(this) } : {}),
       ready: this.ready,
-      canReady: this.alive && this.tempEmpty && !this.personalChoice && !this.commandDrafts.length && this.m.phase === PHASE.PREP,
-      personalChoice: this.personalChoice ? {
-        id: this.personalChoice.id,
-        round: this.personalChoice.round,
-        sourceItemId: this.personalChoice.sourceItemId,
-        cards: this.personalChoice.cards.map((c) => bountyCard(this.gd, c)),
-      } : null,
+      canReady:
+        this.alive &&
+        this.tempEmpty &&
+        !this.personalChoice &&
+        !this.commandDrafts.length &&
+        this.m.phase === PHASE.PREP,
+      personalChoice: this.personalChoice
+        ? {
+            id: this.personalChoice.id,
+            round: this.personalChoice.round,
+            sourceItemId: this.personalChoice.sourceItemId,
+            cards: this.personalChoice.cards.map((c) => bountyCard(this.gd, c)),
+          }
+        : null,
       shop: {
         level: this.shop.level,
         maxLevel: this.gd.maxShopLevel,
@@ -145,10 +184,25 @@ export class PlayerViews {
         ...(gardens.length ? { gardens } : {}),
         // `source` 'merge' = the promotion reward (晋升奖励); any other offer (a strategy, an item, a 特质) carries the
         // `label` the bar shows instead; `queued` = offers waiting behind it (player report #6 after 0.1.0)
-        rewardOffer: offer ? { tier: offer.tier, source: offer.source === 'merge' ? 'merge' : 'special', label: offer.label || null, queued: this.offers.length - 1, slots: offer.slots.map((s) => ({ kind: s.kind === 'item' ? 'item' : 'chess', id: s.id, price: s.price, sold: !!s.sold })) } : null,
+        rewardOffer: offer
+          ? {
+              tier: offer.tier,
+              source: offer.source === 'merge' ? 'merge' : 'special',
+              label: offer.label || null,
+              queued: this.offers.length - 1,
+              slots: offer.slots.map((s) => ({
+                kind: s.kind === 'item' ? 'item' : 'chess',
+                id: s.id,
+                price: s.price,
+                sold: !!s.sold,
+              })),
+            }
+          : null,
       },
       hand: this.hand.map((p) => (p ? this.pieceView(p) : null)),
-      temp: (this.equipHand ? this.temp.slice(0, this.gd.tempSize) : this.temp).map((p) => (p ? this.pieceView(p) : null)),
+      temp: (this.equipHand ? this.temp.slice(0, this.gd.tempSize) : this.temp).map((p) =>
+        p ? this.pieceView(p) : null,
+      ),
       ...(this.equipHand ? { stashCount: this.tempPieces().length } : {}),
       board,
       // The stage's 外勤医疗 reserve medic is present during prep, but is not a draggable board piece.
@@ -156,7 +210,11 @@ export class PlayerViews {
       deployCap: this.deployCap,
       deployCount: this.deployCount,
       // + the mode-off bonds it has members of (`off: true`, the strip's grey 本局禁用 discs — bondsMeta.offBondCounts)
-      bonds: bondList(this.gd, this.bondsView(), { full: true, off: offBondCounts(this.gd, this), effectOverrides: commandBondOverrides(this) }),
+      bonds: bondList(this.gd, this.bondsView(), {
+        full: true,
+        off: offBondCounts(this.gd, this),
+        effectOverrides: commandBondOverrides(this),
+      }),
       effects: this.effectsView(),
       nextEnemies: this.m.nextEnemiesFor(this),
       // DESIGN §16: the effective operator loadout ({ [baseChessId]: { skill, module } }; chess not listed use defaults)
@@ -182,8 +240,12 @@ export class PlayerViews {
       // the own prep view draws them beside the own half, read-only. Absent otherwise.
       ...(bossMate ? { bossMate } : {}),
       stats: {
-        dmgDealt: Math.round(this.stats.dmgDealt), kills: this.stats.kills, leaks: this.stats.leaks, gold: this.stats.gold,
-        refreshes: this.stats.refreshes, merges: this.stats.merges,
+        dmgDealt: Math.round(this.stats.dmgDealt),
+        kills: this.stats.kills,
+        leaks: this.stats.leaks,
+        gold: this.stats.gold,
+        refreshes: this.stats.refreshes,
+        merges: this.stats.merges,
       },
     };
   }

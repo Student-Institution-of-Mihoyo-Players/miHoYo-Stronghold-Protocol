@@ -19,7 +19,16 @@ const tick = () => new Promise((res) => setImmediate(res));
 
 /** A real authoritative b.start of round 2 (a board with operators) from a client-combat match. */
 const START = (() => {
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 7301, captureFrames: false, clientCombat: true, clients: false });
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 1,
+    bots: 1,
+    seed: 7301,
+    captureFrames: false,
+    clientCombat: true,
+    clients: false,
+  });
   h.autoHumans();
   h.m.start();
   h.run(() => h.m.phase === PHASE.COMBAT && h.m.round === 2, { maxSteps: 3e6 });
@@ -33,7 +42,15 @@ let bossStart = null;
 /** A real b.start of a Final Assault field (a shared boss pool). */
 function realBossStart() {
   if (bossStart) return bossStart;
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 7304, captureFrames: false, clientCombat: true, clients: false });
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 7304,
+    captureFrames: false,
+    clientCombat: true,
+    clients: false,
+  });
   h.autoHumans();
   h.m.start();
   h.run(() => h.ended != null || h.m.phase === PHASE.FINAL_ASSAULT, { maxSteps: 5e6 });
@@ -44,7 +61,15 @@ function realBossStart() {
 }
 
 /** A display replica of another field (a teammate's battle). */
-const watched = () => ({ ...START, battleId: `${START.battleId}w`, fieldId: 'n:p_9', spec: { ...START.spec, fieldId: 'n:p_9' }, authoritative: false, watch: true, elapsed: 0 });
+const watched = () => ({
+  ...START,
+  battleId: `${START.battleId}w`,
+  fieldId: 'n:p_9',
+  spec: { ...START.spec, fieldId: 'n:p_9' },
+  authoritative: false,
+  watch: true,
+  elapsed: 0,
+});
 
 function rig() {
   let t = 1000;
@@ -54,27 +79,73 @@ function rig() {
   const built = [];
   const shown = [];
   let release;
-  const loaded = new Promise((res) => { release = res; });
-  const sim = { ds: DS, spec: { ...specMod, createBattleFromSpec: (...a) => { const b = specMod.createBattleFromSpec(...a); built.push(b); return b; } } };
+  const loaded = new Promise((res) => {
+    release = res;
+  });
+  const sim = {
+    ds: DS,
+    spec: {
+      ...specMod,
+      createBattleFromSpec: (...a) => {
+        const b = specMod.createBattleFromSpec(...a);
+        built.push(b);
+        return b;
+      },
+    },
+  };
   const net = {
-    on(type, fn) { if (!handlers.has(type)) handlers.set(type, new Set()); handlers.get(type).add(fn); return () => handlers.get(type).delete(fn); },
-    emit(type, msg) { for (const fn of handlers.get(type) || []) fn({ t: type, ...msg }); },
-    send(type, fields) { const msg = { ...fields, t: type }; assert.equal(validateC2S(msg), null, `invalid ${type}`); sent.push(msg); return true; },
-    request(type, fields) { const msg = { ...fields, t: type, rid: 1 }; assert.equal(validateC2S(msg), null, `invalid ${type}`); sent.push(msg); return Promise.resolve({ t: 'ok' }); },
+    on(type, fn) {
+      if (!handlers.has(type)) handlers.set(type, new Set());
+      handlers.get(type).add(fn);
+      return () => handlers.get(type).delete(fn);
+    },
+    emit(type, msg) {
+      for (const fn of handlers.get(type) || []) fn({ t: type, ...msg });
+    },
+    send(type, fields) {
+      const msg = { ...fields, t: type };
+      assert.equal(validateC2S(msg), null, `invalid ${type}`);
+      sent.push(msg);
+      return true;
+    },
+    request(type, fields) {
+      const msg = { ...fields, t: type, rid: 1 };
+      assert.equal(validateC2S(msg), null, `invalid ${type}`);
+      sent.push(msg);
+      return Promise.resolve({ t: 'ok' });
+    },
   };
   const store = createStore(initialState);
   const runner = createBattleRunner({
-    net, store, doc: { hidden: false, addEventListener() {} }, now: () => t,
-    raf: (fn) => { frames.push(fn); return frames.length; }, caf: () => {},
-    setInterval: () => 1, clearInterval: () => {},
-    loadSim: () => loaded, logger: QUIET,
+    net,
+    store,
+    doc: { hidden: false, addEventListener() {} },
+    now: () => t,
+    raf: (fn) => {
+      frames.push(fn);
+      return frames.length;
+    },
+    caf: () => {},
+    setInterval: () => 1,
+    clearInterval: () => {},
+    loadSim: () => loaded,
+    logger: QUIET,
   });
   runner.on('field', (f) => shown.push(f.battleId));
   store.patch('match', { public: { phase: PHASE.COMBAT } });
   return {
-    runner, net, store, sent, built, shown,
-    load() { release(sim); },
-    elapse(ms) { t += ms; },
+    runner,
+    net,
+    store,
+    sent,
+    built,
+    shown,
+    load() {
+      release(sim);
+    },
+    elapse(ms) {
+      t += ms;
+    },
     /** `n` animation frames `ms` apart, the promise continuations settled before and after each */
     async frames(n = 1, ms = 0) {
       for (let i = 0; i < n; i++) {
@@ -86,7 +157,9 @@ function rig() {
       }
       await tick();
     },
-    end(reason, battleId = START.battleId) { net.emit('b.end', { battleId, fieldId: START.fieldId, reason }); },
+    end(reason, battleId = START.battleId) {
+      net.emit('b.end', { battleId, fieldId: START.fieldId, reason });
+    },
     results: (battleId = START.battleId) => sent.filter((m) => m.t === 'b.result' && m.battleId === battleId),
   };
 }
@@ -189,7 +262,10 @@ for (const stage of ['load', 'catch-up']) {
     assert.equal(e.authoritative, true, 'the later b.start grants the authority again');
     assert.deepEqual(r.shown, [START.battleId], 'shown once');
     await r.frames(3, 1000);
-    assert.ok(r.sent.some((m) => m.t === 'b.progress'), 'reporting');
+    assert.ok(
+      r.sent.some((m) => m.t === 'b.progress'),
+      'reporting',
+    );
     r.end('takeover');
     const n = r.sent.length;
     await r.frames(5, 1000);
@@ -210,7 +286,11 @@ for (const stage of ['load', 'catch-up']) {
     assert.equal(r.runner._entries.size, 0);
     assert.equal(r.runner.state(), null);
     assert.equal(r.store.get().match.battle, null);
-    assert.deepEqual(r.built.map((b) => b.tickCount), ticks, 'no build, no step');
+    assert.deepEqual(
+      r.built.map((b) => b.tickCount),
+      ticks,
+      'no build, no step',
+    );
     assert.equal(r.sent.length, n);
     assert.deepEqual(r.shown, []);
     r.runner.dispose();

@@ -59,16 +59,18 @@ import defaultProfile from './versions/act2autochess.mjs';
 import { pinnedShaOf } from './versions/profiles.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const USAGE = 'usage: node tools/build-i18n.mjs [--lang en|ja|ko|zh-TW | --lang <code> --dict <file.json>] [--dict <file.json>] [--refresh | --offline] [--source assets|yostar] [--cache <dir>] [--cache-en <dir>] [--data <dir>] [--out <file>] [--report <file>] [--check] [--quiet]';
+const USAGE =
+  'usage: node tools/build-i18n.mjs [--lang en|ja|ko|zh-TW | --lang <code> --dict <file.json>] [--dict <file.json>] [--refresh | --offline] [--source assets|yostar] [--cache <dir>] [--cache-en <dir>] [--data <dir>] [--out <file>] [--report <file>] [--check] [--quiet]';
 
 const ASSETS_HOME = 'https://github.com/ArknightsAssets/ArknightsGamedata';
 /** The official client tables of a language other than English (ArknightsAssets/ArknightsGamedata <server>/gamedata). */
-const assetsSource = (server, code) => Object.freeze({
-  label: `ArknightsAssets/ArknightsGamedata (${server})`,
-  home: ASSETS_HOME,
-  url: `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/${server}/gamedata/`,
-  cache: `.cache/gamedata-${code}`,
-});
+const assetsSource = (server, code) =>
+  Object.freeze({
+    label: `ArknightsAssets/ArknightsGamedata (${server})`,
+    home: ASSETS_HOME,
+    url: `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/${server}/gamedata/`,
+    cache: `.cache/gamedata-${code}`,
+  });
 
 export const EN_SOURCES = Object.freeze({
   assets: {
@@ -89,7 +91,11 @@ const ZH_URL = 'https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/ma
  * season since CN 2.7.91), cached in <cache>@<sha> like tools/build-data.mjs sourceOf. */
 function zhSourceOf(cache, rel) {
   const sha = pinnedShaOf(defaultProfile, rel);
-  return sha ? { dir: `${cache}@${sha}`, url: `https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/${sha}/zh_CN/gamedata/` }
+  return sha
+    ? {
+        dir: `${cache}@${sha}`,
+        url: `https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/${sha}/zh_CN/gamedata/`,
+      }
     : { dir: cache, url: ZH_URL };
 }
 
@@ -102,9 +108,21 @@ function zhSourceOf(cache, rel) {
  */
 export const LANG_SOURCES = Object.freeze({
   en: Object.freeze({ sources: EN_SOURCES, untranslated: 'cjk', composite: true }),
-  ja: Object.freeze({ sources: Object.freeze({ assets: assetsSource('jp', 'ja') }), untranslated: 'native', composite: false }),
-  ko: Object.freeze({ sources: Object.freeze({ assets: assetsSource('kr', 'ko') }), untranslated: 'cjk', composite: false }),
-  'zh-TW': Object.freeze({ sources: Object.freeze({ assets: assetsSource('tw', 'zh-TW') }), untranslated: 'same', composite: false }),
+  ja: Object.freeze({
+    sources: Object.freeze({ assets: assetsSource('jp', 'ja') }),
+    untranslated: 'native',
+    composite: false,
+  }),
+  ko: Object.freeze({
+    sources: Object.freeze({ assets: assetsSource('kr', 'ko') }),
+    untranslated: 'cjk',
+    composite: false,
+  }),
+  'zh-TW': Object.freeze({
+    sources: Object.freeze({ assets: assetsSource('tw', 'zh-TW') }),
+    untranslated: 'same',
+    composite: false,
+  }),
 });
 
 /**
@@ -138,7 +156,15 @@ export function nativeCharset(zh, target) {
 
 /** Official tables walked side by side (zh_CN ↔ EN), with the sub-trees that hold texts the remake uses. */
 const TABLES = [
-  { rel: 'excel/activity_table.json', pick: (j) => ({ act2: j?.activity?.AUTOCHESS_SEASON?.act2autochess, act1: j?.activity?.AUTOCHESS_SEASON?.act1autochess, ac: j?.autoChessData, info: { act2autochess: j?.basicInfo?.act2autochess, act1autochess: j?.basicInfo?.act1autochess } }) },
+  {
+    rel: 'excel/activity_table.json',
+    pick: (j) => ({
+      act2: j?.activity?.AUTOCHESS_SEASON?.act2autochess,
+      act1: j?.activity?.AUTOCHESS_SEASON?.act1autochess,
+      ac: j?.autoChessData,
+      info: { act2autochess: j?.basicInfo?.act2autochess, act1autochess: j?.basicInfo?.act1autochess },
+    }),
+  },
   { rel: 'excel/character_table.json' },
   { rel: 'excel/skill_table.json' },
   { rel: 'excel/uniequip_table.json' },
@@ -152,29 +178,77 @@ const TABLES = [
 /** A Unity-style list of { Key, Value } entries as a plain map (the two dumps serialize some tables either way). */
 function kvMap(list) {
   const out = {};
-  for (const e of list) if (e && (typeof e.Key === 'string' || typeof e.key === 'string')) out[e.Key ?? e.key] = e.Value ?? e.value;
+  for (const e of list)
+    if (e && (typeof e.Key === 'string' || typeof e.key === 'string')) out[e.Key ?? e.key] = e.Value ?? e.value;
   return out;
 }
-const isKvList = (v) => Array.isArray(v) && v.length > 0 && v.every((e) => e && typeof e === 'object' && typeof e.Key === 'string' && 'Value' in e && Object.keys(e).length === 2);
+const isKvList = (v) =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.every(
+    (e) => e && typeof e === 'object' && typeof e.Key === 'string' && 'Value' in e && Object.keys(e).length === 2,
+  );
 
 /** Scope segment of the act2autochess sub-tree (TABLES pick key): the season data/*.json is built from. */
 const SEASON_SCOPE = 'act2';
 
 /** data/*.json files localized, in output order. */
-export const DATA_FILES = Object.freeze(['chess', 'backups', 'tokens', 'bonds', 'garrisons', 'items', 'bands', 'effects',
-  'choices', 'enemies', 'factions', 'stages', 'bosses', 'config', 'emotes']);
+export const DATA_FILES = Object.freeze([
+  'chess',
+  'backups',
+  'tokens',
+  'bonds',
+  'garrisons',
+  'items',
+  'bands',
+  'effects',
+  'choices',
+  'enemies',
+  'factions',
+  'stages',
+  'bosses',
+  'config',
+  'emotes',
+]);
 
 /**
  * Research / developer notes of the data files (English with Chinese terms; no screen shows them): never translated,
  * counted apart. A leaf is a note when one of these keys is on its path, or its own key is in NOTE_LEAF_KEYS.
  */
-const NOTE_KEYS = new Set(['spec', 'implFormula', 'assumed', 'notes', 'formula', 'helperOrder', '_why', '_doc', 'algorithm', 'titleRule']);
+const NOTE_KEYS = new Set([
+  'spec',
+  'implFormula',
+  'assumed',
+  'notes',
+  'formula',
+  'helperOrder',
+  '_why',
+  '_doc',
+  'algorithm',
+  'titleRule',
+]);
 const NOTE_LEAF_KEYS = new Set(['cards', 'rule', 'note_dev']);
 
 /** Fields whose translation also feeds the `names` map (server ticker / toast args are data names). */
 const NAME_KEYS = new Set(['name', 'effectName']);
 /** File priority when two records give the same Chinese name different English names. */
-const NAME_PRIORITY = ['chess', 'backups', 'tokens', 'items', 'bonds', 'bands', 'effects', 'garrisons', 'enemies', 'bosses', 'stages', 'choices', 'config', 'factions', 'emotes'];
+const NAME_PRIORITY = [
+  'chess',
+  'backups',
+  'tokens',
+  'items',
+  'bonds',
+  'bands',
+  'effects',
+  'garrisons',
+  'enemies',
+  'bosses',
+  'stages',
+  'choices',
+  'config',
+  'factions',
+  'emotes',
+];
 
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
 /** Official rich-text markup (a styled / term tag or its close). */
@@ -183,7 +257,9 @@ const hasCjk = (s) => typeof s === 'string' && CJK.test(s);
 
 // ===== text helpers (kept identical to tools/build-data.mjs: the zh round trip in the report proves it) ============
 
-export function unescapeNewlines(s) { return typeof s === 'string' ? s.replace(/\\n/g, '\n') : s; }
+export function unescapeNewlines(s) {
+  return typeof s === 'string' ? s.replace(/\\n/g, '\n') : s;
+}
 export function stripRich(s) {
   if (typeof s !== 'string') return s ?? null;
   return unescapeNewlines(s)
@@ -204,7 +280,7 @@ export function formatValue(v, fmt) {
   const core = pct ? fmt.slice(0, -1) : fmt;
   const decimals = core.includes('.') ? core.split('.')[1].length : 0;
   const x = pct ? v * 100 : v;
-  const rounded = Math.sign(x) * Math.round(Math.abs(x) * 10 ** decimals + 1e-9) / 10 ** decimals;
+  const rounded = (Math.sign(x) * Math.round(Math.abs(x) * 10 ** decimals + 1e-9)) / 10 ** decimals;
   return rounded.toFixed(decimals) + (pct ? '%' : '');
 }
 const PH = /\{(-?)([^{}:]+)(?::([^{}]+))?\}/g;
@@ -228,16 +304,40 @@ const hasPlaceholder = (s) => typeof s === 'string' && /\{-?[A-Za-z_@][^{}:]*(?:
 
 function parseArgs(argv) {
   const opts = {
-    refresh: false, offline: false, quiet: false, check: false, source: 'assets', lang: 'en',
-    cache: join(ROOT, '.cache', 'gamedata'), cacheEn: null, data: join(ROOT, 'data'), out: null, report: null,
+    refresh: false,
+    offline: false,
+    quiet: false,
+    check: false,
+    source: 'assets',
+    lang: 'en',
+    cache: join(ROOT, '.cache', 'gamedata'),
+    cacheEn: null,
+    data: join(ROOT, 'data'),
+    out: null,
+    report: null,
   };
   const flags = { '--refresh': 'refresh', '--offline': 'offline', '--quiet': 'quiet', '--check': 'check' };
-  const vals = { '--source': 'source', '--lang': 'lang', '--dict': 'dict', '--cache': 'cache', '--cache-en': 'cacheEn', '--data': 'data', '--out': 'out', '--report': 'report' };
+  const vals = {
+    '--source': 'source',
+    '--lang': 'lang',
+    '--dict': 'dict',
+    '--cache': 'cache',
+    '--cache-en': 'cacheEn',
+    '--data': 'data',
+    '--out': 'out',
+    '--report': 'report',
+  };
   for (let i = 0; i < argv.length; i++) {
     const eq = argv[i].indexOf('=');
     const [name, inline] = eq > 0 ? [argv[i].slice(0, eq), argv[i].slice(eq + 1)] : [argv[i], null];
-    if (name === '--help' || name === '-h') { console.log(USAGE); process.exit(0); }
-    if (flags[name] && inline === null) { opts[flags[name]] = true; continue; }
+    if (name === '--help' || name === '-h') {
+      console.log(USAGE);
+      process.exit(0);
+    }
+    if (flags[name] && inline === null) {
+      opts[flags[name]] = true;
+      continue;
+    }
     if (vals[name]) {
       const v = inline ?? argv[++i];
       if (!v || v.startsWith('--')) throw new Error(`${name} needs a value\n${USAGE}`);
@@ -248,12 +348,22 @@ function parseArgs(argv) {
   }
   if (opts.refresh && opts.offline) throw new Error(`--refresh and --offline are mutually exclusive\n${USAGE}`);
   const lang = LANG_SOURCES[opts.lang];
-  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(opts.lang) || opts.lang === 'zh') throw new Error(`--lang ${opts.lang}: a language code (en, ja, zh-TW …; not zh, the source)`);
-  if (!lang && !opts.dict) throw new Error(`--lang ${opts.lang} has no official client here (${Object.keys(LANG_SOURCES).join(', ')}): give its game texts with --dict <file.json> (docs/I18N.md §2)`);
-  if (lang && !lang.sources[opts.source]) throw new Error(`--source for ${opts.lang} must be one of ${Object.keys(lang.sources).join(', ')}`);
+  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(opts.lang) || opts.lang === 'zh')
+    throw new Error(`--lang ${opts.lang}: a language code (en, ja, zh-TW …; not zh, the source)`);
+  if (!lang && !opts.dict)
+    throw new Error(
+      `--lang ${opts.lang} has no official client here (${Object.keys(LANG_SOURCES).join(', ')}): give its game texts with --dict <file.json> (docs/I18N.md §2)`,
+    );
+  if (lang && !lang.sources[opts.source])
+    throw new Error(`--source for ${opts.lang} must be one of ${Object.keys(lang.sources).join(', ')}`);
   if (!opts.cacheEn && lang) opts.cacheEn = join(ROOT, lang.sources[opts.source].cache);
   if (!opts.out) opts.out = join(ROOT, 'data', 'i18n', `${opts.lang}.json`);
-  if (!opts.report) opts.report = join(ROOT, '.cache', opts.lang === 'en' ? 'build-i18n-report.json' : `build-i18n-report.${opts.lang}.json`);
+  if (!opts.report)
+    opts.report = join(
+      ROOT,
+      '.cache',
+      opts.lang === 'en' ? 'build-i18n-report.json' : `build-i18n-report.${opts.lang}.json`,
+    );
   return opts;
 }
 
@@ -290,14 +400,32 @@ async function loadTable(dir, base, rel, { refresh, offline, log }) {
 
 // ===== the parallel walk: Chinese source → English source pairs ======================================================
 
-const KEY_FIELDS = ['Key', 'key', 'id', 'charId', 'skillId', 'uniEquipId', 'enemyId', 'itemId', 'effectId', 'bondId', 'bandId', 'stageId', 'modeId', 'bossId', 'talentIndex'];
+const KEY_FIELDS = [
+  'Key',
+  'key',
+  'id',
+  'charId',
+  'skillId',
+  'uniEquipId',
+  'enemyId',
+  'itemId',
+  'effectId',
+  'bondId',
+  'bandId',
+  'stageId',
+  'modeId',
+  'bossId',
+  'talentIndex',
+];
 
 /** The field an array of records is keyed by (every element an object with a distinct string/number value), or null. */
 function arrayKeyField(arr) {
-  if (!Array.isArray(arr) || arr.length < 2 || !arr.every((x) => x && typeof x === 'object' && !Array.isArray(x))) return null;
+  if (!Array.isArray(arr) || arr.length < 2 || !arr.every((x) => x && typeof x === 'object' && !Array.isArray(x)))
+    return null;
   for (const f of KEY_FIELDS) {
     const vals = arr.map((x) => x[f]);
-    if (vals.every((v) => typeof v === 'string' || typeof v === 'number') && new Set(vals).size === vals.length) return f;
+    if (vals.every((v) => typeof v === 'string' || typeof v === 'number') && new Set(vals).size === vals.length)
+      return f;
   }
   return null;
 }
@@ -329,9 +457,15 @@ class PairIndex {
 
   static add(map, zh, en, scope) {
     let m = map.get(zh);
-    if (!m) { m = new Map(); map.set(zh, m); }
+    if (!m) {
+      m = new Map();
+      map.set(zh, m);
+    }
     let e = m.get(en);
-    if (!e) { e = { n: 0, scopes: new Set() }; m.set(en, e); }
+    if (!e) {
+      e = { n: 0, scopes: new Set() };
+      m.set(en, e);
+    }
     e.n++;
     for (const s of scope) if (e.scopes.size < 48) e.scopes.add(s);
   }
@@ -349,10 +483,16 @@ class PairIndex {
     if (hasPlaceholder(zh)) {
       const key = shapeKey(zh);
       let m = this.templates.get(key);
-      if (!m) { m = new Map(); this.templates.set(key, m); }
+      if (!m) {
+        m = new Map();
+        this.templates.set(key, m);
+      }
       const id = `${zh}\u0000${en}`;
       let e = m.get(id);
-      if (!e) { e = { zh, en, n: 0, scopes: new Set() }; m.set(id, e); }
+      if (!e) {
+        e = { zh, en, n: 0, scopes: new Set() };
+        m.set(id, e);
+      }
       e.n++;
       for (const s of scope) if (e.scopes.size < 48) e.scopes.add(s);
     }
@@ -421,7 +561,11 @@ export function inverseFormat(template, text) {
   if (!parts.length) return null;
   re += `${escapeRe(template.slice(last))}$`;
   let mm;
-  try { mm = new RegExp(re).exec(text); } catch { return null; }
+  try {
+    mm = new RegExp(re).exec(text);
+  } catch {
+    return null;
+  }
   if (!mm) return null;
   const bb = {};
   const bbStr = {};
@@ -464,7 +608,12 @@ function bestVariant(variants, ctx) {
   let best = null;
   for (const [en, e] of variants) {
     const cand = { en, score: scoreScopes(e.scopes, ctx), n: e.n };
-    if (!best || cand.score > best.score || (cand.score === best.score && (cand.n > best.n || (cand.n === best.n && cand.en < best.en)))) best = cand;
+    if (
+      !best ||
+      cand.score > best.score ||
+      (cand.score === best.score && (cand.n > best.n || (cand.n === best.n && cand.en < best.en)))
+    )
+      best = cand;
   }
   return best;
 }
@@ -527,7 +676,12 @@ class Translator {
       const en = resolvePlaceholders(enT, bb, bbStr);
       if (hasPlaceholder(en) && !hasPlaceholder(zh)) continue; // the English template needs a value the text lacks
       const cand = { en, score: scoreScopes(c.scopes, ctx), n: c.n };
-      if (!best || cand.score > best.score || (cand.score === best.score && (cand.n > best.n || (cand.n === best.n && cand.en < best.en)))) best = cand;
+      if (
+        !best ||
+        cand.score > best.score ||
+        (cand.score === best.score && (cand.n > best.n || (cand.n === best.n && cand.en < best.en)))
+      )
+        best = cand;
     }
     return best ? { en: best.en, how: 'template' } : null;
   }
@@ -556,7 +710,11 @@ function idsOf(obj, depth, out = new Set()) {
   if (!obj || typeof obj !== 'object' || depth < 0) return out;
   for (const [k, v] of Array.isArray(obj) ? obj.entries() : Object.entries(obj)) {
     if (typeof v === 'string') {
-      if (v.length <= 64 && (ID_VALUE.test(v) || (typeof k === 'string' && /(?:^id|Id|^key)$/.test(k) && /^[A-Za-z][\w-]*$/.test(v)))) out.add(v);
+      if (
+        v.length <= 64 &&
+        (ID_VALUE.test(v) || (typeof k === 'string' && /(?:^id|Id|^key)$/.test(k) && /^[A-Za-z][\w-]*$/.test(v)))
+      )
+        out.add(v);
     } else if (v && typeof v === 'object') idsOf(v, depth - 1, out);
   }
   return out;
@@ -575,8 +733,9 @@ function kindOf(file, path) {
   return file;
 }
 
-const isNotePath = (path) => path.some((k) => typeof k === 'string' && NOTE_KEYS.has(k))
-  || (typeof path[path.length - 1] === 'string' && NOTE_LEAF_KEYS.has(path[path.length - 1]));
+const isNotePath = (path) =>
+  path.some((k) => typeof k === 'string' && NOTE_KEYS.has(k)) ||
+  (typeof path[path.length - 1] === 'string' && NOTE_LEAF_KEYS.has(path[path.length - 1]));
 
 /**
  * Translate every Chinese text of one record. Raw/plain pairs (descRaw/desc, textRaw/text, moduleDescRaw/moduleDesc,
@@ -599,18 +758,36 @@ function translateRecord(file, id, record, tr, stats, samples) {
     for (const k of ordered) {
       const v = node[k];
       const p = [...path, k];
-      if (typeof v !== 'string') { if (v && typeof v === 'object') visit(v, p, near); continue; }
+      if (typeof v !== 'string') {
+        if (v && typeof v === 'object') visit(v, p, near);
+        continue;
+      }
       if (!hasCjk(v)) continue;
       const kind = kindOf(file, p);
-      if (isNotePath(p)) { stats.note(kind); continue; }
+      if (isNotePath(p)) {
+        stats.note(kind);
+        continue;
+      }
       let res = null;
       const rawKey = `${k}Raw`;
-      if (!arr && !k.endsWith('Raw') && typeof node[rawKey] === 'string' && done.has(rawKey) && stripRich(node[rawKey]) === v) {
+      if (
+        !arr &&
+        !k.endsWith('Raw') &&
+        typeof node[rawKey] === 'string' &&
+        done.has(rawKey) &&
+        stripRich(node[rawKey]) === v
+      ) {
         const r = done.get(rawKey);
         res = { en: stripRich(r.en), how: r.how };
       }
       if (!res) {
-        const bb = arr ? null : node.bb && typeof node.bb === 'object' ? { duration: node.duration, ...node.bb } : (Number.isFinite(node.duration) ? { duration: node.duration } : null);
+        const bb = arr
+          ? null
+          : node.bb && typeof node.bb === 'object'
+            ? { duration: node.duration, ...node.bb }
+            : Number.isFinite(node.duration)
+              ? { duration: node.duration }
+              : null;
         res = tr.translate(v, { near, record: recordIds, bb, bbStr: arr ? null : node.bbStr || null });
       }
       if (res) {
@@ -643,9 +820,34 @@ function translateScalar(file, id, text, tr, stats, samples) {
 }
 
 class Stats {
-  constructor() { this.kinds = {}; this.missing = new Map(); }
-  row(kind) { return this.kinds[kind] || (this.kinds[kind] = { texts: 0, exact: 0, template: 0, composite: 0, correction: 0, remake: 0, pr70: 0, cnOnly: 0, ui: 0, dict: 0, missing: 0, notes: 0 }); }
-  hit(kind, how) { const r = this.row(kind); r.texts++; r[how]++; }
+  constructor() {
+    this.kinds = {};
+    this.missing = new Map();
+  }
+  row(kind) {
+    return (
+      this.kinds[kind] ||
+      (this.kinds[kind] = {
+        texts: 0,
+        exact: 0,
+        template: 0,
+        composite: 0,
+        correction: 0,
+        remake: 0,
+        pr70: 0,
+        cnOnly: 0,
+        ui: 0,
+        dict: 0,
+        missing: 0,
+        notes: 0,
+      })
+    );
+  }
+  hit(kind, how) {
+    const r = this.row(kind);
+    r.texts++;
+    r[how]++;
+  }
   miss(kind, text) {
     const r = this.row(kind);
     r.texts++;
@@ -654,12 +856,17 @@ class Stats {
     m.n++;
     this.missing.set(text, m);
   }
-  note(kind) { this.row(kind).notes++; }
+  note(kind) {
+    this.row(kind).notes++;
+  }
 }
 
 // ===== main ==========================================================================================================
 
-const dictMap = (d, untranslated = (zh, t) => hasCjk(t)) => new Map(Object.entries(d || {}).filter(([k, v]) => !k.startsWith('_') && typeof v === 'string' && v && !untranslated(k, v)));
+const dictMap = (d, untranslated = (zh, t) => hasCjk(t)) =>
+  new Map(
+    Object.entries(d || {}).filter(([k, v]) => !k.startsWith('_') && typeof v === 'string' && v && !untranslated(k, v)),
+  );
 
 /**
  * Build the overlay. Exported for tests (they pass in-memory tables).
@@ -667,16 +874,23 @@ const dictMap = (d, untranslated = (zh, t) => hasCjk(t)) => new Map(Object.entri
  *   zh / en: the picked sub-trees of TABLES, in order; corrections: { zh: en } tried before the official texts
  */
 export function buildOverlay({ zh, en, data, fallback = {}, corrections = {}, source = null, lang = 'en' }) {
-  const untranslated = untranslatedTest(lang, LANG_SOURCES[lang]?.untranslated === 'native' ? nativeCharset(zh, en) : null);
+  const untranslated = untranslatedTest(
+    lang,
+    LANG_SOURCES[lang]?.untranslated === 'native' ? nativeCharset(zh, en) : null,
+  );
   const index = new PairIndex(untranslated);
   for (let i = 0; i < zh.length; i++) index.walk(zh[i], en[i], []);
-  const tr = new Translator(index, [
-    ...(fallback.dict ? [{ name: 'dict', map: dictMap(fallback.dict, untranslated) }] : []),
-    { name: 'remake', map: dictMap(fallback.remake, untranslated) },
-    { name: 'pr70', map: dictMap(fallback.pr70, untranslated) },
-    ...(fallback.cnOnly ? [{ name: 'cnOnly', map: dictMap(fallback.cnOnly, untranslated) }] : []),
-    { name: 'ui', map: dictMap(fallback.ui, untranslated) },
-  ], { composites: LANG_SOURCES[lang]?.composite ?? false, corrections: dictMap(corrections, untranslated) });
+  const tr = new Translator(
+    index,
+    [
+      ...(fallback.dict ? [{ name: 'dict', map: dictMap(fallback.dict, untranslated) }] : []),
+      { name: 'remake', map: dictMap(fallback.remake, untranslated) },
+      { name: 'pr70', map: dictMap(fallback.pr70, untranslated) },
+      ...(fallback.cnOnly ? [{ name: 'cnOnly', map: dictMap(fallback.cnOnly, untranslated) }] : []),
+      { name: 'ui', map: dictMap(fallback.ui, untranslated) },
+    ],
+    { composites: LANG_SOURCES[lang]?.composite ?? false, corrections: dictMap(corrections, untranslated) },
+  );
   const stats = new Stats();
   const samples = {};
   const files = {};
@@ -687,13 +901,19 @@ export function buildOverlay({ zh, en, data, fallback = {}, corrections = {}, so
     const out = {};
     for (const [id, record] of Object.entries(json)) {
       if (!record || (typeof record !== 'object' && typeof record !== 'string')) continue;
-      const leaves = typeof record === 'string' ? translateScalar(file, id, record, tr, stats, samples) : translateRecord(file, id, record, tr, stats, samples);
+      const leaves =
+        typeof record === 'string'
+          ? translateScalar(file, id, record, tr, stats, samples)
+          : translateRecord(file, id, record, tr, stats, samples);
       const ov = buildRecordOverlay(leaves.map(({ path, zh: z, en: e }) => ({ path, zh: z, en: e })));
       if (ov) out[id] = ov;
       for (const l of leaves) {
         // record-level names (and the stand-ins' operator names): what server messages name
-        const top = l.path.length === 1
-          || (file === 'backups' && ((id === 'units' && l.path.length === 2) || (id === 'diy' && l.path[0] === 'operators' && l.path.length === 3)));
+        const top =
+          l.path.length === 1 ||
+          (file === 'backups' &&
+            ((id === 'units' && l.path.length === 2) ||
+              (id === 'diy' && l.path[0] === 'operators' && l.path.length === 3)));
         if (!top || !NAME_KEYS.has(l.key) || untranslated(l.zh, l.en)) continue;
         const prio = NAME_PRIORITY.indexOf(file);
         const list = nameVotes.get(l.zh) || [];
@@ -712,11 +932,15 @@ export function buildOverlay({ zh, en, data, fallback = {}, corrections = {}, so
     if (distinct.length > 1) nameConflicts.push(`${zhName} → ${distinct.join(' | ')}`);
   }
   const coverage = {};
-  let total = 0, translated = 0, official = 0;
+  let total = 0,
+    translated = 0,
+    official = 0;
   for (const [kind, r] of Object.entries(stats.kinds).sort()) {
     const ok = r.exact + r.template + r.composite + r.correction + r.remake + r.pr70 + r.cnOnly + r.ui + r.dict;
     coverage[kind] = { ...r, translated: ok, pct: r.texts ? Math.round((ok / r.texts) * 1000) / 10 : 100 };
-    total += r.texts; translated += ok; official += r.exact + r.template + r.composite;
+    total += r.texts;
+    translated += ok;
+    official += r.exact + r.template + r.composite;
   }
   const overlay = {
     version: OVERLAY_VERSION,
@@ -724,27 +948,53 @@ export function buildOverlay({ zh, en, data, fallback = {}, corrections = {}, so
     meta: {
       generator: 'tools/build-i18n.mjs',
       source: source || null,
-      fallback: lang === 'en'
-        ? 'tools/i18n/corrections-en.json (before the official texts), tools/i18n/fallback-remake.json (the remake), tools/i18n/fallback-pr70.json (PR #70 by @YuriRestia), tools/i18n/fallback-cn-only.json (CN-only content), public/i18n/en.json'
-        : `${Object.keys(corrections).some((k) => !k.startsWith('_')) ? `tools/i18n/corrections-${lang}.json (before the official texts), ` : ''}public/i18n/${lang}.json (the pack's UI strings)`,
-      coverage: Object.fromEntries(Object.entries(coverage).map(([k, v]) => [k, { texts: v.texts, translated: v.translated, official: v.exact + v.template + v.composite, pct: v.pct }])),
+      fallback:
+        lang === 'en'
+          ? 'tools/i18n/corrections-en.json (before the official texts), tools/i18n/fallback-remake.json (the remake), tools/i18n/fallback-pr70.json (PR #70 by @YuriRestia), tools/i18n/fallback-cn-only.json (CN-only content), public/i18n/en.json'
+          : `${Object.keys(corrections).some((k) => !k.startsWith('_')) ? `tools/i18n/corrections-${lang}.json (before the official texts), ` : ''}public/i18n/${lang}.json (the pack's UI strings)`,
+      coverage: Object.fromEntries(
+        Object.entries(coverage).map(([k, v]) => [
+          k,
+          { texts: v.texts, translated: v.translated, official: v.exact + v.template + v.composite, pct: v.pct },
+        ]),
+      ),
       totals: { texts: total, translated, official, pct: total ? Math.round((translated / total) * 1000) / 10 : 100 },
     },
     names,
     files,
   };
-  const missing = [...stats.missing].sort((a, b) => (a[1].kind < b[1].kind ? -1 : a[1].kind > b[1].kind ? 1 : a[0] < b[0] ? -1 : 1))
+  const missing = [...stats.missing]
+    .sort((a, b) => (a[1].kind < b[1].kind ? -1 : a[1].kind > b[1].kind ? 1 : a[0] < b[0] ? -1 : 1))
     .map(([text, m]) => ({ kind: m.kind, n: m.n, text }));
-  return { overlay, report: { coverage, totals: overlay.meta.totals, pairs: index.pairs, nameConflicts, untranslated: samples, missing } };
+  return {
+    overlay,
+    report: {
+      coverage,
+      totals: overlay.meta.totals,
+      pairs: index.pairs,
+      nameConflicts,
+      untranslated: samples,
+      missing,
+    },
+  };
 }
 
 async function main() {
   let opts;
-  try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`build-i18n: ${e.message}`); process.exit(2); }
-  const log = (...a) => { if (!opts.quiet) console.log(...a); };
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(`build-i18n: ${e.message}`);
+    process.exit(2);
+  }
+  const log = (...a) => {
+    if (!opts.quiet) console.log(...a);
+  };
   const client = LANG_SOURCES[opts.lang];
   // (the dictionary by its file name only: a path outside the repository must not end up in the output)
-  const src = client ? client.sources[opts.source] : { label: `the dictionary ${basename(opts.dict)}`, home: null, url: null };
+  const src = client
+    ? client.sources[opts.source]
+    : { label: `the dictionary ${basename(opts.dict)}`, home: null, url: null };
   log(`build-i18n: ${opts.lang} tables from ${src.label}`);
   const zh = [];
   const en = [];
@@ -755,16 +1005,29 @@ async function main() {
     zh.push(t.pick ? t.pick(zj) : zj);
     en.push(t.pick ? t.pick(ej) : ej);
   }
-  const seasonEn = en[0]?.act2 ? 'act2autochess' : en[0]?.act1 ? 'act1autochess' : 'none (no 盟约 season in this EN build)';
+  const seasonEn = en[0]?.act2
+    ? 'act2autochess'
+    : en[0]?.act1
+      ? 'act1autochess'
+      : 'none (no 盟约 season in this EN build)';
   let version = null;
   const versionFile = client ? join(opts.cacheEn, 'excel', 'data_version.txt') : '';
   if (client && !opts.offline && (opts.refresh || !existsSync(versionFile))) {
     try {
       const res = await fetch(`${src.url}excel/data_version.txt`, { signal: AbortSignal.timeout(30_000) });
-      if (res.ok) { await mkdir(dirname(versionFile), { recursive: true }); await writeFile(versionFile, await res.text()); }
-    } catch { /* optional */ }
+      if (res.ok) {
+        await mkdir(dirname(versionFile), { recursive: true });
+        await writeFile(versionFile, await res.text());
+      }
+    } catch {
+      /* optional */
+    }
   }
-  try { version = versionFile ? (await readFile(versionFile, 'utf8')).trim() : null; } catch { /* optional */ }
+  try {
+    version = versionFile ? (await readFile(versionFile, 'utf8')).trim() : null;
+  } catch {
+    /* optional */
+  }
   const data = {};
   for (const f of DATA_FILES) {
     const abs = join(opts.data, `${f}.json`);
@@ -772,16 +1035,29 @@ async function main() {
   }
   const readDict = async (abs) => (existsSync(abs) ? JSON.parse(await readFile(abs, 'utf8')) : {});
   // the remake's own strings and PR #70's are English; another language falls back to its pack's UI strings only
-  const fallback = opts.lang === 'en' ? {
-    remake: await readDict(join(ROOT, 'tools', 'i18n', 'fallback-remake.json')),
-    pr70: await readDict(join(ROOT, 'tools', 'i18n', 'fallback-pr70.json')),
-    cnOnly: await readDict(join(ROOT, 'tools', 'i18n', 'fallback-cn-only.json')),
-    ui: await readDict(join(ROOT, 'public', 'i18n', 'en.json')),
-  } : { ui: await readDict(join(ROOT, 'public', 'i18n', `${opts.lang}.json`)) };
+  const fallback =
+    opts.lang === 'en'
+      ? {
+          remake: await readDict(join(ROOT, 'tools', 'i18n', 'fallback-remake.json')),
+          pr70: await readDict(join(ROOT, 'tools', 'i18n', 'fallback-pr70.json')),
+          cnOnly: await readDict(join(ROOT, 'tools', 'i18n', 'fallback-cn-only.json')),
+          ui: await readDict(join(ROOT, 'public', 'i18n', 'en.json')),
+        }
+      : { ui: await readDict(join(ROOT, 'public', 'i18n', `${opts.lang}.json`)) };
   if (opts.dict) fallback.dict = JSON.parse(await readFile(opts.dict, 'utf8'));
   // corrections of the language's own official texts (none for a language without a file)
   const corrections = await readDict(join(ROOT, 'tools', 'i18n', `corrections-${opts.lang}.json`));
-  const { overlay, report } = buildOverlay({ zh, en, data, fallback, corrections, lang: opts.lang, source: client ? { id: opts.source, label: src.label, home: src.home, season: seasonEn } : { id: 'dict', label: src.label } });
+  const { overlay, report } = buildOverlay({
+    zh,
+    en,
+    data,
+    fallback,
+    corrections,
+    lang: opts.lang,
+    source: client
+      ? { id: opts.source, label: src.label, home: src.home, season: seasonEn }
+      : { id: 'dict', label: src.label },
+  });
 
   // self-check: applying the overlay keeps every record's shape (strings replace strings only)
   let applied = 0;
@@ -791,19 +1067,42 @@ async function main() {
     if (r.stale) throw new Error(`overlay of ${file} does not apply cleanly (${r.stale} stale leaves)`);
   }
   const text = `${JSON.stringify(overlay)}\n`;
-  const rep = { ...report, source: overlay.meta.source, enDataVersion: version, applied, bytes: Buffer.byteLength(text) };
+  const rep = {
+    ...report,
+    source: overlay.meta.source,
+    enDataVersion: version,
+    applied,
+    bytes: Buffer.byteLength(text),
+  };
   await mkdir(dirname(opts.report), { recursive: true });
   await writeFile(opts.report, `${JSON.stringify(rep, null, 1)}\n`);
-  if (client) log(`  season in the ${opts.lang} build: ${seasonEn}${version ? ` · ${version.replace(/\s+/g, ' ')}` : ''}`);
+  if (client)
+    log(`  season in the ${opts.lang} build: ${seasonEn}${version ? ` · ${version.replace(/\s+/g, ' ')}` : ''}`);
   log(`  ${report.pairs} zh→${opts.lang} source pairs; coverage per kind (translated / texts):`);
   for (const [kind, c] of Object.entries(report.coverage)) {
-    const fb = [c.correction && `corrections ${c.correction}`, c.remake && `remake ${c.remake}`, c.pr70 && `PR #70 ${c.pr70}`, c.cnOnly && `CN-only ${c.cnOnly}`, c.ui && `UI ${c.ui}`, c.dict && `dictionary ${c.dict}`].filter(Boolean).join(' · ');
-    log(`    ${kind.padEnd(10)} ${String(c.translated).padStart(5)} / ${String(c.texts).padEnd(5)} ${String(c.pct).padStart(5)} %   official ${c.exact + c.template + c.composite} (exact ${c.exact} · template ${c.template} · composite ${c.composite})${fb ? ` · ${fb}` : ''}${c.notes ? ` · notes skipped ${c.notes}` : ''}`);
+    const fb = [
+      c.correction && `corrections ${c.correction}`,
+      c.remake && `remake ${c.remake}`,
+      c.pr70 && `PR #70 ${c.pr70}`,
+      c.cnOnly && `CN-only ${c.cnOnly}`,
+      c.ui && `UI ${c.ui}`,
+      c.dict && `dictionary ${c.dict}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    log(
+      `    ${kind.padEnd(10)} ${String(c.translated).padStart(5)} / ${String(c.texts).padEnd(5)} ${String(c.pct).padStart(5)} %   official ${c.exact + c.template + c.composite} (exact ${c.exact} · template ${c.template} · composite ${c.composite})${fb ? ` · ${fb}` : ''}${c.notes ? ` · notes skipped ${c.notes}` : ''}`,
+    );
   }
-  log(`  total ${report.totals.translated} / ${report.totals.texts} (${report.totals.pct} %), official ${report.totals.official}; ${Object.keys(overlay.names).length} names (${report.nameConflicts.length} with several ${opts.lang} forms)`);
+  log(
+    `  total ${report.totals.translated} / ${report.totals.texts} (${report.totals.pct} %), official ${report.totals.official}; ${Object.keys(overlay.names).length} names (${report.nameConflicts.length} with several ${opts.lang} forms)`,
+  );
   if (opts.check) {
     const cur = existsSync(opts.out) ? await readFile(opts.out, 'utf8') : '';
-    if (cur !== text) { console.error(`build-i18n --check: ${relative(ROOT, opts.out)} is out of date (run node tools/build-i18n.mjs)`); process.exit(1); }
+    if (cur !== text) {
+      console.error(`build-i18n --check: ${relative(ROOT, opts.out)} is out of date (run node tools/build-i18n.mjs)`);
+      process.exit(1);
+    }
     log(`  ${relative(ROOT, opts.out)} is up to date`);
     return;
   }
@@ -811,9 +1110,14 @@ async function main() {
   const tmp = `${opts.out}.tmp-${process.pid}`;
   await writeFile(tmp, text);
   await rename(tmp, opts.out);
-  log(`  wrote ${relative(ROOT, opts.out)} (${(rep.bytes / 1024).toFixed(0)} KB); report ${relative(ROOT, opts.report)}`);
+  log(
+    `  wrote ${relative(ROOT, opts.out)} (${(rep.bytes / 1024).toFixed(0)} KB); report ${relative(ROOT, opts.report)}`,
+  );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((e) => { console.error(`build-i18n: ${e.stack || e.message}`); process.exit(1); });
+  main().catch((e) => {
+    console.error(`build-i18n: ${e.stack || e.message}`);
+    process.exit(1);
+  });
 }

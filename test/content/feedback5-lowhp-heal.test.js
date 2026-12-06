@@ -13,9 +13,16 @@ const WALL = chessRec({ id: 't_wall', stats: { maxHp: 1e6, atk: 0, def: 0 }, ski
 
 /** The bonus factor `healer` gives a heal on an ally at `ratio` of its max HP (1 = none). */
 function factorAt(unitSpec, ratio) {
-  const h = makeBattle({ defs: { chess: { t_wall: WALL } }, units: [unitSpec, { chessId: 't_wall', row: 11, col: 5 }], autoFinish: false, timeLimit: 30, seed: 3 });
+  const h = makeBattle({
+    defs: { chess: { t_wall: WALL } },
+    units: [unitSpec, { chessId: 't_wall', row: 11, col: 5 }],
+    autoFinish: false,
+    timeLimit: 30,
+    seed: 3,
+  });
   h.step();
-  const healer = h.b.allyUnits.find((u) => u.uid === 1), t = h.unit('t_wall');
+  const healer = h.b.allyUnits.find((u) => u.uid === 1),
+    t = h.unit('t_wall');
   t.hp = t.s.maxHp * ratio;
   const before = t.hp;
   const base = 100 * healer.s.healingDealtMul * t.s.healingTakenMul;
@@ -30,7 +37,13 @@ test('LE (heal_scale_up[hpratio][LE]): 华法琳 (tier 4 and 5) and 闪灵 PHY-X
     near(factorAt({ uid: 1, chessId: id, row: 10, col: 5 }, 0.5), 1.15, `${id} at 50 %`);
     near(factorAt({ uid: 1, chessId: id, row: 10, col: 5 }, 0.6), 1, `${id} at 60 %`);
   }
-  const shining = { uid: 1, diy: { slot: 6, charId: 'char_147_shining', skillIndex: 0, uniEquipId: 'uniequip_003_shining' }, elite: true, row: 10, col: 5 };
+  const shining = {
+    uid: 1,
+    diy: { slot: 6, charId: 'char_147_shining', skillIndex: 0, uniEquipId: 'uniequip_003_shining' },
+    elite: true,
+    row: 10,
+    col: 5,
+  };
   near(factorAt(shining, 0.5), 1.15, '闪灵 PHY-X at 50 %');
   near(factorAt(shining, 0.6), 1, '闪灵 PHY-X at 60 %');
 });

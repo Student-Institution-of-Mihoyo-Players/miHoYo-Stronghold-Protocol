@@ -12,12 +12,31 @@ const SHIELD = 'token_10032_jesca2_jckshd';
 const board = (row, col) => ({ area: 'board', row, col });
 const move = (h, uid, to, dir) => h.m.handle('p_0', { t: 'g.move', uid, to, ...(dir ? { dir } : {}) });
 const stackOf = (ps, owner) => [...ps.hand, ...ps.temp].find((p) => p?.kind === 'token' && p.ownerUid === owner.uid);
-const ctx = (h, ps) => placementContext({ priv: ps.privateView(), stage: h.m.stage, editable: true,
-  getChess: (id) => ps.gd.chess(id), getToken: (id) => ps.gd.token(id), backups: ps.gd.raw.backups });
+const ctx = (h, ps) =>
+  placementContext({
+    priv: ps.privateView(),
+    stage: h.m.stage,
+    editable: true,
+    getChess: (id) => ps.gd.chess(id),
+    getToken: (id) => ps.gd.token(id),
+    backups: ps.gd.raw.backups,
+  });
 
 function prep(t, { row = 10, col = 4, skillIndex = 0, uniEquipId = null } = {}) {
-  const h = makeMatch({ mode: 'solo', seed: 11, seats: [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false,
-    connected: true, diy: { [SLOT]: { charId: JESCA, skillIndex, uniEquipId } } }] }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    seed: 11,
+    seats: [
+      {
+        seat: 0,
+        playerId: 'p_0',
+        name: 'P0',
+        isBot: false,
+        connected: true,
+        diy: { [SLOT]: { charId: JESCA, skillIndex, uniEquipId } },
+      },
+    ],
+  }).start();
   t.after(() => h.m.dispose());
   h.toPrep(1);
   assert.equal(h.m.stageId, 'act2autochess_m04');
@@ -32,20 +51,35 @@ function prep(t, { row = 10, col = 4, skillIndex = 0, uniEquipId = null } = {}) 
 test('Jessica: hand shield refuses diagonal and distant tiles, with unchanged state and matching drag highlights', (t) => {
   const { h, ps, owner } = prep(t, { row: 9, col: 5 });
   const shield = stackOf(ps, owner);
-  for (const [row, col] of [[9, 7], [10, 4], [11, 5], [12, 3]]) {
+  for (const [row, col] of [
+    [9, 7],
+    [10, 4],
+    [11, 5],
+    [12, 3],
+  ]) {
     const before = structuredClone(ps.privateView());
     assert.equal(canPlace(ctx(h, ps), shield.uid, board(row, col)).code, 'BAD_TILE', `client ${row},${col}`);
     assert.equal(move(h, shield.uid, board(row, col)).error, 'BAD_TILE', `server ${row},${col}`);
     assert.deepEqual(ps.privateView(), before, 'rejected placement changes no inventory or board state');
   }
-  assert.deepEqual(boardTargets(ctx(h, ps), shield.uid).legal.sort(), [[9, 4], [9, 6], [10, 5]].sort());
+  assert.deepEqual(
+    boardTargets(ctx(h, ps), shield.uid).legal.sort(),
+    [
+      [9, 4],
+      [9, 6],
+      [10, 5],
+    ].sort(),
+  );
   h.invariants();
 });
 
 test('Jessica: the server rejects distant and diagonal placements even when the client sends them directly', (t) => {
   const { h, ps, owner } = prep(t, { row: 9, col: 5 });
   const shield = stackOf(ps, owner);
-  for (const [row, col] of [[9, 7], [10, 4]]) {
+  for (const [row, col] of [
+    [9, 7],
+    [10, 4],
+  ]) {
     assert.equal(move(h, shield.uid, board(row, col)).error, 'BAD_TILE');
     assert.equal(stackOf(ps, owner), shield);
     assert.ok(!ps.board.has(`${row},${col}`));
@@ -54,15 +88,27 @@ test('Jessica: the server rejects distant and diagonal placements even when the 
 });
 
 test('Jessica: all four orthogonal tiles are legal regardless of her facing, skill or selected module', (t) => {
-  for (const [skillIndex, uniEquipId] of [[0, null], [1, 'uniequip_002_jesca2'], [2, 'uniequip_003_jesca2']]) {
+  for (const [skillIndex, uniEquipId] of [
+    [0, null],
+    [1, 'uniequip_002_jesca2'],
+    [2, 'uniequip_003_jesca2'],
+  ]) {
     const { h, ps, owner } = prep(t, { skillIndex, uniEquipId });
     for (const dir of ['UP', 'RIGHT', 'DOWN', 'LEFT']) {
       assert.deepEqual(move(h, owner.uid, board(10, 4), dir), { ok: true });
-      for (const [row, col] of [[9, 4], [11, 4], [10, 3], [10, 5]]) {
+      for (const [row, col] of [
+        [9, 4],
+        [11, 4],
+        [10, 3],
+        [10, 5],
+      ]) {
         const shield = stackOf(ps, owner);
         assert.equal(canPlace(ctx(h, ps), shield.uid, board(row, col)).ok, true);
         assert.deepEqual(move(h, shield.uid, board(row, col)), { ok: true });
-        assert.deepEqual(move(h, ps.board.get(`${row},${col}`).uid, { area: 'hand', idx: ps.hand.findIndex((p) => !p) }), { ok: true });
+        assert.deepEqual(
+          move(h, ps.board.get(`${row},${col}`).uid, { area: 'hand', idx: ps.hand.findIndex((p) => !p) }),
+          { ok: true },
+        );
       }
     }
     h.invariants();
@@ -73,14 +119,20 @@ test('Jessica: a deployed shield cannot move or be swapped to a distant tile; ad
   const { h, ps, owner } = prep(t);
   assert.deepEqual(move(h, stackOf(ps, owner).uid, board(10, 5)), { ok: true });
   const shield = ps.board.get('10,5');
-  for (const [row, col] of [[11, 5], [9, 7]]) {
+  for (const [row, col] of [
+    [11, 5],
+    [9, 7],
+  ]) {
     assert.equal(canPlace(ctx(h, ps), shield.uid, board(row, col)).code, 'BAD_TILE');
     assert.equal(move(h, shield.uid, board(row, col)).error, 'BAD_TILE');
     assert.equal(ps.board.get('10,5'), shield);
   }
   const other = ps.acquireChess('chess_char_1_02_a', { source: 'grant' });
   assert.deepEqual(move(h, other.uid, board(9, 7)), { ok: true });
-  for (const [uid, target] of [[shield.uid, board(9, 7)], [other.uid, board(10, 5)]]) {
+  for (const [uid, target] of [
+    [shield.uid, board(9, 7)],
+    [other.uid, board(10, 5)],
+  ]) {
     assert.equal(canPlace(ctx(h, ps), uid, target).code, 'BAD_TILE');
     assert.equal(move(h, uid, target).error, 'BAD_TILE');
   }

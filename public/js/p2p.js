@@ -34,7 +34,9 @@ export class PeerTransport {
       this.reset();
       if (this.enabled) net.send('p2p.enable', { enabled: true });
     });
-    net.on('status', ({ status }) => { if (status !== 'online' && status !== 'handshaking') this.reset(); });
+    net.on('status', ({ status }) => {
+      if (status !== 'online' && status !== 'handshaking') this.reset();
+    });
     net.on('room.closed', () => this.reset());
     net.on('p2p.config', (msg) => this.configure(msg));
     net.on('p2p.signal', (msg) => this.signal(msg));
@@ -63,16 +65,26 @@ export class PeerTransport {
     if (msg.enabled && msg.epoch === this.config?.epoch) return;
     this.reset(true);
     const myId = this.net.playerId;
-    if (!msg.enabled || typeof msg.epoch !== 'string' || !Array.isArray(msg.peers)
-      || msg.peers.length > 6 || !msg.peers.includes(myId) || !msg.peers.includes(msg.relayId)) return;
+    if (
+      !msg.enabled ||
+      typeof msg.epoch !== 'string' ||
+      !Array.isArray(msg.peers) ||
+      msg.peers.length > 6 ||
+      !msg.peers.includes(myId) ||
+      !msg.peers.includes(msg.relayId)
+    )
+      return;
     const generation = this.generation;
     this.config = msg;
     const targets = myId === msg.relayId ? msg.peers.filter((id) => id !== myId) : [msg.relayId];
     try {
-      this.key = this.crypto.subtle.importKey('jwk', msg.publicKey,
-        { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      this.key = this.crypto.subtle.importKey('jwk', msg.publicKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, [
+        'verify',
+      ]);
       // A disabled/broken WebCrypto implementation must leave the client on WebSocket.
-      this.key.catch(() => { if (generation === this.generation) this.fail(); });
+      this.key.catch(() => {
+        if (generation === this.generation) this.fail();
+      });
       for (const id of targets) this.openLink(id, myId === msg.relayId);
     } catch {
       this.fail();
@@ -90,25 +102,41 @@ export class PeerTransport {
     const current = () => !link.closed && generation === this.generation;
     pc.onicecandidate = ({ candidate }) => {
       if (!current() || !candidate) return;
-      this.net.send('p2p.signal', { epoch: config.epoch, to: id, candidate: {
-        candidate: candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex,
-      } });
+      this.net.send('p2p.signal', {
+        epoch: config.epoch,
+        to: id,
+        candidate: {
+          candidate: candidate.candidate,
+          sdpMid: candidate.sdpMid,
+          sdpMLineIndex: candidate.sdpMLineIndex,
+        },
+      });
     };
     pc.onconnectionstatechange = () => {
       if (current() && ['failed', 'disconnected', 'closed'].includes(pc.connectionState)) this.dropLink(link);
     };
     pc.ondatachannel = ({ channel }) => {
-      if (!current() || initiator || link.channel || channel.label !== 'public-state') { channel.close(); return; }
+      if (!current() || initiator || link.channel || channel.label !== 'public-state') {
+        channel.close();
+        return;
+      }
       this.attachChannel(link, channel);
     };
-    link.timeout = this.timers.setTimeout(() => { if (current() && link.channel?.readyState !== 'open') this.dropLink(link); }, 12000);
+    link.timeout = this.timers.setTimeout(() => {
+      if (current() && link.channel?.readyState !== 'open') this.dropLink(link);
+    }, 12000);
     if (initiator) {
       this.attachChannel(link, pc.createDataChannel('public-state', { ordered: true }));
-      link.signals = pc.createOffer().then(async (offer) => {
-        if (!current()) return;
-        await pc.setLocalDescription(offer);
-        if (current()) this.sendDescription(id, pc.localDescription);
-      }).catch(() => { if (current()) this.dropLink(link); });
+      link.signals = pc
+        .createOffer()
+        .then(async (offer) => {
+          if (!current()) return;
+          await pc.setLocalDescription(offer);
+          if (current()) this.sendDescription(id, pc.localDescription);
+        })
+        .catch(() => {
+          if (current()) this.dropLink(link);
+        });
     }
   }
 
@@ -120,18 +148,30 @@ export class PeerTransport {
       link.timeout = null;
       this.pulse();
     };
-    channel.onclose = channel.onerror = () => { if (!link.closed) this.dropLink(link); };
+    channel.onclose = channel.onerror = () => {
+      if (!link.closed) this.dropLink(link);
+    };
     channel.onmessage = ({ data }) => {
       if (link.closed || this.net.playerId === this.config?.relayId) return;
-      if (typeof data !== 'string' || data.length > MAX_FRAME) { this.dropLink(link); return; }
-      try { this.receive(JSON.parse(data), false); } catch { this.dropLink(link); }
+      if (typeof data !== 'string' || data.length > MAX_FRAME) {
+        this.dropLink(link);
+        return;
+      }
+      try {
+        this.receive(JSON.parse(data), false);
+      } catch {
+        this.dropLink(link);
+      }
     };
   }
 
   sendDescription(to, description) {
     if (!this.config || !description) return;
-    this.net.send('p2p.signal', { epoch: this.config.epoch, to,
-      description: { type: description.type, sdp: description.sdp } });
+    this.net.send('p2p.signal', {
+      epoch: this.config.epoch,
+      to,
+      description: { type: description.type, sdp: description.sdp },
+    });
   }
 
   signal(msg) {
@@ -139,22 +179,26 @@ export class PeerTransport {
     const link = this.links.get(msg.from);
     if (!link || link.closed) return;
     const generation = this.generation;
-    link.signals = link.signals.then(async () => {
-      if (link.closed || generation !== this.generation) return;
-      if (msg.description) {
-        const expected = this.net.playerId === this.config.relayId ? 'answer' : 'offer';
-        if (msg.description.type !== expected) return;
-        await link.pc.setRemoteDescription(msg.description);
-        for (const candidate of link.candidates.splice(0)) await link.pc.addIceCandidate(candidate);
-        if (expected === 'offer') {
-          await link.pc.setLocalDescription(await link.pc.createAnswer());
-          if (!link.closed && generation === this.generation) this.sendDescription(link.id, link.pc.localDescription);
+    link.signals = link.signals
+      .then(async () => {
+        if (link.closed || generation !== this.generation) return;
+        if (msg.description) {
+          const expected = this.net.playerId === this.config.relayId ? 'answer' : 'offer';
+          if (msg.description.type !== expected) return;
+          await link.pc.setRemoteDescription(msg.description);
+          for (const candidate of link.candidates.splice(0)) await link.pc.addIceCandidate(candidate);
+          if (expected === 'offer') {
+            await link.pc.setLocalDescription(await link.pc.createAnswer());
+            if (!link.closed && generation === this.generation) this.sendDescription(link.id, link.pc.localDescription);
+          }
+        } else if (msg.candidate) {
+          if (link.pc.remoteDescription) await link.pc.addIceCandidate(msg.candidate);
+          else if (link.candidates.length < 128) link.candidates.push(msg.candidate);
         }
-      } else if (msg.candidate) {
-        if (link.pc.remoteDescription) await link.pc.addIceCandidate(msg.candidate);
-        else if (link.candidates.length < 128) link.candidates.push(msg.candidate);
-      }
-    }).catch(() => { if (generation === this.generation) this.dropLink(link); });
+      })
+      .catch(() => {
+        if (generation === this.generation) this.dropLink(link);
+      });
   }
 
   /**
@@ -171,8 +215,16 @@ export class PeerTransport {
   closeLink(link) {
     link.closed = true;
     if (link.timeout != null) this.timers.clearTimeout(link.timeout);
-    try { link.channel?.close(); } catch { /* already closed */ }
-    try { link.pc.close(); } catch { /* already closed */ }
+    try {
+      link.channel?.close();
+    } catch {
+      /* already closed */
+    }
+    try {
+      link.pc.close();
+    } catch {
+      /* already closed */
+    }
   }
 
   dropLink(link) {
@@ -200,9 +252,16 @@ export class PeerTransport {
 
   receive(frame, fromServer) {
     const config = this.config;
-    if (!config || frame.t !== 'p2p.frame' || frame.epoch !== config.epoch
-      || !Number.isSafeInteger(frame.seq) || frame.seq < 1
-      || typeof frame.payload !== 'string' || frame.payload.length > MAX_FRAME) return;
+    if (
+      !config ||
+      frame.t !== 'p2p.frame' ||
+      frame.epoch !== config.epoch ||
+      !Number.isSafeInteger(frame.seq) ||
+      frame.seq < 1 ||
+      typeof frame.payload !== 'string' ||
+      frame.payload.length > MAX_FRAME
+    )
+      return;
     // A duplicate timeout frame still carries an authenticated instruction to stop the failed route.
     if (fromServer && frame.fallback && this.net.playerId !== config.relayId) {
       for (const link of [...this.links.values()]) this.dropLink(link);
@@ -215,8 +274,15 @@ export class PeerTransport {
         for (const link of this.links.values()) {
           const channel = link.channel;
           if (link.closed || channel?.readyState !== 'open') continue;
-          if (channel.bufferedAmount > MAX_BUFFER) { this.dropLink(link); continue; }
-          try { channel.send(data); } catch { this.dropLink(link); }
+          if (channel.bufferedAmount > MAX_BUFFER) {
+            this.dropLink(link);
+            continue;
+          }
+          try {
+            channel.send(data);
+          } catch {
+            this.dropLink(link);
+          }
         }
       }
     }
@@ -228,23 +294,40 @@ export class PeerTransport {
     if (this.queued >= MAX_QUEUE) return;
     const generation = this.generation;
     this.queued++;
-    this.incoming = this.incoming.then(async () => {
-      if (generation !== this.generation || frame.seq <= this.seq) return;
-      if (typeof frame.signature !== 'string' || frame.signature.length > 128) return;
-      let signature;
-      try { signature = Uint8Array.from(atob(frame.signature), (c) => c.charCodeAt(0)); } catch { return; }
-      const valid = await this.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' },
-        await this.key, signature, encoder.encode(JSON.stringify([frame.epoch, frame.seq, frame.payload])));
-      if (valid) this.accept(frame, generation);
-    }).catch(() => { /* Invalid peer input cannot escape into game state. */ }).finally(() => {
-      if (generation === this.generation) this.queued--;
-    });
+    this.incoming = this.incoming
+      .then(async () => {
+        if (generation !== this.generation || frame.seq <= this.seq) return;
+        if (typeof frame.signature !== 'string' || frame.signature.length > 128) return;
+        let signature;
+        try {
+          signature = Uint8Array.from(atob(frame.signature), (c) => c.charCodeAt(0));
+        } catch {
+          return;
+        }
+        const valid = await this.crypto.subtle.verify(
+          { name: 'ECDSA', hash: 'SHA-256' },
+          await this.key,
+          signature,
+          encoder.encode(JSON.stringify([frame.epoch, frame.seq, frame.payload])),
+        );
+        if (valid) this.accept(frame, generation);
+      })
+      .catch(() => {
+        /* Invalid peer input cannot escape into game state. */
+      })
+      .finally(() => {
+        if (generation === this.generation) this.queued--;
+      });
   }
 
   accept(frame, generation) {
     if (generation !== this.generation || frame.seq <= this.seq) return;
     let msg;
-    try { msg = JSON.parse(frame.payload); } catch { return; }
+    try {
+      msg = JSON.parse(frame.payload);
+    } catch {
+      return;
+    }
     if (msg?.t !== 'm.public' || Object.hasOwn(msg, 'rid')) return;
     if (!Number.isFinite(msg.serverNow)) return;
     // The ACK watermark is a statement about GAME STATE, not about the wire: it moves only when this snapshot was

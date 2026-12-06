@@ -31,7 +31,9 @@ export function preloadDownedArt() {
   const src = uiUrl(data.get('assets'), MAP);
   if (!src) return;
   const img = new Image();
-  img.onload = () => { mapArt = true; };
+  img.onload = () => {
+    mapArt = true;
+  };
   img.src = src;
 }
 
@@ -85,7 +87,10 @@ export function pixPath(rows) {
   let d = '';
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length;) {
-      if (row[x] !== '#') { x++; continue; }
+      if (row[x] !== '#') {
+        x++;
+        continue;
+      }
       let w = 1;
       while (row[x + w] === '#') w++;
       d += `M${x} ${y}h${w}v1h-${w}z`;
@@ -110,7 +115,10 @@ function PixFace({ kind, class: cls }) {
 export function DownedPlate({ open, onWatch, onLeave }) {
   const [out, setOut] = useState(false);
   useEffect(() => {
-    if (!open) { setOut(false); return undefined; }
+    if (!open) {
+      setOut(false);
+      return undefined;
+    }
     const id = setTimeout(() => setOut(true), 500);
     return () => clearTimeout(id);
   }, [open]);

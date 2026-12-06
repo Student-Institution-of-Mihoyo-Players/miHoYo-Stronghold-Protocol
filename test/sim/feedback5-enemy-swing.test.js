@@ -11,9 +11,10 @@ import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/batt
 import { TICK } from '../../server/sim/constants.js';
 import { attackWindup } from '../../server/sim/ai.js';
 
-const HIT = 0.4;      // the clip's strike frame
-const BAT = 2;        // attack interval
-const near = (a, b, msg, ticks = 2) => assert.ok(Math.abs(a - b) <= ticks * TICK + 1e-9, `${msg}: ${a.toFixed(3)} vs ${b.toFixed(3)}`);
+const HIT = 0.4; // the clip's strike frame
+const BAT = 2; // attack interval
+const near = (a, b, msg, ticks = 2) =>
+  assert.ok(Math.abs(a - b) <= ticks * TICK + 1e-9, `${msg}: ${a.toFixed(3)} vs ${b.toFixed(3)}`);
 
 /** A wall operator and one enemy (melee on the wall's tile — blocked at once —, or ranged 3 tiles away). */
 function field({ ranged = false, clip = true } = {}) {
@@ -22,18 +23,37 @@ function field({ ranged = false, clip = true } = {}) {
     ...(clip ? { attackAnim: { clip: 'Attack', dur: 1, hit: HIT } } : null),
   };
   const h = makeBattle({
-    defs: { chess: { t_wall: chessRec({ id: 't_wall', stats: { maxHp: 1e9, atk: 0, def: 0 }, skill: null }) }, enemies: { enemy_sw: rec } },
-    units: [{ chessId: 't_wall', row: 10, col: 6 }], enemies: [{ key: 'enemy_sw', pos: ranged ? [10, 9] : [10, 6] }],
-    content: 'none', autoFinish: false, timeLimit: 60, hooks: ['attack', 'damaged'], captureNoisy: true,
+    defs: {
+      chess: { t_wall: chessRec({ id: 't_wall', stats: { maxHp: 1e9, atk: 0, def: 0 }, skill: null }) },
+      enemies: { enemy_sw: rec },
+    },
+    units: [{ chessId: 't_wall', row: 10, col: 6 }],
+    enemies: [{ key: 'enemy_sw', pos: ranged ? [10, 9] : [10, 6] }],
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
+    hooks: ['attack', 'damaged'],
+    captureNoisy: true,
   });
   h.step();
   return { h, e: h.enemy('enemy_sw'), wall: h.unit('t_wall') };
 }
-const strikes = (h, e) => h.hooksOf('attack').filter((c) => c.attacker === e).map((c) => c.t);
-const hits = (h, e) => h.hooksOf('damaged').filter((c) => c.source === e && c.dmg.isAttack).map((c) => c.t);
-const done = (h) => { checkInvariants(h.b); assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0])); };
+const strikes = (h, e) =>
+  h
+    .hooksOf('attack')
+    .filter((c) => c.attacker === e)
+    .map((c) => c.t);
+const hits = (h, e) =>
+  h
+    .hooksOf('damaged')
+    .filter((c) => c.source === e && c.dmg.isAttack)
+    .map((c) => c.t);
+const done = (h) => {
+  checkInvariants(h.b);
+  assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
+};
 
-test('attackWindup: the clip\'s strike frame, shortened with the clip when the attacks come quicker than it; 0 with no clip', () => {
+test("attackWindup: the clip's strike frame, shortened with the clip when the attacks come quicker than it; 0 with no clip", () => {
   const w = (anim, interval) => attackWindup({ def: { attackAnim: anim }, s: { interval } });
   assert.equal(w({ dur: 1, hit: 0.4 }, 2), 0.4);
   assert.equal(w({ dur: 2, hit: 1 }, 1), 0.5);
@@ -43,7 +63,7 @@ test('attackWindup: the clip\'s strike frame, shortened with the clip when the a
 
 test('a blocked enemy swings when its cooldown is over and strikes at the damage frame: the first strike one wind-up after the block (its cooldown long over), then one per attack interval', () => {
   const { h, e } = field();
-  const t0 = h.b.time;   // blocked in the first tick
+  const t0 = h.b.time; // blocked in the first tick
   h.run(4.6);
   const s = strikes(h, e);
   assert.ok(s.length >= 3, `${s.length} strikes`);

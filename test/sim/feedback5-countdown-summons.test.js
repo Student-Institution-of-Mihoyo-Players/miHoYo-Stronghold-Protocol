@@ -18,15 +18,36 @@ const CASES = [
   ['赫默 医疗探机', { chessId: 'chess_char_2_02_a' }, 'token_10000_silent_healrb', 10],
   ['巫恋 诅咒娃娃', { chessId: 'chess_char_3_15_a' }, 'token_10006_vodfox_doll', null],
   ['浊心斯卡蒂 海嗣', { chessId: 'chess_char_6_04_a' }, 'token_10017_skadi2_dedant', 25],
-  ['温蒂 工程蓄水炮', { diy: { slot: 5, charId: 'char_400_weedy', skillIndex: 0, uniEquipId: null } }, 'token_10009_weedy_cannon', 20],
-  ['莱伊 沙地兽', { diy: { slot: 5, charId: 'char_4117_ray', skillIndex: 0, uniEquipId: null } }, 'token_10034_ray_sndbst', 25],
-  ['鸿雪 打字机', { diy: { slot: 5, charId: 'char_4055_bgsnow', skillIndex: 0, uniEquipId: null } }, 'token_10026_bgsnow_subbow', 25],
+  [
+    '温蒂 工程蓄水炮',
+    { diy: { slot: 5, charId: 'char_400_weedy', skillIndex: 0, uniEquipId: null } },
+    'token_10009_weedy_cannon',
+    20,
+  ],
+  [
+    '莱伊 沙地兽',
+    { diy: { slot: 5, charId: 'char_4117_ray', skillIndex: 0, uniEquipId: null } },
+    'token_10034_ray_sndbst',
+    25,
+  ],
+  [
+    '鸿雪 打字机',
+    { diy: { slot: 5, charId: 'char_4055_bgsnow', skillIndex: 0, uniEquipId: null } },
+    'token_10026_bgsnow_subbow',
+    25,
+  ],
 ];
 
 function field(owner, tokenId) {
   const h = makeBattle({
-    units: [{ uid: 1, row: 10, col: 3, ...owner }, { uid: 2, kind: 'token', tokenId, ownerUid: 1, row: 10, col: 4 }],
-    autoFinish: false, timeLimit: 120, seed: 3, flags: { dpInit: 60, dpMax: 99 },
+    units: [
+      { uid: 1, row: 10, col: 3, ...owner },
+      { uid: 2, kind: 'token', tokenId, ownerUid: 1, row: 10, col: 4 },
+    ],
+    autoFinish: false,
+    timeLimit: 120,
+    seed: 3,
+    flags: { dpInit: 60, dpMax: 99 },
   });
   h.step();
   return { h, t: h.b.allyUnits.find((u) => u.kind === 'token' && u.defId === tokenId) };
@@ -63,7 +84,7 @@ for (const [label, owner, tokenId, lifeWant] of CASES) {
   });
 }
 
-test('a summon that is attacked keeps its HP as HP: 伺夜\'s 狼群 takes damage, is no countdown summon', () => {
+test("a summon that is attacked keeps its HP as HP: 伺夜's 狼群 takes damage, is no countdown summon", () => {
   const { h, t } = field({ chessId: 'chess_char_3_19_a' }, 'token_10028_vigil_wolf');
   assert.ok(!COUNTDOWN_SUMMONS.has(t.defId) && t.countdown == null && !t.s.flags.invulnerable);
   h.b.dealDamage(null, t, { amount: 100, type: 'true', canDodge: false, tags: ['terrain'] });

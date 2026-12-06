@@ -103,14 +103,27 @@ export const LOCK_VERSION = 1;
  * room's effective manifest tens of MB without a byte of art).
  */
 export const VISUAL_LIMITS = Object.freeze({
-  ops: 20000, listFiles: 16, setBytes: 300 * 1024 * 1024, warnings: 32, copyBytes: 2 * 1024 * 1024, setCopyBytes: 4 * 1024 * 1024,
+  ops: 20000,
+  listFiles: 16,
+  setBytes: 300 * 1024 * 1024,
+  warnings: 32,
+  copyBytes: 2 * 1024 * 1024,
+  setCopyBytes: 4 * 1024 * 1024,
 });
 /**
  * [ASSUMED] limits of the clip data plugin.lock.json gives a Spine model (what tools/assets/skel.mjs and anim-roles.mjs
  * produce, with room to spare): animations per skeleton, the length of a clip or event name, a clip's duration (s),
  * events per skeleton, hit times per clip, numbered skill clips, the size of the skeleton's bounds.
  */
-export const LOCK_LIMITS = Object.freeze({ animations: 256, name: 64, duration: 600, events: 64, hits: 64, skills: 10, bounds: 1e6 });
+export const LOCK_LIMITS = Object.freeze({
+  animations: 256,
+  name: 64,
+  duration: 600,
+  events: 64,
+  hits: 64,
+  skills: 10,
+  bounds: 1e6,
+});
 
 /** A full visual hash: 64 lowercase hex digits (the form of `cs`). */
 export const isVisualHash = isContentHash;
@@ -124,7 +137,13 @@ export { PLUGIN_IMAGE_EXTS, PLUGIN_AUDIO_EXTS };
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const short = (v) => { try { return String(JSON.stringify(v)).slice(0, 40); } catch { return typeof v; } };
+const short = (v) => {
+  try {
+    return String(JSON.stringify(v)).slice(0, 40);
+  } catch {
+    return typeof v;
+  }
+};
 
 /**
  * A field's kind: 'image' | 'audio' | 'audioList' (one audio file or a list) | 'track' (a BGM `{ loop, intro? }`, written
@@ -149,32 +168,87 @@ const TEXT_MAX = 64;
 /** The most skins one operator's record takes (the overlay schema's maxProperties). */
 const SKINS_MAX = 64;
 /** One skin of an operator: the pictures and models the operator's own record has, under its key, and its name. */
-const SKIN_RECORD = { fields: { name: 'text', group: 'text', avatar: 'image', avatarE2: 'image', portrait: 'image',
-  portraitE2: 'image', illust: 'image', spine: { fields: { front: 'spine', back: 'spine' } } } };
-const SFX_UNIT = { fields: { attack: 'audio', hit: 'audio', skill: 'audio', die: 'audio', born: 'audio',
-  skills: { each: 'audio', key: INDEX }, attacks: { each: 'audio', key: INDEX }, hits: { each: 'audio', key: INDEX } } };
+const SKIN_RECORD = {
+  fields: {
+    name: 'text',
+    group: 'text',
+    avatar: 'image',
+    avatarE2: 'image',
+    portrait: 'image',
+    portraitE2: 'image',
+    illust: 'image',
+    spine: { fields: { front: 'spine', back: 'spine' } },
+  },
+};
+const SFX_UNIT = {
+  fields: {
+    attack: 'audio',
+    hit: 'audio',
+    skill: 'audio',
+    die: 'audio',
+    born: 'audio',
+    skills: { each: 'audio', key: INDEX },
+    attacks: { each: 'audio', key: INDEX },
+    hits: { each: 'audio', key: INDEX },
+  },
+};
 
 /** @type {readonly AssetContainer[]} the record containers a cosmetic plugin writes (see the header) */
-export const ASSET_CONTAINERS = Object.freeze(/** @type {AssetContainer[]} */ ([
-  { path: ['chars'], record: { fields: { avatar: 'image', avatarE2: 'image', portrait: 'image', portraitE2: 'image', illust: 'image',
-      spine: { fields: { front: 'spine', back: 'spine' } }, skins: { each: SKIN_RECORD, key: SKIN_KEY, max: SKINS_MAX, keyName: 'key (letters, digits, _ @ # + . -, at most 64 characters)', keyProblem: true } } } },
-  { path: ['enemies'], record: { fields: { icon: 'image', spine: 'spine' } } },
-  { path: ['tokens'], record: { fields: { avatar: 'image', spine: 'spine', skins: { each: SKIN_RECORD, key: SKIN_KEY, max: SKINS_MAX, keyName: 'key (letters, digits, _ @ # + . -, at most 64 characters)', keyProblem: true } } } },
-  ...['bonds', 'items', 'bands', 'skills', 'modules', 'ui'].map((k) => ({ path: [k], record: 'image' })),
-  ...['icon', 'large', 'battlecard', 'sub'].map((k) => ({ path: ['prof', k], record: 'image' })),
-  // audio.bgm: the tracks by name — not combatAlts, a list of tracks the client reads by round
-  { path: ['audio', 'bgm'], record: 'track', keys: ['lobby', 'prep', 'combat', 'unite', 'boss'] },
-  { path: ['audio', 'bossBgm'], record: 'track' },
-  { path: ['audio', 'voice'], record: { each: 'audioList', key: SLOT } },
-  { path: ['audio', 'voiceJp'], record: { each: 'audioList', key: SLOT } },
-  // the other official dubs of round 40 (DESIGN §32.14.11): English, Korean, the operator's own-language dub
-  { path: ['audio', 'voiceEn'], record: { each: 'audioList', key: SLOT } },
-  { path: ['audio', 'voiceKr'], record: { each: 'audioList', key: SLOT } },
-  { path: ['audio', 'voiceNative'], record: { each: 'audioList', key: SLOT } },
-  { path: ['audio', 'sfx', 'ui'], record: 'audio' },
-  { path: ['audio', 'sfx', 'battle'], record: 'audio' },
-  { path: ['audio', 'sfx', 'units'], record: SFX_UNIT },
-]).map((c) => Object.freeze(c)));
+export const ASSET_CONTAINERS = Object.freeze(
+  /** @type {AssetContainer[]} */ ([
+    {
+      path: ['chars'],
+      record: {
+        fields: {
+          avatar: 'image',
+          avatarE2: 'image',
+          portrait: 'image',
+          portraitE2: 'image',
+          illust: 'image',
+          spine: { fields: { front: 'spine', back: 'spine' } },
+          skins: {
+            each: SKIN_RECORD,
+            key: SKIN_KEY,
+            max: SKINS_MAX,
+            keyName: 'key (letters, digits, _ @ # + . -, at most 64 characters)',
+            keyProblem: true,
+          },
+        },
+      },
+    },
+    { path: ['enemies'], record: { fields: { icon: 'image', spine: 'spine' } } },
+    {
+      path: ['tokens'],
+      record: {
+        fields: {
+          avatar: 'image',
+          spine: 'spine',
+          skins: {
+            each: SKIN_RECORD,
+            key: SKIN_KEY,
+            max: SKINS_MAX,
+            keyName: 'key (letters, digits, _ @ # + . -, at most 64 characters)',
+            keyProblem: true,
+          },
+        },
+      },
+    },
+    ...['bonds', 'items', 'bands', 'skills', 'modules', 'ui'].map((k) => ({ path: [k], record: 'image' })),
+    ...['icon', 'large', 'battlecard', 'sub'].map((k) => ({ path: ['prof', k], record: 'image' })),
+    // audio.bgm: the tracks by name — not combatAlts, a list of tracks the client reads by round
+    { path: ['audio', 'bgm'], record: 'track', keys: ['lobby', 'prep', 'combat', 'unite', 'boss'] },
+    { path: ['audio', 'bossBgm'], record: 'track' },
+    { path: ['audio', 'voice'], record: { each: 'audioList', key: SLOT } },
+    { path: ['audio', 'voiceJp'], record: { each: 'audioList', key: SLOT } },
+    // the other official dubs of round 40 (DESIGN §32.14.11): English, Korean, the operator's own-language dub
+    { path: ['audio', 'voiceEn'], record: { each: 'audioList', key: SLOT } },
+    { path: ['audio', 'voiceKr'], record: { each: 'audioList', key: SLOT } },
+    { path: ['audio', 'voiceNative'], record: { each: 'audioList', key: SLOT } },
+    { path: ['audio', 'sfx', 'ui'], record: 'audio' },
+    { path: ['audio', 'sfx', 'battle'], record: 'audio' },
+    { path: ['audio', 'sfx', 'units'], record: SFX_UNIT },
+  ]).map((c) => Object.freeze(c)),
+);
 
 /** The containers whose records may carry a local-client model (`spineLocal`) a written `spine` takes away. */
 const LOCAL_MODELS = new Set(['enemies', 'tokens']);
@@ -184,16 +258,24 @@ const TREE = (() => {
   const root = {};
   for (const c of ASSET_CONTAINERS) {
     let node = root;
-    c.path.forEach((k, i) => { node = node[k] ||= (i === c.path.length - 1 ? { $container: c } : {}); });
+    c.path.forEach((k, i) => {
+      node = node[k] ||= i === c.path.length - 1 ? { $container: c } : {};
+    });
   }
   return root;
 })();
 
 /** A record key of the manifest (an id, a 'group/key' of `ui`): plain characters, never a name of Object.prototype. @param {unknown} k */
-export const isAssetKey = (k) => typeof k === 'string' && k.length > 0 && k.length <= 128 && /^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(k) && !FORBIDDEN.has(k);
+export const isAssetKey = (k) =>
+  typeof k === 'string' &&
+  k.length > 0 &&
+  k.length <= 128 &&
+  /^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(k) &&
+  !FORBIDDEN.has(k);
 
 /** A skin key of an operator's record (see the header): wider than isAssetKey by '@' '#' '+', at most 64 characters. @param {unknown} k */
-export const isSkinKey = (k) => typeof k === 'string' && k.length > 0 && k.length <= 64 && SKIN_KEY.test(k) && !FORBIDDEN.has(k);
+export const isSkinKey = (k) =>
+  typeof k === 'string' && k.length > 0 && k.length <= 64 && SKIN_KEY.test(k) && !FORBIDDEN.has(k);
 
 /** The value at `path` of a plain-data tree (own properties only), or undefined. @param {any} obj @param {string[]} path */
 export function getPath(obj, path) {
@@ -223,10 +305,17 @@ export function getPath(obj, path) {
  */
 
 const pathText = (at) => `assets.${at.join('.')}`;
-const kindName = (kind) => (typeof kind === 'string' ? (kind === 'audioList' ? 'audio' : kind === 'spine' ? 'Spine model' : kind) : 'record');
+const kindName = (kind) =>
+  typeof kind === 'string' ? (kind === 'audioList' ? 'audio' : kind === 'spine' ? 'Spine model' : kind) : 'record';
 /** The write that takes away an enemy's or a token's local-client model when its `spine` is written (see the header). */
-const localModelClear = (loc) => (LOCAL_MODELS.has(loc.container[0]) && loc.field.length === 1 && loc.field[0] === 'spine'
-  ? { at: [...loc.container, loc.key, 'spineLocal'], clear: /** @type {true} */ (true), implied: /** @type {true} */ (true) } : null);
+const localModelClear = (loc) =>
+  LOCAL_MODELS.has(loc.container[0]) && loc.field.length === 1 && loc.field[0] === 'spine'
+    ? {
+        at: [...loc.container, loc.key, 'spineLocal'],
+        clear: /** @type {true} */ (true),
+        implied: /** @type {true} */ (true),
+      }
+    : null;
 
 /**
  * Read a cosmetic plugin's `assets` part (see the header): its shape, the files it names, its references and the
@@ -245,19 +334,38 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
   /** @type {string[]} */ const files = [];
   /** @type {string[][]} */ const models = [];
   let copyBytes = 0;
-  const addFile = (rel) => { if (!files.includes(rel)) files.push(rel); };
+  const addFile = (rel) => {
+    if (!files.includes(rel)) files.push(rel);
+  };
   /** The path of an overlay location in the manifest (an issue's `at`). @param {string[]} at */
   const where = (at) => ['assets', ...at];
   if (!isObj(assets)) {
-    list.problem('PLUGIN_ASSETS_SHAPE', '"assets" is not an object in the shape of data/assets.json', { at: ['assets'] });
+    list.problem('PLUGIN_ASSETS_SHAPE', '"assets" is not an object in the shape of data/assets.json', {
+      at: ['assets'],
+    });
     return { ops, files, models, copyBytes, problems, warnings, issues };
   }
 
   /** A plugin file of an allowed extension (else a problem, false). */
   const fileOk = (rel, exts, at) => {
-    if (typeof rel !== 'string' || !isPackPath(rel)) { list.problem('PLUGIN_ASSET_FILE', `${pathText(at)}: ${short(rel)} is not a path inside the plugin folder`, { at: where(at) }); return false; }
-    if (!exts.includes(extOf(rel))) { list.problem('PLUGIN_ASSET_FILE', `${pathText(at)}: ${rel} is not ${exts.join(' / ')}`, { at: where(at), file: rel, exts }); return false; }
-    if (hasFile && !hasFile(rel)) { list.problem('PLUGIN_FILE_MISSING', `${pathText(at)}: ${rel} is missing`, { at: where(at), file: rel }); return false; }
+    if (typeof rel !== 'string' || !isPackPath(rel)) {
+      list.problem('PLUGIN_ASSET_FILE', `${pathText(at)}: ${short(rel)} is not a path inside the plugin folder`, {
+        at: where(at),
+      });
+      return false;
+    }
+    if (!exts.includes(extOf(rel))) {
+      list.problem('PLUGIN_ASSET_FILE', `${pathText(at)}: ${rel} is not ${exts.join(' / ')}`, {
+        at: where(at),
+        file: rel,
+        exts,
+      });
+      return false;
+    }
+    if (hasFile && !hasFile(rel)) {
+      list.problem('PLUGIN_FILE_MISSING', `${pathText(at)}: ${rel} is missing`, { at: where(at), file: rel });
+      return false;
+    }
     return true;
   };
 
@@ -265,22 +373,54 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
   const readSpine = (v, at) => {
     for (const k of Object.keys(v)) {
       if (k === 'anims' && v.anims === 'auto') continue;
-      if (['animations', 'events', 'hits', 'bounds', 'anims'].includes(k)) { list.problem('PLUGIN_SPINE', `${pathText(at)}.${k}: a plugin's Spine clips come from ${LOCK_FILE} (node tools/plugin.mjs pack), never by hand — write "anims": "auto" or leave it out`, { at: where([...at, k]) }); return null; }
-      if (!['skel', 'atlas', 'textures', 'pma'].includes(k)) list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)}.${k} is not a field of a Spine model (ignored)`, { at: where([...at, k]) });
+      if (['animations', 'events', 'hits', 'bounds', 'anims'].includes(k)) {
+        list.problem(
+          'PLUGIN_SPINE',
+          `${pathText(at)}.${k}: a plugin's Spine clips come from ${LOCK_FILE} (node tools/plugin.mjs pack), never by hand — write "anims": "auto" or leave it out`,
+          { at: where([...at, k]) },
+        );
+        return null;
+      }
+      if (!['skel', 'atlas', 'textures', 'pma'].includes(k))
+        list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)}.${k} is not a field of a Spine model (ignored)`, {
+          at: where([...at, k]),
+        });
     }
     if (!fileOk(v.skel, ['.skel'], [...at, 'skel'])) return null;
     const dir = v.skel.replace(/[^/]*$/, '');
     const name = v.skel.slice(dir.length, -'.skel'.length);
     const atlas = v.atlas === undefined ? `${dir}${name}.atlas` : v.atlas;
     if (!fileOk(atlas, ['.atlas'], [...at, 'atlas'])) return null;
-    if (atlas !== `${dir}${name}.atlas`) { list.problem('PLUGIN_SPINE', `${pathText(at)}.atlas: ${atlas} — the atlas sits next to its skeleton with the same name (${dir}${name}.atlas): pixi-spine looks for it there`, { at: where([...at, 'atlas']), file: atlas }); return null; }
+    if (atlas !== `${dir}${name}.atlas`) {
+      list.problem(
+        'PLUGIN_SPINE',
+        `${pathText(at)}.atlas: ${atlas} — the atlas sits next to its skeleton with the same name (${dir}${name}.atlas): pixi-spine looks for it there`,
+        { at: where([...at, 'atlas']), file: atlas },
+      );
+      return null;
+    }
     const textures = v.textures === undefined ? [`${dir}${name}.png`] : v.textures;
-    if (!Array.isArray(textures) || !textures.length || textures.length > 64) { list.problem('PLUGIN_SPINE', `${pathText(at)}.textures: not a list of 1–64 page images`, { at: where([...at, 'textures']) }); return null; }
+    if (!Array.isArray(textures) || !textures.length || textures.length > 64) {
+      list.problem('PLUGIN_SPINE', `${pathText(at)}.textures: not a list of 1–64 page images`, {
+        at: where([...at, 'textures']),
+      });
+      return null;
+    }
     for (const [i, t] of textures.entries()) {
       if (!fileOk(t, IMAGE, [...at, 'textures', String(i)])) return null;
-      if (!t.startsWith(dir)) { list.problem('PLUGIN_SPINE', `${pathText(at)}.textures: ${t} is outside the atlas's folder (${dir || 'the plugin folder'}) — its pages are found next to it`, { at: where([...at, 'textures', String(i)]), file: t }); return null; }
+      if (!t.startsWith(dir)) {
+        list.problem(
+          'PLUGIN_SPINE',
+          `${pathText(at)}.textures: ${t} is outside the atlas's folder (${dir || 'the plugin folder'}) — its pages are found next to it`,
+          { at: where([...at, 'textures', String(i)]), file: t },
+        );
+        return null;
+      }
     }
-    if (v.pma !== undefined && typeof v.pma !== 'boolean') { list.problem('PLUGIN_SPINE', `${pathText(at)}.pma: not true or false`, { at: where([...at, 'pma']) }); return null; }
+    if (v.pma !== undefined && typeof v.pma !== 'boolean') {
+      list.problem('PLUGIN_SPINE', `${pathText(at)}.pma: not true or false`, { at: where([...at, 'pma']) });
+      return null;
+    }
     const model = [v.skel, atlas, ...new Set(textures)];
     for (const rel of model) addFile(rel);
     models.push(model);
@@ -293,7 +433,13 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
    */
   const readValue = (kind, v, loc) => {
     const at = [...loc.container, loc.key, ...loc.field];
-    if (ops.length >= VISUAL_LIMITS.ops) { if (ops.length === VISUAL_LIMITS.ops) list.problem('PLUGIN_LIMIT', `more than ${VISUAL_LIMITS.ops} writes`, { detail: `more than ${VISUAL_LIMITS.ops} writes` }); return; }
+    if (ops.length >= VISUAL_LIMITS.ops) {
+      if (ops.length === VISUAL_LIMITS.ops)
+        list.problem('PLUGIN_LIMIT', `more than ${VISUAL_LIMITS.ops} writes`, {
+          detail: `more than ${VISUAL_LIMITS.ops} writes`,
+        });
+      return;
+    }
     if (kind === 'text') {
       // a line of the manifest (a skin's name or series): never a reference, never anything but a short text.
       // A skin's series may be empty (an outfit a plugin itself adds may have no series; every operator skin of the
@@ -301,7 +447,9 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
       const min = loc.field[loc.field.length - 1] === 'group' ? 0 : 1;
       const n = typeof v === 'string' ? [...v].length : -1;
       if (n < min || n > TEXT_MAX) {
-        list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not a text of ${min}–${TEXT_MAX} characters`, { at: where(at) });
+        list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not a text of ${min}–${TEXT_MAX} characters`, {
+          at: where(at),
+        });
         return;
       }
       ops.push({ at, text: /** @type {string} */ (v) });
@@ -309,11 +457,20 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
     }
     if (isObj(v) && has(v, 'ref')) {
       const key = /** @type {any} */ (v).ref;
-      if (!isAssetKey(key)) { list.problem('PLUGIN_REF', `${pathText(at)}: { "ref": ${short(key)} } does not name an entry`, { at: where(at) }); return; }
+      if (!isAssetKey(key)) {
+        list.problem('PLUGIN_REF', `${pathText(at)}: { "ref": ${short(key)} } does not name an entry`, {
+          at: where(at),
+        });
+        return;
+      }
       const from = [...loc.container, key, ...loc.field];
       const target = vanilla ? getPath(vanilla, from) : undefined;
       if (vanilla && target === undefined) {
-        list.problem('PLUGIN_REF', `${pathText(at)}: { "ref": "${key}" } — this installation's art manifest (data/assets.json) has no ${from.join('.')}`, { at: where(at), ref: key });
+        list.problem(
+          'PLUGIN_REF',
+          `${pathText(at)}: { "ref": "${key}" } — this installation's art manifest (data/assets.json) has no ${from.join('.')}`,
+          { at: where(at), ref: key },
+        );
         return;
       }
       // measured until the plugin is over the budget (then it is refused anyway: no need to measure the rest)
@@ -323,32 +480,78 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
       if (clear) ops.push(clear);
       const rest = Object.keys(v).filter((k) => k !== 'ref');
       if (!rest.length) return;
-      if (typeof kind === 'string') { list.problem('PLUGIN_REF', `${pathText(at)}: a reference to ${kind === 'audioList' ? 'an' : 'a'} ${kindName(kind)} takes no other key (${rest.join(', ')})`, { at: where(at) }); return; }
+      if (typeof kind === 'string') {
+        list.problem(
+          'PLUGIN_REF',
+          `${pathText(at)}: a reference to ${kind === 'audioList' ? 'an' : 'a'} ${kindName(kind)} takes no other key (${rest.join(', ')})`,
+          { at: where(at) },
+        );
+        return;
+      }
       readFields(kind, Object.fromEntries(rest.map((k) => [k, v[k]])), loc);
       return;
     }
     if (kind === 'image' || kind === 'audio') {
-      if (fileOk(v, kind === 'image' ? IMAGE : AUDIO, at)) { ops.push({ at, file: /** @type {string} */ (v) }); addFile(v); }
+      if (fileOk(v, kind === 'image' ? IMAGE : AUDIO, at)) {
+        ops.push({ at, file: /** @type {string} */ (v) });
+        addFile(v);
+      }
       return;
     }
     if (kind === 'audioList') {
-      if (typeof v === 'string') { if (fileOk(v, AUDIO, at)) { ops.push({ at, file: v }); addFile(v); } return; }
-      if (!Array.isArray(v) || !v.length || v.length > VISUAL_LIMITS.listFiles) { list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not an audio file or a list of 1–${VISUAL_LIMITS.listFiles}`, { at: where(at) }); return; }
-      if (v.every((rel, i) => fileOk(rel, AUDIO, [...at, String(i)]))) { ops.push({ at, files: [...v] }); for (const rel of v) addFile(rel); }
+      if (typeof v === 'string') {
+        if (fileOk(v, AUDIO, at)) {
+          ops.push({ at, file: v });
+          addFile(v);
+        }
+        return;
+      }
+      if (!Array.isArray(v) || !v.length || v.length > VISUAL_LIMITS.listFiles) {
+        list.problem(
+          'PLUGIN_ASSETS_SHAPE',
+          `${pathText(at)}: not an audio file or a list of 1–${VISUAL_LIMITS.listFiles}`,
+          { at: where(at) },
+        );
+        return;
+      }
+      if (v.every((rel, i) => fileOk(rel, AUDIO, [...at, String(i)]))) {
+        ops.push({ at, files: [...v] });
+        for (const rel of v) addFile(rel);
+      }
       return;
     }
     if (kind === 'track') {
       const tr = /** @type {any} */ (v);
-      if (!isObj(tr) || tr.loop === undefined) { list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not a track { "loop", "intro"? } or a reference`, { at: where(at) }); return; }
-      for (const k of Object.keys(tr)) if (k !== 'loop' && k !== 'intro') list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)}.${k} is not a field of a track (ignored)`, { at: where([...at, k]) });
-      if (!fileOk(tr.loop, AUDIO, [...at, 'loop']) || (tr.intro !== undefined && !fileOk(tr.intro, AUDIO, [...at, 'intro']))) return;
+      if (!isObj(tr) || tr.loop === undefined) {
+        list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not a track { "loop", "intro"? } or a reference`, {
+          at: where(at),
+        });
+        return;
+      }
+      for (const k of Object.keys(tr))
+        if (k !== 'loop' && k !== 'intro')
+          list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)}.${k} is not a field of a track (ignored)`, {
+            at: where([...at, k]),
+          });
+      if (
+        !fileOk(tr.loop, AUDIO, [...at, 'loop']) ||
+        (tr.intro !== undefined && !fileOk(tr.intro, AUDIO, [...at, 'intro']))
+      )
+        return;
       ops.push({ at, track: { loop: tr.loop, ...(tr.intro !== undefined ? { intro: tr.intro } : {}) } });
       addFile(tr.loop);
       if (tr.intro !== undefined) addFile(tr.intro);
       return;
     }
     if (kind === 'spine') {
-      if (!isObj(v) || typeof /** @type {any} */ (v).skel !== 'string') { list.problem('PLUGIN_SPINE', `${pathText(at)}: not a Spine model { "skel", "atlas", "textures" } or a reference`, { at: where(at) }); return; }
+      if (!isObj(v) || typeof (/** @type {any} */ (v).skel) !== 'string') {
+        list.problem(
+          'PLUGIN_SPINE',
+          `${pathText(at)}: not a Spine model { "skel", "atlas", "textures" } or a reference`,
+          { at: where(at) },
+        );
+        return;
+      }
       const spine = readSpine(v, at);
       if (spine) {
         ops.push({ at, spine });
@@ -357,7 +560,14 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
       }
       return;
     }
-    if (!isObj(v)) { list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: ${short(v)} is not an object of fields (${'fields' in kind ? Object.keys(kind.fields).join(', ') : 'keyed entries'})`, { at: where(at) }); return; }
+    if (!isObj(v)) {
+      list.problem(
+        'PLUGIN_ASSETS_SHAPE',
+        `${pathText(at)}: ${short(v)} is not an object of fields (${'fields' in kind ? Object.keys(kind.fields).join(', ') : 'keyed entries'})`,
+        { at: where(at) },
+      );
+      return;
+    }
     readFields(kind, /** @type {Record<string, unknown>} */ (v), loc);
   };
 
@@ -369,23 +579,31 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
       list.problem('PLUGIN_LIMIT', text, { at: where(at), detail: text });
       return;
     }
-      for (const [k, x] of Object.entries(obj)) {
-        const at = [...loc.container, loc.key, ...loc.field, k];
-        let sub;
-        if (kind.fields) sub = has(kind.fields, k) ? kind.fields[k] : undefined;
-        else if (!kind.key.test(k) || FORBIDDEN.has(k)) {
-          // a free-key map (a skin's key, a voice slot, a skill index): a key of the wrong shape addresses nothing
-          // the game can look up. This batch's `skins` map refuses it; the older maps keep their warning, so the
-          // change stays inside one container.
-          const at2 = where(at);
-          const text = `${pathText(at)} is not a ${kind.keyName || 'key'}`;
-          if (kind.keyProblem) list.problem('PLUGIN_ASSET_KEY', text, { at: at2, where: String(k) });
-          else list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)} is not a field a cosmetic plugin changes (ignored)`, { at: at2 });
-          continue;
-        } else sub = kind.each;
-        if (!sub) { list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)} is not a field a cosmetic plugin changes (ignored)`, { at: where(at) }); continue; }
-        readValue(sub, x, { ...loc, field: [...loc.field, k] });
+    for (const [k, x] of Object.entries(obj)) {
+      const at = [...loc.container, loc.key, ...loc.field, k];
+      let sub;
+      if (kind.fields) sub = has(kind.fields, k) ? kind.fields[k] : undefined;
+      else if (!kind.key.test(k) || FORBIDDEN.has(k)) {
+        // a free-key map (a skin's key, a voice slot, a skill index): a key of the wrong shape addresses nothing
+        // the game can look up. This batch's `skins` map refuses it; the older maps keep their warning, so the
+        // change stays inside one container.
+        const at2 = where(at);
+        const text = `${pathText(at)} is not a ${kind.keyName || 'key'}`;
+        if (kind.keyProblem) list.problem('PLUGIN_ASSET_KEY', text, { at: at2, where: String(k) });
+        else
+          list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)} is not a field a cosmetic plugin changes (ignored)`, {
+            at: at2,
+          });
+        continue;
+      } else sub = kind.each;
+      if (!sub) {
+        list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)} is not a field a cosmetic plugin changes (ignored)`, {
+          at: where(at),
+        });
+        continue;
       }
+      readValue(sub, x, { ...loc, field: [...loc.field, k] });
+    }
   };
 
   /** The tree of sections down to the containers. */
@@ -393,13 +611,38 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
     for (const [k, x] of Object.entries(obj)) {
       const at = [...path, k];
       const next = has(node, k) ? node[k] : null;
-      if (!next) { list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)} is not something a cosmetic plugin changes (ignored)`, { at: where(at) }); continue; }
-      if (!isObj(x)) { list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not an object`, { at: where(at) }); continue; }
+      if (!next) {
+        list.warning('PLUGIN_ASSET_IGNORED', `${pathText(at)} is not something a cosmetic plugin changes (ignored)`, {
+          at: where(at),
+        });
+        continue;
+      }
+      if (!isObj(x)) {
+        list.problem('PLUGIN_ASSETS_SHAPE', `${pathText(at)}: not an object`, { at: where(at) });
+        continue;
+      }
       const c = /** @type {AssetContainer | undefined} */ (next.$container);
-      if (!c) { walk(next, x, at); continue; }
+      if (!c) {
+        walk(next, x, at);
+        continue;
+      }
       for (const [key, v] of Object.entries(x)) {
-        if (!isAssetKey(key)) { list.problem('PLUGIN_ASSET_KEY', `${pathText(at)}: ${short(key)} is not an entry key (letters, digits, _ . / -)`, { at: where([...at, String(key)]), where: String(key) }); continue; }
-        if (c.keys && !c.keys.includes(key)) { list.warning('PLUGIN_ASSET_IGNORED', `${pathText([...at, key])} is not one of ${c.keys.join(', ')} (ignored)`, { at: where([...at, key]) }); continue; }
+        if (!isAssetKey(key)) {
+          list.problem(
+            'PLUGIN_ASSET_KEY',
+            `${pathText(at)}: ${short(key)} is not an entry key (letters, digits, _ . / -)`,
+            { at: where([...at, String(key)]), where: String(key) },
+          );
+          continue;
+        }
+        if (c.keys && !c.keys.includes(key)) {
+          list.warning(
+            'PLUGIN_ASSET_IGNORED',
+            `${pathText([...at, key])} is not one of ${c.keys.join(', ')} (ignored)`,
+            { at: where([...at, key]) },
+          );
+          continue;
+        }
         readValue(c.record, v, { container: c.path, key, field: [] });
       }
     }
@@ -420,7 +663,11 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
       const need = exists ? 'assets.override' : 'assets.add';
       if (!permissions.includes(need) && !told.has(need)) {
         told.add(need);
-        list.problem('PLUGIN_PERMISSION_MISSING', `${pathText(op.at)}: ${exists ? 'changes an entry of this installation\'s manifest' : 'adds an entry'} — needs the permission "${need}"`, { at: where(op.at), need, needs: [need] });
+        list.problem(
+          'PLUGIN_PERMISSION_MISSING',
+          `${pathText(op.at)}: ${exists ? "changes an entry of this installation's manifest" : 'adds an entry'} — needs the permission "${need}"`,
+          { at: where(op.at), need, needs: [need] },
+        );
       }
     }
   }
@@ -431,8 +678,13 @@ export function readAssetOverlay(assets, { vanilla = null, permissions = null, h
 
 const isHex64 = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 /** A path key of the lock: a plain path, never a name of Object.prototype in it (the maps have no prototype either). */
-const lockPath = (rel) => isPackPath(rel) && !String(rel).split('/').some((x) => FORBIDDEN.has(x));
-const clipName = (v, names) => typeof v === 'string' && v.length <= LOCK_LIMITS.name && Object.prototype.hasOwnProperty.call(names, v);
+const lockPath = (rel) =>
+  isPackPath(rel) &&
+  !String(rel)
+    .split('/')
+    .some((x) => FORBIDDEN.has(x));
+const clipName = (v, names) =>
+  typeof v === 'string' && v.length <= LOCK_LIMITS.name && Object.prototype.hasOwnProperty.call(names, v);
 const VIA = ['combat', 'attackAny', 'skill', 'idle', 'attack'];
 /** The roles of a model (tools/assets/anim-roles.mjs Roles): a clip name or null … */
 const NAME_ROLES = ['idle', 'deploy', 'die'];
@@ -448,7 +700,8 @@ function readClip(v, names, skill) {
   if (!isObj(v)) return undefined;
   const c = /** @type {any} */ (v);
   const opt = (x) => x === null || x === undefined || clipName(x, names);
-  if (!clipName(c.loop, names) || !opt(c.begin) || !opt(c.end) || (c.via !== undefined && !VIA.includes(c.via))) return undefined;
+  if (!clipName(c.loop, names) || !opt(c.begin) || !opt(c.end) || (c.via !== undefined && !VIA.includes(c.via)))
+    return undefined;
   /** @type {Record<string, any>} */
   const out = { begin: c.begin ?? null, loop: c.loop, end: c.end ?? null };
   if (c.via !== undefined) out.via = c.via;
@@ -480,7 +733,10 @@ function readRoles(v, names) {
   if (typeof out.idle !== 'string') return null; // every model idles (resolveRoles)
   for (const k of CLIP_ROLES) {
     if (a[k] === undefined) continue;
-    if (a[k] === null) { out[k] = null; continue; }
+    if (a[k] === null) {
+      out[k] = null;
+      continue;
+    }
     const c = readClip(a[k], names, k === 'skill');
     if (!c) return null;
     out[k] = c;
@@ -514,15 +770,32 @@ function readLockSpine(v) {
   /** @type {Record<string, number>} */
   const animations = Object.create(null);
   for (const [name, d] of durations) {
-    if (!name || name.length > LOCK_LIMITS.name || typeof d !== 'number' || !Number.isFinite(d) || d < 0 || d > LOCK_LIMITS.duration) return null;
+    if (
+      !name ||
+      name.length > LOCK_LIMITS.name ||
+      typeof d !== 'number' ||
+      !Number.isFinite(d) ||
+      d < 0 ||
+      d > LOCK_LIMITS.duration
+    )
+      return null;
     animations[name] = d;
   }
-  if (s.events.length > LOCK_LIMITS.events || !s.events.every((e) => typeof e === 'string' && e.length <= LOCK_LIMITS.name)) return null;
+  if (
+    s.events.length > LOCK_LIMITS.events ||
+    !s.events.every((e) => typeof e === 'string' && e.length <= LOCK_LIMITS.name)
+  )
+    return null;
   /** @type {Record<string, number[]>} */
   const hits = Object.create(null);
   for (const [name, list] of Object.entries(s.hits)) {
-    if (!clipName(name, animations) || !Array.isArray(list) || list.length > LOCK_LIMITS.hits
-      || !list.every((t) => typeof t === 'number' && Number.isFinite(t) && t >= 0 && t <= LOCK_LIMITS.duration)) return null;
+    if (
+      !clipName(name, animations) ||
+      !Array.isArray(list) ||
+      list.length > LOCK_LIMITS.hits ||
+      !list.every((t) => typeof t === 'number' && Number.isFinite(t) && t >= 0 && t <= LOCK_LIMITS.duration)
+    )
+      return null;
     hits[name] = [...list];
   }
   const anims = readRoles(s.anims, animations);
@@ -553,19 +826,28 @@ function readLockSpine(v) {
  */
 export function readPluginLock(raw) {
   const list = issueList();
-  const bad = (why) => { list.problem('PLUGIN_LOCK', `${LOCK_FILE}: ${why} — write it again with node tools/plugin.mjs pack`, { file: LOCK_FILE }); return { lock: null, problems: list.problems, issues: list.issues }; };
+  const bad = (why) => {
+    list.problem('PLUGIN_LOCK', `${LOCK_FILE}: ${why} — write it again with node tools/plugin.mjs pack`, {
+      file: LOCK_FILE,
+    });
+    return { lock: null, problems: list.problems, issues: list.issues };
+  };
   if (!isObj(raw)) return bad('not a JSON object');
   const r = /** @type {any} */ (raw);
   if (r.lock !== LOCK_VERSION) return bad(`"lock": ${short(r.lock)} is not ${LOCK_VERSION}`);
   /** @type {PluginLock} */
   const lock = { files: Object.create(null), spine: Object.create(null) };
   for (const [rel, f] of Object.entries(isObj(r.files) ? r.files : {})) {
-    if (!lockPath(rel) || !isObj(f) || !isHex64(f.sha256) || !Number.isInteger(f.bytes) || f.bytes < 0) return bad(`files.${short(rel)} is not { sha256, bytes }`);
+    if (!lockPath(rel) || !isObj(f) || !isHex64(f.sha256) || !Number.isInteger(f.bytes) || f.bytes < 0)
+      return bad(`files.${short(rel)} is not { sha256, bytes }`);
     lock.files[rel] = { sha256: f.sha256, bytes: f.bytes };
   }
   for (const [rel, s] of Object.entries(isObj(r.spine) ? r.spine : {})) {
     const meta = lockPath(rel) && /\.skel$/.test(rel) ? readLockSpine(s) : null;
-    if (!meta) return bad(`spine.${short(rel)} is not the clip data of a skeleton (roles, animations, events, hits, bounds) within its limits`);
+    if (!meta)
+      return bad(
+        `spine.${short(rel)} is not the clip data of a skeleton (roles, animations, events, hits, bounds) within its limits`,
+      );
     lock.spine[rel] = meta;
   }
   return { lock, problems: list.problems, issues: list.issues };
@@ -584,8 +866,22 @@ export function attachSpineMeta(ops, lock, sha) {
   const out = ops.map((op) => {
     if (!op.spine) return op;
     const e = lock?.spine?.[op.spine.skel];
-    if (!e) { list.problem('PLUGIN_LOCK_MISSING', `${pathText(op.at)}: ${LOCK_FILE} has no clip data for ${op.spine.skel} — run node tools/plugin.mjs pack`, { at: ['assets', ...op.at], file: op.spine.skel }); return op; }
-    if (e.sha256 !== sha(op.spine.skel)) { list.problem('PLUGIN_LOCK_STALE', `${pathText(op.at)}: ${LOCK_FILE} was made from another ${op.spine.skel} — run node tools/plugin.mjs pack again`, { at: ['assets', ...op.at], file: op.spine.skel }); return op; }
+    if (!e) {
+      list.problem(
+        'PLUGIN_LOCK_MISSING',
+        `${pathText(op.at)}: ${LOCK_FILE} has no clip data for ${op.spine.skel} — run node tools/plugin.mjs pack`,
+        { at: ['assets', ...op.at], file: op.spine.skel },
+      );
+      return op;
+    }
+    if (e.sha256 !== sha(op.spine.skel)) {
+      list.problem(
+        'PLUGIN_LOCK_STALE',
+        `${pathText(op.at)}: ${LOCK_FILE} was made from another ${op.spine.skel} — run node tools/plugin.mjs pack again`,
+        { at: ['assets', ...op.at], file: op.spine.skel },
+      );
+      return op;
+    }
     const { anims, animations, events, hits, bounds } = e;
     return { ...op, spine: { ...op.spine, meta: { anims, animations, events, hits, bounds } } };
   });
@@ -595,7 +891,8 @@ export function attachSpineMeta(ops, lock, sha) {
 // ---- URLs, resolution, merge ------------------------------------------------------------------------------------------
 
 /** The served URL of a plugin file: /p/<id>/<hash8>/<path>, every segment URL-encoded. */
-export const pluginFileUrl = (id, hash8, rel) => `${PLUGIN_FILES_URL}${id}/${hash8}/${String(rel).split('/').map(encodeURIComponent).join('/')}`;
+export const pluginFileUrl = (id, hash8, rel) =>
+  `${PLUGIN_FILES_URL}${id}/${hash8}/${String(rel).split('/').map(encodeURIComponent).join('/')}`;
 
 /** The hash of a Spine model: the SHA-256 of its files' SHA-256s, one per line (skeleton, atlas, pages). @param {string[]} shas */
 export const modelHashOf = (shas) => sha256Hex(shas.join('\n'));
@@ -608,7 +905,13 @@ export const modelHashOf = (shas) => sha256Hex(shas.join('\n'));
  * @returns {{ container: string[], key: string, field: string[], kind: AssetKind } | null}
  */
 export function locateAssetPath(at) {
-  if (!Array.isArray(at) || at.length < 2 || at.length > 8 || !at.every((k) => typeof k === 'string' && k.length > 0 && k.length <= 128 && !FORBIDDEN.has(k))) return null;
+  if (
+    !Array.isArray(at) ||
+    at.length < 2 ||
+    at.length > 8 ||
+    !at.every((k) => typeof k === 'string' && k.length > 0 && k.length <= 128 && !FORBIDDEN.has(k))
+  )
+    return null;
   let node = TREE;
   for (let i = 0; i < at.length; i++) {
     node = has(node, at[i]) ? node[at[i]] : null;
@@ -622,7 +925,7 @@ export function locateAssetPath(at) {
     let kind = c.record;
     for (const f of field) {
       if (typeof kind === 'string') return null;
-      kind = kind.fields ? (has(kind.fields, f) ? kind.fields[f] : null) : (kind.key.test(f) ? kind.each : null);
+      kind = kind.fields ? (has(kind.fields, f) ? kind.fields[f] : null) : kind.key.test(f) ? kind.each : null;
       if (!kind) return null;
     }
     return { container: c.path, key, field, kind };
@@ -670,64 +973,123 @@ export function prepareVisualDoc(doc) {
     const list = writes.get(id) || [];
     const drop = (at, why) => {
       droppedCount++;
-      if (dropped.length < DROPPED_KEPT) dropped.push(`${id}: ${Array.isArray(at) ? pathText(at.map(String)) : 'assets'}: ${why}`);
+      if (dropped.length < DROPPED_KEPT)
+        dropped.push(`${id}: ${Array.isArray(at) ? pathText(at.map(String)) : 'assets'}: ${why}`);
     };
     /** The URL of a file of the composition, of one of `exts` (null: not one). */
     const fileUrl = (rel, exts, hash = null) => {
-      if (typeof rel !== 'string' || !isPackPath(rel) || !exts.includes(extOf(rel)) || !has(files, rel) || !isHex64(files[rel])) return null;
+      if (
+        typeof rel !== 'string' ||
+        !isPackPath(rel) ||
+        !exts.includes(extOf(rel)) ||
+        !has(files, rel) ||
+        !isHex64(files[rel])
+      )
+        return null;
       return pluginFileUrl(id, String(hash || files[rel]).slice(0, FILE_URL_DIGITS), rel);
     };
     /** @type {PreparedOp | null} what the previous write became (null: dropped) — an implied clear goes with it */
     let prev = null;
     for (const [n, op] of list.entries()) {
-      if (n >= VISUAL_LIMITS.ops) { drop(null, `more than ${VISUAL_LIMITS.ops} writes`); break; }
+      if (n >= VISUAL_LIMITS.ops) {
+        drop(null, `more than ${VISUAL_LIMITS.ops} writes`);
+        break;
+      }
       const before = ops.length;
       prepareOne(op);
       prev = ops.length > before ? ops[ops.length - 1] : null;
     }
     /** One op of the plugin `id` → pushed onto `ops` (prepared), or dropped with its reason. @param {any} op */
     function prepareOne(op) {
-      if (!isObj(op)) { drop(null, 'not a write'); return; }
+      if (!isObj(op)) {
+        drop(null, 'not a write');
+        return;
+      }
       const at = op.at;
       // an implied clear: an enemy's or a token's local-client model, taken away with the write of its model just before
       // it (readAssetOverlay puts it there) — dropped with that write, left out with it when its file fails (its URLs)
       // or its reference is missing (layVisualOps `after`); else the entry would lose its local model for nothing
       if (op.clear === true) {
-        const path = Array.isArray(at) && at.length === 3 && LOCAL_MODELS.has(at[0]) && isAssetKey(at[1]) && at[2] === 'spineLocal';
-        const parent = path && prev && prev.at.length === 3 && prev.at[0] === at[0] && prev.at[1] === at[1] && prev.at[2] === 'spine' ? prev : null;
-        if (parent) ops.push({ at: [...at], value: undefined, urls: 'urls' in parent ? parent.urls : [], after: parent });
-        else drop(at, path ? 'a clear of a local-client model whose model write is left out' : 'a clear of something else than a local-client model');
+        const path =
+          Array.isArray(at) &&
+          at.length === 3 &&
+          LOCAL_MODELS.has(at[0]) &&
+          isAssetKey(at[1]) &&
+          at[2] === 'spineLocal';
+        const parent =
+          path && prev && prev.at.length === 3 && prev.at[0] === at[0] && prev.at[1] === at[1] && prev.at[2] === 'spine'
+            ? prev
+            : null;
+        if (parent)
+          ops.push({ at: [...at], value: undefined, urls: 'urls' in parent ? parent.urls : [], after: parent });
+        else
+          drop(
+            at,
+            path
+              ? 'a clear of a local-client model whose model write is left out'
+              : 'a clear of something else than a local-client model',
+          );
         return;
       }
       const loc = locateAssetPath(at);
-      if (!loc) { drop(at, 'not something a cosmetic plugin changes'); return; }
+      if (!loc) {
+        drop(at, 'not something a cosmetic plugin changes');
+        return;
+      }
       const kind = loc.kind;
       if (op.from !== undefined) {
         const from = op.from;
         const depth = loc.container.length;
-        const ok = Array.isArray(from) && from.length === at.length && loc.container.every((k, i) => from[i] === k) && isAssetKey(from[depth])
-          && loc.field.every((k, i) => from[depth + 1 + i] === k);
+        const ok =
+          Array.isArray(from) &&
+          from.length === at.length &&
+          loc.container.every((k, i) => from[i] === k) &&
+          isAssetKey(from[depth]) &&
+          loc.field.every((k, i) => from[depth + 1 + i] === k);
         if (ok) ops.push({ at: [...at], from: [...from] });
         else drop(at, 'a reference to another place than the same field of an entry of its container');
         return;
       }
       if (op.file !== undefined) {
-        const u = kind === 'image' ? fileUrl(op.file, IMAGE) : kind === 'audio' || kind === 'audioList' ? fileUrl(op.file, AUDIO) : null;
-        if (u) { ops.push({ at: [...at], value: u, urls: [u] }); urls.add(u); } else drop(at, `${short(op.file)} is no ${kindName(kind)} of the set`);
+        const u =
+          kind === 'image'
+            ? fileUrl(op.file, IMAGE)
+            : kind === 'audio' || kind === 'audioList'
+              ? fileUrl(op.file, AUDIO)
+              : null;
+        if (u) {
+          ops.push({ at: [...at], value: u, urls: [u] });
+          urls.add(u);
+        } else drop(at, `${short(op.file)} is no ${kindName(kind)} of the set`);
         return;
       }
       if (op.files !== undefined) {
-        const list2 = kind === 'audioList' && Array.isArray(op.files) && op.files.length && op.files.length <= VISUAL_LIMITS.listFiles ? op.files.map((rel) => fileUrl(rel, AUDIO)) : null;
-        if (list2 && list2.every(Boolean)) { ops.push({ at: [...at], value: list2, urls: list2 }); for (const u of list2) urls.add(u); } else drop(at, 'not a list of audio files of the set');
+        const list2 =
+          kind === 'audioList' &&
+          Array.isArray(op.files) &&
+          op.files.length &&
+          op.files.length <= VISUAL_LIMITS.listFiles
+            ? op.files.map((rel) => fileUrl(rel, AUDIO))
+            : null;
+        if (list2 && list2.every(Boolean)) {
+          ops.push({ at: [...at], value: list2, urls: list2 });
+          for (const u of list2) urls.add(u);
+        } else drop(at, 'not a list of audio files of the set');
         return;
       }
       if (op.text !== undefined) {
         // a line of the manifest (a skin's name or series): written as it is, no URL of the set.
         // An empty series is written too (an outfit a plugin adds may have none).
         const emptyOk = at[at.length - 1] === 'group';
-        const value = kind === 'text' && typeof op.text === 'string'
-          && (op.text.length > 0 || emptyOk) && [...op.text].length <= TEXT_MAX ? op.text : null;
-        if (value !== null) ops.push({ at: [...at], value, urls: [] }); else drop(at, 'not a text of the set');
+        const value =
+          kind === 'text' &&
+          typeof op.text === 'string' &&
+          (op.text.length > 0 || emptyOk) &&
+          [...op.text].length <= TEXT_MAX
+            ? op.text
+            : null;
+        if (value !== null) ops.push({ at: [...at], value, urls: [] });
+        else drop(at, 'not a text of the set');
         return;
       }
       if (op.track !== undefined) {
@@ -745,7 +1107,10 @@ export function prepareVisualDoc(doc) {
       if (op.spine !== undefined) {
         const sp = op.spine;
         const value = kind === 'spine' && isObj(sp) ? spineValue(sp, files, fileUrl) : null;
-        if (value) { ops.push({ at: [...at], value, urls: [value.skel, value.atlas, ...value.textures] }); for (const u of [value.skel, value.atlas, ...value.textures]) urls.add(u); } else drop(at, 'not a Spine model of the set (its files, its folder, its clip data)');
+        if (value) {
+          ops.push({ at: [...at], value, urls: [value.skel, value.atlas, ...value.textures] });
+          for (const u of [value.skel, value.atlas, ...value.textures]) urls.add(u);
+        } else drop(at, 'not a Spine model of the set (its files, its folder, its clip data)');
         return;
       }
       drop(at, 'not a write a cosmetic plugin makes');
@@ -765,7 +1130,13 @@ function spineValue(sp, files, fileUrl) {
   if (typeof sp.skel !== 'string' || !isPackPath(sp.skel) || extOf(sp.skel) !== '.skel') return null;
   const dir = sp.skel.replace(/[^/]*$/, '');
   const name = sp.skel.slice(dir.length, -'.skel'.length);
-  if (sp.atlas !== `${dir}${name}.atlas` || !Array.isArray(sp.textures) || !sp.textures.length || sp.textures.length > 64) return null;
+  if (
+    sp.atlas !== `${dir}${name}.atlas` ||
+    !Array.isArray(sp.textures) ||
+    !sp.textures.length ||
+    sp.textures.length > 64
+  )
+    return null;
   if (!sp.textures.every((t) => typeof t === 'string' && t.startsWith(dir))) return null;
   const model = [sp.skel, sp.atlas, ...new Set(sp.textures)];
   if (!model.every((rel) => has(files, rel) && isHex64(files[rel]))) return null;
@@ -776,7 +1147,17 @@ function spineValue(sp, files, fileUrl) {
   if (!skel || !atlas || !textures.every(Boolean)) return null;
   const meta = isObj(sp.meta) ? readLockSpine({ ...sp.meta, sha256: files[sp.skel] }) : null;
   if (!meta) return null;
-  return { skel, atlas, textures: /** @type {string[]} */ (textures), pma: sp.pma === true, anims: meta.anims, animations: meta.animations, events: meta.events, hits: meta.hits, bounds: meta.bounds };
+  return {
+    skel,
+    atlas,
+    textures: /** @type {string[]} */ (textures),
+    pma: sp.pma === true,
+    anims: meta.anims,
+    animations: meta.animations,
+    events: meta.events,
+    hits: meta.hits,
+    bounds: meta.bounds,
+  };
 }
 
 /**
@@ -801,7 +1182,8 @@ export function layVisualOps(base, sets, { failed = null } = {}) {
         const v = getPath(base, op.from);
         if (v === undefined) {
           missing.add(op);
-          if (dropped.length < DROPPED_KEPT) dropped.push(`${pathText(op.at)}: this page's manifest has no ${op.from.join('.')}`);
+          if (dropped.length < DROPPED_KEPT)
+            dropped.push(`${pathText(op.at)}: this page's manifest has no ${op.from.join('.')}`);
           continue;
         }
         ops.push({ at: op.at, value: v });
@@ -825,7 +1207,9 @@ export function layVisualOps(base, sets, { failed = null } = {}) {
  * @returns {ResolvedOp[]}
  */
 function withSeasonTracks(base, ops) {
-  const seasons = isObj(base?.audio?.seasons) ? Object.keys(base.audio.seasons).filter((k) => isObj(base.audio.seasons[k])) : [];
+  const seasons = isObj(base?.audio?.seasons)
+    ? Object.keys(base.audio.seasons).filter((k) => isObj(base.audio.seasons[k]))
+    : [];
   if (!seasons.length) return ops;
   const out = [...ops];
   for (const op of ops) {
@@ -834,7 +1218,8 @@ function withSeasonTracks(base, ops) {
     const table = at[1] === 'bgm' && at[2] !== 'combatAlts' ? 'bgm' : at[1] === 'bossBgm' ? 'bossBgm' : null;
     if (!table) continue;
     for (const season of seasons) {
-      if (isObj(base.audio.seasons[season][table]) && has(base.audio.seasons[season][table], at[2])) out.push({ at: ['audio', 'seasons', season, table, at[2]], value: undefined });
+      if (isObj(base.audio.seasons[season][table]) && has(base.audio.seasons[season][table], at[2]))
+        out.push({ at: ['audio', 'seasons', season, table, at[2]], value: undefined });
     }
   }
   return out;
@@ -883,8 +1268,8 @@ export function applyOps(manifest, ops) {
  */
 export function mergePluginOps(plugins) {
   const key = (at) => at.join('\u0001');
-  const owner = new Map();          // path key → the plugin whose write there is in effect (the last one)
-  const below = new Map();          // path key → the keys written strictly inside it
+  const owner = new Map(); // path key → the plugin whose write there is in effect (the last one)
+  const below = new Map(); // path key → the keys written strictly inside it
   const ops = [];
   /** @type {OverrideWarning[]} */
   const warnings = [];
@@ -899,13 +1284,19 @@ export function mergePluginOps(plugins) {
     // checked against the earlier plugins only: a plugin never conflicts with itself; an implied write is the
     // consequence of one that is checked
     for (const op of list) {
-      if (/** @type {any} */ (op).implied) { ops.push(op); continue; }
+      if (/** @type {any} */ (op).implied) {
+        ops.push(op);
+        continue;
+      }
       const at = op.at;
       for (let n = 1; n <= at.length; n++) {
         const o = owner.get(key(at.slice(0, n)));
         if (o !== undefined && o !== id) warn(at, o, id);
       }
-      for (const d of below.get(key(at)) || []) { const o = owner.get(d); if (o !== undefined && o !== id) warn(at, o, id); }
+      for (const d of below.get(key(at)) || []) {
+        const o = owner.get(d);
+        if (o !== undefined && o !== id) warn(at, o, id);
+      }
       ops.push(op);
     }
     for (const op of list) {
@@ -948,8 +1339,14 @@ export const writesHashOf = (ops) => sha256Hex(canonicalJson(Array.isArray(ops) 
  */
 export function visualHashInput({ assets, overlays = [] }) {
   return {
-    v: VISUAL_HASH_VERSION, assets: String(assets),
-    overlays: overlays.map((o) => ({ id: String(o.id), version: String(o.version), files: { ...o.files }, writes: typeof o.writes === 'string' ? o.writes : '' })),
+    v: VISUAL_HASH_VERSION,
+    assets: String(assets),
+    overlays: overlays.map((o) => ({
+      id: String(o.id),
+      version: String(o.version),
+      files: { ...o.files },
+      writes: typeof o.writes === 'string' ? o.writes : '',
+    })),
   };
 }
 
@@ -969,10 +1366,12 @@ export const visualHashOf = (parts) => sha256Hex(canonicalJson(visualHashInput(p
 export function checkVisualDoc(doc, vs) {
   if (!isVisualHash(vs)) return 'no visual hash to check against';
   const v = isObj(doc) ? doc.visual : null;
-  if (!isObj(v) || v.v !== VISUAL_HASH_VERSION || typeof v.assets !== 'string' || !Array.isArray(v.overlays)) return 'not a visual set document';
+  if (!isObj(v) || v.v !== VISUAL_HASH_VERSION || typeof v.assets !== 'string' || !Array.isArray(v.overlays))
+    return 'not a visual set document';
   if (v.vs !== vs) return `the document names another set (${String(v.vs).slice(0, 16)})`;
   try {
-    if (visualHashOf({ assets: v.assets, overlays: v.overlays }) !== vs) return 'its composition does not hash to its vs';
+    if (visualHashOf({ assets: v.assets, overlays: v.overlays }) !== vs)
+      return 'its composition does not hash to its vs';
   } catch {
     return 'its composition is not plain data';
   }
@@ -984,7 +1383,8 @@ export function checkVisualDoc(doc, vs) {
   }
   try {
     for (const o of v.overlays) {
-      if (writesHashOf(writes.get(o.id) ?? []) !== o.writes) return `the writes of ${String(o.id).slice(0, 32)} are not the ones its vs names`;
+      if (writesHashOf(writes.get(o.id) ?? []) !== o.writes)
+        return `the writes of ${String(o.id).slice(0, 32)} are not the ones its vs names`;
       writes.delete(o.id);
     }
   } catch {

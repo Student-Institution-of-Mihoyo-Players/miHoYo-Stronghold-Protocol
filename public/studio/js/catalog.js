@@ -56,7 +56,9 @@ export function CatalogPage({ canChange }) {
     e.currentTarget.value = '';
     if (!file) return;
     let text;
-    try { text = await file.text(); } catch (err) {
+    try {
+      text = await file.text();
+    } catch (err) {
       setBad(errorText(err));
       return;
     }
@@ -103,13 +105,19 @@ export function CatalogPage({ canChange }) {
     ${bad ? html`<p class="st-banner is-bad" data-testid="catalog-error">${bad}</p>` : null}
     ${name ? html`<p class="st-note">${name}</p>` : null}
     ${rows && !rows.length ? html`<p class="st-note">${t('目录里没有插件。')}</p>` : null}
-    ${rows && rows.length ? html`<ul class="st-list" data-testid="catalog-list">
-      ${rows.map((row) => html`<li key=${row.id} class="st-catalog__item" data-id=${row.id} data-status=${row.status}>
+    ${
+      rows && rows.length
+        ? html`<ul class="st-list" data-testid="catalog-list">
+      ${rows.map(
+        (row) => html`<li key=${row.id} class="st-catalog__item" data-id=${row.id} data-status=${row.status}>
         <div class="st-list__name">${row.name || row.id}</div>
         <div class="st-list__meta"><code>${row.id}</code> · ${t('版本')} ${row.version} · ${row.class}${row.installedVersion ? ` · ${row.installedVersion}` : ''}</div>
         <span class=${`st-badge ${row.status === 'incompatible' ? 'is-bad' : row.status === 'installed' ? 'is-ok' : ''}`}>${statusText(row.status)}</span>
         <${Button} size="sm" variant="primary" onClick=${() => install(row)} loading=${busy === row.id} disabled=${!!busy} data-testid="catalog-install" data-id=${row.id}>${t('安装')}<//>
-      </li>`)}
-    </ul>` : null}
+      </li>`,
+      )}
+    </ul>`
+        : null
+    }
   </div>`;
 }

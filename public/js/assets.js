@@ -78,7 +78,8 @@ export function avatarUrl(m, id, opts) {
   const s = str(id);
   if (!s) return null;
   const direct = get(get(m, 'chars'), s);
-  let rec = direct, e2 = !!(opts && opts.e2);
+  let rec = direct,
+    e2 = !!(opts && opts.e2);
   if (!rec) {
     const base = baseCharId(s);
     rec = get(get(m, 'chars'), base);
@@ -104,7 +105,8 @@ export function avatarUrl(m, id, opts) {
 export function portraitUrl(m, id, opts) {
   const s = str(id);
   if (!s) return null;
-  let rec = get(get(m, 'chars'), s), e2 = !!(opts && opts.e2);
+  let rec = get(get(m, 'chars'), s),
+    e2 = !!(opts && opts.e2);
   if (!rec) {
     rec = get(get(m, 'chars'), baseCharId(s));
     if (rec && /_2$/.test(s)) e2 = true;
@@ -145,7 +147,12 @@ export function tokenAvatarUrl(m, tokenId, opts) {
   if (!rec) return null;
   const wanted = opts && str(opts.skin) ? String(opts.skin) : null;
   const skin = wanted ? get(get(rec, 'skins'), wanted) : null;
-  return str(skin && skin.avatar) || str(rec.avatar) || (rec.owner ? avatarUrl(m, rec.owner) : null) || str(get(get(get(m, 'prof'), 'battlecard'), 'token'));
+  return (
+    str(skin && skin.avatar) ||
+    str(rec.avatar) ||
+    (rec.owner ? avatarUrl(m, rec.owner) : null) ||
+    str(get(get(get(m, 'prof'), 'battlecard'), 'token'))
+  );
 }
 
 export const bondIconUrl = (m, bondId) => str(get(get(m, 'bonds'), str(bondId) || ''));
@@ -153,7 +160,7 @@ export const bandIconUrl = (m, bandId) => str(get(get(m, 'bands'), str(bandId) |
 
 /** Item icon by trapId (`trap_1041_acarm041`) or item record (`{ trapId | iconId }`). */
 export function itemIconUrl(m, item) {
-  const id = isObj(item) ? (str(item.iconId) || str(item.trapId)) : str(item);
+  const id = isObj(item) ? str(item.iconId) || str(item.trapId) : str(item);
   return id ? str(get(get(m, 'items'), id)) : null;
 }
 
@@ -172,7 +179,12 @@ export function skinsOf(m, charId) {
 }
 
 /** Whether a skin record names a Spine model (picture-only outfits are wearable too) (docs/SKINS.md). */
-export const skinHasModel = (skin) => !!skin && isObj(skin.spine) && typeof skin.spine.front === 'object' && skin.spine.front !== null && typeof skin.spine.front.skel === 'string';
+export const skinHasModel = (skin) =>
+  !!skin &&
+  isObj(skin.spine) &&
+  typeof skin.spine.front === 'object' &&
+  skin.spine.front !== null &&
+  typeof skin.spine.front.skel === 'string';
 
 /** Skill icon by iconId, or by skillId via `skillsById`. Falls back to the empty skill icon. */
 export function skillIconUrl(m, id, opts) {
@@ -228,13 +240,13 @@ export function spineEntry(m, id, opts) {
       const skin = get(get(ch, 'skins'), wanted);
       // B6 / §35.4 [ASSUMED]: an unfinished spine map with no Front uses the complete default body.
       if (skinHasModel(skin)) {
-        const sp = (opts && opts.back && isObj(skin.spine.back)) ? skin.spine.back : skin.spine.front;
+        const sp = opts && opts.back && isObj(skin.spine.back) ? skin.spine.back : skin.spine.front;
         if (validSpine(sp)) return sp;
       }
     }
     // no such skin (or no skin asked for): the operator's own model
     if (isObj(ch.spine)) {
-      const sp = (opts && opts.back && isObj(ch.spine.back)) ? ch.spine.back : ch.spine.front;
+      const sp = opts && opts.back && isObj(ch.spine.back) ? ch.spine.back : ch.spine.front;
       return validSpine(sp) ? sp : null;
     }
   }
@@ -246,7 +258,7 @@ export function spineEntry(m, id, opts) {
     if (wanted) {
       const skin = get(get(tk, 'skins'), wanted);
       if (isObj(skin) && isObj(skin.spine)) {
-        const sp = (opts && opts.back && isObj(skin.spine.back)) ? skin.spine.back : skin.spine.front;
+        const sp = opts && opts.back && isObj(skin.spine.back) ? skin.spine.back : skin.spine.front;
         if (validSpine(sp)) return sp;
       }
     }
@@ -280,11 +292,24 @@ export function localSpineEntry(sl, local, web) {
   if (c && c.local === local && c.web === web) return c.entry;
   const g = str(sl.group);
   const url = (name) => (g ? localAssetUrl(local, g, name) : null);
-  const skel = url(sl.skel), atlas = url(sl.atlas);
+  const skel = url(sl.skel),
+    atlas = url(sl.atlas);
   const textures = Array.isArray(sl.textures) ? sl.textures.map(url) : [];
   let entry = null;
   if (skel && atlas && skel.replace(/\.skel$/, '.atlas') === atlas && textures.length && textures.every(Boolean)) {
-    entry = { skel, atlas, textures, pma: !!sl.pma, anims: sl.anims, animations: sl.animations, events: sl.events, hits: sl.hits, bounds: sl.bounds, local: true, fallback: web || null };
+    entry = {
+      skel,
+      atlas,
+      textures,
+      pma: !!sl.pma,
+      anims: sl.anims,
+      animations: sl.animations,
+      events: sl.events,
+      hits: sl.hits,
+      bounds: sl.bounds,
+      local: true,
+      fallback: web || null,
+    };
     if (!validSpine(entry)) entry = null;
   }
   localSpines.set(sl, { local, web, entry });
@@ -311,7 +336,13 @@ export function hasBackSpine(m, id, skinId) {
 }
 
 export function validSpine(sp) {
-  return isObj(sp) && typeof sp.skel === 'string' && /^\/[^\s]*\.(?:skel|json)$/.test(sp.skel) && typeof sp.atlas === 'string' && isObj(sp.anims);
+  return (
+    isObj(sp) &&
+    typeof sp.skel === 'string' &&
+    /^\/[^\s]*\.(?:skel|json)$/.test(sp.skel) &&
+    typeof sp.atlas === 'string' &&
+    isObj(sp.anims)
+  );
 }
 
 /** Best 2D picture for a unit asset id (operator avatar, token avatar, enemy icon, item icon); `opts` reaches avatarUrl. */
@@ -337,7 +368,9 @@ export const sfxUrl = (m, group, key) => str(get(get(get(get(m, 'audio'), 'sfx')
  * pickModeHits) when the manifest has them.
  */
 export function unitSfxUrl(m, id, kind, skillIndex) {
-  const u = get(get(get(get(m, 'audio'), 'sfx'), 'units'), str(id) || '') || get(get(get(get(m, 'audio'), 'sfx'), 'units'), baseCharId(id) || '');
+  const u =
+    get(get(get(get(m, 'audio'), 'sfx'), 'units'), str(id) || '') ||
+    get(get(get(get(m, 'audio'), 'sfx'), 'units'), baseCharId(id) || '');
   if (!isObj(u)) return null;
   if (kind === 'skill' && Number.isInteger(skillIndex) && isObj(u.skills)) {
     const s = str(u.skills[skillIndex]);
@@ -387,8 +420,22 @@ export { createCosmeticLayers, cosmetics };
  * invisible operator models).
  */
 export class RefLru {
-  constructor({ load, unload = () => {}, max = 60, timeout = 20000, concurrency = 6, failTtl = 60000, now = () => Date.now(),
-    weigh = null, maxIdleWeight = Infinity, quietWeight, idleGrace = 0, quietDelay = 0, evictDelay = 0, timers } = {}) {
+  constructor({
+    load,
+    unload = () => {},
+    max = 60,
+    timeout = 20000,
+    concurrency = 6,
+    failTtl = 60000,
+    now = () => Date.now(),
+    weigh = null,
+    maxIdleWeight = Infinity,
+    quietWeight,
+    idleGrace = 0,
+    quietDelay = 0,
+    evictDelay = 0,
+    timers,
+  } = {}) {
     if (typeof load !== 'function') throw new TypeError('RefLru: load required');
     this._load = load;
     this._unload = unload;
@@ -404,15 +451,22 @@ export class RefLru {
     this.idleGrace = budget(idleGrace, 0);
     this.quietDelay = budget(quietDelay, 0);
     this.evictDelay = budget(evictDelay, 0);
-    this._timers = timers && typeof timers.set === 'function' ? timers : {
-      set: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; },
-      clear: (t) => clearTimeout(t),
-    };
+    this._timers =
+      timers && typeof timers.set === 'function'
+        ? timers
+        : {
+            set: (fn, ms) => {
+              const t = setTimeout(fn, ms);
+              t?.unref?.();
+              return t;
+            },
+            clear: (t) => clearTimeout(t),
+          };
     this._sweep = null; // { timer, at } pending eviction pass (weight sweep / deferred eviction)
     /** @type {Map<string, { key, promise, value, state: 'loading'|'ready'|'failed', refs: number, used: number, weight: number, idleSince: number|null, error?, failedAt? }>} */
     this.map = new Map();
-    this._refs = 0;             // Σ refs of every entry
-    this._holds = 0;            // scenes holding the cache (hold()): never quiet meanwhile
+    this._refs = 0; // Σ refs of every entry
+    this._holds = 0; // scenes holding the cache (hold()): never quiet meanwhile
     this._quietAt = this.now(); // since when nothing has been referenced nor held (null while something is)
     /** @type {Map<string, Promise<void>>} key → unload still in flight (settles, never rejects) */
     this._unloading = new Map();
@@ -427,8 +481,12 @@ export class RefLru {
     return e && e.state === 'ready' ? e.value : null;
   }
 
-  has(key) { return this.map.has(key); }
-  get size() { return this.map.size; }
+  has(key) {
+    return this.map.has(key);
+  }
+  get size() {
+    return this.map.size;
+  }
 
   /**
    * Acquire a reference; resolves to the value (or rejects). Always pair with release(key). `opts.retry`: a remembered
@@ -438,11 +496,29 @@ export class RefLru {
   acquire(key, arg, opts) {
     let e = this.map.get(key);
     let fresh = false;
-    if (e && e.state === 'failed' && (this.now() - e.failedAt > this.failTtl || (opts && opts.retry && e.refs === 0))) { this.map.delete(key); e = null; fresh = true; }
+    if (e && e.state === 'failed' && (this.now() - e.failedAt > this.failTtl || (opts && opts.retry && e.refs === 0))) {
+      this.map.delete(key);
+      e = null;
+      fresh = true;
+    }
     if (!e) {
-      e = { key, promise: null, value: null, state: 'loading', refs: 0, used: ++this._tick, weight: 0, idleSince: null, attempt: 0, abort: null, settle: null };
+      e = {
+        key,
+        promise: null,
+        value: null,
+        state: 'loading',
+        refs: 0,
+        used: ++this._tick,
+        weight: 0,
+        idleSince: null,
+        attempt: 0,
+        abort: null,
+        settle: null,
+      };
       this.map.set(key, e);
-      e.promise = new Promise((resolve, reject) => { e.settle = { resolve, reject }; });
+      e.promise = new Promise((resolve, reject) => {
+        e.settle = { resolve, reject };
+      });
       e.promise.catch(() => {});
       this._attempt(e, key, arg, fresh);
     }
@@ -468,32 +544,56 @@ export class RefLru {
   /** One load attempt of entry `e` (see the header): the first success settles it, only the newest attempt's failure. */
   _attempt(e, key, arg, fresh) {
     const n = ++e.attempt;
-    if (e.abort) { const abort = e.abort; e.abort = null; abort(); }
+    if (e.abort) {
+      const abort = e.abort;
+      e.abort = null;
+      abort();
+    }
     // an unload of this key still in flight: load again only once it has settled (never the doomed value)
     const load = () => {
       const pending = this._unloading.get(key);
       const go = () => this._load(key, arg, fresh ? { fresh: true } : undefined);
       return pending ? pending.then(go) : go();
     };
-    const run = () => (n === e.attempt
-      ? this._withTimeout(load(), key, (abort) => { if (n === e.attempt) e.abort = abort; })
-      : Promise.reject(new Error(`load superseded: ${key}`)));
+    const run = () =>
+      n === e.attempt
+        ? this._withTimeout(load(), key, (abort) => {
+            if (n === e.attempt) e.abort = abort;
+          })
+        : Promise.reject(new Error(`load superseded: ${key}`));
     this._schedule(run).then(
       (v) => {
         const s = e.settle;
         if (!s) return; // settled by another attempt: a late duplicate (PIXI shares its resources by URL — keep them)
-        e.settle = null; e.abort = null;
-        if (this.map.get(key) !== e) { this._unloadNow(key, v, e); s.resolve(v); return; }
-        e.value = v; e.state = 'ready';
-        if (this._weigh) { let w = 0; try { w = Number(this._weigh(key, v, arg)); } catch { /* ignore */ } e.weight = w > 0 ? w : 0; }
+        e.settle = null;
+        e.abort = null;
+        if (this.map.get(key) !== e) {
+          this._unloadNow(key, v, e);
+          s.resolve(v);
+          return;
+        }
+        e.value = v;
+        e.state = 'ready';
+        if (this._weigh) {
+          let w = 0;
+          try {
+            w = Number(this._weigh(key, v, arg));
+          } catch {
+            /* ignore */
+          }
+          e.weight = w > 0 ? w : 0;
+        }
         this._requestEvict();
         s.resolve(v);
       },
       (err) => {
         const s = e.settle;
         if (!s || n !== e.attempt) return; // an abandoned attempt: the newest one decides
-        e.settle = null; e.abort = null;
-        e.state = 'failed'; e.error = err; e.failedAt = this.now();
+        e.settle = null;
+        e.abort = null;
+        e.state = 'failed';
+        e.error = err;
+        e.failedAt = this.now();
         s.reject(err);
       },
     );
@@ -505,7 +605,10 @@ export class RefLru {
     if (!e) return;
     if (e.refs > 0) {
       if (--e.refs === 0) e.idleSince = this.now();
-      if (--this._refs <= 0) { this._refs = 0; if (this._holds === 0) this._quietAt = this.now(); }
+      if (--this._refs <= 0) {
+        this._refs = 0;
+        if (this._holds === 0) this._quietAt = this.now();
+      }
     }
     e.used = ++this._tick;
     this._requestEvict();
@@ -523,13 +626,18 @@ export class RefLru {
     return () => {
       if (!held) return;
       held = false;
-      if (--this._holds <= 0) { this._holds = 0; if (this._refs === 0) this._quietAt = this.now(); }
+      if (--this._holds <= 0) {
+        this._holds = 0;
+        if (this._refs === 0) this._quietAt = this.now();
+      }
       this._requestEvict();
     };
   }
 
   /** Is an unload of `key` still in flight (a new load of it waits for it)? */
-  unloading(key) { return this._unloading.has(key); }
+  unloading(key) {
+    return this._unloading.has(key);
+  }
 
   /** Evict now, or (evictDelay > 0) in one pass a moment later. */
   _requestEvict() {
@@ -544,7 +652,9 @@ export class RefLru {
    */
   _evict() {
     if (this.map.size > this.max) {
-      const idle = [...this.map.values()].filter((e) => e.refs === 0 && e.state !== 'loading').sort((a, b) => a.used - b.used);
+      const idle = [...this.map.values()]
+        .filter((e) => e.refs === 0 && e.state !== 'loading')
+        .sort((a, b) => a.used - b.used);
       for (const e of idle) {
         if (this.map.size <= this.max) break;
         this._drop(e);
@@ -554,7 +664,10 @@ export class RefLru {
     let idleWeight = 0;
     const idle = [];
     for (const e of this.map.values()) {
-      if (e.refs === 0 && e.state === 'ready') { idleWeight += e.weight; idle.push(e); }
+      if (e.refs === 0 && e.state === 'ready') {
+        idleWeight += e.weight;
+        idle.push(e);
+      }
     }
     const now = this.now();
     let budget = this.maxIdleWeight;
@@ -570,7 +683,10 @@ export class RefLru {
       for (const e of idle) {
         if (idleWeight <= budget) break;
         const age = now - (e.idleSince ?? now);
-        if (age < this.idleGrace) { graceWait = Math.min(graceWait, this.idleGrace - age); continue; }
+        if (age < this.idleGrace) {
+          graceWait = Math.min(graceWait, this.idleGrace - age);
+          continue;
+        }
         idleWeight -= e.weight;
         this._drop(e);
       }
@@ -587,9 +703,20 @@ export class RefLru {
   /** Run the unload of a value; while a returned promise is pending, loads of that key wait (see the header). */
   _unloadNow(key, value, rec) {
     let p = null;
-    try { p = this._unload(key, value, rec); } catch { p = null; }
+    try {
+      p = this._unload(key, value, rec);
+    } catch {
+      p = null;
+    }
     if (!p || typeof p.then !== 'function') return;
-    const done = Promise.resolve(p).then(() => {}, () => {}).then(() => { if (this._unloading.get(key) === done) this._unloading.delete(key); });
+    const done = Promise.resolve(p)
+      .then(
+        () => {},
+        () => {},
+      )
+      .then(() => {
+        if (this._unloading.get(key) === done) this._unloading.delete(key);
+      });
     this._unloading.set(key, done);
   }
 
@@ -598,13 +725,22 @@ export class RefLru {
     const at = this.now() + ms;
     if (this._sweep && this._sweep.at <= at) return;
     if (this._sweep) this._timers.clear(this._sweep.timer);
-    const timer = this._timers.set(() => { this._sweep = null; this._evict(); }, Math.ceil(ms) + 5);
+    const timer = this._timers.set(
+      () => {
+        this._sweep = null;
+        this._evict();
+      },
+      Math.ceil(ms) + 5,
+    );
     this._sweep = { timer, at };
   }
 
   /** Unload everything (refs ignored; a scene's hold stays). */
   clear() {
-    if (this._sweep) { this._timers.clear(this._sweep.timer); this._sweep = null; }
+    if (this._sweep) {
+      this._timers.clear(this._sweep.timer);
+      this._sweep = null;
+    }
     const all = [...this.map.values()];
     this.map.clear();
     this._refs = 0;
@@ -613,14 +749,33 @@ export class RefLru {
   }
 
   stats() {
-    let ready = 0, loading = 0, failed = 0, refs = 0, weight = 0, idleWeight = 0;
+    let ready = 0,
+      loading = 0,
+      failed = 0,
+      refs = 0,
+      weight = 0,
+      idleWeight = 0;
     for (const e of this.map.values()) {
-      if (e.state === 'ready') ready++; else if (e.state === 'loading') loading++; else failed++;
+      if (e.state === 'ready') ready++;
+      else if (e.state === 'loading') loading++;
+      else failed++;
       refs += e.refs;
       weight += e.weight || 0;
       if (e.refs === 0) idleWeight += e.weight || 0;
     }
-    return { size: this.map.size, ready, loading, failed, refs, holds: this._holds, weight, idleWeight, active: this._active, queued: this._queue.length, unloading: this._unloading.size };
+    return {
+      size: this.map.size,
+      ready,
+      loading,
+      failed,
+      refs,
+      holds: this._holds,
+      weight,
+      idleWeight,
+      active: this._active,
+      queued: this._queue.length,
+      unloading: this._unloading.size,
+    };
   }
 
   _schedule(fn) {
@@ -628,14 +783,19 @@ export class RefLru {
       const run = () => {
         this._active++;
         let p;
-        try { p = Promise.resolve(fn()); } catch (err) { p = Promise.reject(err); }
+        try {
+          p = Promise.resolve(fn());
+        } catch (err) {
+          p = Promise.reject(err);
+        }
         p.then(resolve, reject).finally(() => {
           this._active--;
           const next = this._queue.shift();
           if (next) next();
         });
       };
-      if (this._active < this.concurrency) run(); else this._queue.push(run);
+      if (this._active < this.concurrency) run();
+      else this._queue.push(run);
     });
   }
 
@@ -644,9 +804,24 @@ export class RefLru {
     if (!(this.timeout > 0) && !onAbort) return p;
     return new Promise((resolve, reject) => {
       const t = this.timeout > 0 ? setTimeout(() => reject(new Error(`load timeout: ${key}`)), this.timeout) : null;
-      const stop = () => { if (t !== null) clearTimeout(t); };
-      if (onAbort) onAbort(() => { stop(); reject(new Error(`load restarted: ${key}`)); });
-      p.then((v) => { stop(); resolve(v); }, (err) => { stop(); reject(err); });
+      const stop = () => {
+        if (t !== null) clearTimeout(t);
+      };
+      if (onAbort)
+        onAbort(() => {
+          stop();
+          reject(new Error(`load restarted: ${key}`));
+        });
+      p.then(
+        (v) => {
+          stop();
+          resolve(v);
+        },
+        (err) => {
+          stop();
+          reject(err);
+        },
+      );
     });
   }
 }
@@ -660,7 +835,10 @@ export function localAssetUrl(m, group, name) {
 /** Default browser image loader. */
 export function loadImageElement(url) {
   return new Promise((resolve, reject) => {
-    if (typeof Image === 'undefined') { reject(new Error('no Image in this environment')); return; }
+    if (typeof Image === 'undefined') {
+      reject(new Error('no Image in this environment'));
+      return;
+    }
     const img = new Image();
     img.decoding = 'async';
     img.crossOrigin = 'anonymous';
@@ -695,13 +873,23 @@ export function forgetPendingSpine(entry, keep) {
   const cache = PIXI && PIXI.Assets && PIXI.Assets.loader && PIXI.Assets.loader.promiseCache;
   const skel = entry && entry.skel;
   if (!skel || !cache || typeof cache !== 'object') return 0;
-  const done = (u) => { try { return !!PIXI.Assets.cache?.has?.(u); } catch { return true; } };
+  const done = (u) => {
+    try {
+      return !!PIXI.Assets.cache?.has?.(u);
+    } catch {
+      return true;
+    }
+  };
   if (done(skel)) return 0;
   const atlas = (typeof entry.atlas === 'string' && entry.atlas) || skel.replace(/\.skel$/, '.atlas');
   const urls = (done(atlas) ? [skel] : [skel, atlas, ...spinePages(entry)]).filter((u) => !(keep && keep.has(u)));
   let n = 0;
   // the loader keys its cache by the resolved URL: the manifest path itself, or that path made absolute
-  for (const key of Object.keys(cache)) if (urls.some((u) => key === u || (u.startsWith('/') && key.endsWith(u)))) { delete cache[key]; n++; }
+  for (const key of Object.keys(cache))
+    if (urls.some((u) => key === u || (u.startsWith('/') && key.endsWith(u)))) {
+      delete cache[key];
+      n++;
+    }
   return n;
 }
 
@@ -715,19 +903,29 @@ export function forgetPendingSpine(entry, keep) {
 export const SPINE_WEIGHT_MIN = 64 * 1024;
 export function spineDataWeight(data) {
   if (!data || typeof data !== 'object') return SPINE_WEIGHT_MIN;
-  const OBJ = 96, NUM = 8;
+  const OBJ = 96,
+    NUM = 8;
   const list = (a) => (Array.isArray(a) ? a : []);
-  const arr = (a) => (!a || typeof a !== 'object' ? 0 : ArrayBuffer.isView(a) ? a.byteLength + OBJ
-    : Array.isArray(a) ? a.length * NUM + OBJ : 0);
+  const arr = (a) =>
+    !a || typeof a !== 'object'
+      ? 0
+      : ArrayBuffer.isView(a)
+        ? a.byteLength + OBJ
+        : Array.isArray(a)
+          ? a.length * NUM + OBJ
+          : 0;
   let w = 0;
   try {
-    for (const k of ['bones', 'slots', 'events', 'ikConstraints', 'transformConstraints', 'pathConstraints']) w += list(data[k]).length * OBJ * 2;
+    for (const k of ['bones', 'slots', 'events', 'ikConstraints', 'transformConstraints', 'pathConstraints'])
+      w += list(data[k]).length * OBJ * 2;
     for (const skin of list(data.skins)) {
       for (const slot of list(skin && skin.attachments)) {
         if (!slot || typeof slot !== 'object') continue;
         for (const at of Object.values(slot)) {
           w += OBJ * 2;
-          if (at && typeof at === 'object') for (const f of ['vertices', 'regionUVs', 'uvs', 'triangles', 'bones', 'edges', 'lengths', 'offset']) w += arr(at[f]);
+          if (at && typeof at === 'object')
+            for (const f of ['vertices', 'regionUVs', 'uvs', 'triangles', 'bones', 'edges', 'lengths', 'offset'])
+              w += arr(at[f]);
         }
       }
     }
@@ -740,7 +938,9 @@ export function spineDataWeight(data) {
         for (const d of list(t.drawOrders)) w += arr(d);
       }
     }
-  } catch { /* exotic shape: whatever was counted */ }
+  } catch {
+    /* exotic shape: whatever was counted */
+  }
   return Math.max(SPINE_WEIGHT_MIN, w);
 }
 
@@ -778,7 +978,9 @@ export function unloadSpineData(entry, _value, keep) {
     try {
       const p = direct && loader && typeof loader.unload === 'function' ? loader.unload(url) : PIXI.Assets.unload(url);
       pending.push(Promise.resolve(p).catch(() => {}));
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   };
   unload(skel, false);
   unload(atlas, false);
@@ -851,17 +1053,30 @@ export function createAssets(options) {
   const retryDelays = Array.isArray(opts.retryDelays) ? opts.retryDelays : MANIFEST_RETRY_MS;
   const backoff = Array.isArray(opts.backoff) ? opts.backoff : MANIFEST_BACKOFF_MS;
   const wait = opts.wait || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
-  const timers = opts.timers && typeof opts.timers.set === 'function' ? opts.timers : {
-    set: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; },
-    clear: (t) => clearTimeout(t),
-  };
+  const timers =
+    opts.timers && typeof opts.timers.set === 'function'
+      ? opts.timers
+      : {
+          set: (fn, ms) => {
+            const t = setTimeout(fn, ms);
+            t?.unref?.();
+            return t;
+          },
+          clear: (t) => clearTimeout(t),
+        };
   const listeners = new Set();
   let warned = false;
-  let backoffN = 0;          // background tries used since the last success
+  let backoffN = 0; // background tries used since the last success
   let backoffTimer = null;
 
   const notify = (what) => {
-    for (const fn of [...listeners]) { try { fn(what); } catch (err) { console.warn('[assets] change listener failed', err); } }
+    for (const fn of [...listeners]) {
+      try {
+        fn(what);
+      } catch (err) {
+        console.warn('[assets] change listener failed', err);
+      }
+    }
   };
 
   /** Adopt a manifest (fetched or seeded): resolves `ready()`, stops the background tries, tells the listeners. */
@@ -870,7 +1085,10 @@ export function createAssets(options) {
     manifest = m;
     readyPromise = Promise.resolve(m);
     backoffN = 0;
-    if (backoffTimer != null) { timers.clear(backoffTimer); backoffTimer = null; }
+    if (backoffTimer != null) {
+      timers.clear(backoffTimer);
+      backoffTimer = null;
+    }
     notify('manifest');
     return true;
   }
@@ -878,9 +1096,14 @@ export function createAssets(options) {
   /** One fetch of the manifest → the JSON object, or throws (err.status / err.badJson as data.js). */
   async function fetchOnce() {
     const res = await doFetch(url, { cache: 'no-cache' });
-    if (!res || !res.ok) throw Object.assign(new Error(`HTTP ${res ? res.status : '???'}`), { status: res ? res.status : null });
+    if (!res || !res.ok)
+      throw Object.assign(new Error(`HTTP ${res ? res.status : '???'}`), { status: res ? res.status : null });
     let json;
-    try { json = await res.json(); } catch (err) { throw Object.assign(err instanceof Error ? err : new Error(String(err)), { badJson: true }); }
+    try {
+      json = await res.json();
+    } catch (err) {
+      throw Object.assign(err instanceof Error ? err : new Error(String(err)), { badJson: true });
+    }
     if (!isObj(json)) throw Object.assign(new Error('not a manifest'), { badJson: true });
     return json;
   }
@@ -888,13 +1111,16 @@ export function createAssets(options) {
   function scheduleBackoff() {
     if (manifest || backoffTimer != null || backoffN >= backoff.length) return;
     const ms = backoff[backoffN++];
-    backoffTimer = timers.set(() => { backoffTimer = null; if (!manifest) ready(); }, ms);
+    backoffTimer = timers.set(() => {
+      backoffTimer = null;
+      if (!manifest) ready();
+    }, ms);
   }
 
   function ready() {
     if (manifest) return Promise.resolve(manifest);
     if (!readyPromise) {
-      const p = readyPromise = (async () => {
+      const p = (readyPromise = (async () => {
         for (let attempt = 0; ; attempt++) {
           try {
             const json = await fetchOnce();
@@ -902,15 +1128,22 @@ export function createAssets(options) {
             return manifest;
           } catch (err) {
             if (manifest) return manifest; // seeded meanwhile
-            if (transientFetch(err) && attempt < retryDelays.length) { await wait(retryDelays[attempt]); if (manifest) return manifest; continue; }
-            if (!warned) { warned = true; console.warn(`[assets] ${url} unavailable (${err?.message || err}); using fallbacks until it loads`); }
+            if (transientFetch(err) && attempt < retryDelays.length) {
+              await wait(retryDelays[attempt]);
+              if (manifest) return manifest;
+              continue;
+            }
+            if (!warned) {
+              warned = true;
+              console.warn(`[assets] ${url} unavailable (${err?.message || err}); using fallbacks until it loads`);
+            }
             // not kept: the next ready() fetches again; the store tries again by itself after a transient failure
             if (readyPromise === p) readyPromise = null;
             if (transientFetch(err)) scheduleBackoff();
             return {};
           }
         }
-      })();
+      })());
     }
     return readyPromise;
   }
@@ -923,7 +1156,8 @@ export function createAssets(options) {
       // a fresh load (a restart, or after a failure): not joined to a request that may never settle — but the pages
       // another cached skeleton uses stay (forgetPendingSpine `keep`)
       const keep = new Set();
-      for (const [k, other] of spineEntries) if (k !== key && spine.map.has(k)) for (const u of spinePages(other)) keep.add(u);
+      for (const [k, other] of spineEntries)
+        if (k !== key && spine.map.has(k)) for (const u of spinePages(other)) keep.add(u);
       return (opts.loadSpine || loadSpineData)(entry, { fresh: true, keep });
     },
     unload: (key, value, rec) => {
@@ -934,7 +1168,8 @@ export function createAssets(options) {
       const e = spineEntries.get(key) || { skel: key };
       spineEntries.delete(key);
       const keep = new Set();
-      for (const [k, other] of spineEntries) if (k !== key && spine.map.has(k)) for (const u of spinePages(other)) keep.add(u);
+      for (const [k, other] of spineEntries)
+        if (k !== key && spine.map.has(k)) for (const u of spinePages(other)) keep.add(u);
       // the promise (when the unloader returns one) holds back a new load of this skeleton until it has settled
       return (opts.unloadSpine || unloadSpineData)(e, value, keep);
     },
@@ -959,20 +1194,40 @@ export function createAssets(options) {
    * A file of a cosmetic layer failed to load (DESIGN §32 P1a): its entry falls back to the art beneath it from now on
    * (createCosmeticLayers fail — the listeners re-resolve their art). Whether it was a layer's file.
    */
-  const failed = (u) => { try { return !!layers?.fail?.(u); } catch { return false; } };
+  const failed = (u) => {
+    try {
+      return !!layers?.fail?.(u);
+    } catch {
+      return false;
+    }
+  };
 
   /** Image element (cached; failures resolve to null — a cosmetic plugin's image that failed falls back: `failed`). */
   function image(u, { retry = false } = {}) {
     const s = str(u);
     if (!s) return Promise.resolve(null);
     let e = images.get(s);
-    if (retry && e?.done && !e.value) { images.delete(s); e = null; }
+    if (retry && e?.done && !e.value) {
+      images.delete(s);
+      e = null;
+    }
     if (!e) {
       e = { value: null, done: false, promise: null };
-      e.promise = Promise.resolve().then(() => loadImage(s)).then(
-        (img) => { e.value = img; e.done = true; if (!img) failed(s); return img; },
-        () => { e.done = true; failed(s); return null; },
-      );
+      e.promise = Promise.resolve()
+        .then(() => loadImage(s))
+        .then(
+          (img) => {
+            e.value = img;
+            e.done = true;
+            if (!img) failed(s);
+            return img;
+          },
+          () => {
+            e.done = true;
+            failed(s);
+            return null;
+          },
+        );
       images.set(s, e);
     }
     return e.promise;
@@ -986,8 +1241,13 @@ export function createAssets(options) {
           const res = await doFetch(localUrl, { cache: 'no-cache' });
           if (!res || !res.ok) return localManifest;
           const json = await res.json();
-          if (!localManifest && isObj(json) && isObj(json.groups)) { localManifest = json; notify('local'); }
-        } catch { /* optional art: absent */ }
+          if (!localManifest && isObj(json) && isObj(json.groups)) {
+            localManifest = json;
+            notify('local');
+          }
+        } catch {
+          /* optional art: absent */
+        }
         return localManifest;
       })();
     }
@@ -1021,8 +1281,12 @@ export function createAssets(options) {
     },
     localUrl: (group, name) => localAssetUrl(localManifest, group, name),
     /** The manifest the helpers read (the cosmetic layers over the loaded one), null until one is loaded. */
-    get manifest() { return manifest ? m() : null; },
-    get loaded() { return !!manifest; },
+    get manifest() {
+      return manifest ? m() : null;
+    },
+    get loaded() {
+      return !!manifest;
+    },
     avatar: (id, o) => avatarUrl(m(), id, o),
     portrait: (id, o) => portraitUrl(m(), id, o),
     illust: (id, o) => illustUrl(m(), id, o),
@@ -1052,18 +1316,30 @@ export function createAssets(options) {
      */
     failed,
     /** Already-loaded image element or null (sync). */
-    imageNow(u) { const e = images.get(str(u) || ''); return e && e.done ? e.value : null; },
+    imageNow(u) {
+      const e = images.get(str(u) || '');
+      return e && e.done ? e.value : null;
+    },
     /**
      * Preload URLs; `onProgress(done, total, url)` after each. Resolves to { ok, failed } counts (never rejects).
      */
     async preload(urls, onProgress) {
       const list = [...new Set((Array.isArray(urls) ? urls : []).map(str).filter(Boolean))];
-      let done = 0, ok = 0;
-      await Promise.all(list.map((u) => image(u).then((img) => {
-        done++;
-        if (img) ok++;
-        try { onProgress?.(done, list.length, u); } catch { /* ignore */ }
-      })));
+      let done = 0,
+        ok = 0;
+      await Promise.all(
+        list.map((u) =>
+          image(u).then((img) => {
+            done++;
+            if (img) ok++;
+            try {
+              onProgress?.(done, list.length, u);
+            } catch {
+              /* ignore */
+            }
+          }),
+        ),
+      );
       return { ok, failed: list.length - ok, total: list.length };
     },
     /**
@@ -1075,12 +1351,17 @@ export function createAssets(options) {
       // a cosmetic plugin's model that fails to load (any of its files) falls back to the installation's: its view loads
       // that one (render/units.js retryAssets) — not while the tab is hidden (a load the hidden tab left hanging times out
       // without the file being at fault: GitHub #68; the view tries again when it is shown)
-      acquire: (entry, o) => (validSpine(entry) ? spine.acquire(entry.skel, entry, o).catch((err) => {
-        if (!globalThis.document?.hidden) failed(entry.skel);
-        throw err;
-      }) : Promise.reject(new Error('no spine entry'))),
+      acquire: (entry, o) =>
+        validSpine(entry)
+          ? spine.acquire(entry.skel, entry, o).catch((err) => {
+              if (!globalThis.document?.hidden) failed(entry.skel);
+              throw err;
+            })
+          : Promise.reject(new Error('no spine entry')),
       restart: (entry) => (validSpine(entry) ? spine.restart(entry.skel, entry) : false),
-      release: (entry) => { if (entry && entry.skel) spine.release(entry.skel); },
+      release: (entry) => {
+        if (entry && entry.skel) spine.release(entry.skel);
+      },
       peek: (entry) => (entry && entry.skel ? spine.peek(entry.skel) : null),
       hold: () => spine.hold(),
       stats: () => spine.stats(),

@@ -50,11 +50,20 @@ export function nodeUses(t, i) {
   const owner = (u) => {
     if (sib.length <= 1) return sib[0];
     const c = fromClass(u);
-    return (u.ability && sib.find((x) => x.ability === u.ability)) || sib.find((x) => x.class === c || x.ability === c) || sib[0];
+    return (
+      (u.ability && sib.find((x) => x.ability === u.ability)) ||
+      sib.find((x) => x.class === c || x.ability === c) ||
+      sib[0]
+    );
   };
-  return (Array.isArray(t.uses) ? t.uses : []).filter((u) => isObj(u) && u.node === src.node && owner(u) === src
-    // two copies of a mode-free node: each keeps the uses without a mode or of its own mode
-    && (src !== n || !u.mode || !n.mode || u.mode === n.mode));
+  return (Array.isArray(t.uses) ? t.uses : []).filter(
+    (u) =>
+      isObj(u) &&
+      u.node === src.node &&
+      owner(u) === src &&
+      // two copies of a mode-free node: each keeps the uses without a mode or of its own mode
+      (src !== n || !u.mode || !n.mode || u.mode === n.mode),
+  );
 }
 
 /**
@@ -78,7 +87,12 @@ export function activeTalentKeys(idx, unitKey, { rec = null } = {}) {
 }
 
 /** The equipped skill index of a unit view's info (a 自选 pick's, else its own). */
-const skillIndexOf = (info) => (Number.isInteger(info?.diy?.skillIndex) ? info.diy.skillIndex : Number.isInteger(info?.skillIndex) ? info.skillIndex : null);
+const skillIndexOf = (info) =>
+  Number.isInteger(info?.diy?.skillIndex)
+    ? info.diy.skillIndex
+    : Number.isInteger(info?.skillIndex)
+      ? info.skillIndex
+      : null;
 
 /**
  * Every talent node and ability of a unit as a binding (module header): talents in force only (activeTalentKeys), and
@@ -105,22 +119,55 @@ export function talentBindings(idx, unitKey, { info = null, rec = null } = {}) {
       const uses = nodeUses(t, i);
       const plan = planUses(idx, emptyPlan(unitKey, key), uses, { mode: null, abilities: t.abilities });
       out.push({
-        id: `t:${key}#${i}`, source: 'talent', key, kind: null, node: n.node ?? null, class: n.class ?? null, ability: n.ability ?? null,
-        when: n.when ?? null, mode: typeof n.mode === 'string' ? n.mode : null, modes: null, skills: n.skills ?? null,
-        toggle: n.toggle ?? null, reborn: n.reborn ?? null, triggers: n.triggers ?? null, stops: n.stops ?? null,
-        switchMode: n.switchMode ?? null, bb: typeof t.bb === 'string' ? t.bb : null, plan, uses: uses.length,
+        id: `t:${key}#${i}`,
+        source: 'talent',
+        key,
+        kind: null,
+        node: n.node ?? null,
+        class: n.class ?? null,
+        ability: n.ability ?? null,
+        when: n.when ?? null,
+        mode: typeof n.mode === 'string' ? n.mode : null,
+        modes: null,
+        skills: n.skills ?? null,
+        toggle: n.toggle ?? null,
+        reborn: n.reborn ?? null,
+        triggers: n.triggers ?? null,
+        stops: n.stops ?? null,
+        switchMode: n.switchMode ?? null,
+        bb: typeof t.bb === 'string' ? t.bb : null,
+        plan,
+        uses: uses.length,
       });
     });
   }
   (Array.isArray(unit.abilities) ? unit.abilities : []).forEach((a, i) => {
     if (!isObj(a)) return;
     const uses = Array.isArray(a.uses) ? a.uses : [];
-    const plan = planUses(idx, emptyPlan(unitKey, a.name ?? `ability${i}`), uses, { mode: null, abilities: a.abilities });
+    const plan = planUses(idx, emptyPlan(unitKey, a.name ?? `ability${i}`), uses, {
+      mode: null,
+      abilities: a.abilities,
+    });
     out.push({
-      id: `a:${a.name ?? i}#${i}`, source: 'ability', key: a.name ?? null, kind: a.kind ?? null, node: a.node ?? null, class: a.class ?? null,
-      ability: a.class ?? null, when: a.when ?? null, mode: typeof a.mode === 'string' ? a.mode : null,
-      modes: Array.isArray(a.modes) && a.modes.length ? a.modes : null, skills: null, toggle: a.toggle ?? null, reborn: null,
-      triggers: a.triggers ?? null, stops: a.stops ?? null, switchMode: a.switchMode ?? null, bb: null, plan, uses: uses.length,
+      id: `a:${a.name ?? i}#${i}`,
+      source: 'ability',
+      key: a.name ?? null,
+      kind: a.kind ?? null,
+      node: a.node ?? null,
+      class: a.class ?? null,
+      ability: a.class ?? null,
+      when: a.when ?? null,
+      mode: typeof a.mode === 'string' ? a.mode : null,
+      modes: Array.isArray(a.modes) && a.modes.length ? a.modes : null,
+      skills: null,
+      toggle: a.toggle ?? null,
+      reborn: null,
+      triggers: a.triggers ?? null,
+      stops: a.stops ?? null,
+      switchMode: a.switchMode ?? null,
+      bb: null,
+      plan,
+      uses: uses.length,
     });
   });
   return out;
@@ -151,7 +198,8 @@ export function triggerKinds(b) {
   for (const t of Array.isArray(b?.triggers) ? b.triggers : []) {
     if (!isObj(t)) continue;
     if (t.event === 'ON_BEFORE_TRY_SET_HP_ZERO') for (const k of FATAL) out.add(k);
-    else if (t.event === 'ON_BUFF_FINISH' && /standin/i.test(`${t.template || ''} ${t.buff || ''}`)) for (const k of STAND_IN_END) out.add(k);
+    else if (t.event === 'ON_BUFF_FINISH' && /standin/i.test(`${t.template || ''} ${t.buff || ''}`))
+      for (const k of STAND_IN_END) out.add(k);
     else if (t.event === 'ON_SKILL_START') out.add('skill');
     else if (t.event === 'ON_OWNER_BORN') out.add('born');
     else if (POINT_TRIGGERS[t.template]) out.add(POINT_TRIGGERS[t.template]);
@@ -162,7 +210,8 @@ export function triggerKinds(b) {
 /** The trigger kinds of a binding whose fx marks the struck spot (POINT_TRIGGERS): its attacks' hits play there. */
 export function pointKinds(b) {
   const out = [];
-  for (const t of Array.isArray(b?.triggers) ? b.triggers : []) if (isObj(t) && POINT_TRIGGERS[t.template]) out.push(POINT_TRIGGERS[t.template]);
+  for (const t of Array.isArray(b?.triggers) ? b.triggers : [])
+    if (isObj(t) && POINT_TRIGGERS[t.template]) out.push(POINT_TRIGGERS[t.template]);
   return out;
 }
 
@@ -179,13 +228,16 @@ export function formModes(idx, unitKey) {
   if (!unit) return out;
   const hasMode = (m) => typeof m === 'string' && (unit.modes || []).some((x) => x?.name === m);
   const nodes = [];
-  for (const t of Object.values(isObj(unit.talents) ? unit.talents : {})) for (const n of Array.isArray(t.nodes) ? t.nodes : []) if (isObj(n)) nodes.push(n);
+  for (const t of Object.values(isObj(unit.talents) ? unit.talents : {}))
+    for (const n of Array.isArray(t.nodes) ? t.nodes : []) if (isObj(n)) nodes.push(n);
   for (const a of Array.isArray(unit.abilities) ? unit.abilities : []) if (isObj(a)) nodes.push(a);
   for (const n of nodes) {
     const r = n.reborn;
     if (isObj(r) && hasMode(r.mode)) {
-      if (n.class === 'ManualTriggerRebornTalent') { if (hasMode(n.mode)) out.husk ??= n.mode; out.revived ??= r.mode; }
-      else if (n.class === 'RebornTalent') out.form2 ??= r.mode;
+      if (n.class === 'ManualTriggerRebornTalent') {
+        if (hasMode(n.mode)) out.husk ??= n.mode;
+        out.revived ??= r.mode;
+      } else if (n.class === 'RebornTalent') out.form2 ??= r.mode;
     }
     const fatal = (n.triggers || []).some((t) => t?.event === 'ON_BEFORE_TRY_SET_HP_ZERO');
     const sw = (n.switchMode || []).find((x) => hasMode(x?.mode));
@@ -198,7 +250,8 @@ export function formModes(idx, unitKey) {
 function bbValue(bb, prefix, key) {
   if (!isObj(bb) || typeof key !== 'string') return undefined;
   const want = [prefix ? `${prefix}.${key}` : null, key].filter(Boolean).map((k) => k.toLowerCase());
-  for (const w of want) for (const [k, v] of Object.entries(bb)) if (k.toLowerCase() === w && typeof v === 'number') return v;
+  for (const w of want)
+    for (const [k, v] of Object.entries(bb)) if (k.toLowerCase() === w && typeof v === 'number') return v;
   return undefined;
 }
 
@@ -221,10 +274,12 @@ export function toggleOn(b, v, mem, now, bbs = null, UF = { BLOCKED: 1, STEALTH:
   for (const c of list) {
     if (!isObj(c)) return null;
     if (c.class === 'HpRatioToggleChecker') {
-      const hp = Number(v?.hp), max = Number(v?.maxHp);
+      const hp = Number(v?.hp),
+        max = Number(v?.maxHp);
       if (!(max > 0) || !Number.isFinite(hp)) return null;
       const r = hp / max;
-      let lo = Number(c.minHpRatio) || 0, hi = Number.isFinite(Number(c.maxHpRatio)) ? Number(c.maxHpRatio) : 1;
+      let lo = Number(c.minHpRatio) || 0,
+        hi = Number.isFinite(Number(c.maxHpRatio)) ? Number(c.maxHpRatio) : 1;
       const fromBb = bbValue(bbs?.bb, bbs?.prefix, 'hp_ratio');
       if (c.loadMinHpRatioFromBlackboard && typeof fromBb === 'number') lo = fromBb;
       // a checker left at the full range whose talent has a `hp_ratio` blackboard value (鼠王's 'enrage' 0–1 beside
@@ -232,13 +287,25 @@ export function toggleOn(b, v, mem, now, bbs = null, UF = { BLOCKED: 1, STEALTH:
       else if ((c.loadMaxHpRatioFromBlackboard || (lo === 0 && hi === 1)) && typeof fromBb === 'number') hi = fromBb;
       on = on && r >= lo - 1e-9 && (c.useLTForMax ? r < hi : r <= hi + 1e-9);
     } else if (c.class === 'BlockedToggleChecker') {
-      const min = Number(c.blockMinCnt) || 0, max = Number(c.blockMaxCnt);
+      const min = Number(c.blockMinCnt) || 0,
+        max = Number(c.blockMaxCnt);
       on = on && (min >= 1 ? blocked : max === 0 ? !blocked : true);
     } else if (c.class === 'AdvancedCompoundToggleChecker') {
       const invis = /invis/i.test(b.key || '') || (b.plan?.loop || []).some((e) => e.key === 'common_invisible');
-      if (invis) { on = on && !!(flags & UF.STEALTH); continue; }
-      const others = ['disableWhenAttack', 'disableWhenInAttackState', 'disableWhenInCombatState', 'disableWhenOutputHeal', 'disableWhenTakeDamage',
-        'disableWhenAppliedModifier', 'disableWhenAppliedDamageModifier', 'disableWhenMoving'];
+      if (invis) {
+        on = on && !!(flags & UF.STEALTH);
+        continue;
+      }
+      const others = [
+        'disableWhenAttack',
+        'disableWhenInAttackState',
+        'disableWhenInCombatState',
+        'disableWhenOutputHeal',
+        'disableWhenTakeDamage',
+        'disableWhenAppliedModifier',
+        'disableWhenAppliedDamageModifier',
+        'disableWhenMoving',
+      ];
       if (others.some((k) => c[k]) || !c.disableWhenBlocked) return null;
       if (blocked && mem) mem.blockedAt = now;
       const since = mem && Number.isFinite(mem.blockedAt) ? now - mem.blockedAt : Infinity;
@@ -257,14 +324,21 @@ export function bindingKeys(b) {
 export function bindable(b) {
   if (!b || !b.plan) return { ok: false, reason: 'no-plan' };
   const p = b.plan;
-  const draws = p.start.length || p.loop.length || p.end.length || p.range.length || p.attacks.some((a) => a.cast.length || a.range.length || a.hit.some((g) => g.length));
-  if (!draws) return { ok: false, reason: p.targets.length ? 'targets-only' : p.unmapped.length ? 'unmapped' : 'no-effects' };
+  const draws =
+    p.start.length ||
+    p.loop.length ||
+    p.end.length ||
+    p.range.length ||
+    p.attacks.some((a) => a.cast.length || a.range.length || a.hit.some((g) => g.length));
+  if (!draws)
+    return { ok: false, reason: p.targets.length ? 'targets-only' : p.unmapped.length ? 'unmapped' : 'no-effects' };
   if (b.when === 'toggle') {
     const probe = toggleOn(b, { flags: 0, hp: 1, maxHp: 1 }, {}, 0);
     return probe === null ? { ok: false, reason: 'toggle-no-signal' } : { ok: true, reason: null };
   }
   if (b.when === 'attack') return { ok: false, reason: 'attack' };
-  if (b.when === null || b.when === undefined) return triggerKinds(b).length ? { ok: true, reason: null } : { ok: false, reason: 'no-trigger-signal' };
+  if (b.when === null || b.when === undefined)
+    return triggerKinds(b).length ? { ok: true, reason: null } : { ok: false, reason: 'no-trigger-signal' };
   if (b.when === 'reborn') return { ok: true, reason: null };
   return { ok: true, reason: null };
 }

@@ -8,7 +8,6 @@ import { isPresetId } from '../../../../shared/uiThemePresets.js';
 import { clamp, isObj } from './shared.js';
 import { DEFAULT_HOTKEYS, sanitizeHotkeys } from './shortcuts.js';
 
-
 // ---- settings ------------------------------------------------------------------------------------------------------
 
 /**
@@ -17,7 +16,6 @@ import { DEFAULT_HOTKEYS, sanitizeHotkeys } from './shortcuts.js';
  * (public/js/audio.js voiceLine). Not tied to the interface language. `voiceNative` is the 本土语言 switch: an
  * operator who has `audio.voiceNative` speaks that dub unless their own override says otherwise.
  */
-
 
 /**
  * The steps of 设置 →「文字大小」 (textSize): the interface text root `--t` of css/theme.css — 'sm' is the design's own
@@ -47,7 +45,29 @@ export const TEXT_SIZES = Object.freeze(['sm', 'md', 'lg', 'xl']);
  *  uiTheme: 设置「界面主题」 (docs/THEMES.md). Empty is the built-in 星穹终端; `preset:<name>` a built-in colour preset
  *  (shared/uiThemePresets.js). Any other stored id is this browser's pack only — never sent, and it does not change a match.
  */
-export const DEFAULT_SETTINGS = Object.freeze({ bgm: 0.6, sfx: 0.8, voice: 0.8, voiceLang: 'cn', voiceNative: false, voiceOverrides: Object.freeze({}), muted: false, damageNumbers: true, officialDamageNumbers: false, ammoEnergyCount: false, fullscreenWakeLock: false, bondTimers: false, combatMetrics: false, prepDeployFold: true, quality: 'high', officialFx: 'auto', otherSkins: true, textSize: 'sm', uiTheme: '', themeMotion: true, keys: DEFAULT_HOTKEYS });
+export const DEFAULT_SETTINGS = Object.freeze({
+  bgm: 0.6,
+  sfx: 0.8,
+  voice: 0.8,
+  voiceLang: 'cn',
+  voiceNative: false,
+  voiceOverrides: Object.freeze({}),
+  muted: false,
+  damageNumbers: true,
+  officialDamageNumbers: false,
+  ammoEnergyCount: false,
+  fullscreenWakeLock: false,
+  bondTimers: false,
+  combatMetrics: false,
+  prepDeployFold: true,
+  quality: 'high',
+  officialFx: 'auto',
+  otherSkins: true,
+  textSize: 'sm',
+  uiTheme: '',
+  themeMotion: true,
+  keys: DEFAULT_HOTKEYS,
+});
 const QUALITIES = ['high', 'medium', 'low'];
 /** The values of 设置「官方特效」 (render/vfx/tier.js OFFICIAL_FX). Display order in the dialog is low / medium / high. */
 export const OFFICIAL_FX_MODES = Object.freeze(['auto', 'off', 'lite', 'full']);
@@ -94,8 +114,10 @@ export function sanitizeSettings(raw) {
     ammoEnergyCount: ammoEnergyCountOf(r),
     bondTimers: r.bondTimers === true,
     combatMetrics: typeof r.combatMetrics === 'boolean' ? r.combatMetrics : DEFAULT_SETTINGS.combatMetrics,
-    prepDeployFold: r.prepDeployFold === 'partial' ? 'partial' : typeof r.prepDeployFold === 'boolean' ? r.prepDeployFold : true,
-    fullscreenWakeLock: typeof r.fullscreenWakeLock === 'boolean' ? r.fullscreenWakeLock : DEFAULT_SETTINGS.fullscreenWakeLock,
+    prepDeployFold:
+      r.prepDeployFold === 'partial' ? 'partial' : typeof r.prepDeployFold === 'boolean' ? r.prepDeployFold : true,
+    fullscreenWakeLock:
+      typeof r.fullscreenWakeLock === 'boolean' ? r.fullscreenWakeLock : DEFAULT_SETTINGS.fullscreenWakeLock,
     quality: QUALITIES.includes(r.quality) ? r.quality : DEFAULT_SETTINGS.quality,
     officialFx: OFFICIAL_FX_MODES.includes(r.officialFx) ? r.officialFx : DEFAULT_SETTINGS.officialFx,
     otherSkins: r.otherSkins !== false,

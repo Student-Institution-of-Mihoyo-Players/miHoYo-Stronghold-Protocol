@@ -21,7 +21,8 @@ const bots = [{ seat: 0, playerId: 'ai_0', name: 'AI-1', isBot: true, connected:
 function setup(t, round = 9) {
   const h = makeMatch({ mode: 'solo', difficulty: 'ABYSS', seed: 5, seats: bots }).start().toPrep();
   t.after(() => h.dispose?.());
-  const m = h.m, ps = m.order[0];
+  const m = h.m,
+    ps = m.order[0];
   ps.hand.fill(null);
   ps.board.clear();
   ps.bandId = 'band_sarkazb'; // 歌利亚: no strategy bond
@@ -36,22 +37,46 @@ function setup(t, round = 9) {
 }
 
 /** Normal shop chess of one tier the shared pool still holds, distinct operators. */
-const chessOfTier = (m, tier, n) => Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.tier === tier
-  && m.pool.has(c.chessId) && m.pool.left(c.chessId) >= 3).slice(0, n);
+const chessOfTier = (m, tier, n) =>
+  Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && c.tier === tier && m.pool.has(c.chessId) && m.pool.left(c.chessId) >= 3)
+    .slice(0, n);
 /** Visible members of a bond (by ascending tier) the pool still holds, optionally only those of that one core bond. */
-const membersOf = (m, bond, n, only = true) => DATA.bonds[bond].visibleMembers.map((id) => DATA.chess[id])
-  .filter((c) => c && m.pool.has(c.chessId) && m.pool.left(c.chessId) >= 1 && (!only || !c.bonds.some((b) => b !== bond && DATA.bonds[b]?.isCore)))
-  .sort((a, b) => a.tier - b.tier).slice(0, n);
+const membersOf = (m, bond, n, only = true) =>
+  DATA.bonds[bond].visibleMembers
+    .map((id) => DATA.chess[id])
+    .filter(
+      (c) =>
+        c &&
+        m.pool.has(c.chessId) &&
+        m.pool.left(c.chessId) >= 1 &&
+        (!only || !c.bonds.some((b) => b !== bond && DATA.bonds[b]?.isCore)),
+    )
+    .sort((a, b) => a.tier - b.tier)
+    .slice(0, n);
 const deploy = (m, ps, c) => give(m, ps, c.chessId, 'board', legalTileFor(m, ps, c.chessId));
 
 /** The bot's prep with one item stocked in the shop: the actions in order ('buy <id>', 'equip <id>', 'refresh'). */
 function prepWith(m, ps, itemId) {
   ps.shop.slots = [{ kind: 'item', id: itemId, basePrice: DATA.items[itemId].price, sold: false }];
   const log = [];
-  const buy = ps.buy.bind(ps), equip = ps.equip.bind(ps), refresh = ps.refresh.bind(ps);
-  ps.buy = (i) => { const s = ps.shop.slots[i]; if (s?.kind === 'item') log.push(`buy ${s.id}`); return buy(i); };
-  ps.equip = (u, target, rep) => { const it = [...ps.hand, ...ps.temp].find((p) => p && p.uid === u); if (it) log.push(`equip ${it.id}`); return equip(u, target, rep); };
-  ps.refresh = () => { log.push('refresh'); return refresh(); };
+  const buy = ps.buy.bind(ps),
+    equip = ps.equip.bind(ps),
+    refresh = ps.refresh.bind(ps);
+  ps.buy = (i) => {
+    const s = ps.shop.slots[i];
+    if (s?.kind === 'item') log.push(`buy ${s.id}`);
+    return buy(i);
+  };
+  ps.equip = (u, target, rep) => {
+    const it = [...ps.hand, ...ps.temp].find((p) => p && p.uid === u);
+    if (it) log.push(`equip ${it.id}`);
+    return equip(u, target, rep);
+  };
+  ps.refresh = () => {
+    log.push('refresh');
+    return refresh();
+  };
   botPrepBegin(m, ps);
   return log;
 }
@@ -61,7 +86,10 @@ test('§37.41: 博士投影 is bought for a deployed tier-4+ normal operator and
   const { m, ps } = setup(t);
   const piece = deploy(m, ps, chessOfTier(m, 5, 1)[0]);
   assert.deepEqual(bought(prepWith(m, ps, PROMO)), [PROMO]);
-  assert.ok((piece.items || []).some((it) => it.id === PROMO), 'the tier-V operator wears it');
+  assert.ok(
+    (piece.items || []).some((it) => it.id === PROMO),
+    'the tier-V operator wears it',
+  );
 });
 
 test('§37.41: no 博士投影 for a board of tier ≤ 3, nor in the Final Assault prep', (t) => {
@@ -79,7 +107,10 @@ test('§37.41: no 博士投影 for a board of tier ≤ 3, nor in the Final Assau
 });
 
 test('§37.41: 拟态物质 is bought for a tier-4+ pair with copies left, not for a tier-3 pair', (t) => {
-  for (const [tier, want] of [[4, [MIMIC]], [3, []]]) {
+  for (const [tier, want] of [
+    [4, [MIMIC]],
+    [3, []],
+  ]) {
     const { m, ps } = setup(t);
     const [c] = chessOfTier(m, tier, 1);
     deploy(m, ps, c);
@@ -89,7 +120,12 @@ test('§37.41: 拟态物质 is bought for a tier-4+ pair with copies left, not f
 });
 
 test('§37.41: 精打细算玩偶 while five rounds remain, 见钱眼开玩偶 before the Final Assault prep, each destroyed at once', (t) => {
-  for (const [round, id, want] of [[9, SAVE, true], [10, SAVE, false], [10, EYE, true], [null, EYE, false]]) {
+  for (const [round, id, want] of [
+    [9, SAVE, true],
+    [10, SAVE, false],
+    [10, EYE, true],
+    [null, EYE, false],
+  ]) {
     const { m, ps } = setup(t, round ?? 9);
     if (round == null) m.round = m.gd.bossRound;
     deploy(m, ps, chessOfTier(m, 2, 1)[0]);
@@ -101,10 +137,17 @@ test('§37.41: 精打细算玩偶 while five rounds remain, 见钱眼开玩偶 b
     }
   }
   // co-op: no dolls
-  const seats = Array.from({ length: 4 }, (_, i) => ({ seat: i, playerId: `ai_${i}`, name: `AI-${i + 1}`, isBot: true, connected: true }));
+  const seats = Array.from({ length: 4 }, (_, i) => ({
+    seat: i,
+    playerId: `ai_${i}`,
+    name: `AI-${i + 1}`,
+    isBot: true,
+    connected: true,
+  }));
   const h = makeMatch({ mode: 'coop', difficulty: 'ABYSS', seed: 5, seats }).start().toPrep();
   t.after(() => h.dispose?.());
-  const m = h.m, ps = m.order[0];
+  const m = h.m,
+    ps = m.order[0];
   m.round = 6;
   ps.funds = 8;
   ps.shop.upgradePrice = 100;
@@ -112,12 +155,19 @@ test('§37.41: 精打细算玩偶 while five rounds remain, 见钱眼开玩偶 b
 });
 
 test('§37.41: with 炎 the focus one 炎国短刀 is bought from R6 and held; a 叙拉古 focus buys no 叙拉古正装', (t) => {
-  for (const [bond, item, want] of [['yanShip', DAGGER, true], ['siracusaShip', SUIT, false]]) {
+  for (const [bond, item, want] of [
+    ['yanShip', DAGGER, true],
+    ['siracusaShip', SUIT, false],
+  ]) {
     const { m, ps } = setup(t, 7);
     for (const c of membersOf(m, bond, 4)) deploy(m, ps, c);
     assert.equal(bondPlan(m, ps).focus, bond);
     assert.deepEqual(bought(prepWith(m, ps, item)), want ? [item] : [], bond);
-    if (want) assert.ok(ps.hand.some((p) => p && p.id === item), 'held in the hand for a 变形同构体');
+    if (want)
+      assert.ok(
+        ps.hand.some((p) => p && p.id === item),
+        'held in the hand for a 变形同构体',
+      );
   }
 });
 
@@ -136,7 +186,10 @@ test('§37.41: 缪尔赛思 wears her 变形同构体 with the held 炎国短刀
 });
 
 test('§37.41: holding the 炎 bond item makes 缪尔赛思 worth two 炎 members; a 叙拉古 item does not', (t) => {
-  for (const [bond, item, gain] of [['yanShip', DAGGER, true], ['siracusaShip', SUIT, false]]) {
+  for (const [bond, item, gain] of [
+    ['yanShip', DAGGER, true],
+    ['siracusaShip', SUIT, false],
+  ]) {
     const { m, ps } = setup(t, 11);
     for (const c of membersOf(m, bond, 5)) deploy(m, ps, c);
     const before = buyScoreOf(m, ps, MLYSS);
@@ -147,7 +200,7 @@ test('§37.41: holding the 炎 bond item makes 缪尔赛思 worth two 炎 member
   }
 });
 
-test('§37.41: between as many 炎 as 谢拉格 members the focus is 谢拉格 (the prior from the bots\' results)', (t) => {
+test("§37.41: between as many 炎 as 谢拉格 members the focus is 谢拉格 (the prior from the bots' results)", (t) => {
   const { m, ps } = setup(t, 6);
   for (const c of [...membersOf(m, 'yanShip', 3), ...membersOf(m, 'kjeragShip', 3)]) give(m, ps, c.chessId, 'hand');
   assert.equal(bondPlan(m, ps).focus, 'kjeragShip');

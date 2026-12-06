@@ -101,16 +101,24 @@ function glueTiles(battle, unit, count) {
     keys.push(r * COLS + c);
   };
   const near = ([lr, lc], [dr, dc]) => [lr + dr, lc + dc];
-  if (usable(battle, unit.tileR, unit.tileC)) { sprayed.add('0,0'); keys.push(unit.tileR * COLS + unit.tileC); }
+  if (usable(battle, unit.tileR, unit.tileC)) {
+    sprayed.add('0,0');
+    keys.push(unit.tileR * COLS + unit.tileC);
+  }
   const front = [0, 1];
   if (usable(battle, ...abs(...front))) {
     for (const d of [[0, 0], RIGHT, LEFT, FRONT]) spray(...near(front, d));
   } else {
     for (const d of [LEFT, RIGHT]) spray(...near([0, 0], d));
   }
-  while (list.length < count) { // loop-cap: spray stops when every tile is spread
+  while (list.length < count) {
+    // loop-cap: spray stops when every tile is spread
     let at = null;
-    for (let i = list.length - 1; i >= 0; i--) if (!list[i].spread) { at = list[i]; break; }
+    for (let i = list.length - 1; i >= 0; i--)
+      if (!list[i].spread) {
+        at = list[i];
+        break;
+      }
     if (!at) break;
     at.spread = true;
     for (const d of [RIGHT, LEFT, FRONT]) spray(...near([at.lr, at.lc], d));
@@ -120,20 +128,31 @@ function glueTiles(battle, unit, count) {
 
 export default {
   char_4235_thumpy: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const glueCount = Math.max(0, Math.round(num(b2.max_cnt, TILES + 1)) - 1);
     const beltLen = Math.max(0, Math.round(num(b3.max_cnt, TILES + 1)) - 1);
-    const beltRate = num(b3.conveyor_speed) / CONVEYOR_FRAMES * CONVEYOR_FPS;
+    const beltRate = (num(b3.conveyor_speed) / CONVEYOR_FRAMES) * CONVEYOR_FPS;
     const massCap = num(b3.mass_level, 4);
 
     /** S2: one glue pulse — 停顿 first, then the physical hit (PRTS 备注), on every ground enemy on the glue. */
     const gluePulse = (battle, unit, glue) => {
       for (const e of battle.enemies) {
-        if (!e.alive || e.hidden || e.isFlying || !bodyInKeys(e, glue) || enemyStealthed(e) || e.s.flags.invulnerable) continue;
+        if (!e.alive || e.hidden || e.isFlying || !bodyInKeys(e, glue) || enemyStealthed(e) || e.s.flags.invulnerable)
+          continue;
         battle.applyStatus(e, 'sluggish', { duration: num(b2.sluggish), source: unit });
-        if (e.alive) battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.atk_scale), type: 'phys', isSkill: true, ignoreSelect: true, tags: ['skill', 'thumpy:glue'] });
+        if (e.alive)
+          battle.dealDamage(unit, e, {
+            amount: unit.s.atk * num(b2.atk_scale),
+            type: 'phys',
+            isSkill: true,
+            ignoreSelect: true,
+            tags: ['skill', 'thumpy:glue'],
+          });
       }
     };
     /** S3: the enemies the belt damages — targetable ground enemies on her tile and the tiles ahead, and every one she blocks. */
@@ -148,17 +167,23 @@ export default {
       const step = beltRate * dt;
       if (!(step > 0)) return;
       for (const e of battle.enemies) {
-        if (!e.alive || e.hidden || e.isFlying || e.blockedBy || e.s.flags.selfBound || e.s.massLevel > massCap) continue;
+        if (!e.alive || e.hidden || e.isFlying || e.blockedBy || e.s.flags.selfBound || e.s.massLevel > massCap)
+          continue;
         if (!belt.carryKeys.has(tileKeyOf(e))) continue;
-        let nx = e.x - fc * step, ny = e.y - fr * step;
-        const r = Math.round(ny), c = Math.round(nx);
+        let nx = e.x - fc * step,
+          ny = e.y - fr * step;
+        const r = Math.round(ny),
+          c = Math.round(nx);
         if (!usable(battle, r, c)) {
           // never into an impassable tile; a horizontal belt keeps BELT_EDGE off its edge
-          const er = Math.round(e.y), ec = Math.round(e.x);
-          if (fc !== 0) nx = ec - fc * (0.5 - BELT_EDGE); else ny = er - fr * (0.5 - 1e-3);
+          const er = Math.round(e.y),
+            ec = Math.round(e.x);
+          if (fc !== 0) nx = ec - fc * (0.5 - BELT_EDGE);
+          else ny = er - fr * (0.5 - 1e-3);
           if (fc !== 0 ? (nx - e.x) * -fc <= 0 : (ny - e.y) * -fr <= 0) continue;
         }
-        e.x = nx; e.y = ny;
+        e.x = nx;
+        e.y = ny;
         if (e.route) e.route.pts = null;
       }
     };
@@ -171,7 +196,8 @@ export default {
           attack: {
             hitAllBlocked: true,
             onEachHit({ battle, unit, target }) {
-              if (target && target.alive && target.side === 'enemy') battle.push(target, num(b1['attack@force']), { from: unit });
+              if (target && target.alive && target.side === 'enemy')
+                battle.push(target, num(b1['attack@force']), { from: unit });
             },
           },
         },
@@ -182,13 +208,29 @@ export default {
           // the owner's rule for a skill whose area is larger than her range (her tile): cast as soon as a ground enemy she
           // can affect is on the glue's first five tiles — her tile, the front one, its two sides and the one beyond
           // (glueTiles' PRTS order), as 余 S2's x-1 (§22.10); the data's DEFAULT (重装 exception) only saw her own tile
-          trigger: { rule: 'ACTIVE_RANGE', grid: [[0, 0], [0, 1], [1, 1], [-1, 1], [0, 2]] },
+          trigger: {
+            rule: 'ACTIVE_RANGE',
+            grid: [
+              [0, 0],
+              [0, 1],
+              [1, 1],
+              [-1, 1],
+              [0, 2],
+            ],
+          },
           mods: nz({ atkPct: num(b2.atk), defPct: num(b2.def) }),
           onStart({ battle, unit }) {
             const keys = glueTiles(battle, unit, glueCount);
             unit.mem.thumpyGlue = { keys: new Set(keys), acc: 0 };
             const mid = (f) => keys.reduce((s, k) => s + f(k), 0) / Math.max(1, keys.length);
-            battle.fx('zone', { x: mid((k) => k % COLS), y: mid((k) => Math.floor(k / COLS)), radius: 1.2, dur: num(skillRec(chess, S2)?.duration), id: unit.id, skill: 'thumpy:glue' });
+            battle.fx('zone', {
+              x: mid((k) => k % COLS),
+              y: mid((k) => Math.floor(k / COLS)),
+              radius: 1.2,
+              dur: num(skillRec(chess, S2)?.duration),
+              id: unit.id,
+              skill: 'thumpy:glue',
+            });
             gluePulse(battle, unit, unit.mem.thumpyGlue.keys);
           },
           onTick({ battle, unit, dt }) {
@@ -196,15 +238,29 @@ export default {
             if (!g) return;
             const iv = Math.max(0.05, num(b2.interval, 0.7));
             g.acc += dt;
-            while (g.acc + 1e-9 >= iv && unit.alive) { g.acc -= iv; gluePulse(battle, unit, g.keys); } // loop-cap: interval floored before the loop
+            while (g.acc + 1e-9 >= iv && unit.alive) {
+              g.acc -= iv;
+              gluePulse(battle, unit, g.keys);
+            } // loop-cap: interval floored before the loop
           },
-          onEnd({ unit }) { unit.mem.thumpyGlue = null; },
+          onEnd({ unit }) {
+            unit.mem.thumpyGlue = null;
+          },
         },
         [S3]: {
           kind: 'duration',
           allyTargets: false,
           // likewise on the conveyor: her tile and the four ahead (the owner's larger-area rule; 余 S2 precedent)
-          trigger: { rule: 'ACTIVE_RANGE', grid: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]] },
+          trigger: {
+            rule: 'ACTIVE_RANGE',
+            grid: [
+              [0, 0],
+              [0, 1],
+              [0, 2],
+              [0, 3],
+              [0, 4],
+            ],
+          },
           mods: nz({ atkPct: num(b3.atk), defPct: num(b3.def), blockCnt: num(b3.block_cnt) }),
           attack: { hitAllBlocked: true },
           onStart({ battle, unit }) {
@@ -212,15 +268,30 @@ export default {
             for (let k = 1; k <= beltLen; k++) ahead.push(frontOf(unit.tileR, unit.tileC, unit.dir, k));
             const inField = ahead.filter(([r, c]) => battle.grid.inRect(r, c));
             const belt = {
-              fwd: dirVec(unit.dir), acc: 0,
+              fwd: dirVec(unit.dir),
+              acc: 0,
               carryKeys: new Set(inField.filter(([r, c]) => usable(battle, r, c)).map(([r, c]) => r * COLS + c)),
               hurtKeys: [unit.tileR * COLS + unit.tileC, ...inField.map(([r, c]) => r * COLS + c)],
             };
             belt.hurtSet = new Set(belt.hurtKeys);
             unit.mem.thumpyBelt = belt;
-            const [fr, fc] = belt.fwd, half = (beltLen + 1) / 2;
-            battle.fx('zone', { x: unit.x + fc * half, y: unit.y + fr * half, radius: half, dur: num(skillRec(chess, S3)?.duration), id: unit.id, skill: 'thumpy:belt' });
-            for (const e of beltVictims(battle, unit, belt)) battle.dealDamage(unit, e, { amount: unit.s.atk * num(b3.atk_scale), type: 'phys', isSkill: true, tags: ['skill', 'thumpy:belt'] });
+            const [fr, fc] = belt.fwd,
+              half = (beltLen + 1) / 2;
+            battle.fx('zone', {
+              x: unit.x + fc * half,
+              y: unit.y + fr * half,
+              radius: half,
+              dur: num(skillRec(chess, S3)?.duration),
+              id: unit.id,
+              skill: 'thumpy:belt',
+            });
+            for (const e of beltVictims(battle, unit, belt))
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * num(b3.atk_scale),
+                type: 'phys',
+                isSkill: true,
+                tags: ['skill', 'thumpy:belt'],
+              });
           },
           onTick({ battle, unit, dt }) {
             const belt = unit.mem.thumpyBelt;
@@ -228,82 +299,200 @@ export default {
             carry(battle, unit, belt, dt);
             const iv = Math.max(0.05, num(b3.interval, 1));
             belt.acc += dt;
-            while (belt.acc + 1e-9 >= iv && unit.alive) { // loop-cap: interval floored before the loop
+            while (belt.acc + 1e-9 >= iv && unit.alive) {
+              // loop-cap: interval floored before the loop
               belt.acc -= iv;
-              for (const e of beltVictims(battle, unit, belt)) battle.dealDamage(unit, e, { amount: unit.s.atk * num(b3.atk_scale), type: 'phys', isSkill: true, tags: ['skill', 'thumpy:belt'] });
+              for (const e of beltVictims(battle, unit, belt))
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * num(b3.atk_scale),
+                  type: 'phys',
+                  isSkill: true,
+                  tags: ['skill', 'thumpy:belt'],
+                });
             }
           },
-          onEnd({ unit }) { unit.mem.thumpyBelt = null; },
+          onEnd({ unit }) {
+            unit.mem.thumpyBelt = null;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 探险理论: 元素损伤 taken ×ep_damage_scale; her physical damage ⇒ 侵蚀损伤 or the burst −duration_dec s
-          const taken = num(t0.ep_damage_scale, 1);
-          if (taken !== 1) {
-            battle.on('elementHit', (c) => {
-              if (c.target === unit && c.dmg?.type === 'element') c.dmg.mul *= taken;
-            }, { owner: unit, priority: 20 });
-          }
-          const ratio = num(t0['ep_damage_ratio[trigger]']), dec = num(t0.duration_dec);
-          battle.on('damaged', (c) => {
-            const t = c.target;
-            if (c.source !== unit || c.type !== 'phys' || !(c.amount > 0) || !t || t.side !== 'enemy' || !hasHp(t)) return;
-            const lock = t.findBuff('erosionBurst');
-            if (lock) { if (dec > 0) lock.timeLeft = Math.max(0, lock.timeLeft - dec); return; }
-            if (ratio > 0) battle.dealDamage(unit, t, { type: 'element', element: 'erosion', amount: unit.s.atk * ratio, tags: ['talent', 'thumpy:theory'] });
-          }, { owner: unit, priority: -10 });
-        } },
-        { install(battle, unit) { // 坚硬脚板: her HP damage marks; a marked enemy's 侵蚀 burst ⇒ DEF (+ATK) stack and 屏障
-          const def = num(t1.def), atk = num(t1.atk), shield = num(t1.shield_value), cap = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
-          const capHp = num(t1.scale, 3);
-          if (!(def || atk || shield)) return;
-          const marks = () => unit.mem.thumpyMarks ?? (unit.mem.thumpyMarks = new Set());
-          battle.on('deploy', (c) => { if (c.unit === unit) marks().clear(); }, { owner: unit });
-          battle.on('death', (c) => { if (c.unit === unit) marks().clear(); }, { owner: unit });
-          battle.on('damaged', (c) => {
-            if (c.source === unit && c.target && c.target.side === 'enemy' && c.type !== 'element' && c.amount > 0) marks().add(c.target);
-          }, { owner: unit, priority: 10 });
-          battle.on('elementBurst', (c) => {
-            const t = c.target;
-            if (c.element !== 'erosion' || !t || t.side !== 'enemy' || !up(unit) || !marks().has(t)) return;
-            if (def || atk) battle.addBuff(unit, { key: SOLE, refresh: 'stack', stacks: 1, maxStacks: cap, mods: nz({ defFlat: def, atkFlat: atk }), visible: true, tags: ['talent'] });
-            if (shield > 0) {
-              const max = capHp * unit.s.maxHp;
-              const cur = unit.findBuff(BARRIER);
-              if (cur) { cur.shield = Math.min(max, (cur.shield || 0) + shield); unit.markDirty(); }
-              else battle.addBuff(unit, { key: BARRIER, shield: Math.min(max, shield), visible: true, tags: ['talent'] });
+        {
+          install(battle, unit) {
+            // 探险理论: 元素损伤 taken ×ep_damage_scale; her physical damage ⇒ 侵蚀损伤 or the burst −duration_dec s
+            const taken = num(t0.ep_damage_scale, 1);
+            if (taken !== 1) {
+              battle.on(
+                'elementHit',
+                (c) => {
+                  if (c.target === unit && c.dmg?.type === 'element') c.dmg.mul *= taken;
+                },
+                { owner: unit, priority: 20 },
+              );
             }
-            battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, talent: 'thumpy:sole' });
-          }, { owner: unit });
-        } },
+            const ratio = num(t0['ep_damage_ratio[trigger]']),
+              dec = num(t0.duration_dec);
+            battle.on(
+              'damaged',
+              (c) => {
+                const t = c.target;
+                if (c.source !== unit || c.type !== 'phys' || !(c.amount > 0) || !t || t.side !== 'enemy' || !hasHp(t))
+                  return;
+                const lock = t.findBuff('erosionBurst');
+                if (lock) {
+                  if (dec > 0) lock.timeLeft = Math.max(0, lock.timeLeft - dec);
+                  return;
+                }
+                if (ratio > 0)
+                  battle.dealDamage(unit, t, {
+                    type: 'element',
+                    element: 'erosion',
+                    amount: unit.s.atk * ratio,
+                    tags: ['talent', 'thumpy:theory'],
+                  });
+              },
+              { owner: unit, priority: -10 },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 坚硬脚板: her HP damage marks; a marked enemy's 侵蚀 burst ⇒ DEF (+ATK) stack and 屏障
+            const def = num(t1.def),
+              atk = num(t1.atk),
+              shield = num(t1.shield_value),
+              cap = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
+            const capHp = num(t1.scale, 3);
+            if (!(def || atk || shield)) return;
+            const marks = () => unit.mem.thumpyMarks ?? (unit.mem.thumpyMarks = new Set());
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) marks().clear();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit === unit) marks().clear();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.source === unit && c.target && c.target.side === 'enemy' && c.type !== 'element' && c.amount > 0)
+                  marks().add(c.target);
+              },
+              { owner: unit, priority: 10 },
+            );
+            battle.on(
+              'elementBurst',
+              (c) => {
+                const t = c.target;
+                if (c.element !== 'erosion' || !t || t.side !== 'enemy' || !up(unit) || !marks().has(t)) return;
+                if (def || atk)
+                  battle.addBuff(unit, {
+                    key: SOLE,
+                    refresh: 'stack',
+                    stacks: 1,
+                    maxStacks: cap,
+                    mods: nz({ defFlat: def, atkFlat: atk }),
+                    visible: true,
+                    tags: ['talent'],
+                  });
+                if (shield > 0) {
+                  const max = capHp * unit.s.maxHp;
+                  const cur = unit.findBuff(BARRIER);
+                  if (cur) {
+                    cur.shield = Math.min(max, (cur.shield || 0) + shield);
+                    unit.markDirty();
+                  } else
+                    battle.addBuff(unit, {
+                      key: BARRIER,
+                      shield: Math.min(max, shield),
+                      visible: true,
+                      tags: ['talent'],
+                    });
+                }
+                battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, talent: 'thumpy:sole' });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // PRP-X: 阻挡敌人时，自身造成的元素损伤提升15%
         const epScale = num(tb.ep_damage_scale, 1);
         if (epScale !== 1) {
-          battle.on('elementHit', (c) => {
-            if (c.source === unit && c.dmg?.type === 'element' && c.target?.side === 'enemy' && unit.blocking.length > 0) c.dmg.mul *= epScale;
-          }, { owner: unit });
+          battle.on(
+            'elementHit',
+            (c) => {
+              if (
+                c.source === unit &&
+                c.dmg?.type === 'element' &&
+                c.target?.side === 'enemy' &&
+                unit.blocking.length > 0
+              )
+                c.dmg.mul *= epScale;
+            },
+            { owner: unit },
+          );
         }
         // S2: another operator's physical damage on an enemy in the glue ⇒ ep_damage_ratio[damage] × her ATK 侵蚀损伤
         const rider = num(b2['ep_damage_ratio[damage]']);
         if (rider > 0) {
-          battle.on('damaged', (c) => {
-            const g = unit.mem.thumpyGlue, s = c.source, t = c.target;
-            if (!g || !up(unit) || !s || s === unit || s.side !== 'ally' || s.kind !== 'op' || c.type !== 'phys' || !(c.amount > 0)) return;
-            if (!t || t.side !== 'enemy' || t.isFlying || !hasHp(t) || !bodyInKeys(t, g.keys)) return;
-            battle.dealDamage(unit, t, { type: 'element', element: 'erosion', amount: unit.s.atk * rider, tags: ['skill', 'thumpy:glue'] });
-          }, { owner: unit });
+          battle.on(
+            'damaged',
+            (c) => {
+              const g = unit.mem.thumpyGlue,
+                s = c.source,
+                t = c.target;
+              if (
+                !g ||
+                !up(unit) ||
+                !s ||
+                s === unit ||
+                s.side !== 'ally' ||
+                s.kind !== 'op' ||
+                c.type !== 'phys' ||
+                !(c.amount > 0)
+              )
+                return;
+              if (!t || t.side !== 'enemy' || t.isFlying || !hasHp(t) || !bodyInKeys(t, g.keys)) return;
+              battle.dealDamage(unit, t, {
+                type: 'element',
+                element: 'erosion',
+                amount: unit.s.atk * rider,
+                tags: ['skill', 'thumpy:glue'],
+              });
+            },
+            { owner: unit },
+          );
         }
         // S3: an enemy on the belt's tiles (or blocked by her) whose 侵蚀 bursts ⇒ DEF −30 more, for good
         const breakDef = num(b3['thumpy[ep_break_water].def']);
         if (breakDef) {
-          battle.on('elementBurst', (c) => {
-            const belt = unit.mem.thumpyBelt, t = c.target;
-            if (!belt || !up(unit) || c.element !== 'erosion' || !t || t.side !== 'enemy') return;
-            if (t.blockedBy !== unit && (t.isFlying || !bodyInRange(t, belt.hurtSet))) return;
-            battle.addBuff(t, { key: BELT_BREAK, refresh: 'stack', stacks: 1, maxStacks: 1e6, mods: { defFlat: breakDef }, source: unit });
-          }, { owner: unit });
+          battle.on(
+            'elementBurst',
+            (c) => {
+              const belt = unit.mem.thumpyBelt,
+                t = c.target;
+              if (!belt || !up(unit) || c.element !== 'erosion' || !t || t.side !== 'enemy') return;
+              if (t.blockedBy !== unit && (t.isFlying || !bodyInRange(t, belt.hurtSet))) return;
+              battle.addBuff(t, {
+                key: BELT_BREAK,
+                refresh: 'stack',
+                stacks: 1,
+                maxStacks: 1e6,
+                mods: { defFlat: breakDef },
+                source: unit,
+              });
+            },
+            { owner: unit },
+          );
         }
       },
     };

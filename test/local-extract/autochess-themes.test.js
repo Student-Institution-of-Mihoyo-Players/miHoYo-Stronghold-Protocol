@@ -20,10 +20,20 @@ ${code}`;
 }
 
 const COLORS = {
-  garrisonIconColor1: '#FFFFFF33', garrisonIconColor2: '#FFFFFF33', garrisonIconColor3: '#FFFFFF33',
-  bondColor: '#B7B7B7', bondIconColor: '#031712', chessNameColor: '#FFFFFF',
-  saleColor1: '#FFBA00', saleColor2: '#3A2D0A', destroyColor1: '#DC3B3B', destroyColor2: '#290808',
-  countdownHintColor: '#FF0000', obIconColor: '#00FFC4', skinDarkColor: '#00FFC4', skinLightColor: '#00FFC4',
+  garrisonIconColor1: '#FFFFFF33',
+  garrisonIconColor2: '#FFFFFF33',
+  garrisonIconColor3: '#FFFFFF33',
+  bondColor: '#B7B7B7',
+  bondIconColor: '#031712',
+  chessNameColor: '#FFFFFF',
+  saleColor1: '#FFBA00',
+  saleColor2: '#3A2D0A',
+  destroyColor1: '#DC3B3B',
+  destroyColor2: '#290808',
+  countdownHintColor: '#FF0000',
+  obIconColor: '#00FFC4',
+  skinDarkColor: '#00FFC4',
+  skinLightColor: '#00FFC4',
 };
 
 describe('autochess theme pack rules (no UnityPy)', { skip: !PY && 'no python3' }, () => {
@@ -43,7 +53,8 @@ describe('autochess theme pack rules (no UnityPy)', { skip: !PY && 'no python3' 
   });
 
   test('a slot is restyled only when its asset belongs to that theme', () => {
-    const out = py(`base = {'color': '#02140FFF', 'fontSize': 19, 'size': {'x': 23.708, 'y': 31.821}, 'pos': {'x': 11.854, 'y': 2.5894}}
+    const out =
+      py(`base = {'color': '#02140FFF', 'fontSize': 19, 'size': {'x': 23.708, 'y': 31.821}, 'pos': {'x': 11.854, 'y': 2.5894}}
 same = {'color': '#02140fff', 'fontSize': 19, 'size': {'y': 31.821, 'x': 23.708}, 'pos': {'x': 11.854, 'y': 2.589}}
 moved = {'size': {'x': 580, 'y': 97}, 'pos': {'x': -116, 'y': 0}}
 origin = {'size': {'x': 580, 'y': 97}, 'pos': {'x': 0, 'y': 0}}
@@ -189,7 +200,7 @@ print(json.dumps({
   'bossKept': t.pick_main_sprite(t.image_nodes(closur_hud), t.SLOT_SPRITE_HINTS['finalAssault'])['sprite'],
   'dup': book.resolve('bg_1', (446, 52))['file'],
   'first': book.resolve('bg_1')['file'],
-}))`)
+}))`);
     assert.equal(out.ready, 'ready_bg');
     assert.equal(out.ironReady, 'btn_ready');
     assert.equal(out.ironShop, 'btn_big_close');
@@ -237,8 +248,18 @@ print(json.dumps({
 }))`);
     assert.deepEqual(out.errors, []);
     assert.deepEqual(out.keys, [
-      'spTheme', 'id', 'name', 'author', 'version', 'description',
-      'thumbnail', 'preview', 'colors', 'images', 'banners', 'voice',
+      'spTheme',
+      'id',
+      'name',
+      'author',
+      'version',
+      'description',
+      'thumbnail',
+      'preview',
+      'colors',
+      'images',
+      'banners',
+      'voice',
     ]);
     assert.equal(out.sp, 1);
     assert.equal(out.author, 'Hypergryph (official)');
@@ -426,12 +447,33 @@ print(json.dumps({
   'none': u.controller({'_fontName': 'x'}, REF, 1),
 }))`);
     assert.deepEqual(out.alpha, { kind: 'alpha', from: 0, to: 1, dur: 2, ease: 4, loop: -1, loopType: 1, auto: 1 });
-    assert.deepEqual(out.rot, { kind: 'rot', from: [0, 0, 0], to: [0, 0, 360], dur: 8, ease: 1, loop: -1, loopType: 2, auto: 1 });
+    assert.deepEqual(out.rot, {
+      kind: 'rot',
+      from: [0, 0, 0],
+      to: [0, 0, 360],
+      dur: 8,
+      ease: 1,
+      loop: -1,
+      loopType: 2,
+      auto: 1,
+    });
     assert.equal(out.pos.kind, 'pos', 'an unknown script id: the value shape tells');
     assert.deepEqual(out.pos.to, [-97.3, -5]);
     assert.deepEqual(out.slider, { dir: 0, min: 0, max: 1, value: 1, fill: '#7' });
-    assert.deepEqual(out.status, [{ name: 'hud_rest', ops: [{ t: 2, anim: { clip: 'trans_rest', on: '#1' }, fast: 1 }, { t: 1, node: '#5', on: 1 }] }]);
-    assert.deepEqual(out.ctl, { script: '42', refs: { _roundText: '#3' }, anims: { _loseHpAnim: { clip: 'hud_lose_hp', on: '#4' } } });
+    assert.deepEqual(out.status, [
+      {
+        name: 'hud_rest',
+        ops: [
+          { t: 2, anim: { clip: 'trans_rest', on: '#1' }, fast: 1 },
+          { t: 1, node: '#5', on: 1 },
+        ],
+      },
+    ]);
+    assert.deepEqual(out.ctl, {
+      script: '42',
+      refs: { _roundText: '#3' },
+      anims: { _loseHpAnim: { clip: 'hud_lose_hp', on: '#4' } },
+    });
     assert.equal(out.none, null);
   });
 
@@ -459,17 +501,33 @@ print(json.dumps({
 }))`);
     assert.equal(out.clip.len, 2);
     assert.equal(out.clip.wrap, 2);
-    assert.deepEqual(out.clip.curves.map((c) => [c[0], c[1]]), [['a', 'alpha'], ['a/b', 'img.a'], ['c', 'scale']], 'the wrapper\'s m_Enabled is not drawn');
+    assert.deepEqual(
+      out.clip.curves.map((c) => [c[0], c[1]]),
+      [
+        ['a', 'alpha'],
+        ['a/b', 'img.a'],
+        ['c', 'scale'],
+      ],
+      "the wrapper's m_Enabled is not drawn",
+    );
     assert.deepEqual(out.clip.curves[0][2][0], [0, 0, 0, 1e9], 'an infinite slope is stored as 1e9');
     assert.equal(out.mecanim, null);
     assert.deepEqual(out.glyphs, [{ char: 48, uv: [0, 0, 0.25, 0.5], vert: [0, 18, 32, -36], advance: 32 }]);
     assert.deepEqual(out.fx, { name: 'wireline_red', fx: 1 });
-    assert.deepEqual(out.effect, { name: 'm_streak_glow', fx: 1, base: 'm_mask_flow', tile: [0.6, 1], speed: [-1, 0], mask: 'img_streak_base', tint: '#FF0000' });
+    assert.deepEqual(out.effect, {
+      name: 'm_streak_glow',
+      fx: 1,
+      base: 'm_mask_flow',
+      tile: [0.6, 1],
+      speed: [-1, 0],
+      mask: 'img_streak_base',
+      tint: '#FF0000',
+    });
     assert.deepEqual(out.plain, { name: 'm_add' });
   });
 });
 
-describe('规程\'s opening (season_entry.py) and its effect materials', { skip: !PY && 'no python3' }, () => {
+describe("规程's opening (season_entry.py) and its effect materials", { skip: !PY && 'no python3' }, () => {
   test('materials: a texture-less ring, a particle sheet, a tiled addition map / mask, _RgbCtrl, additive blending', () => {
     const out = pyUi(`
 names = {12: 'entry_num_sheet', 13: 'img_screen_line_hori', 14: 'entry_anim_map'}
@@ -489,13 +547,30 @@ print(json.dumps({
   'add': u.material_info({'m_Name': 'mat_com_add', 'm_SavedProperties': {'m_TexEnvs': [], 'm_Floats': [['_DstBlend', 1.0]]}}, name_of),
 }))`);
     assert.deepEqual(out.clear, { name: 'mat_shape_circle_clear', ring: [0.437, 0.005, 0.44, 0.005] });
-    assert.deepEqual(out.tile, { name: 'mat_shape_circle_tile_add', fx: 1, ring: [0.438, 0.065, 0.491, 0.059], add: 'img_screen_line_hori', addTile: [4.864, 4.864] });
-    assert.deepEqual(out.sheet, { name: 'mat_entry_num_sheet', fx: 1, sheet: { tex: 'entry_num_sheet', cols: 5, rows: 2, ctrl: 1, color: '#DB4834' } });
-    assert.deepEqual(out.dissolve, { name: 'mat_entry_map_dissolve', fx: 1, blend: 'add', mask: 'img_screen_line_hori', maskTile: [4.375, 2.625], rgbCtrl: 1 });
+    assert.deepEqual(out.tile, {
+      name: 'mat_shape_circle_tile_add',
+      fx: 1,
+      ring: [0.438, 0.065, 0.491, 0.059],
+      add: 'img_screen_line_hori',
+      addTile: [4.864, 4.864],
+    });
+    assert.deepEqual(out.sheet, {
+      name: 'mat_entry_num_sheet',
+      fx: 1,
+      sheet: { tex: 'entry_num_sheet', cols: 5, rows: 2, ctrl: 1, color: '#DB4834' },
+    });
+    assert.deepEqual(out.dissolve, {
+      name: 'mat_entry_map_dissolve',
+      fx: 1,
+      blend: 'add',
+      mask: 'img_screen_line_hori',
+      maskTile: [4.375, 2.625],
+      rgbCtrl: 1,
+    });
     assert.deepEqual(out.add, { name: 'mat_com_add', blend: 'add' });
   });
 
-  test('the export keeps the opening without the season screen\'s buttons, and lists what it draws', () => {
+  test("the export keeps the opening without the season screen's buttons, and lists what it draws", () => {
     const src = `import sys, json
 sys.path.insert(0, ${JSON.stringify(TOOL)})
 import season_entry as s
@@ -527,7 +602,16 @@ print(json.dumps({'kept': [c['name'] for c in tree['children']], 'front': [c['na
     const jobs = spawnSync(PY, ['-I', '-B', path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8' });
     assert.equal(jobs.status, 0, jobs.stderr);
     const table = JSON.parse(jobs.stdout);
-    assert.deepEqual(table.seasonEntry, { sub: 'ui/season/act3autochess/entry', bundle: 'activity/[uc]act3autochess.ab', prefab: 'panel_act3autochess_on_entry', clips: out.clips, format: 1 });
-    assert.ok(table.expectedGroups.includes('ui/season/act3autochess/entry'), 'a full extract writes it (setup asks for --local again without it)');
+    assert.deepEqual(table.seasonEntry, {
+      sub: 'ui/season/act3autochess/entry',
+      bundle: 'activity/[uc]act3autochess.ab',
+      prefab: 'panel_act3autochess_on_entry',
+      clips: out.clips,
+      format: 1,
+    });
+    assert.ok(
+      table.expectedGroups.includes('ui/season/act3autochess/entry'),
+      'a full extract writes it (setup asks for --local again without it)',
+    );
   });
 });

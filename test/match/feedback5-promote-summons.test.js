@@ -14,12 +14,22 @@ const SUM_Y = 'uniequip_003_mgllan';
 /** Summon copies of `uid` the player holds: placed on the board plus the stacks in the hand and 临时整备区. */
 function summonsOf(ps, uid) {
   let n = 0;
-  for (const p of [...ps.board.values(), ...ps.hand, ...ps.temp]) if (p && p.kind === 'token' && p.ownerUid === uid) n += p.count || 1;
+  for (const p of [...ps.board.values(), ...ps.hand, ...ps.temp])
+    if (p && p.kind === 'token' && p.ownerUid === uid) n += p.count || 1;
   return n;
 }
 
-test('a promoted 自选 summoner on the board gets the elite\'s summon count (麦哲伦 SUM-Y: 3 → 4 drones)', REAL, () => {
-  const seats = [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, diy: { [T6B]: { charId: MGLLAN, skillIndex: 0, uniEquipId: SUM_Y } } }];
+test("a promoted 自选 summoner on the board gets the elite's summon count (麦哲伦 SUM-Y: 3 → 4 drones)", REAL, () => {
+  const seats = [
+    {
+      seat: 0,
+      playerId: 'p_0',
+      name: 'P0',
+      isBot: false,
+      connected: true,
+      diy: { [T6B]: { charId: MGLLAN, skillIndex: 0, uniEquipId: SUM_Y } },
+    },
+  ];
   const h = makeMatch({ mode: 'solo', seats, seed: 21 }).start();
   try {
     h.toPrep(1);
@@ -28,7 +38,15 @@ test('a promoted 自选 summoner on the board gets the elite\'s summon count (�
     const piece = ps.acquireChess(T6B, { source: 'buy' });
     assert.ok(piece, 'the 自选 麦哲伦 was gained');
     const tile = legalTileFor(h.m, ps, piece.id);
-    assert.deepEqual(h.m.handle('p_0', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: tile[0], col: tile[1] }, dir: 'RIGHT' }), { ok: true });
+    assert.deepEqual(
+      h.m.handle('p_0', {
+        t: 'g.move',
+        uid: piece.uid,
+        to: { area: 'board', row: tile[0], col: tile[1] },
+        dir: 'RIGHT',
+      }),
+      { ok: true },
+    );
     const limit = (p) => ps.gd.placeableTokens(p.id, ps.loadoutFor(ps.gd.chess(p.id))).reduce((a, t) => a + t.count, 0);
     const normal = limit(piece);
     assert.equal(summonsOf(ps, piece.uid), normal, 'placing the normal piece brings its own count');
@@ -36,5 +54,7 @@ test('a promoted 自选 summoner on the board gets the elite\'s summon count (�
     const elite = limit(piece);
     assert.ok(elite > normal, `the elite's limit (${elite}) is above the normal one (${normal})`);
     assert.equal(summonsOf(ps, piece.uid), elite, 'the promote tops the stacks up to the elite limit');
-  } finally { h.m.dispose(); }
+  } finally {
+    h.m.dispose();
+  }
 });

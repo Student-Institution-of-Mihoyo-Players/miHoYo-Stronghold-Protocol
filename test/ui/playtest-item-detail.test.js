@@ -29,7 +29,7 @@ test('renderInfo passes UnitInfo.items through (the teammate-unit equipment into
   assert.match(
     body,
     /items: Array\.isArray\(u\.items\) \? u\.items\.filter\(\(x\) => typeof x === 'string'\) : undefined/,
-    'the equipped item ids must survive the info whitelist (DESIGN §16: a teammate\'s unit shows its owner\'s loadout)',
+    "the equipped item ids must survive the info whitelist (DESIGN §16: a teammate's unit shows its owner's loadout)",
   );
 });
 
@@ -51,7 +51,10 @@ const { BondChips } = await import('../../public/js/ui/detailPanel.js');
 
 /** Every vnode of a preact tree (htm output), depth first. */
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -63,17 +66,32 @@ test('a teammate unit carrying items opens with a read-only 装备 section and t
   const unit = { id: 7, uid: null, kind: 'op', side: 'ally', ownerId: 'p2', defId: WEARER, items: [ISO, HAMMER] };
   const d = resolveDetail({ kind: 'unit', unit }, new Map());
   assert.equal(d.type, 'chess');
-  assert.deepEqual(d.unitItems, [ISO, HAMMER], 'no own piece for a teammate: the unit\'s items become unitItems');
+  assert.deepEqual(d.unitItems, [ISO, HAMMER], "no own piece for a teammate: the unit's items become unitItems");
 
   const mine = [{ bondId: 'victoriaShip', count: 3, active: true, tier: 1, layers: 0, thresholds: [3, 6] }];
-  const blocks = ChessDetail({ chess: d.chess, piece: null, editable: false, bonds: mine, loadout: null, unitItems: d.unitItems });
+  const blocks = ChessDetail({
+    chess: d.chess,
+    piece: null,
+    editable: false,
+    bonds: mine,
+    loadout: null,
+    unitItems: d.unitItems,
+  });
   const equip = blocks.find((b) => b?.key === 'equip');
   assert.ok(equip, 'the 装备 section renders without an own piece');
-  assert.deepEqual([...walk(equip)].filter((x) => x.props?.itemId).map((x) => x.props.itemId), [ISO, HAMMER]);
+  assert.deepEqual(
+    [...walk(equip)].filter((x) => x.props?.itemId).map((x) => x.props.itemId),
+    [ISO, HAMMER],
+  );
   const chips = [...walk(blocks)].find((x) => x.type === BondChips);
   assert.ok(chips, 'the card has bond chips');
-  const vic = [...walk(BondChips(chips.props))].find((x) => hasClass(x, 'dbond') && x.props['data-bond'] === 'victoriaShip');
-  assert.ok(vic && hasClass(vic, 'is-granted'), '变形同构体 marks the wearer as a 维多利亚 member on a teammate\'s card too');
+  const vic = [...walk(BondChips(chips.props))].find(
+    (x) => hasClass(x, 'dbond') && x.props['data-bond'] === 'victoriaShip',
+  );
+  assert.ok(
+    vic && hasClass(vic, 'is-granted'),
+    "变形同构体 marks the wearer as a 维多利亚 member on a teammate's card too",
+  );
 });
 
 test('an own prep detail counts real slots and exposes one unequip action per equipped uid', () => {
@@ -93,14 +111,31 @@ test('an own prep detail counts real slots and exposes one unequip action per eq
   assert.deepEqual(clicked, [1, 2, 3]);
   const locked = ChessDetail(args).find((b) => b?.key === 'equip');
   for (const row of [...walk(locked)].filter((v) => v.props?.itemId)) {
-    assert.equal([...walk(row.type(row.props))].some((v) => v.props?.['data-testid'] === 'unequip'), false);
+    assert.equal(
+      [...walk(row.type(row.props))].some((v) => v.props?.['data-testid'] === 'unequip'),
+      false,
+    );
   }
 });
 
 test('a unit without items (enemies, summons, plain allies) still opens without a 装备 section', () => {
-  const d = resolveDetail({ kind: 'unit', unit: { id: 8, kind: 'op', side: 'ally', ownerId: 'p2', defId: WEARER } }, new Map());
+  const d = resolveDetail(
+    { kind: 'unit', unit: { id: 8, kind: 'op', side: 'ally', ownerId: 'p2', defId: WEARER } },
+    new Map(),
+  );
   assert.equal(d.unitItems, null, 'renderInfo leaves items undefined; resolveDetail hands null on');
   const mine = [{ bondId: 'victoriaShip', count: 3, active: true, tier: 1, layers: 0, thresholds: [3, 6] }];
-  const blocks = ChessDetail({ chess: d.chess, piece: null, editable: false, bonds: mine, loadout: null, unitItems: d.unitItems });
-  assert.equal(blocks.find((b) => b?.key === 'equip'), undefined, 'no empty 装备 section');
+  const blocks = ChessDetail({
+    chess: d.chess,
+    piece: null,
+    editable: false,
+    bonds: mine,
+    loadout: null,
+    unitItems: d.unitItems,
+  });
+  assert.equal(
+    blocks.find((b) => b?.key === 'equip'),
+    undefined,
+    'no empty 装备 section',
+  );
 });

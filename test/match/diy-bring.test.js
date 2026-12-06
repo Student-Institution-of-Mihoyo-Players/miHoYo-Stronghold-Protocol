@@ -14,7 +14,7 @@ import { makeMatch, DATA } from './harness.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const act3 = getVersionData('act3autochess@V3_1');
 const limits = { 5: 2, 6: 2 };
-const tierOfMap = (id) => ({ a: 5, b: 5, c: 5, d: 6 }[id] ?? null);
+const tierOfMap = (id) => ({ a: 5, b: 5, c: 5, d: 6 })[id] ?? null;
 
 function protoPicks(data, n5, n6) {
   const slots = diySlotIds(data);
@@ -41,15 +41,19 @@ function ownedSkill0(data) {
 
 function bannedOf(ps, m) {
   const off = new Set([...m.disabledBonds, ...m.staticInactiveBonds]);
-  return Object.keys(ps.diy).filter((id) => {
-    const rec = ps._diyRecords.get(id);
-    return !!(rec && m.gd.bondsExclude(rec, off));
-  }).sort();
+  return Object.keys(ps.diy)
+    .filter((id) => {
+      const rec = ps._diyRecords.get(id);
+      return !!(rec && m.gd.bondsExclude(rec, off));
+    })
+    .sort();
 }
 
 function legalOf(ps, m) {
   const off = new Set([...m.disabledBonds, ...m.staticInactiveBonds]);
-  return diySlotIds(m.gd.raw).filter((id) => ps.diy[id] && ps._diyRecords.get(id) && !m.gd.bondsExclude(ps._diyRecords.get(id), off));
+  return diySlotIds(m.gd.raw).filter(
+    (id) => ps.diy[id] && ps._diyRecords.get(id) && !m.gd.bondsExclude(ps._diyRecords.get(id), off),
+  );
 }
 
 /** INFO_CHECK and the strategy draft, then stop. Does not confirm 选择自编. */
@@ -82,8 +86,11 @@ test('diyBringLimitsOf needs both the enter step and the map; act3 is 2 and 2', 
   assert.equal(diyBringLimitsOf(def), null);
   assert.equal(diyBringLimitsOf({ timers: { enterSteps: [{ step: 'CUSTOM_CHECK', time: 30 }] } }), null);
   assert.equal(diyBringLimitsOf({ diyBringLimits: { 5: 2, 6: 2 } }), null);
-  assert.equal(diyBringLimitsOf({ timers: { enterSteps: [{ step: 'CUSTOM_CHECK' }] }, diyBringLimits: { no: 2, 5: 2.5, 9: -1 } }), null);
-  assert.equal(diyBringCap({ 5: 2, '6': 2 }, 6), 2);
+  assert.equal(
+    diyBringLimitsOf({ timers: { enterSteps: [{ step: 'CUSTOM_CHECK' }] }, diyBringLimits: { no: 2, 5: 2.5, 9: -1 } }),
+    null,
+  );
+  assert.equal(diyBringCap({ 5: 2, 6: 2 }, 6), 2);
   assert.equal(diyBringCap({ 5: 2 }, 6), null);
 });
 
@@ -97,20 +104,35 @@ test('checkDiyBring is strict; the default walks slot ids; a bot prefers active 
   assert.equal(checkDiyBring(['a'], { ...ctx, banned: ['a'] }).detail, 'banned bond');
   assert.equal(checkDiyBring('a', ctx).error, 'BAD_MSG');
   assert.deepEqual(defaultDiyBring(['a', 'b', 'c', 'd'], { ...ctx, banned: ['b'] }), ['a', 'c', 'd']);
-  assert.deepEqual(botPickDiy(['a', 'b'], {
-    roster, banned: [], limits, tierOf: () => 5,
-    rank: (id) => ({ count: id === 'b' ? 3 : 1, charId: id }),
-  }), ['b', 'a']);
-  assert.deepEqual(botPickDiy(['m', 'a'], {
-    roster: { m: { charId: 'm' }, a: { charId: 'a' } }, banned: [], limits, tierOf: () => 5,
-    rank: (id) => ({ count: 1, charId: id }),
-  }), ['a', 'm']);
+  assert.deepEqual(
+    botPickDiy(['a', 'b'], {
+      roster,
+      banned: [],
+      limits,
+      tierOf: () => 5,
+      rank: (id) => ({ count: id === 'b' ? 3 : 1, charId: id }),
+    }),
+    ['b', 'a'],
+  );
+  assert.deepEqual(
+    botPickDiy(['m', 'a'], {
+      roster: { m: { charId: 'm' }, a: { charId: 'a' } },
+      banned: [],
+      limits,
+      tierOf: () => 5,
+      rank: (id) => ({ count: 1, charId: id }),
+    }),
+    ['a', 'm'],
+  );
 });
 
 test('g.diyBring and a 12-slot roster pass the wire; 13 does not; a real 6+6 act3 roster is kept', () => {
   assert.equal(DIY_LIMITS.slots, 12);
   assert.equal(validateC2S({ t: 'g.diyBring', slots: [] }), null);
-  assert.match(validateC2S({ t: 'g.diyBring', slots: Array.from({ length: 13 }, (_, i) => `slot_${i}`) }) || '', /slots/);
+  assert.match(
+    validateC2S({ t: 'g.diyBring', slots: Array.from({ length: 13 }, (_, i) => `slot_${i}`) }) || '',
+    /slots/,
+  );
   const twelve = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`slot_${i}`, null]));
   assert.equal(validateC2S({ t: 'room.diy', picks: twelve }), null);
   const thirteen = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`slot_${i}`, null]));
@@ -127,7 +149,11 @@ test('规程: empty stock until 选择自编, reroll keeps it empty, cap and a b
   const { picks, chars } = protoPicks(act3, 3, 1);
   const bPicks = { [owned.slot]: owned.pick };
   const h = makeMatch({
-    data: act3, mode: 'coop', difficulty: 'FUNNY', seed: 7, kitted: [...chars, owned.pick.charId],
+    data: act3,
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    seed: 7,
+    kitted: [...chars, owned.pick.charId],
     seats: [
       { playerId: 'p', seat: 0, name: 'P', isBot: false, connected: true, diy: picks },
       { playerId: 'q', seat: 1, name: 'Q', isBot: false, connected: true, diy: bPicks },
@@ -182,7 +208,11 @@ test('规程: empty stock until 选择自编, reroll keeps it empty, cap and a b
 test('规程: a timed 选择自编 that nobody confirms brings the first legal slots per tier', (t) => {
   const { picks, chars } = protoPicks(act3, 3, 3);
   const h = makeMatch({
-    data: act3, mode: 'coop', difficulty: 'FUNNY', seed: 9, kitted: chars,
+    data: act3,
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    seed: 9,
+    kitted: chars,
     seats: [
       { playerId: 'p', seat: 0, name: 'P', isBot: false, connected: true, diy: picks },
       { playerId: 'q', seat: 1, name: 'Q', isBot: false, connected: true, diy: picks },
@@ -191,12 +221,17 @@ test('规程: a timed 选择自编 that nobody confirms brings the first legal s
   t.after(() => h.m.dispose());
   h.start();
   toCustom(h);
-  assert.equal(h.run(() => h.m.phase === 'BATTLE_CHECK'), true);
+  assert.equal(
+    h.run(() => h.m.phase === 'BATTLE_CHECK'),
+    true,
+  );
   for (const id of ['p', 'q']) {
     const ps = h.ps(id);
     assert.ok(Array.isArray(ps.diyBring));
     for (const tier of [5, 6]) {
-      const want = legalOf(ps, h.m).filter((slot) => diySlot(slot, act3)?.tier === tier).slice(0, 2);
+      const want = legalOf(ps, h.m)
+        .filter((slot) => diySlot(slot, act3)?.tier === tier)
+        .slice(0, 2);
       const got = [...ps.diyStock.entries.keys()].filter((slot) => diySlot(slot, act3)?.tier === tier).sort();
       assert.deepEqual(got, [...want].sort(), `${id} tier ${tier}`);
     }
@@ -237,7 +272,11 @@ test('规程: a bot with no lobby roster gets a stable capped squad and setDiy c
 test('规程 选择自编: 托管 confirms a seat at once (solo is untimed); the last chooser leaving ends the step', (t) => {
   const { picks, chars } = protoPicks(act3, 2, 2);
   const solo = makeMatch({
-    data: act3, mode: 'solo', difficulty: 'FUNNY', seed: 3, kitted: chars,
+    data: act3,
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    seed: 3,
+    kitted: chars,
     seats: [{ playerId: 'p', seat: 0, name: 'P', isBot: false, connected: true, diy: picks }],
   });
   t.after(() => solo.m.dispose());
@@ -246,14 +285,24 @@ test('规程 选择自编: 托管 confirms a seat at once (solo is untimed); the
   const ps = solo.ps('p');
   assert.equal(ps.diyBring, null);
   assert.equal(solo.m.handle('p', { t: 'g.autoplay', on: true }).ok, true);
-  assert.deepEqual([...ps.diyBring], defaultDiyBring(diySlotIds(act3), {
-    roster: ps.diy, banned: bannedOf(ps, solo.m), limits, tierOf: (id) => diySlot(id, act3)?.tier ?? null,
-  }));
+  assert.deepEqual(
+    [...ps.diyBring],
+    defaultDiyBring(diySlotIds(act3), {
+      roster: ps.diy,
+      banned: bannedOf(ps, solo.m),
+      limits,
+      tierOf: (id) => diySlot(id, act3)?.tier ?? null,
+    }),
+  );
   for (let i = 0; i < 5 && solo.m.phase === 'CUSTOM_CHECK'; i++) solo.sched.runNext();
   assert.notEqual(solo.m.phase, 'CUSTOM_CHECK');
 
   const duo = makeMatch({
-    data: act3, mode: 'coop', difficulty: 'FUNNY', seed: 5, kitted: chars,
+    data: act3,
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    seed: 5,
+    kitted: chars,
     seats: [
       { playerId: 'p', seat: 0, name: 'P', isBot: false, connected: true, diy: picks },
       { playerId: 'q', seat: 1, name: 'Q', isBot: false, connected: true, diy: picks },
@@ -275,7 +324,10 @@ test('规程 选择自编: 托管 confirms a seat at once (solo is untimed); the
 test('a covenant match stocks the lobby roster at the start and never enters 选择自编', (t) => {
   const { picks, chars } = protoPicks(DATA, 2, 2);
   const h = makeMatch({
-    mode: 'solo', difficulty: 'FUNNY', seed: 3, kitted: chars,
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    seed: 3,
+    kitted: chars,
     seats: [{ playerId: 'p', seat: 0, name: 'P', isBot: false, connected: true, diy: picks }],
   });
   t.after(() => h.m.dispose());
@@ -287,9 +339,15 @@ test('a covenant match stocks the lobby roster at the start and never enters 选
   assert.ok(ps.diyStock.entries.size > 0);
   assert.equal(Object.hasOwn(ps.privateView(), 'diyBring'), false);
   m.handle('p', { t: 'g.infoReady' });
-  assert.equal(h.run(() => m.phase === 'BAND_DRAFT'), true);
+  assert.equal(
+    h.run(() => m.phase === 'BAND_DRAFT'),
+    true,
+  );
   const band = m.gd.bandIds().find((b) => m.gd.bandAllowed(b));
   assert.equal(m.handle('p', { t: 'g.band', bandId: band }).ok, true);
-  assert.equal(h.run(() => m.phase === 'BATTLE_CHECK'), true);
+  assert.equal(
+    h.run(() => m.phase === 'BATTLE_CHECK'),
+    true,
+  );
   assert.notEqual(m.phase, 'CUSTOM_CHECK');
 });

@@ -39,7 +39,9 @@ const THUMB_RES = Object.freeze({ high: 2, medium: 1.25, low: 1 });
 const glCache = new Map();
 
 /** Forget the WebGL2 probe (tests). */
-export function resetStagePreviewProbe() { glCache.clear(); }
+export function resetStagePreviewProbe() {
+  glCache.clear();
+}
 
 /**
  * The probe's cached answer, or null when this page has not asked yet.
@@ -62,7 +64,11 @@ export function stagePreviewProbeGl(allowSlow = false) {
   const key = allowSlow ? 'slow' : 'fast';
   if (glCache.has(key)) return glCache.get(key);
   let ok;
-  try { ok = !!webgl2Available(!!allowSlow); } catch { ok = false; }
+  try {
+    ok = !!webgl2Available(!!allowSlow);
+  } catch {
+    ok = false;
+  }
   glCache.set(key, ok);
   return ok;
 }
@@ -136,7 +142,9 @@ export function stagePreviewRenderer(env) {
       const q = new URLSearchParams(globalThis.location?.search || '');
       if (board == null) board = q.get('board');
       if (render == null) render = q.get('render');
-    } catch { /* no location */ }
+    } catch {
+      /* no location */
+    }
   }
   if (render === 'fallback' || globalThis.__SP_RENDER__ === 'fallback') return 'fallback';
   if (board === '2d') return '2d';
@@ -167,12 +175,16 @@ export function stagePreviewCamera(viewport, opts) {
   const o = opts && typeof opts === 'object' ? opts : {};
   const width = Math.max(1, Number(viewport?.width) || THUMB_CSS.width);
   const height = Math.max(1, Number(viewport?.height) || THUMB_CSS.height);
-  return presetCamera('prep', { width, height }, {
-    rect: stagePreviewFrame(o.seat),
-    side: 'L',
-    shop: o.shop !== false,
-    config: o.config || null,
-  });
+  return presetCamera(
+    'prep',
+    { width, height },
+    {
+      rect: stagePreviewFrame(o.seat),
+      side: 'L',
+      shop: o.shop !== false,
+      config: o.config || null,
+    },
+  );
 }
 
 /**
@@ -197,7 +209,9 @@ function previewQuality() {
   try {
     const q = settingsStore.get()?.quality;
     return q === 'high' || q === 'low' || q === 'medium' ? q : 'high';
-  } catch { return 'high'; }
+  } catch {
+    return 'high';
+  }
 }
 
 /**
@@ -243,8 +257,10 @@ export function stagePreviewChoice(src, stageId, env) {
 }
 
 function cellClass(cell) {
-  const extra = cell.special && cell.special !== cell.kind && /^[A-Za-z][A-Za-z0-9]*$/.test(cell.special)
-    ? `reg-map__cell--${cell.special}` : '';
+  const extra =
+    cell.special && cell.special !== cell.kind && /^[A-Za-z][A-Za-z0-9]*$/.test(cell.special)
+      ? `reg-map__cell--${cell.special}`
+      : '';
   return cx('reg-map__cell', `ff-tile--${cell.kind}`, extra);
 }
 
@@ -307,9 +323,14 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
   const rendererNow = stagePreviewRenderer();
   const blocked = rendererNow === '2d' || rendererNow === 'fallback';
   const showRender = choice?.kind !== 'picture' && !blocked && glOk === true && listed && !!id;
-  const effective = choice?.kind === 'picture' ? choice
-    : showRender ? { kind: 'render', stageId: id, key: `scene/${id}` }
-    : (choice?.kind === 'cells' ? choice : { kind: 'cells', assumed: true });
+  const effective =
+    choice?.kind === 'picture'
+      ? choice
+      : showRender
+        ? { kind: 'render', stageId: id, key: `scene/${id}` }
+        : choice?.kind === 'cells'
+          ? choice
+          : { kind: 'cells', assumed: true };
 
   useEffect(() => {
     let dead = false;
@@ -324,19 +345,33 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
       if (dead) return;
       const ok = stagePreviewProbeGl(renderer === '3d');
       if (dead) return;
-      if (!ok) { setGlOk(false); return; }
+      if (!ok) {
+        setGlOk(false);
+        return;
+      }
       setGlOk(true);
       setShot((cur) => (cur && cur.url ? cur : null));
       const quality = previewQuality();
       const dpr = globalThis.devicePixelRatio || 1;
-      import('./stageThumb.js').then((m) => {
-        if (dead) return null;
-        return m.loadStageThumb(id, {
-          stage: stageRef.current, seat: seatRef.current, quality, dpr, renderer,
-        });
-      }).then((res) => {
-        if (!dead) setShot(res && res.url ? res : false);
-      }, () => { if (!dead) setShot(false); });
+      import('./stageThumb.js')
+        .then((m) => {
+          if (dead) return null;
+          return m.loadStageThumb(id, {
+            stage: stageRef.current,
+            seat: seatRef.current,
+            quality,
+            dpr,
+            renderer,
+          });
+        })
+        .then(
+          (res) => {
+            if (!dead) setShot(res && res.url ? res : false);
+          },
+          () => {
+            if (!dead) setShot(false);
+          },
+        );
     };
     let cancel = () => {};
     if (typeof globalThis.requestAnimationFrame === 'function') {
@@ -346,7 +381,10 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
       const handle = setTimeout(kick, 0);
       cancel = () => clearTimeout(handle);
     }
-    return () => { dead = true; cancel(); };
+    return () => {
+      dead = true;
+      cancel();
+    };
   }, [id, listed, choice?.kind]);
 
   const label = t('查看战场「{name}」', { name: name || '—' });

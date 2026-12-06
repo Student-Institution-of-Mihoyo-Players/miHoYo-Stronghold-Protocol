@@ -21,9 +21,17 @@ function baseName(path) {
 export function spineLoadParser(PIXI) {
   const list = PIXI?.Assets?.loader?.parsers;
   if (!Array.isArray(list)) return null;
-  return list.find((p) => {
-    try { return typeof p?.parse === 'function' && typeof p?.testParse === 'function' && p.test?.('character.skel') === true; } catch { return false; }
-  }) || null;
+  return (
+    list.find((p) => {
+      try {
+        return (
+          typeof p?.parse === 'function' && typeof p?.testParse === 'function' && p.test?.('character.skel') === true
+        );
+      } catch {
+        return false;
+      }
+    }) || null
+  );
 }
 
 /** @param {any} PIXI @param {string} url */
@@ -57,9 +65,14 @@ export async function loadSpineFromBlobs(blobs, PIXI = globalThis.PIXI) {
   const spineAtlas = await new Promise((resolve, reject) => {
     try {
       // the callback gets the atlas, or null when a page had no texture (it may run before the constructor returns)
-      new PIXI.spine.TextureAtlas(atlasText, (page, done) => done(textures.get(baseName(page)) || only || null),
-        (atlas) => (atlas ? resolve(atlas) : reject(new Error('an atlas page has no picture'))));
-    } catch (err) { reject(err); }
+      new PIXI.spine.TextureAtlas(
+        atlasText,
+        (page, done) => done(textures.get(baseName(page)) || only || null),
+        (atlas) => (atlas ? resolve(atlas) : reject(new Error('an atlas page has no picture'))),
+      );
+    } catch (err) {
+      reject(err);
+    }
   });
   const json = /\.json$/i.test(blobs.skelName || '');
   const raw = json ? JSON.parse(await blobs.skel.text()) : await blobs.skel.arrayBuffer();

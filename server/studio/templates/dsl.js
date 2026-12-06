@@ -22,8 +22,20 @@ function operator(id) {
     as: 'both',
     chess: { tier: 1, bonds: ['deputShip'] },
     forms: {
-      normal: { stats: { maxHp: 2000, atk: 200, def: 50, bat: 1.2, blockCnt: 1 }, rangeGrid: [[0, 0], [0, 1]] },
-      elite: { stats: { maxHp: 3000, atk: 300, def: 80, bat: 1.2, blockCnt: 1 }, rangeGrid: [[0, 0], [0, 1]] },
+      normal: {
+        stats: { maxHp: 2000, atk: 200, def: 50, bat: 1.2, blockCnt: 1 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
+      elite: {
+        stats: { maxHp: 3000, atk: 300, def: 80, bat: 1.2, blockCnt: 1 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
     },
     skills: [{ skillId: `skx_${ns}_caster_1`, name: 'Cast', duration: 10, spCost: 10, initSp: 10, default: true }],
     trait: { desc: 'Ranged arts' },
@@ -45,21 +57,34 @@ function income(id) {
 }
 
 export default {
-  id: 'dsl', class: 'content', kinds: [], slots: () => [], overlay: () => ({}),
+  id: 'dsl',
+  class: 'content',
+  kinds: [],
+  slots: () => [],
+  overlay: () => ({}),
   build(args) {
     const { id, options } = args;
     const example = options.example || 'demo';
     if (example === 'demo') {
       const rec = operator(id);
       if (options.dsl !== undefined) rec.kit.dsl = options.dsl;
-      return { manifest: { scope: ['room'], permissions: ['data.add', 'dsl'],
-        operators: [`operators/${id.replaceAll('-', '_')}.json`], dsl: ['dsl/income.json'] },
-      files: { [`operators/${id.replaceAll('-', '_')}.json`]: json(rec), 'dsl/income.json': json(income(id)) } };
+      return {
+        manifest: {
+          scope: ['room'],
+          permissions: ['data.add', 'dsl'],
+          operators: [`operators/${id.replaceAll('-', '_')}.json`],
+          dsl: ['dsl/income.json'],
+        },
+        files: { [`operators/${id.replaceAll('-', '_')}.json`]: json(rec), 'dsl/income.json': json(income(id)) },
+      };
     }
     const start = dslExample(example, id);
     if (start.spec.meta) return meta.build(args);
-    const made = buildOperator({ ...args, target: { key: start.charId || 'char_102_texas' },
-      options: { ...options, kitSource: 'dsl', dsl: options.dsl !== undefined ? options.dsl : start.spec } });
+    const made = buildOperator({
+      ...args,
+      target: { key: start.charId || 'char_102_texas' },
+      options: { ...options, kitSource: 'dsl', dsl: options.dsl !== undefined ? options.dsl : start.spec },
+    });
     made.manifest.dsl = ['dsl/income.json'];
     made.files['dsl/income.json'] = json(income(id));
     return made;

@@ -27,7 +27,9 @@ export default {
         kind: 'instant',
         onStart({ battle, unit }) {
           const keys = new Set(gridKeys(skillGrid ?? unit.rangeGrid, unit));
-          const victims = battle.enemies.filter((e) => e.alive && !e.hidden && !e.s.flags.untargetable && onTiles(e, keys));
+          const victims = battle.enemies.filter(
+            (e) => e.alive && !e.hidden && !e.s.flags.untargetable && onTiles(e, keys),
+          );
           const pushed = new Set(victims);
           for (const e of victims) {
             // "往身前方向…推开": a directional push whose angle is fixed — PRTS 备注 "不会因为角度过大而改变推动的方向或削减力度"
@@ -36,7 +38,12 @@ export default {
             // stopped short of it ⇒ it hit a wall
             const near = hypot(e.x - unit.x, e.y - unit.y) < PUSH_DIRECTIONAL_MIN_DIST;
             const expect = battle.pushDistance(e, near ? force - 2 : force, { effect: true });
-            const moved = battle.push(e, force, { from: unit, dir: { x: unit.fwd[1], y: unit.fwd[0] }, fixedAngle: true, effect: true });
+            const moved = battle.push(e, force, {
+              from: unit,
+              dir: { x: unit.fwd[1], y: unit.fwd[0] },
+              fixedAngle: true,
+              effect: true,
+            });
             const wall = expect > 0 && moved + 0.05 < expect;
             battle.applyStatus(e, 'stun', { duration: wall ? sWall : sDirect, source: unit });
           }
@@ -52,20 +59,33 @@ export default {
         // "立即将范围内所有敌人…": the data rule SKILL_RANGE fires it once an enemy is inside the skill range (PRTS 技能
         // 策略 "仅在技能范围内存在敌人（无视其不可选中）时释放技能"), not only when one stands on her 2-tile attack range
       },
-      talents: [{ install(battle, unit) {
-        battle.on('hit', (ctx) => {
-          if (ctx.source === unit && ctx.target.side === 'enemy' && ctx.target.s.massLevel >= num(t0.value, 3)) ctx.dmg.defIgnoreFlat += num(t0.def_penetrate_fixed);
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.on(
+              'hit',
+              (ctx) => {
+                if (ctx.source === unit && ctx.target.side === 'enemy' && ctx.target.s.massLevel >= num(t0.value, 3))
+                  ctx.dmg.defIgnoreFlat += num(t0.def_penetrate_fixed);
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
     if (num(tb.value) > 0) {
       kit.install = (battle, unit) => {
-        battle.on('deploy', (ctx) => {
-          // ranged position = not a ground tile (a high tile, or a platform that elevates it: unit.ground false)
-          if (ctx.unit !== unit || ctx.initial || unit.ground) return;
-          battle.addDp(unit.ownerId, unit.base.cost * num(tb.value));
-          fx(battle, 'dp', unit, { n: unit.base.cost * num(tb.value) });
-        }, { owner: unit });
+        battle.on(
+          'deploy',
+          (ctx) => {
+            // ranged position = not a ground tile (a high tile, or a platform that elevates it: unit.ground false)
+            if (ctx.unit !== unit || ctx.initial || unit.ground) return;
+            battle.addDp(unit.ownerId, unit.base.cost * num(tb.value));
+            fx(battle, 'dp', unit, { n: unit.base.cost * num(tb.value) });
+          },
+          { owner: unit },
+        );
       };
     }
     return kit;

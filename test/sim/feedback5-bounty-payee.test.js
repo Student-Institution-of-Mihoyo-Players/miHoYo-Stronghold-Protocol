@@ -18,26 +18,70 @@ const coins = (h) => {
   for (const e of h.eventsOf('bounty')) out[e[1]] = (out[e[1]] || 0) + e[2];
   return out;
 };
-const done = (h) => { checkInvariants(h.b); assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0])); };
-const helper = (playerId, seat, side, colOffset, units = []) => ({ playerId, seat, side, colOffset, units, bonds: {}, layers: {} });
+const done = (h) => {
+  checkInvariants(h.b);
+  assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
+};
+const helper = (playerId, seat, side, colOffset, units = []) => ({
+  playerId,
+  seat,
+  side,
+  colOffset,
+  units,
+  bonds: {},
+  layers: {},
+});
 // a 联防 field: helpers A (left half) and B (right half), a bounty enemy the leaker L sent in (planUnite's shape)
 function unite(players, pos) {
   return makeBattle({
-    kind: 'unite', content: 'none', autoFinish: false, timeLimit: 60, players,
-    defs: { enemies: { enemy_b: enemyRec({ key: 'enemy_b', hp: 100, speed: 0 }), enemy_x: enemyRec({ key: 'enemy_x', hp: 100, speed: 0 }) } },
-    enemies: [{ key: 'enemy_b', pos, sourcePlayerId: 'L', mods: { bountyId: 'card1' }, bounty: { coins: 2, ownerPlayerId: 'L' }, tag: 'bounty' }],
+    kind: 'unite',
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
+    players,
+    defs: {
+      enemies: {
+        enemy_b: enemyRec({ key: 'enemy_b', hp: 100, speed: 0 }),
+        enemy_x: enemyRec({ key: 'enemy_x', hp: 100, speed: 0 }),
+      },
+    },
+    enemies: [
+      {
+        key: 'enemy_b',
+        pos,
+        sourcePlayerId: 'L',
+        mods: { bountyId: 'card1' },
+        bounty: { coins: 2, ownerPlayerId: 'L' },
+        tag: 'bounty',
+      },
+    ],
   });
 }
 const target = (h) => h.b.enemies.find((e) => e.defId === 'enemy_b');
 
 test('own field (战场#04): a bounty enemy the 活性源石 alone burns to death pays its owner — as before', () => {
   const h = makeBattle({
-    stageId: 'act1autochess_m04', autoFinish: false, timeLimit: 60,
+    stageId: 'act1autochess_m04',
+    autoFinish: false,
+    timeLimit: 60,
     defs: { enemies: { enemy_b: enemyRec({ key: 'enemy_b', hp: 100, speed: 0.5 }) } },
-    enemies: [{ key: 'enemy_b', route: { motion: 'WALK', start: [10, 7], end: [9, 2], checkpoints: [] }, mods: { bountyId: 'card1' }, bounty: { coins: 2, ownerPlayerId: 'p1' }, tag: 'bounty', ownerPlayerId: 'p1' }],
+    enemies: [
+      {
+        key: 'enemy_b',
+        route: { motion: 'WALK', start: [10, 7], end: [9, 2], checkpoints: [] },
+        mods: { bountyId: 'card1' },
+        bounty: { coins: 2, ownerPlayerId: 'p1' },
+        tag: 'bounty',
+        ownerPlayerId: 'p1',
+      },
+    ],
   });
   assert.ok(h.runUntil(() => !h.b.enemies.some((e) => e.alive) && h.b.time > 1, 30));
-  assert.deepEqual(h.eventsOf('die').map((d) => d[2]), ['killed'], 'it died, no leak');
+  assert.deepEqual(
+    h.eventsOf('die').map((d) => d[2]),
+    ['killed'],
+    'it died, no leak',
+  );
   assert.deepEqual(coins(h), { p1: 2 });
   assert.equal(h.result().perPlayer.p1.coins, 2);
   done(h);
@@ -46,8 +90,14 @@ test('own field (战场#04): a bounty enemy the 活性源石 alone burns to deat
 test('联防: a leaked bounty enemy that dies with no operator behind it pays the helper of the half it fell on', () => {
   const ways = [
     ['killed by nobody', (h, e) => h.b.kill(e, null)],
-    ['无来源 terrain-tagged damage', (h, e) => h.b.dealDamage(null, e, { amount: 500, type: 'true', canDodge: false, tags: ['terrain'] })],
-    ['another enemy\'s hit', (h, e) => h.b.dealDamage(h.spawn('enemy_x', { pos: [10, 3] }), e, { amount: 500, type: 'true' })],
+    [
+      '无来源 terrain-tagged damage',
+      (h, e) => h.b.dealDamage(null, e, { amount: 500, type: 'true', canDodge: false, tags: ['terrain'] }),
+    ],
+    [
+      "another enemy's hit",
+      (h, e) => h.b.dealDamage(h.spawn('enemy_x', { pos: [10, 3] }), e, { amount: 500, type: 'true' }),
+    ],
     ['its own HP loss', (h, e) => h.b.loseHp(e, 500, { source: e })],
   ];
   for (const [label, how] of ways) {
@@ -60,7 +110,10 @@ test('联防: a leaked bounty enemy that dies with no operator behind it pays th
     assert.equal(h1.result().perPlayer.A.coins, 2);
     done(h1);
     // two helpers: by the half it fell on (the right-hand helper's half from column 11)
-    for (const [col, who] of [[5, 'A'], [15, 'B']]) {
+    for (const [col, who] of [
+      [5, 'A'],
+      [15, 'B'],
+    ]) {
       const h2 = unite([helper('A', 0, 'L', 0), helper('B', 1, 'R', 8)], [10, col]);
       h2.step();
       how(h2, target(h2));
@@ -70,28 +123,62 @@ test('联防: a leaked bounty enemy that dies with no operator behind it pays th
   }
 });
 
-test('联防: a helper\'s operator that knocks it out still takes the coins, whatever half it fell on', () => {
-  const GUN = chessRec({ id: 't_gun', profession: 'SNIPER', projectile: 'none', stats: { atk: 50, maxHp: 1e7, bat: 1, blockCnt: 0 }, rangeGrid: [[0, 0]], skill: null });
+test("联防: a helper's operator that knocks it out still takes the coins, whatever half it fell on", () => {
+  const GUN = chessRec({
+    id: 't_gun',
+    profession: 'SNIPER',
+    projectile: 'none',
+    stats: { atk: 50, maxHp: 1e7, bat: 1, blockCnt: 0 },
+    rangeGrid: [[0, 0]],
+    skill: null,
+  });
   const h = makeBattle({
-    kind: 'unite', content: 'none', autoFinish: false, timeLimit: 60,
-    players: [helper('A', 0, 'L', 0, [{ uid: 1, kind: 'chess', chessId: 't_gun', row: 10, col: 4 }]), helper('B', 1, 'R', 8)],
+    kind: 'unite',
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
+    players: [
+      helper('A', 0, 'L', 0, [{ uid: 1, kind: 'chess', chessId: 't_gun', row: 10, col: 4 }]),
+      helper('B', 1, 'R', 8),
+    ],
     defs: { chess: { t_gun: GUN }, enemies: { enemy_b: enemyRec({ key: 'enemy_b', hp: 100, speed: 0 }) } },
-    enemies: [{ key: 'enemy_b', pos: [10, 15], sourcePlayerId: 'L', mods: { bountyId: 'card1' }, bounty: { coins: 2, ownerPlayerId: 'L' }, tag: 'bounty' }],
+    enemies: [
+      {
+        key: 'enemy_b',
+        pos: [10, 15],
+        sourcePlayerId: 'L',
+        mods: { bountyId: 'card1' },
+        bounty: { coins: 2, ownerPlayerId: 'L' },
+        tag: 'bounty',
+      },
+    ],
   });
   h.step();
   const gun = h.b.allies().find((u) => u.ownerId === 'A');
-  assert.ok(gun, 'A\'s operator');
+  assert.ok(gun, "A's operator");
   h.b.dealDamage(gun, target(h), { amount: 500, type: 'phys' });
-  assert.deepEqual(coins(h), { A: 2 }, 'the killer\'s player, on B\'s half');
+  assert.deepEqual(coins(h), { A: 2 }, "the killer's player, on B's half");
   done(h);
 });
 
-test('Final Assault pair field: the card\'s owner fights there, so a death nobody caused pays the owner on either half', () => {
+test("Final Assault pair field: the card's owner fights there, so a death nobody caused pays the owner on either half", () => {
   const h = makeBattle({
-    kind: 'boss', content: 'none', autoFinish: false, timeLimit: 60,
+    kind: 'boss',
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
     players: [helper('A', 0, 'L', 0), helper('B', 1, 'R', 8)],
     defs: { enemies: { enemy_b: enemyRec({ key: 'enemy_b', hp: 100, speed: 0 }) } },
-    enemies: [{ key: 'enemy_b', pos: [3, 15], ownerPlayerId: 'A', mods: { bountyId: 'card1' }, bounty: { coins: 2, ownerPlayerId: 'A' }, tag: 'bounty' }],
+    enemies: [
+      {
+        key: 'enemy_b',
+        pos: [3, 15],
+        ownerPlayerId: 'A',
+        mods: { bountyId: 'card1' },
+        bounty: { coins: 2, ownerPlayerId: 'A' },
+        tag: 'bounty',
+      },
+    ],
   });
   h.step();
   h.b.kill(target(h), null);

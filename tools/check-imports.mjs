@@ -13,8 +13,19 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HTTP_SPECS = new Set([
-  'http', 'https', 'http2', 'net', 'tls', 'dgram', 'ws',
-  'node:http', 'node:https', 'node:http2', 'node:net', 'node:tls', 'node:dgram',
+  'http',
+  'https',
+  'http2',
+  'net',
+  'tls',
+  'dgram',
+  'ws',
+  'node:http',
+  'node:https',
+  'node:http2',
+  'node:net',
+  'node:tls',
+  'node:dgram',
 ]);
 
 const builtins = new Set(builtinModules);
@@ -62,7 +73,10 @@ function endOfString(src, i) {
   const q = src[i];
   let j = i + 1;
   while (j < src.length && src[j] !== q) {
-    if (src[j] === '\\') { j += 2; continue; }
+    if (src[j] === '\\') {
+      j += 2;
+      continue;
+    }
     if (src[j] === '\n') break;
     j++;
   }
@@ -72,13 +86,22 @@ function endOfString(src, i) {
 function endOfTemplate(src, i) {
   let j = i + 1;
   while (j < src.length && src[j] !== '`') {
-    if (src[j] === '\\') { j += 2; continue; }
+    if (src[j] === '\\') {
+      j += 2;
+      continue;
+    }
     if (src[j] === '$' && src[j + 1] === '{') {
       j += 2;
       let depth = 1;
       while (j < src.length && depth > 0) {
-        if (src[j] === "'" || src[j] === '"') { j = endOfString(src, j); continue; }
-        if (src[j] === '`') { j = endOfTemplate(src, j); continue; }
+        if (src[j] === "'" || src[j] === '"') {
+          j = endOfString(src, j);
+          continue;
+        }
+        if (src[j] === '`') {
+          j = endOfTemplate(src, j);
+          continue;
+        }
         if (src[j] === '{') depth++;
         else if (src[j] === '}') depth--;
         if (depth > 0) j++;
@@ -108,7 +131,11 @@ function readQuoted(src, i) {
   let j = i + 1;
   let spec = '';
   while (j < src.length && src[j] !== q) {
-    if (src[j] === '\\') { spec += src[j + 1] ?? ''; j += 2; continue; }
+    if (src[j] === '\\') {
+      spec += src[j + 1] ?? '';
+      j += 2;
+      continue;
+    }
     if (src[j] === '\n') return null;
     spec += src[j];
     j++;
@@ -224,13 +251,21 @@ export function classify(spec, fromFile, area) {
 
 function walkJs(dir, rel, out) {
   let entries;
-  try { entries = readdirSync(dir); } catch { return; }
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return;
+  }
   for (const name of entries) {
     if (name === 'node_modules') continue;
     const abs = path.join(dir, name);
     const child = rel ? `${rel}/${name}` : name;
     let st;
-    try { st = statSync(abs); } catch { continue; }
+    try {
+      st = statSync(abs);
+    } catch {
+      continue;
+    }
     if (st.isDirectory()) walkJs(abs, child, out);
     else if (/\.(?:js|mjs|cjs)$/.test(name)) out.push(child.split(path.sep).join('/'));
   }
@@ -251,7 +286,11 @@ export function scan(root) {
   for (const file of files) {
     const area = file.startsWith('server/sim/') ? 'sim' : 'match';
     let src;
-    try { src = readFileSync(path.join(root, file), 'utf8'); } catch { continue; }
+    try {
+      src = readFileSync(path.join(root, file), 'utf8');
+    } catch {
+      continue;
+    }
     for (const hit of findSpecifiers(src)) {
       const result = classify(hit.spec, file, area);
       if (!result) continue;

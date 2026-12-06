@@ -7,9 +7,7 @@
       "value": {
         "name": "守护",
         "desc": "守护流派羁绊。",
-        "thresholds": [
-          1
-        ],
+        "thresholds": [1],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

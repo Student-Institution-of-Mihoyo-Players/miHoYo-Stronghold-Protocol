@@ -58,7 +58,7 @@ export function DiyCheckScreen() {
   const inMap = !!(picks && Object.hasOwn(picks, myId));
   const mine = inMap ? picks[myId] : undefined;
   const confirmed = Array.isArray(mine) ? mine : null;
-  const shown = confirmed ?? (picked ?? defaults);
+  const shown = confirmed ?? picked ?? defaults;
   const canEdit = inMap && confirmed == null && !busy;
   const selected = new Set(shown);
 
@@ -67,7 +67,10 @@ export function DiyCheckScreen() {
     if (!roster[id]) continue;
     const tier = tierOf(id);
     let g = groups.find((x) => x.tier === tier);
-    if (!g) { g = { tier, ids: [] }; groups.push(g); }
+    if (!g) {
+      g = { tier, ids: [] };
+      groups.push(g);
+    }
     g.ids.push(id);
   }
 
@@ -77,7 +80,10 @@ export function DiyCheckScreen() {
   const toggle = (id) => {
     if (!canEdit || banned.has(id)) return;
     const cur = picked ?? defaults;
-    if (cur.includes(id)) { setPicked(cur.filter((x) => x !== id)); return; }
+    if (cur.includes(id)) {
+      setPicked(cur.filter((x) => x !== id));
+      return;
+    }
     const tier = tierOf(id);
     const cap = diyBringCap(limits, tier);
     const count = cur.filter((x) => tierOf(x) === tier).length;
@@ -102,10 +108,13 @@ export function DiyCheckScreen() {
       total=${phaseTotalSeconds(pub, gd.config)} onExit=${() => setExit(true)} />
     <main class="brief__main">
       <p class="diy-check__lead">${t('每阶至多带入 {n} 名，未选择的干员不会进入本次模拟', { n })}</p>
-      ${groups.length === 0 ? html`<p class="diy-check__empty">${t('尚未编入自选干员')}</p>` : groups.map((g) => {
-        const cap = diyBringCap(limits, g.tier);
-        const got = g.ids.filter((id) => selected.has(id)).length;
-        return html`<section key=${g.tier} class="diy-check__tier">
+      ${
+        groups.length === 0
+          ? html`<p class="diy-check__empty">${t('尚未编入自选干员')}</p>`
+          : groups.map((g) => {
+              const cap = diyBringCap(limits, g.tier);
+              const got = g.ids.filter((id) => selected.has(id)).length;
+              return html`<section key=${g.tier} class="diy-check__tier">
           <h2 class="diy-check__tierhead"><${TierChip} tier=${g.tier} size="sm" /><span class="num">${ROMAN[g.tier] || g.tier}</span><span>${t('阶')}</span>
             ${cap != null ? html`<b class="num diy-check__count">${got}/${cap}</b>` : null}</h2>
           <div class="diy-check__grid">
@@ -126,7 +135,8 @@ export function DiyCheckScreen() {
             })}
           </div>
         </section>`;
-      })}
+            })
+      }
     </main>
     <footer class="brief__foot">
       ${!pub.diyCheck?.untimed ? html`<p class="diy-check__hint">${t('超时未确认时，按槽位顺序自动带入')}</p>` : null}

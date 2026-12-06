@@ -14,7 +14,8 @@ export const MARCH7_LOCK = `plugins/${ID}/plugin.lock.json`;
 export const MARCH7_RELEASE_LOCK = 'tools/assets/march7-release.json';
 
 const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
-const matches = (data, pin) => data.length === pin.bytes && createHash('sha256').update(data).digest('hex') === pin.sha256;
+const matches = (data, pin) =>
+  data.length === pin.bytes && createHash('sha256').update(data).digest('hex') === pin.sha256;
 const mediaPath = (name) => /^(assets|fx|voice)\//.test(name);
 const validPin = (pin) => Number.isSafeInteger(pin?.bytes) && pin.bytes > 0 && /^[0-9a-f]{64}$/.test(pin.sha256);
 const validVersion = (version) => typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version);
@@ -23,7 +24,8 @@ function assetSpec(root) {
   const dir = plainPath(root, `plugins/${ID}`);
   const lock = json(path.join(root, MARCH7_RELEASE_LOCK));
   const { version } = json(path.join(root, 'package.json'));
-  if (lock.id !== ID || !validVersion(lock.version) || !validVersion(version)) throw new Error('Invalid March 7th release version');
+  if (lock.id !== ID || !validVersion(lock.version) || !validVersion(version))
+    throw new Error('Invalid March 7th release version');
   const files = new Map(Object.entries(lock.files));
   if (!files.size || [...files].some(([name, pin]) => !mediaPath(name) || !isPackPath(name) || !validPin(pin))) {
     throw new Error('Invalid March 7th release lock');
@@ -33,8 +35,16 @@ function assetSpec(root) {
   const bytes = [...files.values()].reduce((sum, pin) => sum + pin.bytes, 0);
   // ZIP headers and filenames fit in this allowance for the locked set.
   const zipBytes = bytes + 64 * 1024;
-  return { dir, files, bytes, zipBytes, name, version: lock.version, url: `${REPO}/releases/download/${tag}/${name}`,
-    cache: path.join(root, '.cache', 'plugin-assets', name) };
+  return {
+    dir,
+    files,
+    bytes,
+    zipBytes,
+    name,
+    version: lock.version,
+    url: `${REPO}/releases/download/${tag}/${name}`,
+    cache: path.join(root, '.cache', 'plugin-assets', name),
+  };
 }
 
 function readBounded(file, maxBytes) {
@@ -45,7 +55,10 @@ function readBounded(file, maxBytes) {
 
 function readArchive(zip, spec) {
   const entries = readPluginZip(zip, { maxBytes: spec.bytes, maxFiles: spec.files.size });
-  if (entries.length !== spec.files.size || entries.some(({ name, data }) => !spec.files.has(name) || !matches(data, spec.files.get(name)))) {
+  if (
+    entries.length !== spec.files.size ||
+    entries.some(({ name, data }) => !spec.files.has(name) || !matches(data, spec.files.get(name)))
+  ) {
     throw new Error(`${spec.name} does not match the March 7th release lock`);
   }
   return entries;
@@ -63,16 +76,18 @@ function writeAtomic(file, data) {
 }
 
 function missingAssets(spec, localFiles) {
-  return [...spec.files].filter(([name, pin]) => {
-    const file = plainPath(spec.dir, name);
-    const st = fs.lstatSync(file, { throwIfNoEntry: false });
-    if (!st) return true;
-    if (!st.isFile()) throw new Error(`${name} is not a regular file`);
-    const localPin = localFiles[name];
-    if (st.size !== pin.bytes && (!validPin(localPin) || st.size !== localPin.bytes)) return true;
-    const data = fs.readFileSync(file);
-    return !matches(data, pin) && (!validPin(localPin) || !matches(data, localPin));
-  }).map(([name]) => name);
+  return [...spec.files]
+    .filter(([name, pin]) => {
+      const file = plainPath(spec.dir, name);
+      const st = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (!st) return true;
+      if (!st.isFile()) throw new Error(`${name} is not a regular file`);
+      const localPin = localFiles[name];
+      if (st.size !== pin.bytes && (!validPin(localPin) || st.size !== localPin.bytes)) return true;
+      const data = fs.readFileSync(file);
+      return !matches(data, pin) && (!validPin(localPin) || !matches(data, localPin));
+    })
+    .map(([name]) => name);
 }
 
 export async function setupMarch7(root, { archive = '', check = false, download = fetchHttps } = {}) {
@@ -81,7 +96,7 @@ export async function setupMarch7(root, { archive = '', check = false, download 
   const localFiles = () => {
     if (!fs.existsSync(localLock)) return {};
     const lock = json(localLock);
-    return lock.id === ID ? lock.files ?? {} : {};
+    return lock.id === ID ? (lock.files ?? {}) : {};
   };
   if (check || !archive) {
     const missing = missingAssets(spec, localFiles());
@@ -93,7 +108,9 @@ export async function setupMarch7(root, { archive = '', check = false, download 
   if (archive) {
     entries = readArchive(readBounded(archive, spec.zipBytes), spec);
   } else {
-    try { entries = readArchive(readBounded(spec.cache, spec.zipBytes), spec); } catch {
+    try {
+      entries = readArchive(readBounded(spec.cache, spec.zipBytes), spec);
+    } catch {
       const zip = await download(spec.url, { maxBytes: spec.zipBytes });
       entries = readArchive(zip, spec);
       writeAtomic(spec.cache, zip);
@@ -111,7 +128,9 @@ export async function setupMarch7(root, { archive = '', check = false, download 
 export function packageMarch7(root, outputDir = '', { force = false } = {}) {
   const spec = assetSpec(root);
   if (json(plainPath(spec.dir, 'plugin.json')).version !== spec.version) {
-    throw new Error('March 7th plugin version differs from the release lock. Refresh the release lock before packaging.');
+    throw new Error(
+      'March 7th plugin version differs from the release lock. Refresh the release lock before packaging.',
+    );
   }
   const file = outputDir ? path.resolve(outputDir, spec.name) : spec.cache;
   if (file !== spec.cache && fs.existsSync(file)) {
@@ -119,7 +138,8 @@ export function packageMarch7(root, outputDir = '', { force = false } = {}) {
       readArchive(readBounded(file, spec.zipBytes), spec);
       return file;
     } catch (error) {
-      if (!force) throw new Error(`Existing attachment does not match the March 7th release lock: ${file}`, { cause: error });
+      if (!force)
+        throw new Error(`Existing attachment does not match the March 7th release lock: ${file}`, { cause: error });
     }
   }
   let zip;
@@ -153,7 +173,9 @@ function refreshReleaseLock(root) {
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   try {
-    console.log(process.argv[2] === '--refresh-release-lock' ? refreshReleaseLock(root) : packageMarch7(root, process.argv[2]));
+    console.log(
+      process.argv[2] === '--refresh-release-lock' ? refreshReleaseLock(root) : packageMarch7(root, process.argv[2]),
+    );
   } catch (error) {
     console.error(`March 7th assets: ${error.message}`);
     process.exitCode = 1;

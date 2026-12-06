@@ -42,7 +42,8 @@ export function pieceSlot(piece) {
   if (!piece || typeof piece !== 'object') return null;
   if (piece.area === 'hand' && Number.isInteger(piece.idx)) return { area: 'hand', idx: piece.idx };
   if (piece.area === 'temp' && Number.isInteger(piece.idx)) return { area: 'temp', idx: piece.idx };
-  if (Number.isInteger(piece.row) && Number.isInteger(piece.col)) return { area: 'board', row: piece.row, col: piece.col };
+  if (Number.isInteger(piece.row) && Number.isInteger(piece.col))
+    return { area: 'board', row: piece.row, col: piece.col };
   return null;
 }
 
@@ -54,14 +55,15 @@ export function tileSlot(tile, geo = GEO) {
   if (!tile || !Number.isInteger(tile.row) || !Number.isInteger(tile.col)) return null;
   const { row, col } = tile;
   if (row === geo.HAND_ROW && col >= 0 && col < geo.HAND_SIZE) return { area: 'hand', idx: col };
-  if (row === geo.TEMP_ROW && col >= geo.TEMP_C0 && col < geo.TEMP_C0 + geo.TEMP_SIZE) return { area: 'temp', idx: col - geo.TEMP_C0 };
+  if (row === geo.TEMP_ROW && col >= geo.TEMP_C0 && col < geo.TEMP_C0 + geo.TEMP_SIZE)
+    return { area: 'temp', idx: col - geo.TEMP_C0 };
   const F = geo.FIELD;
   if (row >= F.r0 && row <= F.r1 && col >= F.c0 && col <= F.c1) return { area: 'board', row, col };
   return null;
 }
 
-export const sameSlot = (a, b) => !!a && !!b && a.area === b.area &&
-  (a.area === 'board' ? a.row === b.row && a.col === b.col : a.idx === b.idx);
+export const sameSlot = (a, b) =>
+  !!a && !!b && a.area === b.area && (a.area === 'board' ? a.row === b.row && a.col === b.col : a.idx === b.idx);
 
 /**
  * Decide what a release does.
@@ -92,7 +94,8 @@ export function resolveDrop(p) {
 export function dragStandTile(move, geo = GEO) {
   const t = move && move.legal === true ? move.target : null;
   if (!t) return null;
-  if (t.area === 'board' && Number.isInteger(t.row) && Number.isInteger(t.col)) return { row: t.row, col: t.col, bench: false };
+  if (t.area === 'board' && Number.isInteger(t.row) && Number.isInteger(t.col))
+    return { row: t.row, col: t.col, bench: false };
   if (t.area === 'hand' && Number.isInteger(t.idx)) return { row: geo.HAND_ROW, col: t.idx, bench: true };
   return null;
 }
@@ -102,12 +105,20 @@ export function isLegal(canPlace, piece, slot) {
   if (!slot || slot.area === 'outside') return false;
   if (slot.area === 'temp') {
     if (typeof canPlace !== 'function') return false;
-    try { return canPlace(piece, GEO.TEMP_ROW, GEO.TEMP_C0 + slot.idx, slot) === true; } catch { return false; }
+    try {
+      return canPlace(piece, GEO.TEMP_ROW, GEO.TEMP_C0 + slot.idx, slot) === true;
+    } catch {
+      return false;
+    }
   }
   if (typeof canPlace !== 'function') return true;
   const row = slot.area === 'board' ? slot.row : GEO.HAND_ROW;
   const col = slot.area === 'board' ? slot.col : slot.idx;
-  try { return canPlace(piece, row, col, slot) !== false; } catch { return false; }
+  try {
+    return canPlace(piece, row, col, slot) !== false;
+  } catch {
+    return false;
+  }
 }
 
 const DEFAULTS = { threshold: 6, touchThreshold: 10, longPressMs: 480 };
@@ -134,18 +145,52 @@ export function createDragController(hooks) {
   let hoverUid = null;
   let hoverTileKey = '';
 
-  const emit = (name, payload) => { try { h.emit(name, payload); } catch (err) { console.error('[drag] listener failed', err); } };
+  const emit = (name, payload) => {
+    try {
+      h.emit(name, payload);
+    } catch (err) {
+      console.error('[drag] listener failed', err);
+    }
+  };
   const draggable = (piece) => !!piece && piece.draggable !== false && piece.uid != null;
-  const tileAt = (x, y) => { try { return h.pickTile(x, y); } catch { return null; } };
-  const pieceAt = (x, y) => { try { return h.hitPiece(x, y); } catch { return null; } };
-  const overCanvas = (cx, cy) => { try { return h.isOverCanvas ? h.isOverCanvas(cx, cy) !== false : true; } catch { return true; } };
+  const tileAt = (x, y) => {
+    try {
+      return h.pickTile(x, y);
+    } catch {
+      return null;
+    }
+  };
+  const pieceAt = (x, y) => {
+    try {
+      return h.hitPiece(x, y);
+    } catch {
+      return null;
+    }
+  };
+  const overCanvas = (cx, cy) => {
+    try {
+      return h.isOverCanvas ? h.isOverCanvas(cx, cy) !== false : true;
+    } catch {
+      return true;
+    }
+  };
 
   function setHoverTile(tile) {
     const slot = tile ? tileSlot(tile) : null;
     const key = tile ? `${tile.row},${tile.col}` : '';
     if (key === hoverTileKey) return;
     hoverTileKey = key;
-    emit('tileHover', tile ? { row: tile.row, col: tile.col, area: slot ? slot.area : null, idx: slot && slot.area !== 'board' ? slot.idx : undefined } : null);
+    emit(
+      'tileHover',
+      tile
+        ? {
+            row: tile.row,
+            col: tile.col,
+            area: slot ? slot.area : null,
+            idx: slot && slot.area !== 'board' ? slot.idx : undefined,
+          }
+        : null,
+    );
   }
 
   function setHoverPiece(piece, e) {
@@ -155,7 +200,12 @@ export function createDragController(hooks) {
     emit('pieceHover', piece ? { uid, piece, clientX: e.clientX, clientY: e.clientY } : { uid: null });
   }
 
-  function clearTimer() { if (st && st.timer != null) { clearT(st.timer); st.timer = null; } }
+  function clearTimer() {
+    if (st && st.timer != null) {
+      clearT(st.timer);
+      st.timer = null;
+    }
+  }
 
   function startDrag(e) {
     clearTimer();
@@ -172,7 +222,16 @@ export function createDragController(hooks) {
     const slot = over && tile ? tileSlot(tile) : null;
     const legal = !!slot && (slot.area === 'board' || !sameSlot(slot, st.from)) && isLegal(canPlace, st.piece, slot);
     setHoverTile(over ? tile : null);
-    emit('pieceDragMove', { uid: st.piece.uid, piece: st.piece, x: e.x, y: e.y, clientX: e.clientX, clientY: e.clientY, target: slot, legal });
+    emit('pieceDragMove', {
+      uid: st.piece.uid,
+      piece: st.piece,
+      x: e.x,
+      y: e.y,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      target: slot,
+      legal,
+    });
   }
 
   function endDrag(e, cancelled) {
@@ -182,7 +241,15 @@ export function createDragController(hooks) {
     let dropped = false;
     if (!cancelled) {
       const tile = tileAt(e.x, e.y);
-      const d = resolveDrop({ piece: s.piece, from: s.from, tile, overCanvas: overCanvas(e.clientX, e.clientY), clientX: e.clientX, clientY: e.clientY, canPlace });
+      const d = resolveDrop({
+        piece: s.piece,
+        from: s.from,
+        tile,
+        overCanvas: overCanvas(e.clientX, e.clientY),
+        clientX: e.clientX,
+        clientY: e.clientY,
+        canPlace,
+      });
       if (d.kind === 'drop') {
         dropped = true;
         emit('pieceDrop', { uid: s.piece.uid, piece: s.piece, from: s.from, target: d.target });
@@ -192,36 +259,67 @@ export function createDragController(hooks) {
   }
 
   return {
-    get editable() { return editable; },
-    get dragging() { return !!st && st.mode === 'dragging'; },
-    get dragPiece() { return st && st.mode === 'dragging' ? st.piece : null; },
-    get hoverUid() { return hoverUid; },
+    get editable() {
+      return editable;
+    },
+    get dragging() {
+      return !!st && st.mode === 'dragging';
+    },
+    get dragPiece() {
+      return st && st.mode === 'dragging' ? st.piece : null;
+    },
+    get hoverUid() {
+      return hoverUid;
+    },
 
     setEditable(v) {
       editable = !!v;
       if (!editable && st && st.mode === 'dragging') endDrag(null, true);
     },
-    setCanPlace(fn) { canPlace = typeof fn === 'function' ? fn : null; },
+    setCanPlace(fn) {
+      canPlace = typeof fn === 'function' ? fn : null;
+    },
 
     /** e: { pointerId, pointerType, button, x, y (canvas CSS px), clientX, clientY } */
     pointerDown(e) {
       if (st) return false; // one pointer at a time
       const piece = pieceAt(e.x, e.y);
-      if (!piece) { setHoverTile(tileAt(e.x, e.y)); return false; }
+      if (!piece) {
+        setHoverTile(tileAt(e.x, e.y));
+        return false;
+      }
       if (e.button === 2) {
         emit('pieceClick', { uid: piece.uid, piece, button: 2, detail: true, clientX: e.clientX, clientY: e.clientY });
         emit('pieceDetail', { uid: piece.uid, piece, clientX: e.clientX, clientY: e.clientY });
         return true;
       }
       if (e.button != null && e.button !== 0) return false;
-      st = { mode: 'pressed', pointerId: e.pointerId, pointerType: e.pointerType || 'mouse', piece, from: pieceSlot(piece), sx: e.x, sy: e.y, cx: e.clientX, cy: e.clientY, timer: null };
+      st = {
+        mode: 'pressed',
+        pointerId: e.pointerId,
+        pointerType: e.pointerType || 'mouse',
+        piece,
+        from: pieceSlot(piece),
+        sx: e.x,
+        sy: e.y,
+        cx: e.clientX,
+        cy: e.clientY,
+        timer: null,
+      };
       if (st.pointerType === 'touch' || st.pointerType === 'pen') {
         const snapshot = st;
         st.timer = setT(() => {
           if (st !== snapshot || st.mode !== 'pressed') return;
           st.timer = null;
           st.mode = 'held';
-          emit('pieceClick', { uid: piece.uid, piece, button: 0, detail: true, clientX: snapshot.cx, clientY: snapshot.cy });
+          emit('pieceClick', {
+            uid: piece.uid,
+            piece,
+            button: 0,
+            detail: true,
+            clientX: snapshot.cx,
+            clientY: snapshot.cy,
+          });
           emit('pieceDetail', { uid: piece.uid, piece, clientX: snapshot.cx, clientY: snapshot.cy });
         }, h.longPressMs);
       }
@@ -240,23 +338,40 @@ export function createDragController(hooks) {
         const th = st.pointerType === 'touch' ? h.touchThreshold : h.threshold;
         if (Math.hypot(e.x - st.sx, e.y - st.sy) >= th) {
           if (editable && draggable(st.piece)) startDrag(e);
-          else { clearTimer(); st.mode = 'held'; }
+          else {
+            clearTimer();
+            st.mode = 'held';
+          }
         }
       } else if (st.mode === 'dragging') moveDrag(e);
     },
 
     pointerUp(e) {
       if (!st || e.pointerId !== st.pointerId) return;
-      if (st.mode === 'dragging') { endDrag(e, false); return; }
+      if (st.mode === 'dragging') {
+        endDrag(e, false);
+        return;
+      }
       const s = st;
       clearTimer();
       st = null;
-      if (s.mode === 'pressed') emit('pieceClick', { uid: s.piece.uid, piece: s.piece, button: 0, detail: false, clientX: e.clientX, clientY: e.clientY });
+      if (s.mode === 'pressed')
+        emit('pieceClick', {
+          uid: s.piece.uid,
+          piece: s.piece,
+          button: 0,
+          detail: false,
+          clientX: e.clientX,
+          clientY: e.clientY,
+        });
     },
 
     pointerCancel(e) {
       if (!st || (e && e.pointerId !== st.pointerId)) return;
-      if (st.mode === 'dragging') { endDrag(e, true); return; }
+      if (st.mode === 'dragging') {
+        endDrag(e, true);
+        return;
+      }
       clearTimer();
       st = null;
     },
@@ -279,7 +394,10 @@ export function createDragController(hooks) {
     /** Abort any interaction (piece list replaced, view destroyed…). */
     reset() {
       if (st && st.mode === 'dragging') endDrag(null, true);
-      else { clearTimer(); st = null; }
+      else {
+        clearTimer();
+        st = null;
+      }
       hoverUid = null;
       hoverTileKey = '';
     },

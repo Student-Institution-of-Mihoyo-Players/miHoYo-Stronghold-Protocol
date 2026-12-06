@@ -176,112 +176,60 @@
       {
         "key": "chess_item_2_02_e",
         "name": "紧急调度券",
-        "hooks": [
-          "onEquip"
-        ]
+        "hooks": ["onEquip"]
       },
       {
         "key": "chess_item_4_01_e",
         "name": "寻呼模块",
-        "hooks": [
-          "onEquip"
-        ]
+        "hooks": ["onEquip"]
       },
       {
         "key": "chess_item_6_03_m",
         "name": "教鞭",
-        "hooks": [
-          "onArt"
-        ]
+        "hooks": ["onArt"]
       },
       {
         "key": "chess_item_6_01_m",
         "name": "“神秘顾客”",
-        "hooks": [
-          "onArt"
-        ]
+        "hooks": ["onArt"]
       },
       {
         "key": "chess_item_6_02_m",
         "name": "画卷",
-        "hooks": [
-          "onArt"
-        ]
+        "hooks": ["onArt"]
       },
       {
         "key": "chess_item_6_01_m",
         "name": "“神秘顾客”",
-        "hooks": [
-          "onDestroy"
-        ]
+        "hooks": ["onDestroy"]
       },
       {
         "key": "chess_item_6_03_e",
         "name": "天师古鼎",
-        "hooks": [
-          "onGain"
-        ]
+        "hooks": ["onGain"]
       }
     ]
   },
   "registry": {
     "itemHooks": {
-      "item:chess_item_1_03_e": [
-        "onEquip"
-      ],
-      "item:chess_item_1_04_e": [
-        "onEquip"
-      ],
-      "item:chess_item_2_02_e": [
-        "onEquip"
-      ],
-      "item:chess_item_2_05_e": [
-        "onEquip"
-      ],
-      "item:chess_item_2_06_e": [
-        "onEquip"
-      ],
-      "item:chess_item_2_07_e": [
-        "onEquip"
-      ],
-      "item:chess_item_3_12_e": [
-        "onEquip"
-      ],
-      "item:chess_item_4_01_e": [
-        "onEquip"
-      ],
-      "item:chess_item_5_04_e": [
-        "onEquip"
-      ],
-      "item:chess_item_5_05_e": [
-        "onEquip"
-      ],
-      "item:chess_item_5_06_e": [
-        "onEquip",
-        "onRoundStart"
-      ],
-      "item:chess_item_5_07_e": [
-        "onSold"
-      ],
-      "item:chess_item_5_08_e": [
-        "onBattleResult"
-      ],
-      "item:chess_item_6_01_m": [
-        "onArt",
-        "onDestroy"
-      ],
-      "item:chess_item_6_02_m": [
-        "onArt"
-      ],
-      "item:chess_item_6_03_e": [
-        "onGain"
-      ],
-      "item:chess_item_6_03_m": [
-        "onArt"
-      ],
-      "item:chess_item_6_08_e": [
-        "onEquip"
-      ]
+      "item:chess_item_1_03_e": ["onEquip"],
+      "item:chess_item_1_04_e": ["onEquip"],
+      "item:chess_item_2_02_e": ["onEquip"],
+      "item:chess_item_2_05_e": ["onEquip"],
+      "item:chess_item_2_06_e": ["onEquip"],
+      "item:chess_item_2_07_e": ["onEquip"],
+      "item:chess_item_3_12_e": ["onEquip"],
+      "item:chess_item_4_01_e": ["onEquip"],
+      "item:chess_item_5_04_e": ["onEquip"],
+      "item:chess_item_5_05_e": ["onEquip"],
+      "item:chess_item_5_06_e": ["onEquip", "onRoundStart"],
+      "item:chess_item_5_07_e": ["onSold"],
+      "item:chess_item_5_08_e": ["onBattleResult"],
+      "item:chess_item_6_01_m": ["onArt", "onDestroy"],
+      "item:chess_item_6_02_m": ["onArt"],
+      "item:chess_item_6_03_e": ["onGain"],
+      "item:chess_item_6_03_m": ["onArt"],
+      "item:chess_item_6_08_e": ["onEquip"]
     }
   }
 }

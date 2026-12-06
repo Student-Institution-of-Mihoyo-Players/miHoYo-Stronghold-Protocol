@@ -24,13 +24,19 @@ export default {
       skills: altSkills(chess, d, bb, {
         skchr_swire_1: () => ({ kind: 'duration', onStart: refresh, onEnd: refresh }),
       }),
-      talents: [{ install(battle, unit) {
-        unit.mem.swireAura = aura(battle, unit, {
-          key: 'talent:swire_guide', side: 'ally', tiles: () => gridKeys(skillTGrid && unit.skill?.active ? skillTGrid : tGrid, unit),
-          filter: (a) => String(a.def?.position ?? 'MELEE').toUpperCase() === 'MELEE',
-          mods: () => ({ atkPct: num(t0.atk) * (unit.skill?.active ? scale : 1) }),
-        });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            unit.mem.swireAura = aura(battle, unit, {
+              key: 'talent:swire_guide',
+              side: 'ally',
+              tiles: () => gridKeys(skillTGrid && unit.skill?.active ? skillTGrid : tGrid, unit),
+              filter: (a) => String(a.def?.position ?? 'MELEE').toUpperCase() === 'MELEE',
+              mods: () => ({ atkPct: num(t0.atk) * (unit.skill?.active ? scale : 1) }),
+            });
+          },
+        },
+      ],
     };
   },
 };

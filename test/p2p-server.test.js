@@ -11,7 +11,17 @@ import { ERR } from '../shared/constants.js';
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const stateOnly = ({ deliveryEpoch: _epoch, deliverySeq: _seq, ...state }) => state;
 function socket() {
-  return { readyState: 1, bufferedAmount: 0, frames: [], send(frame) { this.frames.push(JSON.parse(frame)); }, terminate() { this.readyState = 3; } };
+  return {
+    readyState: 1,
+    bufferedAmount: 0,
+    frames: [],
+    send(frame) {
+      this.frames.push(JSON.parse(frame));
+    },
+    terminate() {
+      this.readyState = 3;
+    },
+  };
 }
 
 function setup(t, count = 3, options = {}) {
@@ -23,23 +33,55 @@ function setup(t, count = 3, options = {}) {
   const room = new Room('ABCD', 'coop', 'NORMAL', clock);
   lobby.rooms.set(room.code, room);
   const clients = Array.from({ length: count }, (_, i) => {
-    const session = { playerId: `player-${i}`, name: `Player ${i}`, connected: true, roomCode: room.code, ws: socket() };
+    const session = {
+      playerId: `player-${i}`,
+      name: `Player ${i}`,
+      connected: true,
+      roomCode: room.code,
+      ws: socket(),
+    };
     members.set(session.playerId, session);
     room.seats[i] = lobby.humanSeat(i, session);
     return session;
   });
   room.hostId = clients[0].playerId;
   t.after(() => lobby.shutdown());
-  const clear = () => { for (const client of clients) client.ws.frames.length = 0; };
+  const clear = () => {
+    for (const client of clients) client.ws.frames.length = 0;
+  };
   const enable = (client, enabled = true) => lobby.onMessage(client, { t: 'p2p.enable', enabled });
   const plan = () => lobby.peerRelay.rooms.get(room);
-  const ready = (client, seq = 0, enabled = true) => lobby.onMessage(client, { t: 'p2p.ready', epoch: plan().epoch, ready: enabled, seq });
-  const start = () => { clients.forEach((c) => enable(c)); clients.forEach((c) => ready(c)); clear(); };
-  return { lobby, room, clients, members, clear, enable, plan, ready, start, advance: (ms) => { clock += ms; } };
+  const ready = (client, seq = 0, enabled = true) =>
+    lobby.onMessage(client, { t: 'p2p.ready', epoch: plan().epoch, ready: enabled, seq });
+  const start = () => {
+    clients.forEach((c) => enable(c));
+    clients.forEach((c) => ready(c));
+    clear();
+  };
+  return {
+    lobby,
+    room,
+    clients,
+    members,
+    clear,
+    enable,
+    plan,
+    ready,
+    start,
+    advance: (ms) => {
+      clock += ms;
+    },
+  };
 }
 
 test('public fanout sends one verifiable envelope and preserves the original replay bytes', (t) => {
-  const { lobby, room, clients: [a, b, c], start, plan } = setup(t);
+  const {
+    lobby,
+    room,
+    clients: [a, b, c],
+    start,
+    plan,
+  } = setup(t);
   start();
   const payload = { t: 'm.public', serverNow: 1000, round: 1, padding: 'abc'.repeat(500) };
   const original = lobby.broadcastRoom(room, payload);
@@ -54,9 +96,19 @@ test('public fanout sends one verifiable envelope and preserves the original rep
   const key = createPublicKey({ key: lobby.peerRelay.keys.publicKey.export({ format: 'jwk' }), format: 'jwk' });
   const signed = Buffer.from(JSON.stringify([frame.epoch, frame.seq, frame.payload]));
   assert(verify('sha256', signed, { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(frame.signature, 'base64')));
-  assert(!verify('sha256', Buffer.from(JSON.stringify([frame.epoch, frame.seq, original + ' '])),
-    { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(frame.signature, 'base64')), 'a relay cannot alter state');
-  assert(Buffer.byteLength(JSON.stringify(frame)) < 2 * Buffer.byteLength(original), 'fanout reduces WS snapshot bytes');
+  assert(
+    !verify(
+      'sha256',
+      Buffer.from(JSON.stringify([frame.epoch, frame.seq, original + ' '])),
+      { key, dsaEncoding: 'ieee-p1363' },
+      Buffer.from(frame.signature, 'base64'),
+    ),
+    'a relay cannot alter state',
+  );
+  assert(
+    Buffer.byteLength(JSON.stringify(frame)) < 2 * Buffer.byteLength(original),
+    'fanout reduces WS snapshot bytes',
+  );
 });
 
 test('private state, commands, and every event stay on WebSocket; unicast public resync is unchanged', (t) => {
@@ -69,16 +121,31 @@ test('private state, commands, and every event stay on WebSocket; unicast public
   clear();
   lobby.sendToPlayer(room, clients[1].playerId, { t: 'm.private', gold: 10 });
   lobby.sendToPlayer(room, clients[1].playerId, { t: 'm.public', serverNow: 123 });
-  assert.deepEqual(clients[1].ws.frames.map(stateOnly), [{ t: 'm.private', gold: 10 }, { t: 'm.public', serverNow: 123 }]);
+  assert.deepEqual(clients[1].ws.frames.map(stateOnly), [
+    { t: 'm.private', gold: 10 },
+    { t: 'm.public', serverNow: 123 },
+  ]);
   assert.equal(clients[0].ws.frames.length + clients[2].ws.frames.length, 0);
   const calls = [];
-  room.match = { handle(id, msg) { calls.push({ id, msg }); return { ok: true }; } };
+  room.match = {
+    handle(id, msg) {
+      calls.push({ id, msg });
+      return { ok: true };
+    },
+  };
   assert.deepEqual(lobby.onMessage(clients[1], { t: 'g.ready', ready: true }), { ok: true });
   assert.equal(calls[0].id, clients[1].playerId);
 });
 
 test('transport readiness bypasses a plugin match queue and stays bound to its source socket', (t) => {
-  const { lobby, room, clients: [a, b], enable, ready, plan } = setup(t, 2);
+  const {
+    lobby,
+    room,
+    clients: [a, b],
+    enable,
+    ready,
+    plan,
+  } = setup(t, 2);
   // An unresolved gameplay request keeps a plugin host's normal room messages queued.
   room.queue.pending = 1;
   room.queue.tail = new Promise(() => {});
@@ -90,7 +157,11 @@ test('transport readiness bypasses a plugin match queue and stays bound to its s
   const previous = plan();
   a.ws = socket();
   lobby.sendState(room, a);
-  assert.equal(lobby.peerRelay.capable(a), false, 'the previous page cannot opt in its replacement through a delayed handler');
+  assert.equal(
+    lobby.peerRelay.capable(a),
+    false,
+    'the previous page cannot opt in its replacement through a delayed handler',
+  );
   assert.equal(lobby.peerRelay.rooms.size, 0);
   assert(previous.peers.every((p) => !p.ready && p.timer === null));
 });
@@ -105,20 +176,31 @@ test('upstream plugin content and session-claim validation remain compatible wit
     { t: 'room.setMode', modeId: 'sample:mode' },
     { t: 'room.contentReady', cs, ok: true },
     { t: 'room.consent', cs, accept: true },
-  ]) assert.equal(validateC2S(message), null, JSON.stringify(message));
+  ])
+    assert.equal(validateC2S(message), null, JSON.stringify(message));
   assert(validateC2S({ t: 'hello', name: 'Player', noReplace: 'true' }));
   assert(validateC2S({ t: 'room.create', mode: 'coop', difficulty: 'NORMAL', test: false }));
 });
 
 test('opt-in, opt-out, nonready members, unsupported clients, and solo games retain WS coverage', (t) => {
-  const { lobby, room, clients: [a, b, c, d], enable, ready, clear, plan } = setup(t, 4);
+  const {
+    lobby,
+    room,
+    clients: [a, b, c, d],
+    enable,
+    ready,
+    clear,
+    plan,
+  } = setup(t, 4);
   [a, b, c].forEach((x) => enable(x));
   const config = a.ws.frames.findLast((f) => f.t === 'p2p.config' && f.enabled);
   assert.deepEqual(config.peers, [a.playerId, b.playerId, c.playerId]);
   assert.equal(config.relayId, a.playerId);
   assert.equal(config.publicKey.d, undefined);
   assert.deepEqual(config.iceServers, []);
-  ready(a); ready(b); clear();
+  ready(a);
+  ready(b);
+  clear();
   lobby.broadcastRoom(room, { t: 'm.public', turn: 1 });
   assert.equal(a.ws.frames[0].t, 'p2p.frame');
   assert.equal(b.ws.frames.length, 0, 'a ready receiver is served by the relay');
@@ -128,7 +210,10 @@ test('opt-in, opt-out, nonready members, unsupported clients, and solo games ret
   const oldEpoch = plan().epoch;
   enable(b, false);
   assert.notEqual(plan().epoch, oldEpoch);
-  assert.equal(plan().peers.some((p) => p.session === b), false);
+  assert.equal(
+    plan().peers.some((p) => p.session === b),
+    false,
+  );
   clear();
   lobby.broadcastRoom(room, { t: 'm.public', turn: 2 });
   for (const x of [a, b, c, d]) assert.deepEqual(x.ws.frames.map(stateOnly), [{ t: 'm.public', turn: 2 }]);
@@ -140,13 +225,29 @@ test('opt-in, opt-out, nonready members, unsupported clients, and solo games ret
 });
 
 test('signaling is bounded and restricted to the current room, epoch, and star links', (t) => {
-  const { lobby, room, clients: [a, b, c], members, start, plan } = setup(t);
+  const {
+    lobby,
+    room,
+    clients: [a, b, c],
+    members,
+    start,
+    plan,
+  } = setup(t);
   start();
   const signal = { t: 'p2p.signal', epoch: plan().epoch, to: b.playerId, description: { type: 'offer', sdp: 'v=0' } };
   assert.deepEqual(lobby.onMessage(a, signal), { ok: true });
-  assert.deepEqual(b.ws.frames[0], { t: 'p2p.signal', epoch: plan().epoch, from: a.playerId, description: signal.description });
+  assert.deepEqual(b.ws.frames[0], {
+    t: 'p2p.signal',
+    epoch: plan().epoch,
+    from: a.playerId,
+    description: signal.description,
+  });
   assert.equal(lobby.onMessage(b, { ...signal, to: c.playerId }).error, ERR.BAD_TARGET);
-  assert.deepEqual(lobby.onMessage(a, { ...signal, epoch: 'stale' }), { ok: true }, 'late negotiation after topology change is harmless');
+  assert.deepEqual(
+    lobby.onMessage(a, { ...signal, epoch: 'stale' }),
+    { ok: true },
+    'late negotiation after topology change is harmless',
+  );
   assert.equal(b.ws.frames.length, 1, 'stale signal is never forwarded');
   assert.deepEqual(lobby.onMessage(c, { t: 'p2p.ready', epoch: 'stale', ready: true, seq: 999 }), { ok: true });
   const stranger = { playerId: 'outside', connected: true, roomCode: 'EFGH', ws: socket() };
@@ -160,7 +261,12 @@ test('signaling is bounded and restricted to the current room, epoch, and star l
 });
 
 test('protocol rejects injection, ambiguous signals, oversized SDP, and invalid acknowledgement sequences', () => {
-  const signal = { t: 'p2p.signal', epoch: 'epoch', to: 'player', candidate: { candidate: '', sdpMid: null, sdpMLineIndex: null } };
+  const signal = {
+    t: 'p2p.signal',
+    epoch: 'epoch',
+    to: 'player',
+    candidate: { candidate: '', sdpMid: null, sdpMLineIndex: null },
+  };
   assert.equal(validateC2S(signal), null);
   assert(validateC2S({ ...signal, description: { type: 'offer', sdp: 'x' } }));
   assert(validateC2S({ ...signal, candidate: undefined }));
@@ -172,7 +278,15 @@ test('protocol rejects injection, ambiguous signals, oversized SDP, and invalid 
 });
 
 test('an acknowledged snapshot still comes back on WebSocket by the original deadline', async (t) => {
-  const { lobby, room, clients: [a, b], start, ready, plan, clear } = setup(t, 2, { ackMs: 70 });
+  const {
+    lobby,
+    room,
+    clients: [a, b],
+    start,
+    ready,
+    plan,
+    clear,
+  } = setup(t, 2, { ackMs: 70 });
   start();
   lobby.broadcastRoom(room, { t: 'm.public', turn: 1 });
   const timer = plan().peers[1].timer;
@@ -198,7 +312,14 @@ test('an acknowledged snapshot still comes back on WebSocket by the original dea
 });
 
 test('a receiver that confirms a sequence it never applied still recovers the snapshot', async (t) => {
-  const { lobby, room, clients: [_a, b], start, ready, plan } = setup(t, 2, { ackMs: 60 });
+  const {
+    lobby,
+    room,
+    clients: [_a, b],
+    start,
+    ready,
+    plan,
+  } = setup(t, 2, { ackMs: 60 });
   start();
   lobby.broadcastRoom(room, { t: 'm.public', turn: 1, gold: 7 });
   // The receiver's pulse claims the newest sequence although the forwarded bytes never reached game state
@@ -216,11 +337,13 @@ test('a receiver that confirms a sequence it never applied still recovers the sn
 
 test('fresh readiness needs a lease; signing/ack timers are absent for raw-only and oversized state', (t) => {
   const { lobby, room, clients, start, plan, advance, clear } = setup(t, 2);
-  start(); advance(3001);
+  start();
+  advance(3001);
   lobby.broadcastRoom(room, { t: 'm.public', expired: true });
   for (const c of clients) assert.deepEqual(c.ws.frames.map(stateOnly), [{ t: 'm.public', expired: true }]);
   for (const p of plan().peers) assert.equal(p.timer, null);
-  start(); clear();
+  start();
+  clear();
   const payload = { t: 'm.public', text: 'x'.repeat(P2P_FRAME_BYTES) };
   lobby.broadcastRoom(room, payload);
   for (const c of clients) assert.deepEqual(c.ws.frames.map(stateOnly), [payload]);
@@ -229,7 +352,15 @@ test('fresh readiness needs a lease; signing/ack timers are absent for raw-only 
 });
 
 test('steady delayed ACK progress keeps the route while stagnant ACK heartbeats still time out', async (t) => {
-  const { lobby, room, clients: [a, b], start, ready, plan, clear } = setup(t, 2, { ackMs: 100 });
+  const {
+    lobby,
+    room,
+    clients: [a, b],
+    start,
+    ready,
+    plan,
+    clear,
+  } = setup(t, 2, { ackMs: 100 });
   start();
   lobby.broadcastRoom(room, { t: 'm.public', turn: 1 });
   const timer = plan().peers[1].timer;
@@ -237,7 +368,8 @@ test('steady delayed ACK progress keeps the route while stagnant ACK heartbeats 
   lobby.broadcastRoom(room, { t: 'm.public', turn: 2 });
   assert.equal(plan().peers[1].timer, timer, 'new state cannot postpone the deadline');
   // The receiver always lags the newest frame but keeps confirming: the watchdog re-sends and leaves the route up.
-  ready(a, 1); ready(b, 1);
+  ready(a, 1);
+  ready(b, 1);
   await pause(80);
   assert.equal(plan().peers[1].blocked, false, 'an advancing ACK is a healthy receiver, not a blackhole');
   assert.equal(plan().peers[1].ready, true);
@@ -251,7 +383,8 @@ test('steady delayed ACK progress keeps the route while stagnant ACK heartbeats 
   for (let turn = 4; turn <= 5; turn++) {
     await pause(40);
     lobby.broadcastRoom(room, { t: 'm.public', turn });
-    ready(a, turn - 1); ready(b, 1);  // the receiver's watermark never moves
+    ready(a, turn - 1);
+    ready(b, 1); // the receiver's watermark never moves
     assert.equal(plan().peers[1].timer, fixed, 'unchanged ACK heartbeats and new state do not hide a blackholed relay');
   }
   await pause(60);
@@ -262,10 +395,22 @@ test('steady delayed ACK progress keeps the route while stagnant ACK heartbeats 
 });
 
 test('public delivery stream orders raw, RTC, and direct snapshots across topology changes and room reuse', (t) => {
-  const { lobby, room, clients: [a, b], start, ready, enable, clear } = setup(t, 2);
+  const {
+    lobby,
+    room,
+    clients: [a, b],
+    start,
+    ready,
+    enable,
+    clear,
+  } = setup(t, 2);
   const initial = { t: 'm.public', serverNow: 1000, turn: 1 };
   const first = JSON.parse(lobby.broadcastRoom(room, initial));
-  assert.deepEqual(initial, { t: 'm.public', serverNow: 1000, turn: 1 }, 'transport metadata never mutates Match state');
+  assert.deepEqual(
+    initial,
+    { t: 'm.public', serverNow: 1000, turn: 1 },
+    'transport metadata never mutates Match state',
+  );
   assert.match(first.deliveryEpoch, /^[a-f0-9]{32}$/);
   assert.equal(first.deliverySeq, 1);
   start();
@@ -275,8 +420,15 @@ test('public delivery stream orders raw, RTC, and direct snapshots across topolo
   assert.deepEqual(JSON.parse(a.ws.frames.at(-1).payload), second);
   assert.equal(b.ws.frames.length, 0);
   ready(b, 1);
-  enable(b, false); clear();
-  lobby.sendToPlayer(room, b.playerId, { t: 'm.public', serverNow: 1000, turn: 3, deliverySeq: -10, deliveryEpoch: 'untrusted' });
+  enable(b, false);
+  clear();
+  lobby.sendToPlayer(room, b.playerId, {
+    t: 'm.public',
+    serverNow: 1000,
+    turn: 3,
+    deliverySeq: -10,
+    deliveryEpoch: 'untrusted',
+  });
   const direct = b.ws.frames[0];
   assert.equal(direct.deliveryEpoch, first.deliveryEpoch);
   assert.equal(direct.deliverySeq, 3, 'a direct snapshot shares the room-wide serial and overwrites supplied metadata');
@@ -285,26 +437,46 @@ test('public delivery stream orders raw, RTC, and direct snapshots across topolo
   assert.equal(fourth.deliveryEpoch, first.deliveryEpoch);
   const replacementRoom = new Room(room.code, 'coop', 'NORMAL', 1000);
   const replacement = JSON.parse(lobby.broadcastRoom(replacementRoom, { t: 'm.public', serverNow: 1000, turn: 1 }));
-  assert.notEqual(replacement.deliveryEpoch, first.deliveryEpoch, 'reusing the short join code cannot reuse the snapshot stream');
+  assert.notEqual(
+    replacement.deliveryEpoch,
+    first.deliveryEpoch,
+    'reusing the short join code cannot reuse the snapshot stream',
+  );
   assert.equal(replacement.deliverySeq, 1);
 });
 
 test('relay WS send failure immediately falls back for every receiver', (t) => {
-  const { lobby, room, clients: [a, b, c], start } = setup(t);
+  const {
+    lobby,
+    room,
+    clients: [a, b, c],
+    start,
+  } = setup(t);
   start();
-  a.ws.send = () => { throw new Error('socket failure'); };
+  a.ws.send = () => {
+    throw new Error('socket failure');
+  };
   const payload = { t: 'm.public', turn: 1 };
   lobby.broadcastRoom(room, payload);
   // The relay's socket cannot carry the fanout, so the route is dropped (every member is told peer delivery is off)
   // and the lobby sends its own copy to everyone.
   assert.deepEqual(b.ws.frames.filter((f) => f.t === 'm.public').map(stateOnly), [payload]);
   assert.deepEqual(c.ws.frames.filter((f) => f.t === 'm.public').map(stateOnly), [payload]);
-  assert.deepEqual(b.ws.frames.filter((f) => f.t === 'p2p.config'), [{ t: 'p2p.config', enabled: false }]);
+  assert.deepEqual(
+    b.ws.frames.filter((f) => f.t === 'p2p.config'),
+    [{ t: 'p2p.config', enabled: false }],
+  );
   assert.equal(lobby.peerRelay.rooms.size, 0);
 });
 
 test('raw fallback invalidates delayed peer bytes before a newer oversized snapshot', (t) => {
-  const { lobby, room, clients: [a, b], start, plan } = setup(t, 2);
+  const {
+    lobby,
+    room,
+    clients: [a, b],
+    start,
+    plan,
+  } = setup(t, 2);
   start();
   lobby.broadcastRoom(room, { t: 'm.public', serverNow: 1000, turn: 1 });
   const previous = plan();
@@ -318,7 +490,16 @@ test('raw fallback invalidates delayed peer bytes before a newer oversized snaps
 });
 
 test('membership, replacement, match lifecycle, disconnect, and shutdown invalidate stale routing and clean timers', (t) => {
-  const { lobby, room, clients: [a, b, c], start, plan, enable, ready, clear } = setup(t);
+  const {
+    lobby,
+    room,
+    clients: [a, b, c],
+    start,
+    plan,
+    enable,
+    ready,
+    clear,
+  } = setup(t);
   start();
   let epoch = plan().epoch;
   lobby.sendState(room, a);
@@ -331,16 +512,23 @@ test('membership, replacement, match lifecycle, disconnect, and shutdown invalid
   b.ws = socket();
   lobby.sendState(room, b);
   assert.notEqual(plan().epoch, epoch);
-  assert.equal(plan().peers.some((p) => p.session === b), false, 'replaced socket must opt in again');
-  enable(b); [a, b, c].forEach((x) => ready(x));
+  assert.equal(
+    plan().peers.some((p) => p.session === b),
+    false,
+    'replaced socket must opt in again',
+  );
+  enable(b);
+  [a, b, c].forEach((x) => ready(x));
   lobby.broadcastRoom(room, { t: 'm.public', turn: 2 });
   const previous = plan();
-  c.connected = false; c.ws.readyState = 3;
+  c.connected = false;
+  c.ws.readyState = 3;
   lobby.onDisconnect(c);
   assert.notEqual(plan().epoch, previous.epoch);
   assert(previous.peers.every((p) => p.timer === null));
   assert.equal(lobby.peerRelay.capable(c), false);
-  clear(); [a, b].forEach((x) => ready(x));
+  clear();
+  [a, b].forEach((x) => ready(x));
   lobby.broadcastRoom(room, { t: 'm.public', turn: 3 });
   const ending = plan();
   lobby.shutdown();
@@ -350,7 +538,8 @@ test('membership, replacement, match lifecycle, disconnect, and shutdown invalid
 
 test('peer delivery is off unless the operator enables SP_P2P', (t) => {
   assert.equal(p2pEnabledFromEnv({}), false, 'no variable at all keeps the server fanout');
-  for (const value of ['', '0', 'off', 'false', 'no', '2']) assert.equal(p2pEnabledFromEnv({ SP_P2P: value }), false, value);
+  for (const value of ['', '0', 'off', 'false', 'no', '2'])
+    assert.equal(p2pEnabledFromEnv({ SP_P2P: value }), false, value);
   for (const value of ['1', 'true', 'TRUE', ' on ']) assert.equal(p2pEnabledFromEnv({ SP_P2P: value }), true, value);
   const old = process.env.SP_P2P;
   try {
@@ -378,7 +567,14 @@ test('peer delivery is off unless the operator enables SP_P2P', (t) => {
 });
 
 test('peer delivery coexists with the negotiated state-delta transport', async (t) => {
-  const { lobby, room, clients: [a, b], start, plan, clear } = setup(t, 2, { ackMs: 60 });
+  const {
+    lobby,
+    room,
+    clients: [a, b],
+    start,
+    plan,
+    clear,
+  } = setup(t, 2, { ackMs: 60 });
   // A client that named the version in its hello gets its public view as m.state frames (shared/stateDelta.js).
   negotiateStateDelta(a.ws, STATE_DELTA_VERSION);
   negotiateStateDelta(b.ws, STATE_DELTA_VERSION);
@@ -397,7 +593,8 @@ test('peer delivery coexists with the negotiated state-delta transport', async (
   assert.deepEqual(baseline, JSON.parse(second));
   // Now both opt in. The relay receives the signed frame over its own WebSocket — never as a delta, because it
   // must forward these exact bytes — and the ready receiver is left to the peer channel.
-  start(); clear();
+  start();
+  clear();
   lobby.broadcastRoom(room, { t: 'm.public', serverNow: 1002, turn: 3 });
   assert.equal(a.ws.frames.at(-1).t, 'p2p.frame');
   const third = a.ws.frames.at(-1).payload;
@@ -420,8 +617,15 @@ test('peer delivery coexists with the negotiated state-delta transport', async (
 });
 
 test('ICE configuration accepts STUN/TURN and rejects malformed configuration without exposing secrets', () => {
-  assert.deepEqual(parseIceServers('[{"urls":"stun:stun.example.org:3478"},{"urls":["turn:turn.example.org:3478?transport=udp"],"username":"u","credential":"secret"}]'),
-    [{ urls: ['stun:stun.example.org:3478'] }, { urls: ['turn:turn.example.org:3478?transport=udp'], username: 'u', credential: 'secret' }]);
+  assert.deepEqual(
+    parseIceServers(
+      '[{"urls":"stun:stun.example.org:3478"},{"urls":["turn:turn.example.org:3478?transport=udp"],"username":"u","credential":"secret"}]',
+    ),
+    [
+      { urls: ['stun:stun.example.org:3478'] },
+      { urls: ['turn:turn.example.org:3478?transport=udp'], username: 'u', credential: 'secret' },
+    ],
+  );
   assert.throws(() => parseIceServers('{"credential":"secret"}'));
   assert.throws(() => parseIceServers('[{"urls":"https:example.org"}]'));
   const old = process.env.SP_P2P_ICE_SERVERS;

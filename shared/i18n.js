@@ -42,8 +42,19 @@ export const DEFAULT_LANG = SOURCE_LANG;
 
 /** The source language: built in, no pack, no catalog. */
 const SOURCE_META = Object.freeze({
-  code: SOURCE_LANG, name: '中文', englishName: 'Chinese (Simplified)', authors: [], credits: '', version: '', app: '', // i18n-ignore: its own name
-  base: null, fallback: [], complete: true, machineTranslated: false, numberUnits: ['万', '亿'], builtin: true, // i18n-ignore: the Chinese number units
+  code: SOURCE_LANG,
+  name: '中文', // i18n-ignore: its own name
+  englishName: 'Chinese (Simplified)',
+  authors: [],
+  credits: '',
+  version: '',
+  app: '',
+  base: null,
+  fallback: [],
+  complete: true,
+  machineTranslated: false,
+  numberUnits: ['万', '亿'], // i18n-ignore: the Chinese number units
+  builtin: true,
 });
 
 /** @type {Map<string, LangMeta>} code → metadata: the source, the packs of the index, languages given messages */
@@ -71,13 +82,21 @@ const report = (lang, key, problems) => {
   const id = `${lang}\u0000${key}`;
   if (warned.has(id)) return;
   warned.add(id);
-  try { warnHook({ lang, key, problems }); } catch { /* a broken hook never breaks a render */ }
+  try {
+    warnHook({ lang, key, problems });
+  } catch {
+    /* a broken hook never breaks a render */
+  }
 };
 
 const notifyLangs = () => {
   chains.clear();
   for (const fn of [...langsListeners]) {
-    try { fn(); } catch (err) { /** @type {any} */ (globalThis).console?.error('[i18n] listener failed', err); }
+    try {
+      fn();
+    } catch (err) {
+      /** @type {any} */ (globalThis).console?.error('[i18n] listener failed', err);
+    }
   }
 };
 
@@ -105,7 +124,9 @@ export function registerLangs(entries) {
  * @returns {LangMeta[]}
  */
 export function getLangs() {
-  const rest = [...registry.values()].filter((m) => m.code !== SOURCE_LANG).sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+  const rest = [...registry.values()]
+    .filter((m) => m.code !== SOURCE_LANG)
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
   return [registry.get(SOURCE_LANG), ...rest];
 }
 
@@ -123,7 +144,9 @@ export const langInfo = (lang = current) => registry.get(String(lang)) || null;
  */
 export function onLangsChange(fn) {
   langsListeners.add(fn);
-  return () => { langsListeners.delete(fn); };
+  return () => {
+    langsListeners.delete(fn);
+  };
 }
 
 /**
@@ -137,7 +160,11 @@ export function langChain(lang = current) {
   if (code === SOURCE_LANG) return [];
   let c = chains.get(code);
   if (!c) {
-    c = computeChain(code, (x) => registry.get(x), (x) => registry.has(x) || catalogs.has(x));
+    c = computeChain(
+      code,
+      (x) => registry.get(x),
+      (x) => registry.has(x) || catalogs.has(x),
+    );
     chains.set(code, c);
   }
   return c;
@@ -160,7 +187,9 @@ export function normalizeLang(v) {
 }
 
 /** The current language code. */
-export function getLang() { return current; }
+export function getLang() {
+  return current;
+}
 
 /**
  * Switch the language (unknown codes fall back to the default). Listeners run when it actually changed.
@@ -173,7 +202,11 @@ export function setLang(lang) {
   const prev = current;
   current = next;
   for (const fn of [...listeners]) {
-    try { fn(next, prev); } catch (err) { /** @type {any} */ (globalThis).console?.error('[i18n] listener failed', err); }
+    try {
+      fn(next, prev);
+    } catch (err) {
+      /** @type {any} */ (globalThis).console?.error('[i18n] listener failed', err);
+    }
   }
   return true;
 }
@@ -185,7 +218,9 @@ export function setLang(lang) {
  */
 export function onLangChange(fn) {
   listeners.add(fn);
-  return () => { listeners.delete(fn); };
+  return () => {
+    listeners.delete(fn);
+  };
 }
 
 /**
@@ -199,7 +234,10 @@ export function addMessages(lang, dict) {
   const l = canonicalLang(lang);
   if (!l || !dict || typeof dict !== 'object') return 0;
   let cat = catalogs.get(l);
-  if (!cat) { cat = new Map(); catalogs.set(l, cat); }
+  if (!cat) {
+    cat = new Map();
+    catalogs.set(l, cat);
+  }
   checked.delete(l);
   let n = 0;
   for (const [k, v] of Object.entries(dict)) {
@@ -245,14 +283,19 @@ export function hasMessage(msgid, lang = current) {
  * language and key. The client installs console.warn in development (ui/lang.js); null turns it off.
  * @param {((info: { lang: string, key: string, problems: string[] }) => void) | null} fn
  */
-export function setI18nWarn(fn) { warnHook = typeof fn === 'function' ? fn : null; warned.clear(); }
+export function setI18nWarn(fn) {
+  warnHook = typeof fn === 'function' ? fn : null;
+  warned.clear();
+}
 
 /**
  * Install the translator of game-data names (`{ dn: '…' }` params and `tName`). The client maps a Chinese name to the
  * current language through the localized game data; without a resolver names stay Chinese.
  * @param {((name: string, lang: string) => string) | null} fn
  */
-export function setNameResolver(fn) { nameResolver = typeof fn === 'function' ? fn : null; }
+export function setNameResolver(fn) {
+  nameResolver = typeof fn === 'function' ? fn : null;
+}
 
 /**
  * A game-data name (operator, item, bond …) in the current language.
@@ -263,7 +306,11 @@ export function setNameResolver(fn) { nameResolver = typeof fn === 'function' ? 
 export function tName(name, lang = current) {
   const s = name == null ? '' : String(name);
   if (!s || lang === DEFAULT_LANG || !nameResolver) return s;
-  try { return nameResolver(s, lang) || s; } catch { return s; }
+  try {
+    return nameResolver(s, lang) || s;
+  } catch {
+    return s;
+  }
 }
 
 /**
@@ -297,12 +344,20 @@ function listSep(lang) {
  */
 function renderValue(v, lang, resolve) {
   if (v == null) return '';
-  if (Array.isArray(v)) return v.map((x) => renderValue(x, lang, resolve)).filter((s) => s !== '').join(listSep(lang));
+  if (Array.isArray(v))
+    return v
+      .map((x) => renderValue(x, lang, resolve))
+      .filter((s) => s !== '')
+      .join(listSep(lang));
   if (typeof v === 'object') {
     if (own(v, 'dn')) {
       const name = String(/** @type {any} */ (v).dn ?? '');
       if (!resolve || lang === DEFAULT_LANG || !name) return name;
-      try { return resolve(name, lang) || name; } catch { return name; }
+      try {
+        return resolve(name, lang) || name;
+      } catch {
+        return name;
+      }
     }
     return '';
   }
@@ -358,7 +413,9 @@ export function pluralCategory(lang, n) {
       const PR = /** @type {any} */ (globalThis).Intl?.PluralRules;
       const tag = PR && [lang, primaryLang(lang)].find((x) => PR.supportedLocalesOf([x]).length);
       if (tag) pr = new PR(tag);
-    } catch { /* no Intl data for it */ }
+    } catch {
+      /* no Intl data for it */
+    }
     pluralRules.set(lang, pr);
   }
   if (pr) return pr.select(n);
@@ -424,7 +481,10 @@ export function checkTranslation(msgid, text) {
 /** The checkTranslation of a catalog entry (cached per language). */
 function checkedEntry(lang, key, text) {
   let m = checked.get(lang);
-  if (!m) { m = new Map(); checked.set(lang, m); }
+  if (!m) {
+    m = new Map();
+    checked.set(lang, m);
+  }
   let c = m.get(key);
   if (!c) {
     const sep = key.indexOf('::');
@@ -449,9 +509,19 @@ function lookup(keys, params) {
       const tr = cat.get(key);
       if (!tr) continue;
       const c = checkedEntry(l, key, tr);
-      if (!c.ok) { report(l, key, c.problems); continue; }
+      if (!c.ok) {
+        report(l, key, c.problems);
+        continue;
+      }
       const unknown = c.extras.filter((k) => !own(params, k));
-      if (unknown.length) { report(l, key, unknown.map((k) => `uses {${k}}, which the caller does not pass`)); continue; }
+      if (unknown.length) {
+        report(
+          l,
+          key,
+          unknown.map((k) => `uses {${k}}, which the caller does not pass`),
+        );
+        continue;
+      }
       return tr;
     }
   }
@@ -466,7 +536,7 @@ function lookup(keys, params) {
  */
 export function t(msgid, params) {
   const id = msgid == null ? '' : String(msgid);
-  const text = current === DEFAULT_LANG ? id : lookup([id], params) ?? id;
+  const text = current === DEFAULT_LANG ? id : (lookup([id], params) ?? id);
   return params ? format(text, params, { lang: current, resolveName: nameResolver }) : text;
 }
 
@@ -479,12 +549,13 @@ export function t(msgid, params) {
  */
 export function tc(context, msgid, params) {
   const id = msgid == null ? '' : String(msgid);
-  const text = current === DEFAULT_LANG ? id : lookup([`${context}::${id}`, id], params) ?? id;
+  const text = current === DEFAULT_LANG ? id : (lookup([`${context}::${id}`, id], params) ?? id);
   return params ? format(text, params, { lang: current, resolveName: nameResolver }) : text;
 }
 
 /** A tParts() param kept as it is: an object that is not a `{ dn }` name (a vnode), or an array holding one. */
-const isMarkup = (v) => !!v && typeof v === 'object' && !own(v, 'dn') && (!Array.isArray(v) || v.some((x) => isMarkup(x)));
+const isMarkup = (v) =>
+  !!v && typeof v === 'object' && !own(v, 'dn') && (!Array.isArray(v) || v.some((x) => isMarkup(x)));
 
 /**
  * A message as pieces for a renderer, for a sentence with markup inside (「第 <b>14</b> 回合」): the translation split at
@@ -498,7 +569,7 @@ const isMarkup = (v) => !!v && typeof v === 'object' && !own(v, 'dn') && (!Array
  */
 export function tParts(msgid, params) {
   const id = msgid == null ? '' : String(msgid);
-  const text = current === DEFAULT_LANG ? id : lookup([id], params) ?? id;
+  const text = current === DEFAULT_LANG ? id : (lookup([id], params) ?? id);
   /** @type {unknown[]} */
   const out = [];
   const push = (s) => {

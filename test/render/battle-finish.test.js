@@ -40,10 +40,23 @@ test('an actual frozen unit leaves its held pose and keeps animating idle after 
     const v = new UnitView(fakeViewCtx(fake.P), { id: 1, side: 'ally', kind: 'chess', x: 4, y: 5, maxHp: 100 });
     const a = new SpineActor({ animations: [{ name: 'Idle' }] }, { anims: { idle: 'Idle' }, animations: { Idle: 1 } });
     v.actor = a;
-    const s = { x: 4, y: 5, hp: 100, maxHp: 100, sp: 0, spMax: 10, flags: UF.FROZEN | UF.SKILL, anim: ANIM.STUN, vx: 0, vy: 0 };
+    const s = {
+      x: 4,
+      y: 5,
+      hp: 100,
+      maxHp: 100,
+      sp: 0,
+      spMax: 10,
+      flags: UF.FROZEN | UF.SKILL,
+      anim: ANIM.STUN,
+      vx: 0,
+      vy: 0,
+    };
     syncView(v, s, 10);
     assert.equal(a.frozen, true);
-    const p = new BattlePresentation(); p.finish(); p.update(10, 10, 0.1);
+    const p = new BattlePresentation();
+    p.finish();
+    p.update(10, 10, 0.1);
     syncView(v, p.sample(s), 10);
     a.update(0.1);
     assert.equal(a.frozen, false);
@@ -51,7 +64,9 @@ test('an actual frozen unit leaves its held pose and keeps animating idle after 
     assert.equal(a.current, 'Idle');
     assert.equal(v.flags, 0);
     v.destroy();
-  } finally { fake.restore(); }
+  } finally {
+    fake.restore();
+  }
 });
 
 test('official completion cancels late loads and persistent loops but lets a hit finish', async () => {
@@ -59,11 +74,34 @@ test('official completion cancels late loads and persistent loops but lets a hit
   let stopped = 0;
   const pending = { cancelled: false };
   const sys = Object.create(OfficialFx.prototype);
-  sys.pending = [pending]; sys.timers = [{ fn() { throw new Error('must not run'); } }];
+  sys.pending = [pending];
+  sys.timers = [
+    {
+      fn() {
+        throw new Error('must not run');
+      },
+    },
+  ];
   sys.effects = [
-    { def: {}, handle: { opts: { loop: true } }, stop() { stopped++; } },
-    { def: { isLoop: false, loops: true }, stop() { stopped++; } },
-    { def: {}, stop() { throw new Error('one-shot must finish naturally'); } },
+    {
+      def: {},
+      handle: { opts: { loop: true } },
+      stop() {
+        stopped++;
+      },
+    },
+    {
+      def: { isLoop: false, loops: true },
+      stop() {
+        stopped++;
+      },
+    },
+    {
+      def: {},
+      stop() {
+        throw new Error('one-shot must finish naturally');
+      },
+    },
   ];
   sys.finish();
   assert.equal(stopped, 2);
@@ -72,23 +110,45 @@ test('official completion cancels late loads and persistent loops but lets a hit
   assert.equal(sys.timers.length, 0);
 });
 
-
 test('completion preserves flight and the stealth-driven enemy form while releasing crowd control', async () => {
   const { installFakePixi, fakeViewCtx } = await import('./fakepixi.js');
   const fake = installFakePixi();
   try {
     const { UnitView, syncView } = await import('../../public/js/render/units.js');
-    const v = new UnitView(fakeViewCtx(fake.P), { id: 2, side: 'enemy', kind: 'enemy', defId: 'enemy_9008_acbunn', x: 4, y: 5, maxHp: 100 });
-    const sample = { x: 4, y: 5, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: UF.FLYING | UF.STEALTH | UF.FROZEN | UF.SKILL | UF.SHIELD | UF.INVULN, anim: ANIM.STUN, vx: 1, vy: 0 };
+    const v = new UnitView(fakeViewCtx(fake.P), {
+      id: 2,
+      side: 'enemy',
+      kind: 'enemy',
+      defId: 'enemy_9008_acbunn',
+      x: 4,
+      y: 5,
+      maxHp: 100,
+    });
+    const sample = {
+      x: 4,
+      y: 5,
+      hp: 100,
+      maxHp: 100,
+      sp: 0,
+      spMax: 0,
+      flags: UF.FLYING | UF.STEALTH | UF.FROZEN | UF.SKILL | UF.SHIELD | UF.INVULN,
+      anim: ANIM.STUN,
+      vx: 1,
+      vy: 0,
+    };
     syncView(v, sample, 10);
     assert.equal(v.flying, true);
     assert.equal(v.form, null);
-    const p = new BattlePresentation(); p.finish(); p.update(10, 10, 0.1);
+    const p = new BattlePresentation();
+    p.finish();
+    p.update(10, 10, 0.1);
     syncView(v, p.sample(sample), 10);
     assert.equal(v.flying, true, 'a snapshot-only flyer stays aloft after completion');
     assert.equal(v.form, null, 'the stealth-driven three-head form stays unchanged');
     assert.equal(v.flags, UF.FLYING | UF.STEALTH | UF.SHIELD | UF.INVULN);
     assert.equal(v.anim, ANIM.IDLE);
     v.destroy();
-  } finally { fake.restore(); }
+  } finally {
+    fake.restore();
+  }
 });

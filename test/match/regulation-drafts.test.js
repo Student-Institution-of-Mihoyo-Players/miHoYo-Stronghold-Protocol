@@ -10,9 +10,15 @@ import { GameData } from '../../server/match/gamedata.js';
 import { generateDraft, cardTargetBonds } from '../../server/match/choices.js';
 import { createRng } from '../../server/sim/rng.js';
 import { loadProfile, tableSpecError, TABLE_NAMES } from '../../tools/versions/profiles.mjs';
-import { bountyDrafts as SRC_BOUNTY, shopDraft as SRC_SHOP, tacticDraft as SRC_TACTIC } from '../../tools/versions/tables/act3autochess-v3_1.mjs';
+import {
+  bountyDrafts as SRC_BOUNTY,
+  shopDraft as SRC_SHOP,
+  tacticDraft as SRC_TACTIC,
+} from '../../tools/versions/tables/act3autochess-v3_1.mjs';
 
-const OFFICIAL = JSON.parse(readFileSync(new URL('../fixtures/official-regulation-drafts.json', import.meta.url), 'utf8'));
+const OFFICIAL = JSON.parse(
+  readFileSync(new URL('../fixtures/official-regulation-drafts.json', import.meta.url), 'utf8'),
+);
 const DATA = getVersionData('act3autochess@V3_1');
 const CARDS = DATA.choices.cards.bounty;
 const CARD = new Map(CARDS.map((c) => [c.effectId, c]));
@@ -25,8 +31,13 @@ const subset = (ids, cards) => ids.every((id) => cards.includes(id));
 
 /** The data card of a fixture tuple [title, enemy, coins, battles]. */
 function resolve([title, enemy, coin, battles]) {
-  const hits = CARDS.filter((c) => c.name === title && c.coin === coin && c.rounds === battles
-    && (c.desc.includes(`1只${enemy}，`) || c.desc.includes(`1个${enemy}，`)));
+  const hits = CARDS.filter(
+    (c) =>
+      c.name === title &&
+      c.coin === coin &&
+      c.rounds === battles &&
+      (c.desc.includes(`1只${enemy}，`) || c.desc.includes(`1个${enemy}，`)),
+  );
   assert.equal(hits.length, 1, `${title} ${enemy} ${coin}: ${hits.map((c) => c.effectId).join(', ') || 'no card'}`);
   return hits[0].effectId;
 }
@@ -67,7 +78,8 @@ test('the fixture is the 15 matches of BV13LWM6BEvY and names no player', () => 
   assert.equal(SCREENS.length, 45);
   const text = JSON.stringify(OFFICIAL);
   // records carry cards, rounds, families and leaders only: no player, uploader or account field
-  for (const m of Object.values(OFFICIAL.matches)) for (const k of Object.keys(m)) assert.ok(!/player|uploader|user|name/i.test(k), k);
+  for (const m of Object.values(OFFICIAL.matches))
+    for (const k of Object.keys(m)) assert.ok(!/player|uploader|user|name/i.test(k), k);
   assert.equal(text.includes('/Users/'), false);
   const families = { bounty: 0, shop: 0, tactic: 0 };
   for (const d of SCREENS.filter((s) => s.round === 11)) families[d.family]++;
@@ -113,7 +125,10 @@ test('built R3 / R9 / R11 tables have the measured shape, and every screen is a 
   assert.deepEqual(SPEC.boss.groups, SRC_BOUNTY.bossGroups.map(weighted));
   const seenW = SPEC.boss.groups.map((g) => g.seen.filter((x) => Number.isInteger(x)).length);
   assert.deepEqual(seenW, [3, 2, 4, 3, 2, 1]);
-  assert.equal(seenW.reduce((a, b) => a + b, 0), 15);
+  assert.equal(
+    seenW.reduce((a, b) => a + b, 0),
+    15,
+  );
 
   assert.equal(SPEC.hunter.pick, 'slot');
   assert.equal(SPEC.hunter.slots, SPEC.hunter.groups.length);
@@ -140,7 +155,10 @@ test('built R3 / R9 / R11 tables have the measured shape, and every screen is a 
   }
   // the two 胄 matches are not one group
   const zhou = bountyOf(9).filter((d) => d.leader === '假想敌：胄');
-  assert.deepEqual(zhou.map((d) => d.match), [4, 8]);
+  assert.deepEqual(
+    zhou.map((d) => d.match),
+    [4, 8],
+  );
   assert.notEqual(groupFor(SPEC.boss.groups, zhou[0])[0], groupFor(SPEC.boss.groups, zhou[1])[0]);
 
   for (const id of ['enemyeffect_b_5', 'enemyeffect_b_7', 'enemyeffect_b_15']) {
@@ -157,7 +175,10 @@ test('built R3 / R9 / R11 tables have the measured shape, and every screen is a 
   for (const kind of ['boss', 'hunter']) {
     for (const g of SPEC[kind].groups) {
       const drafts = bountyOf(kind === 'boss' ? 9 : 11).filter((d) => g.seen.includes(d.match));
-      assert.deepEqual(g.weights, g.cards.map((id) => 1 + drafts.filter((d) => d.ids.includes(id)).length));
+      assert.deepEqual(
+        g.weights,
+        g.cards.map((id) => 1 + drafts.filter((d) => d.ids.includes(id)).length),
+      );
     }
   }
 });
@@ -176,7 +197,9 @@ test('R11 family weights stay 14 / 4 / 4; co-op 绝境 and 终极 have no R6', (
     assert.equal(rounds['11'].bountyDraft, 'hunter');
     assert.equal(rounds['11'].assumed, true);
     assert.deepEqual(rounds['11'].families, [
-      { family: 'bounty', weight: 14 }, { family: 'shop', weight: 4 }, { family: 'tactic', weight: 4 },
+      { family: 'bounty', weight: 14 },
+      { family: 'shop', weight: 4 },
+      { family: 'tactic', weight: 4 },
     ]);
   }
   // 险境 co-op (mode_multi_normal) still has an R6. The shared formula keeps it assumed because the mode is not 绝境 / 终极.
@@ -194,7 +217,10 @@ function initialOk(ids) {
     if (ids.includes(extra.effectId)) return false;
     const seven = [...ids, extra.effectId];
     if (new Set(seven).size !== 7) return false;
-    const got = seven.map((id) => CARD.get(id).tier).sort().join('');
+    const got = seven
+      .map((id) => CARD.get(id).tier)
+      .sort()
+      .join('');
     if (got !== tiers) return false;
     const series = seven.map((id) => CARD.get(id).series);
     if (series.some((s) => series.filter((x) => x === s).length > rule.perSeries)) return false;
@@ -219,13 +245,16 @@ function hunterOk(ids) {
   return SPEC.hunter.groups.some((g) => {
     const extra = ids.filter((id) => !g.cards.includes(id));
     if (extra.length === 0) return true;
-    return !!g.open && extra.length === 1 && ids.filter((id) => g.cards.includes(id)).length === 5 && openLegal(g, extra[0]);
+    return (
+      !!g.open && extra.length === 1 && ids.filter((id) => g.cards.includes(id)).length === 5 && openLegal(g, extra[0])
+    );
   });
 }
 
 test('a 规程 co-op 终极 match draws only from the tables, and the same seed repeats', () => {
   const gd = new GameData(DATA, 'mode_multi_abyss');
-  const once = (seed, round) => generateDraft(gd, createRng(seed), round, { stageId: 'act3autochess_m01', bondAvailable: () => true });
+  const once = (seed, round) =>
+    generateDraft(gd, createRng(seed), round, { stageId: 'act3autochess_m01', bondAvailable: () => true });
   assert.deepEqual(once(7, 3), once(7, 3));
   assert.deepEqual(once(11, 11), once(11, 11));
 
@@ -246,7 +275,10 @@ test('a 规程 co-op 终极 match draws only from the tables, and the same seed 
     const d9 = once(seed + 1000, 9);
     assert.equal(d9.family, 'bounty');
     const ids9 = d9.cards.map((c) => c.id);
-    assert.ok(SPEC.boss.groups.some((g) => subset(ids9, g.cards)), `R9 seed ${seed}`);
+    assert.ok(
+      SPEC.boss.groups.some((g) => subset(ids9, g.cards)),
+      `R9 seed ${seed}`,
+    );
     assert.ok(ids9.every((id) => CARD.get(id).draftPool === 'boss'));
 
     const d11 = once(seed + 2000, 11);
@@ -256,8 +288,13 @@ test('a 规程 co-op 终极 match draws only from the tables, and the same seed 
       assert.ok(hunterOk(ids), `R11 seed ${seed} ${ids.join(' ')}`);
       if (ids.includes('enemyeffect_16_1') && ids.includes('enemyeffect_16_13')) twoGiant = true;
       if (ids.includes('enemyeffect_13_7') && ids.includes('enemyeffect_13_8')) twoSeries13 = true;
-      const opened = SPEC.hunter.groups.filter((g) => g.open).some((g) => ids.some((id) => !g.cards.includes(id)) && hunterOk(ids));
-      if (opened && ids.some((id) => !SPEC.hunter.groups.some((g) => !g.open && g.cards.includes(id) && subset(ids, g.cards)))) {
+      const opened = SPEC.hunter.groups
+        .filter((g) => g.open)
+        .some((g) => ids.some((id) => !g.cards.includes(id)) && hunterOk(ids));
+      if (
+        opened &&
+        ids.some((id) => !SPEC.hunter.groups.some((g) => !g.open && g.cards.includes(id) && subset(ids, g.cards)))
+      ) {
         // an open card is one that sits outside the stored list of an open group the draw used
       }
       for (const g of SPEC.hunter.groups) {
@@ -291,7 +328,10 @@ test('机密商店 slots and 战术决策 weights are the measured ones, and a d
   assert.deepEqual(SHOP.itemWeights, weights);
 
   const shops = SCREENS.filter((d) => d.family === 'shop');
-  assert.deepEqual(shops.map((d) => d.match), [9, 12, 14, 15]);
+  assert.deepEqual(
+    shops.map((d) => d.match),
+    [9, 12, 14, 15],
+  );
   for (const d of shops) {
     const kinds = d.shop.map(([name, tier]) => (name === '盟约之币' ? 'coin' : tier));
     assert.ok(kinds.includes(6) && kinds.includes(5), `match ${d.match} has no fixed VI and V`);

@@ -30,7 +30,10 @@ describe('parseStage', () => {
       // 'unite', have no bench: nobody prepares on them)
       for (let r = 9; r <= 12; r++) for (let c = 3; c <= 8; c++) assert.ok(g[r][c].drawn, `${id} board ${r},${c}`);
       for (let c = 0; c < 10; c++) {
-        if (st.kind === 'unite') { assert.equal(g[7][c].glyph, '#', `${id} no hand ${c}`); continue; }
+        if (st.kind === 'unite') {
+          assert.equal(g[7][c].glyph, '#', `${id} no hand ${c}`);
+          continue;
+        }
         assert.equal(g[7][c].glyph, 'a', `${id} hand ${c}`);
         assert.equal(g[7][c].h, TILE_H.bench);
       }
@@ -55,7 +58,8 @@ describe('parseStage', () => {
   test('bands: rows outside the band are not drawn; pen rows are scenery; far margins skipped', () => {
     const st = stages.act2autochess_m01;
     const field = parseStage(st, [6, 18]);
-    for (let c = 0; c < 21; c++) for (let r = 0; r <= 5; r++) assert.equal(field[r][c].drawn, false, `boss rows hidden ${r},${c}`);
+    for (let c = 0; c < 21; c++)
+      for (let r = 0; r <= 5; r++) assert.equal(field[r][c].drawn, false, `boss rows hidden ${r},${c}`);
     assert.ok(field[15][7].scenery && field[15][7].drawn, 'pen gate drawn as scenery');
     assert.equal(field[15][7].playable, false);
     const boss = parseStage(st, [0, 6]);
@@ -68,12 +72,22 @@ describe('parseStage', () => {
   });
 
   test('junk / missing stage data never throws', () => {
-    for (const bad of [null, undefined, {}, { rows: 'x' }, { rows: [null, 42, 'zz??'] }, { rows: Array(19).fill('Q'.repeat(21)), tiles: { Q: { tileKey: 'tile_road', height: 'LOW' } } }]) {
+    for (const bad of [
+      null,
+      undefined,
+      {},
+      { rows: 'x' },
+      { rows: [null, 42, 'zz??'] },
+      { rows: Array(19).fill('Q'.repeat(21)), tiles: { Q: { tileKey: 'tile_road', height: 'LOW' } } },
+    ]) {
       const g = parseStage(bad);
       assert.equal(g.length, 19);
       assert.equal(g[0].length, 21);
     }
-    const q = parseStage({ rows: Array(19).fill('Q'.repeat(21)), tiles: { Q: { tileKey: 'tile_road', height: 'LOW' } } });
+    const q = parseStage({
+      rows: Array(19).fill('Q'.repeat(21)),
+      tiles: { Q: { tileKey: 'tile_road', height: 'LOW' } },
+    });
     assert.equal(q[10][5].glyph, 'r', 'unknown glyph mapped through its tileKey');
   });
 });
@@ -86,7 +100,8 @@ describe('style helpers', () => {
     assert.equal(dmgStyleKey('burn'), 'elem');
     assert.equal(dmgStyleKey('necrosis'), 'elem');
     assert.equal(dmgStyleKey('???'), 'phys');
-    for (const k of Object.values(STATUS_ICON)) assert.ok(STATUS_KEYS.includes(k), `status icon ${k} drawn in the atlas`);
+    for (const k of Object.values(STATUS_ICON))
+      assert.ok(STATUS_KEYS.includes(k), `status icon ${k} drawn in the atlas`);
     for (const p of Object.values(PROJ)) assert.ok(p.speed > 0 && p.width > 0);
   });
 
@@ -105,14 +120,44 @@ describe('TileField external board (the 3D board layer draws the tiles)', () => 
     try {
       const P = globalThis.PIXI;
       // minimal mesh stack for the 2D board (not part of the shared fake)
-      P.Buffer = class { constructor(data) { this.data = data; } update() {} };
-      P.Geometry = class { addAttribute() { return this; } addIndex() { return this; } };
+      P.Buffer = class {
+        constructor(data) {
+          this.data = data;
+        }
+        update() {}
+      };
+      P.Geometry = class {
+        addAttribute() {
+          return this;
+        }
+        addIndex() {
+          return this;
+        }
+      };
       P.Shader = { from: (v, f, u) => ({ uniforms: { ...u } }) };
-      P.Mesh = class extends P.Container { constructor(g, s) { super(); this.geometry = g; this.shader = s; } };
+      P.Mesh = class extends P.Container {
+        constructor(g, s) {
+          super();
+          this.geometry = g;
+          this.shader = s;
+        }
+      };
       P.BLEND_MODES = { ADD: 1, NORMAL: 0 };
       const { TileField } = await import('../../public/js/render/tiles.js');
-      const layers = { ground: new P.Container(), overlay: new P.Container(), props: new P.Container(), anim: new P.Container() };
-      for (const l of Object.values(layers)) l.addChild = function (...kids) { for (const k of kids) { k.parent = this; this.children.push(k); } return kids[0]; };
+      const layers = {
+        ground: new P.Container(),
+        overlay: new P.Container(),
+        props: new P.Container(),
+        anim: new P.Container(),
+      };
+      for (const l of Object.values(layers))
+        l.addChild = function (...kids) {
+          for (const k of kids) {
+            k.parent = this;
+            this.children.push(k);
+          }
+          return kids[0];
+        };
       const f = new TileField(layers);
       f.setView([6, 18], { r0: 7, r1: 12, c0: 0, c1: 10 }, [6, 13]);
       f.setExternal(true);
@@ -144,13 +189,40 @@ test('healing range fill and stripes use their own colours; attacks keep the def
   const { TileField } = await import('../../public/js/render/tiles.js');
   const { rangeStyle } = await import('../../public/js/ui/rangeStyle.js');
   for (const healing of [false, true]) {
-    const lines = [], fills = [];
-    const g = { clear() {}, lineStyle(_width, color) { lines.push(color); }, beginFill(color) { fills.push(color); },
-      drawPolygon() {}, endFill() {}, moveTo() {}, lineTo() {} };
+    const lines = [],
+      fills = [];
+    const g = {
+      clear() {},
+      lineStyle(_width, color) {
+        lines.push(color);
+      },
+      beginFill(color) {
+        fills.push(color);
+      },
+      drawPolygon() {},
+      endFill() {},
+      moveTo() {},
+      lineTo() {},
+    };
     const style = { ...rangeStyle({ color: 0xff9c33, fill: 0.3, line: 1 }, healing), stripes: true };
-    TileField.prototype._drawHighlights.call({ hlGfx: g, rowSurfaces: new Map(),
-      cam: { project(x, y, _z, p) { p.x = x; p.y = y; }, scaleAt() { return 1; } },
-      highlights: new Map([['selRange', { tiles: [[9, 5]], style }]]), _p: {}, heightAt() { return 0; } });
+    TileField.prototype._drawHighlights.call({
+      hlGfx: g,
+      rowSurfaces: new Map(),
+      cam: {
+        project(x, y, _z, p) {
+          p.x = x;
+          p.y = y;
+        },
+        scaleAt() {
+          return 1;
+        },
+      },
+      highlights: new Map([['selRange', { tiles: [[9, 5]], style }]]),
+      _p: {},
+      heightAt() {
+        return 0;
+      },
+    });
     assert.deepEqual(fills, [healing ? 0x33cfff : 0xff9c33]);
     assert.ok(lines.includes(healing ? 0x8ae5ff : 0xffc27a));
     assert.ok(!lines.includes(healing ? 0xffc27a : 0x8ae5ff));

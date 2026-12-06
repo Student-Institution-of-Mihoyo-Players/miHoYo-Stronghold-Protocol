@@ -38,12 +38,22 @@ const s3On = (unit) => !!(unit.skill && unit.skill.active && unit.skill.id === S
 
 export default {
   char_611_acnipe: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     return {
       skills: {
-        [S1]: { kind: 'duration', mods: { atkPct: num(b1.atk), aspd: num(b1.attack_speed), defIgnoreFlat: num(b1.def_penetrate_fixed) } },
-        [S2]: { kind: 'toggle', mods: { atkPct: num(b2.atk) }, targeting: { maxTargets: count(b2['attack@max_target'], 2) } },
+        [S1]: {
+          kind: 'duration',
+          mods: { atkPct: num(b1.atk), aspd: num(b1.attack_speed), defIgnoreFlat: num(b1.def_penetrate_fixed) },
+        },
+        [S2]: {
+          kind: 'toggle',
+          mods: { atkPct: num(b2.atk) },
+          targeting: { maxTargets: count(b2['attack@max_target'], 2) },
+        },
         [S3]: {
           kind: 'duration',
           targeting: { maxTargets: count(b3['attack@max_target'], 3) },
@@ -54,39 +64,74 @@ export default {
               const due = unit.mem.acnipeExtra;
               if (kind !== 'main' || !due || !due.has(target)) return;
               due.delete(target);
-              if (target.alive) battle.dealDamage(unit, target, { amount: unit.s.atk * num(b3['attack@atk_scale_extra'], 1), type: 'phys', isSkill: true, tags: ['skill', EXTRA] });
+              if (target.alive)
+                battle.dealDamage(unit, target, {
+                  amount: unit.s.atk * num(b3['attack@atk_scale_extra'], 1),
+                  type: 'phys',
+                  isSkill: true,
+                  tags: ['skill', EXTRA],
+                });
             },
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 风坠: every damage instance of an attack rolls
-          const scale = num(t0.atk_scale, 1), base = num(t0.prob);
-          if (!(scale > 0) || scale === 1) return;
-          battle.on('hit', (ctx) => {
-            const d = ctx.dmg;
-            if (ctx.source !== unit || !ctx.target || ctx.target.side !== 'enemy' || !d.isAttack || d.type === 'element' || (d.tags || []).includes(EXTRA)) return;
-            const p = s3On(unit) ? num(b3['talent@prob'], base) : base;
-            if (p > 0 && battle.rng.chance(p)) d.amount *= scale;
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 风雨欲来: no attack for `delay` s (her deployment counts as the start) ⇒ +SP/s
-          const delay = num(t1.delay, 0);
-          spTimeBonus(battle, unit, num(t1.sp_recovery_per_sec), () => battle.time - Math.max(unit.lastAttackAt, unit.deployedAt) >= delay - 1e-9);
-        } },
+        {
+          install(battle, unit) {
+            // 风坠: every damage instance of an attack rolls
+            const scale = num(t0.atk_scale, 1),
+              base = num(t0.prob);
+            if (!(scale > 0) || scale === 1) return;
+            battle.on(
+              'hit',
+              (ctx) => {
+                const d = ctx.dmg;
+                if (
+                  ctx.source !== unit ||
+                  !ctx.target ||
+                  ctx.target.side !== 'enemy' ||
+                  !d.isAttack ||
+                  d.type === 'element' ||
+                  (d.tags || []).includes(EXTRA)
+                )
+                  return;
+                const p = s3On(unit) ? num(b3['talent@prob'], base) : base;
+                if (p > 0 && battle.rng.chance(p)) d.amount *= scale;
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 风雨欲来: no attack for `delay` s (her deployment counts as the start) ⇒ +SP/s
+            const delay = num(t1.delay, 0);
+            spTimeBonus(
+              battle,
+              unit,
+              num(t1.sp_recovery_per_sec),
+              () => battle.time - Math.max(unit.lastAttackAt, unit.deployedAt) >= delay - 1e-9,
+            );
+          },
+        },
       ],
       install(battle, unit) {
         if (unit.skill?.id !== S3) return;
         // S3 [extra]: the first hit of each attack on a target checks its HP ratio before that hit's damage
         const ratio = num(b3['attack@hp_ratio'], 0.9);
-        battle.on('hit', (ctx) => {
-          const t = ctx.target, d = ctx.dmg;
-          if (ctx.source !== unit || !t || t.side !== 'enemy' || !d.isAttack || d.isSplash || !s3On(unit)) return;
-          const seen = unit.mem.acnipeSeen ??= new WeakMap();
-          if (d.attackId && seen.get(t) === d.attackId) return;
-          seen.set(t, d.attackId);
-          if (t.hpRatio >= ratio - 1e-9) (unit.mem.acnipeExtra ??= new Set()).add(t);
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (ctx) => {
+            const t = ctx.target,
+              d = ctx.dmg;
+            if (ctx.source !== unit || !t || t.side !== 'enemy' || !d.isAttack || d.isSplash || !s3On(unit)) return;
+            const seen = (unit.mem.acnipeSeen ??= new WeakMap());
+            if (d.attackId && seen.get(t) === d.attackId) return;
+            seen.set(t, d.attackId);
+            if (t.hpRatio >= ratio - 1e-9) (unit.mem.acnipeExtra ??= new Set()).add(t);
+          },
+          { owner: unit },
+        );
       },
     };
   },

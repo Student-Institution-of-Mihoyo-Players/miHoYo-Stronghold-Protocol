@@ -90,8 +90,18 @@
 // tools/botbench.mjs.
 
 import { botBondUnavailable } from './botBondGroups.js';
-import { advisorPlan, planOf, planMain, planSells, planItemWanted, planEquips, planContains, planUnitWeight, planPlacementWeight,
-  planBuyTarget } from './aiPlan.js';
+import {
+  advisorPlan,
+  planOf,
+  planMain,
+  planSells,
+  planItemWanted,
+  planEquips,
+  planContains,
+  planUnitWeight,
+  planPlacementWeight,
+  planBuyTarget,
+} from './aiPlan.js';
 import { planProtected } from './aiEconomy.js';
 import { createPrepSteps } from './botPrep.js';
 import { refineFormationSteps } from './botFormationCandidates.js';
@@ -99,7 +109,21 @@ import { ASPD_MIN, COLS as SIM_COLS, TICK } from '../sim/constants.js';
 import { rehearsalCap, RehearsalRun } from '../sim/rehearsal.js';
 import { Grid } from '../sim/grid.js';
 import { deriveSeed } from '../sim/rng.js';
-import { freeSlot, countFree, legalTiles, canPlace, positionClass, placeClass, basePositionClass, parseKey, tileKey, FIELD, pieceDir, boardTileOf, BOSS_MIRROR_COL } from './board.js';
+import {
+  freeSlot,
+  countFree,
+  legalTiles,
+  canPlace,
+  positionClass,
+  placeClass,
+  basePositionClass,
+  parseKey,
+  tileKey,
+  FIELD,
+  pieceDir,
+  boardTileOf,
+  BOSS_MIRROR_COL,
+} from './board.js';
 import { rotateOffset, normDir, mirrorDir, oppositeDir } from '../sim/dir.js';
 import { itemKey } from './gamedata.js';
 import { commandSkill, commandView, keepsFunds } from './bandCommands.js';
@@ -123,7 +147,8 @@ import { chessIsDiy, itemForbidsDiy } from '../../shared/itemRules.js';
  */
 export function runSteps(gen) {
   let r;
-  do r = gen.next(); while (!r.done); // loop-cap: generator
+  do r = gen.next();
+  while (!r.done); // loop-cap: generator
   return r.value;
 }
 
@@ -208,7 +233,10 @@ const TIER_POWER = [0, 10, 12.5, 15, 18, 21.5, 25];
 const RECURRING_TRAIT_EVENTS = new Set(['SERVER_PREP_START', 'SERVER_PREP_FIN', 'SERVER_REFRESH_SHOP']);
 const LAYER_TRAIT_RE = /BOND|LAYER/;
 const ECON_TRAIT_RE = /GOLD|REFRESH|COIN/;
-const DEFAULT_MELEE_RANGE = [[0, 0], [0, 1]];
+const DEFAULT_MELEE_RANGE = [
+  [0, 0],
+  [0, 1],
+];
 
 /**
  * Band pick among the strategies the mode offers (gd.bandIds): weighted by starting LP (sturdier strategies are
@@ -239,13 +267,46 @@ const MATE_BURDEN = 0.1;
  * band (handoff/round57/sweep.sh).
  */
 const BAND_STRENGTH = Object.freeze({
-  band_amiya: 51.8, band_bldsk: 51.2, band_sciurus: 48.1, band_quintus: 47.7, band_ermengard: 47.2, band_qalaisa: 47.2,
-  band_sarkazb: 47.1, band_mlyss: 46.5, band_cannot: 45.1, band_amedic: 44.6, band_ioleta: 43.0, band_harold: 42.9,
-  band_chen: 42.3, band_makiri: 42.2, band_emperor: 41.6, band_dusk: 40.5, band_ducklord: 40.2, band_kirara: 39.9,
-  band_yu: 39.9, band_jesica: 39.3, band_doberm: 39.2, band_orchid: 39.2, band_cathy: 38.8, band_chiave: 38.2,
-  band_duyaoy: 35.8, band_mberry: 35.6, band_damaztic: 34.2, band_paganini: 33.8, band_humus: 32.0, band_malkie: 31.9,
-  band_fang: 31.4, band_narant: 31.4, band_lisa: 31.3, band_pepe: 30.6, band_vodfox: 29.5, band_lmlee: 29.2,
-  band_pith: 28.5, band_justin: 28.3, band_mlynar: 25.1, band_clementia: 18.6,
+  band_amiya: 51.8,
+  band_bldsk: 51.2,
+  band_sciurus: 48.1,
+  band_quintus: 47.7,
+  band_ermengard: 47.2,
+  band_qalaisa: 47.2,
+  band_sarkazb: 47.1,
+  band_mlyss: 46.5,
+  band_cannot: 45.1,
+  band_amedic: 44.6,
+  band_ioleta: 43.0,
+  band_harold: 42.9,
+  band_chen: 42.3,
+  band_makiri: 42.2,
+  band_emperor: 41.6,
+  band_dusk: 40.5,
+  band_ducklord: 40.2,
+  band_kirara: 39.9,
+  band_yu: 39.9,
+  band_jesica: 39.3,
+  band_doberm: 39.2,
+  band_orchid: 39.2,
+  band_cathy: 38.8,
+  band_chiave: 38.2,
+  band_duyaoy: 35.8,
+  band_mberry: 35.6,
+  band_damaztic: 34.2,
+  band_paganini: 33.8,
+  band_humus: 32.0,
+  band_malkie: 31.9,
+  band_fang: 31.4,
+  band_narant: 31.4,
+  band_lisa: 31.3,
+  band_pepe: 30.6,
+  band_vodfox: 29.5,
+  band_lmlee: 29.2,
+  band_pith: 28.5,
+  band_justin: 28.3,
+  band_mlynar: 25.1,
+  band_clementia: 18.6,
 });
 const BAND_STRENGTH_MEAN = Object.values(BAND_STRENGTH).reduce((s, v) => s + v, 0) / Object.keys(BAND_STRENGTH).length;
 /** Pulled toward the mean by the 80-seed noise (SE ≈ 4 points against a spread of ≈ 7). */
@@ -282,7 +343,15 @@ const TEAM_MEDIC_BOOST = 1000;
  * drafts for it at its turn (botControlled). */
 const departed = (m, p) => !m.isSolo && p?.alive === false;
 function teamMedicBoost(m, ps, ids) {
-  if (m.isSolo || m.difficulty !== 'ABYSS' || !ps || !m.draft || m.draft.picks?.[ps.playerId] || !ids.includes(TEAM_MEDIC)) return 1;
+  if (
+    m.isSolo ||
+    m.difficulty !== 'ABYSS' ||
+    !ps ||
+    !m.draft ||
+    m.draft.picks?.[ps.playerId] ||
+    !ids.includes(TEAM_MEDIC)
+  )
+    return 1;
   const gd = ps.gd || m.gd;
   const effect = (id) => gd.band(id)?.effectRef ?? id;
   const order = m.order || [];
@@ -305,8 +374,9 @@ function teamMedicBoost(m, ps, ids) {
  */
 function departedWeight(m, ps, gd, ids, inactive) {
   const effect = (id) => gd.band(id)?.effectRef ?? id;
-  const medicFree = ids.some((id) => effect(id) === TEAM_MEDIC && !inactive(id))
-    && !(m.order || []).some((p) => p !== ps && p.bandId && effect(p.bandId) === TEAM_MEDIC);
+  const medicFree =
+    ids.some((id) => effect(id) === TEAM_MEDIC && !inactive(id)) &&
+    !(m.order || []).some((p) => p !== ps && p.bandId && effect(p.bandId) === TEAM_MEDIC);
   return (id) => {
     if (inactive(id) || effect(id) === TEAM_ANCHOR) return 0;
     return !medicFree || effect(id) === TEAM_MEDIC ? 1 : 0;
@@ -362,7 +432,8 @@ function pagerPick(m, ps, ids, inactive) {
  */
 function pagerSeat(m, ps) {
   if (!pagerEligible(m, ps) || (planMain(m, ps) ?? PAGER_BOND) !== PAGER_BOND) return false;
-  if (ps._botPager === undefined) ps._botPager = bondReach(m, ps, PAGER_BOND, ownedBonds(m, ps)) >= topThreshold(ps.gd || m.gd, PAGER_BOND);
+  if (ps._botPager === undefined)
+    ps._botPager = bondReach(m, ps, PAGER_BOND, ownedBonds(m, ps)) >= topThreshold(ps.gd || m.gd, PAGER_BOND);
   return ps._botPager;
 }
 /** The solo 终极 AI seat on 杰西卡 (or a plugin band built on it), its bond on, from R1. */
@@ -398,8 +469,12 @@ export function botBandWeights(m, ps) {
   const pairs = ids.map((id) => {
     if (gone) return [id, gone(id)];
     if (inactive(id)) return [id, 0];
-    const w = Math.max(1, (gd.startLp(id) - 18) ** (m.difficulty === 'ABYSS' ? 3 : 2)) * (m.isSolo && lateFunds(id) ? 0.02 : 1)
-      * (mates.length && burdensMates(id) ? MATE_BURDEN : 1) * bandStrength(m, id) * (id === TEAM_MEDIC ? medic : 1);
+    const w =
+      Math.max(1, (gd.startLp(id) - 18) ** (m.difficulty === 'ABYSS' ? 3 : 2)) *
+      (m.isSolo && lateFunds(id) ? 0.02 : 1) *
+      (mates.length && burdensMates(id) ? MATE_BURDEN : 1) *
+      bandStrength(m, id) *
+      (id === TEAM_MEDIC ? medic : 1);
     return [id, gd.bandBondIds(id).some((b) => reserved.has(b)) ? w * SOFT_BAND_RESERVE : w];
   });
   return { forced: null, pairs };
@@ -409,7 +484,10 @@ export function botPickBand(m, ps) {
   const gd = ps?.gd || m.gd;
   if (!gd.bandIds().length) return gd.defaultBandId;
   const { forced, pairs } = botBandWeights(m, ps);
-  if (forced) { m.rngBots(); return forced; }
+  if (forced) {
+    m.rngBots();
+    return forced;
+  }
   let total = 0;
   for (const [, w] of pairs) total += w;
   let r = m.rngBots() * total;
@@ -443,7 +521,10 @@ export function botPickCard(m, ps, cards, available) {
     else if (c.kind === 'bounty') s = m.isSolo ? bountyScore(m, ps, c) : -bountyHp(m, c) / 1000;
     else if (c.kind === 'tactic') s = tacticScore(m, ps, c);
     s += m.rngBots() * 0.5;
-    if (s > bestScore) { bestScore = s; best = i; }
+    if (s > bestScore) {
+      bestScore = s;
+      best = i;
+    }
   }
   return best;
 }
@@ -484,7 +565,10 @@ export function bountyKillChance(m, ps, card) {
   let held = false;
   for (const k of route.tiles) {
     let t = tileTime;
-    if (!fly && !held && units.some((u) => u.block > 0 && u.key === k)) { t += LAYOUT_PARAMS.hold; held = true; }
+    if (!fly && !held && units.some((u) => u.block > 0 && u.key === k)) {
+      t += LAYOUT_PARAMS.hold;
+      held = true;
+    }
     let dps = 0;
     for (const u of units) if (u.cover.has(k) && (fly ? u.air : u.ground)) dps += u.vs;
     exp += t * dps;
@@ -524,7 +608,16 @@ function tacticScore(m, ps, card) {
   const buffs = eff && Array.isArray(eff.buffs) ? eff.buffs.filter(Boolean) : [];
   const owned = ownedBonds(m, ps);
   const plan = bondPlan(m, ps, owned);
-  const rel = (b) => (b === plan.focus ? 1 : b === plan.second ? 0.7 : (ps.bonds[b] && ps.bonds[b].active) ? 0.5 : owned.counts.get(b) ? 0.25 : 0.05);
+  const rel = (b) =>
+    b === plan.focus
+      ? 1
+      : b === plan.second
+        ? 0.7
+        : ps.bonds[b] && ps.bonds[b].active
+          ? 0.5
+          : owned.counts.get(b)
+            ? 0.25
+            : 0.05;
   let s = 8;
   for (const b of buffs) {
     const bb = b.bb || {};
@@ -533,19 +626,38 @@ function tacticScore(m, ps, card) {
     switch (b.key) {
       case 'global_special_choice_bond_addlayer': {
         let r = 0;
-        for (const id of String(bs.bond_list || '').split(',').map((x) => x.trim()).filter(Boolean)) r = Math.max(r, rel(id));
+        for (const id of String(bs.bond_list || '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean))
+          r = Math.max(r, rel(id));
         s = 4 + r * count * 1.2;
         break;
       }
-      case 'single_special_choice_gain_bond_chess': s = 5 + rel(bs.bond) * 10; break;
-      case 'single_special_choice_gloden_char_chess': s = 16; break;
-      case 'single_special_choice_gloden_equip_chess': s = 9; break;
-      case 'global_special_choice_gain_equip': s = 10; break;
-      case 'global_special_choice_refresh_free': s = 7 + count * 0.5; break;
-      case 'global_special_choice_gain_coin': s = 4 + count; break;
+      case 'single_special_choice_gain_bond_chess':
+        s = 5 + rel(bs.bond) * 10;
+        break;
+      case 'single_special_choice_gloden_char_chess':
+        s = 16;
+        break;
+      case 'single_special_choice_gloden_equip_chess':
+        s = 9;
+        break;
+      case 'global_special_choice_gain_equip':
+        s = 10;
+        break;
+      case 'global_special_choice_refresh_free':
+        s = 7 + count * 0.5;
+        break;
+      case 'global_special_choice_gain_coin':
+        s = 4 + count;
+        break;
       // 锐利 needs an empty hand at the prep end — the bot keeps a bench
-      case 'global_special_choice_prep_finish_bench_at_most': s = 3; break;
-      default: break;
+      case 'global_special_choice_prep_finish_bench_at_most':
+        s = 3;
+        break;
+      default:
+        break;
     }
   }
   return s + (card.team ? 3 : 0);
@@ -558,7 +670,8 @@ function tacticScore(m, ps, card) {
 const chessRec = (m, id, ps = null) => (ps?.gd || m.gd).chess(id);
 const isHealer = (c) => !!c && (c.dmgType === 'heal' || c.attackKind === 'heal');
 // the record's own position: a 钩索师 / 推击手 is a MELEE blocker like any other (a 高台 does not block)
-const isBlocker = (c) => !!c && basePositionClass(c) === 'melee' && (c.stats?.blockCnt ?? 1) > 0 && c.attackKind !== 'none';
+const isBlocker = (c) =>
+  !!c && basePositionClass(c) === 'melee' && (c.stats?.blockCnt ?? 1) > 0 && c.attackKind !== 'none';
 /** 近地悬浮 enemies walk a ground route but are air units (no block, anti-air only — DESIGN §19). */
 const HOVER = new Set(HOVER_KEYS);
 const hitsFly = (c) => !!c && !!c.canHitFly && !isHealer(c) && c.attackKind !== 'none';
@@ -610,7 +723,10 @@ function mainCoreBond(m, p) {
   for (const id of m.gd.bondIds) {
     const b = p.bonds && p.bonds[id];
     const n = b ? b.count || 0 : 0;
-    if (n > topN && m.gd.bond(id)?.isCore) { topN = n; top = id; }
+    if (n > topN && m.gd.bond(id)?.isCore) {
+      topN = n;
+      top = id;
+    }
   }
   return top;
 }
@@ -642,9 +758,11 @@ function teammateBonds(m, ps) {
  */
 function bandMain(m, ps) {
   const gd = ps.gd || m.gd;
-  return gd.bandBondIds(ps.bandId).find((id) => gd.bond(id)?.isCore && !botBondUnavailable(m, id))
+  return (
+    gd.bandBondIds(ps.bandId).find((id) => gd.bond(id)?.isCore && !botBondUnavailable(m, id)) ??
     // §37.69: 谢拉格 for the solo 杰西卡 seat, built from 0 members like a 职业队 bond
-    ?? (pagerSeat(m, ps) ? PAGER_BOND : null);
+    (pagerSeat(m, ps) ? PAGER_BOND : null)
+  );
 }
 
 /**
@@ -661,7 +779,8 @@ function pagerPlan(m, ps, owned = null) {
 
 /** §37.69: the 杰西卡 seat never sells (or drops) its last copy of a 谢拉格 member. */
 function pagerKeeps(m, ps, p) {
-  if (!p || p.kind !== 'chess' || !pagerSeat(m, ps) || !(chessRec(m, p.id, ps)?.bonds || []).includes(PAGER_BOND)) return false;
+  if (!p || p.kind !== 'chess' || !pagerSeat(m, ps) || !(chessRec(m, p.id, ps)?.bonds || []).includes(PAGER_BOND))
+    return false;
   const gd = ps.gd || m.gd;
   const base = gd.baseIdOf(p.id);
   return !ps.allChess().some((q) => q.uid !== p.uid && gd.baseIdOf(q.id) === base);
@@ -684,7 +803,16 @@ function pagerKeeps(m, ps, p) {
  * leader pool), (share − 45) / 3 points where a member counts 10. Judged on seeds 81–320; in co-op it did not help (the
  * teammates' claims already spread the bonds).
  */
-const FOCUS_PRIOR = { sargonShip: 7, kjeragShip: 5, lateranoShip: 0.8, victoriaShip: 0.6, kazimierzShip: -1.2, egirShip: -3, siracusaShip: -3.4, yanShip: -6 };
+const FOCUS_PRIOR = {
+  sargonShip: 7,
+  kjeragShip: 5,
+  lateranoShip: 0.8,
+  victoriaShip: 0.6,
+  kazimierzShip: -1.2,
+  egirShip: -3,
+  siracusaShip: -3.4,
+  yanShip: -6,
+};
 
 export function bondPlan(m, ps, owned = ownedBonds(m, ps)) {
   const mates = teammateBonds(m, ps);
@@ -711,11 +839,19 @@ function focusBond(m, ps, owned, mates, pool) {
     if (!b || !b.isCore || botBondUnavailable(m, id)) continue;
     const k = owned.counts.get(id) || 0;
     if (!k) continue;
-    const s = k * 10 + (pool ? Math.min(4, pool.reach.get(id) || 0) : 0) + Math.min(6, (ps.layers[id] || 0) / 10)
+    const s =
+      k * 10 +
+      (pool ? Math.min(4, pool.reach.get(id) || 0) : 0) +
+      Math.min(6, (ps.layers[id] || 0) / 10) +
       // [ASSUMED] A public teammate claim outweighs commitment plus one member, but not an established large core.
-      + (id === prev ? (k >= 3 ? CORE_LOCK : 6) : 0) - (mates.has(id) ? 30 : 0) + (pool ? Math.min(0.9, (pool.supply.get(id) || 0) / 100) : 0)
-      + (m.isSolo ? FOCUS_PRIOR[id] || 0 : 0);
-    if (s > bestS) { bestS = s; focus = id; }
+      (id === prev ? (k >= 3 ? CORE_LOCK : 6) : 0) -
+      (mates.has(id) ? 30 : 0) +
+      (pool ? Math.min(0.9, (pool.supply.get(id) || 0) / 100) : 0) +
+      (m.isSolo ? FOCUS_PRIOR[id] || 0 : 0);
+    if (s > bestS) {
+      bestS = s;
+      focus = id;
+    }
   }
   return focus;
 }
@@ -727,12 +863,21 @@ function secondBond(m, owned, focus) {
   for (const id of m.gd.bondIds) {
     if (id === focus || botBondUnavailable(m, id)) continue;
     const b = m.gd.bond(id);
-    if (!b || b.thresholdTemplate === 'count_threshold_downward' || !Array.isArray(b.thresholds) || !b.thresholds.length) continue;
+    if (
+      !b ||
+      b.thresholdTemplate === 'count_threshold_downward' ||
+      !Array.isArray(b.thresholds) ||
+      !b.thresholds.length
+    )
+      continue;
     const k = owned.counts.get(id) || 0;
     if (!k) continue;
     const next = b.thresholds.find((t) => t > k);
     const s = k * 10 + (next != null && next - k <= 1 ? 5 : 0) + (b.isCore ? 0 : 2);
-    if (s > bestK) { bestK = s; second = id; }
+    if (s > bestK) {
+      bestK = s;
+      second = id;
+    }
   }
   return second;
 }
@@ -749,17 +894,29 @@ export function botIntent(m, ps, kind) {
   if (kind === 'band') {
     const { forced, pairs } = botBandWeights(m, ps);
     const total = pairs.reduce((s, [, w]) => s + w, 0);
-    const bands = total > 0 ? pairs.filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6)
-      .map(([id, w]) => ({ id, share: Math.round((1000 * w) / total) / 1000 })) : [];
+    const bands =
+      total > 0
+        ? pairs
+            .filter(([, w]) => w > 0)
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .slice(0, 6)
+            .map(([id, w]) => ({ id, share: Math.round((1000 * w) / total) / 1000 }))
+        : [];
     return { bands, forced: forced ?? (bands[0]?.share >= 0.95 ? bands[0].id : null) };
   }
   const gd = ps.gd || m.gd;
   const owned = ownedBonds(m, ps);
   const pager = pagerSeatPeek(m, ps);
-  const main = gd.bandBondIds(ps.bandId).find((id) => gd.bond(id)?.isCore && !botBondUnavailable(m, id)) ?? (pager ? PAGER_BOND : null);
+  const main =
+    gd.bandBondIds(ps.bandId).find((id) => gd.bond(id)?.isCore && !botBondUnavailable(m, id)) ??
+    (pager ? PAGER_BOND : null);
   const focus = main ?? focusBond(m, ps, owned, teammateBonds(m, ps), null);
-  return { focus, second: secondBond(m, owned, focus), levelTarget: Math.min(LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, m.round)], BOT_MAX_LEVEL),
-    route: pager ? 'pager' : null };
+  return {
+    focus,
+    second: secondBond(m, owned, focus),
+    levelTarget: Math.min(LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, m.round)], BOT_MAX_LEVEL),
+    route: pager ? 'pager' : null,
+  };
 }
 
 /**
@@ -773,7 +930,11 @@ function selfPlan(m, ps) {
   ps._botSelf = null;
   if (!ps.isBot || ps.autoplay) return;
   const focus = botIntent(m, ps, 'prep').focus;
-  if (focus) ps._botSelf = { round: m.round, plan: Object.freeze({ bonds: Object.freeze([Object.freeze({ id: focus, priority: 5 })]) }) };
+  if (focus)
+    ps._botSelf = {
+      round: m.round,
+      plan: Object.freeze({ bonds: Object.freeze([Object.freeze({ id: focus, priority: 5 })]) }),
+    };
 }
 
 /**
@@ -793,7 +954,11 @@ const TRADE_MIN = 3;
 const SOLO_TRADE_MIN = 4;
 export const tradeMin = (m) => (m.isSolo ? SOLO_TRADE_MIN : TRADE_MIN);
 const TRADE_FROM = 4;
-const bondList = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
+const bondList = (s) =>
+  String(s || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 /**
  * §37.35 [ASSUMED]: the layers one acquisition of `c` adds, per bond — every SERVER_GAIN layer trait: SERVER_ADD_BOND_CHESS_ALL
@@ -804,19 +969,26 @@ const bondList = (s) => String(s || '').split(',').map((x) => x.trim()).filter(B
 export function acquireLayers(m, ps, c) {
   const gd = ps.gd || m.gd;
   const out = new Map();
-  const add = (b, n) => { if (b && n > 0) out.set(b, (out.get(b) || 0) + n); };
+  const add = (b, n) => {
+    if (b && n > 0) out.set(b, (out.get(b) || 0) + n);
+  };
   for (const gid of c.garrisonIds || []) {
     const g = gd.garrison(gid);
     if (!g || g.eventType !== 'SERVER_GAIN') continue;
-    const bb = g.bb || {}, bs = g.bbStr || {};
+    const bb = g.bb || {},
+      bs = g.bbStr || {};
     if (g.effectKey === 'SERVER_ADD_BOND_CHESS_ALL') for (const b of c.bonds || []) add(b, Number(bb.count) || 0);
-    else if (g.effectKey === 'SERVER_ADD_BOND_METHOD' && bs.add_method === 'shoplv') for (const b of bondList(bs.bond)) add(b, ps.shop.level * (Number(bb.multi) || 1));
+    else if (g.effectKey === 'SERVER_ADD_BOND_METHOD' && bs.add_method === 'shoplv')
+      for (const b of bondList(bs.bond)) add(b, ps.shop.level * (Number(bb.multi) || 1));
     else if (g.effectKey === 'SERVER_ADD_BOND') for (const b of bondList(bs.bond)) add(b, Number(bb.count) || 0);
     else if (g.effectKey === 'SERVER_ADD_MULTIPLE_BOND') {
       const counts = bondList(bs.count).map(Number);
       bondList(bs.bond).forEach((b, i) => add(b, counts[i] || 0));
     } else if (g.effectKey === 'SERVER_ADD_BOND_ACTIVATED_MOST_LAYER') {
-      const most = Object.entries(ps.bonds).filter(([, x]) => x && x.active).map(([id]) => id).sort((a, b) => (ps.layers[b] || 0) - (ps.layers[a] || 0))[0];
+      const most = Object.entries(ps.bonds)
+        .filter(([, x]) => x && x.active)
+        .map(([id]) => id)
+        .sort((a, b) => (ps.layers[b] || 0) - (ps.layers[a] || 0))[0];
       add(most, Number(bb.count) || 0);
     }
   }
@@ -831,7 +1003,12 @@ export function gainCountLayers(m, ps) {
     if (p.kind !== 'chess') continue;
     for (const gid of chessRec(m, p.id, ps)?.garrisonIds || []) {
       const g = gd.garrison(gid);
-      if (g?.eventType !== 'SERVER_PREP_FIN' || g.effectKey !== 'SERVER_ADD_BOND_METHOD' || g.bbStr?.add_method !== 'round_gain_char') continue;
+      if (
+        g?.eventType !== 'SERVER_PREP_FIN' ||
+        g.effectKey !== 'SERVER_ADD_BOND_METHOD' ||
+        g.bbStr?.add_method !== 'round_gain_char'
+      )
+        continue;
       for (const b of bondList(g.bbStr.bond)) if (ps.bonds[b]?.active) n += Number(g.bb?.multi) || 1;
     }
   }
@@ -854,10 +1031,19 @@ export function refreshLayers(m, ps) {
       if (!g) continue;
       const k = bondList(g.bbStr?.bond).filter((b) => ps.bonds[b]?.active).length;
       if (!k) continue;
-      if (onBoard && g.eventType === 'SERVER_PREP_FIN' && g.effectKey === 'SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER') {
+      if (
+        onBoard &&
+        g.eventType === 'SERVER_PREP_FIN' &&
+        g.effectKey === 'SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER'
+      ) {
         const mul = Number(g.bb?.multiplier) || 0;
         if (mul * (done + 1) <= (Number(g.bb?.max_layer) || Infinity)) n += mul * k;
-      } else if (done === 0 && g.eventType === 'SERVER_REFRESH_SHOP' && g.effectKey === 'SERVER_GAIN_BOND_LAYER_BY_REFRESH_CNT') n += (Number(g.bb?.layer) || 0) * k;
+      } else if (
+        done === 0 &&
+        g.eventType === 'SERVER_REFRESH_SHOP' &&
+        g.effectKey === 'SERVER_GAIN_BOND_LAYER_BY_REFRESH_CNT'
+      )
+        n += (Number(g.bb?.layer) || 0) * k;
     }
   };
   for (const p of ps.board.values()) scan(p, true);
@@ -874,8 +1060,20 @@ function layerRefresh(m, ps) {
   const cost = ps.shop.freeRefreshes > 0 ? 0 : gd.refreshPrice;
   if (ps.funds < cost + 2 || ps.shop.frozen || refreshLayers(m, ps) < tradeMin(m) * Math.max(1, cost)) return false;
   const ctx = context(m, ps);
-  if (ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess' && ps.priceOf(s) <= ps.funds && (ps.completesChessMerge(s.id)
-    || (ctx.focus && !ctx.owned.bases.has(gd.baseIdOf(s.id)) && (chessRec(m, s.id, ps)?.bonds || []).includes(ctx.focus))))) return false;
+  if (
+    ps.shop.slots.some(
+      (s) =>
+        s &&
+        !s.sold &&
+        s.kind === 'chess' &&
+        ps.priceOf(s) <= ps.funds &&
+        (ps.completesChessMerge(s.id) ||
+          (ctx.focus &&
+            !ctx.owned.bases.has(gd.baseIdOf(s.id)) &&
+            (chessRec(m, s.id, ps)?.bonds || []).includes(ctx.focus))),
+    )
+  )
+    return false;
   return tryDo(() => ps.refresh());
 }
 
@@ -884,10 +1082,23 @@ function tradeOnce(m, ps, ctxOf) {
   const gd = ps.gd || m.gd;
   const engine = gainCountLayers(m, ps);
   // the buy loop's context is built only when the shop shows an affordable layer unit (it runs every loop step)
-  if (!ps.shop.slots.some((sl) => sl && !sl.sold && sl.kind === 'chess' && ps.priceOf(sl) <= ps.funds
-    && (engine > 0 || acquireLayers(m, ps, gd.chess(sl.id) || {}).size))) return false;
+  if (
+    !ps.shop.slots.some(
+      (sl) =>
+        sl &&
+        !sl.sold &&
+        sl.kind === 'chess' &&
+        ps.priceOf(sl) <= ps.funds &&
+        (engine > 0 || acquireLayers(m, ps, gd.chess(sl.id) || {}).size),
+    )
+  )
+    return false;
   const ctx = ctxOf();
-  const active = new Set(Object.entries(ps.bonds).filter(([, b]) => b && b.active).map(([id]) => id));
+  const active = new Set(
+    Object.entries(ps.bonds)
+      .filter(([, b]) => b && b.active)
+      .map(([id]) => id),
+  );
   if (ctx.focus) active.add(ctx.focus);
   let best = -1;
   let bestV = 0;
@@ -899,7 +1110,10 @@ function tradeOnce(m, ps, ctxOf) {
     let layers = engine;
     for (const [b, k] of acquireLayers(m, ps, c)) if (active.has(b)) layers += k;
     const v = layers / Math.max(1, price - 1);
-    if (layers > 0 && v > bestV) { bestV = v; best = i; }
+    if (layers > 0 && v > bestV) {
+      bestV = v;
+      best = i;
+    }
   });
   if (best < 0 || bestV < tradeMin(m)) return false;
   const before = new Set(ps.allChess().map((p) => p.uid));
@@ -907,8 +1121,14 @@ function tradeOnce(m, ps, ctxOf) {
   if (!buyOffer(m, ps, best)) return false;
   const fresh = keep ? null : ps.allChess().find((p) => !before.has(p.uid));
   // a unit the lineup takes stays (the buy loop would have bought it anyway)
-  if (fresh && !gd.isGolden(fresh.id) && !pagerKeeps(m, ps, fresh) && !planProtected(m, ps, fresh)
-    && !chooseLineup(m, ps, context(m, ps)).set.includes(fresh)) tryDo(() => ps.sell(fresh.uid));
+  if (
+    fresh &&
+    !gd.isGolden(fresh.id) &&
+    !pagerKeeps(m, ps, fresh) &&
+    !planProtected(m, ps, fresh) &&
+    !chooseLineup(m, ps, context(m, ps)).set.includes(fresh)
+  )
+    tryDo(() => ps.sell(fresh.uid));
   return true;
 }
 
@@ -939,8 +1159,10 @@ export function bandRefreshGain(m, ps, bond, { sure = false } = {}) {
   let n = 0;
   for (const b of gd.band(ps.bandId)?.buffs || []) {
     if (b.bbStr?.bond !== bond) continue;
-    if (b.key === 'band_first_self_refresh_present_char' && (ps.round?.refreshes || 0) < 2) n += Number(b.bb?.count) || 1;
-    else if (b.key === 'up_shop_next_refresh_must_present_bond_char' && (counters['band:pepe:special'] || 0) > 0) n += gd.shopSlots(ps.shop.level).chess;
+    if (b.key === 'band_first_self_refresh_present_char' && (ps.round?.refreshes || 0) < 2)
+      n += Number(b.bb?.count) || 1;
+    else if (b.key === 'up_shop_next_refresh_must_present_bond_char' && (counters['band:pepe:special'] || 0) > 0)
+      n += gd.shopSlots(ps.shop.level).chess;
     else if (!sure && b.key === 'refresh_shop_count_gain_coin_bond_char_chess') {
       const every = Number(b.bb?.refresh_count) || 0;
       const granted = counters['band:chiave:r'] === m.round ? counters['band:chiave'] || 0 : 0;
@@ -953,20 +1175,24 @@ export function bandRefreshGain(m, ps, bond, { sure = false } = {}) {
 /** Copies a merge takes (3; 风丸 2). */
 const mergeNeed = (m, base) => m.gd.mergeCount(base) || 3;
 
-
 /**
  * Bases worth merging ("keepers"): the deployed operators, the owned members of the focus / second bond, and owned
  * chess of a tier ≥ shop level − 1. A pair of anything else only clutters the bench and is sold later at a loss
  * (every sale returns 1).
  */
 function keeperBases(m, ps, plan) {
-  const out = new Set((advisorPlan(m, ps)?.keep || []).filter(id => !m.gd.isGolden(id)));
+  const out = new Set((advisorPlan(m, ps)?.keep || []).filter((id) => !m.gd.isGolden(id)));
   for (const p of ps.board.values()) if (p.kind === 'chess') out.add(m.gd.baseIdOf(p.id));
   for (const p of ps.allChess()) {
     const c = chessRec(m, p.id, ps);
     if (!c) continue;
     const bonds = c.bonds || [];
-    if ((plan.focus && bonds.includes(plan.focus)) || (plan.second && bonds.includes(plan.second)) || c.tier >= ps.shop.level - 1) out.add(m.gd.baseIdOf(p.id));
+    if (
+      (plan.focus && bonds.includes(plan.focus)) ||
+      (plan.second && bonds.includes(plan.second)) ||
+      c.tier >= ps.shop.level - 1
+    )
+      out.add(m.gd.baseIdOf(p.id));
   }
   return out;
 }
@@ -1005,9 +1231,20 @@ function bondValue(m, c, owned, focus, second = null) {
     else if (th.some((t) => t > n + 1 && t - (n + 1) <= 1)) v += 3 * w;
     if (bond.thresholdTemplate === 'count_threshold_downward') v -= n > 0 ? 12 : 0; // 独行 breaks with a second member
     // §37.41: 调和 (缪尔赛思) with the held bond item of a focus whose top tier needs her: two members (调和 + the conversion)
-    if (bond.activeType === 'MANI' && owned.ps && (owned.counts.get(focus) || 0) >= 1 && topAboveCap(m, owned.ps, focus) && holdsBondItem(m, owned.ps, focus)) {
-      const fn = owned.counts.get(focus) || 0, fth = m.gd.bond(focus).thresholds;
-      v += 28 + 10 + (fth.some((t) => t > fn && t <= fn + 2) ? 14 : 0) + (fn >= 2 && fn < fth[fth.length - 1] ? CORE_MEMBER : 0);
+    if (
+      bond.activeType === 'MANI' &&
+      owned.ps &&
+      (owned.counts.get(focus) || 0) >= 1 &&
+      topAboveCap(m, owned.ps, focus) &&
+      holdsBondItem(m, owned.ps, focus)
+    ) {
+      const fn = owned.counts.get(focus) || 0,
+        fth = m.gd.bond(focus).thresholds;
+      v +=
+        28 +
+        10 +
+        (fth.some((t) => t > fn && t <= fn + 2) ? 14 : 0) +
+        (fn >= 2 && fn < fth[fth.length - 1] ? CORE_MEMBER : 0);
     }
     if (b === focus) v += 10 + (bond.isCore && n >= 2 && n < th[th.length - 1] ? CORE_MEMBER : 0);
     else if (b === second) v += 4;
@@ -1064,7 +1301,10 @@ export function engineFor(m, c, bond) {
     const g = m.gd.garrison(gid);
     const text = String(g?.desc || '');
     if (!g || g.eventType === 'SERVER_GAIN' || !/层数\+/.test(text)) continue;
-    if ((name && text.includes(`【${name}】`)) || (/自身(所属|已激活)的?盟约/.test(text) && (c.bonds || []).includes(bond))) {
+    if (
+      (name && text.includes(`【${name}】`)) ||
+      (/自身(所属|已激活)的?盟约/.test(text) && (c.bonds || []).includes(bond))
+    ) {
       yes = true;
       break;
     }
@@ -1087,7 +1327,7 @@ function unitBase(m, piece, ctx) {
   // §37.62 a Final Assault damage lineup (faDamageLineups), §37.63 a co-op alternative (coopAltLineups): + W × the DPS
   // against the field's armour / 100
   const dpsWeight = ctx.faDps || ctx.coopDps || 0;
-  if (dpsWeight > 0 && ctx.model) v += dpsWeight * effDps(ctx.model, rangeRec(ctx.ps, c)) / 100;
+  if (dpsWeight > 0 && ctx.model) v += (dpsWeight * effDps(ctx.model, rangeRec(ctx.ps, c))) / 100;
   return v;
 }
 
@@ -1117,27 +1357,46 @@ function lineupScore(m, ps, set, ctx, handSlots = countFree(ps.hand)) {
     // every deployed focus member counts on the way to the next threshold (a swap alone never reaches the 6-member tier)
     if (id === ctx.focus) {
       const bond = gd.bond(id);
-      const top = bond && Array.isArray(bond.thresholds) && bond.thresholds.length ? bond.thresholds[bond.thresholds.length - 1] : 3;
+      const top =
+        bond && Array.isArray(bond.thresholds) && bond.thresholds.length
+          ? bond.thresholds[bond.thresholds.length - 1]
+          : 3;
       v += FOCUS_MEMBER * Math.min(b.count || 0, top);
     }
     if (!b.tier) continue;
     const bond = gd.bond(id);
     const w = bond && bond.isCore ? 14 : 9;
-    v += b.tier * w + Math.min(12, (b.layers || 0) * 0.1) + (id === ctx.focus ? 6 : 0) + (bond?.isCore && b.tier >= 2 ? CORE_TOP_TIER : 0);
+    v +=
+      b.tier * w +
+      Math.min(12, (b.layers || 0) * 0.1) +
+      (id === ctx.focus ? 6 : 0) +
+      (bond?.isCore && b.tier >= 2 ? CORE_TOP_TIER : 0);
     // §37.43 [ASSUMED]: the top tier of a core bond whose top threshold exceeds the deploy cap (炎 9: two 炎佑, ×1.5 attack,
     // −90 % damage taken) is worth more than one more tier
-    if (bond?.isCore && Array.isArray(bond.thresholds) && b.tier === bond.thresholds.length && bond.thresholds[bond.thresholds.length - 1] > ps.deployCap) v += TOP_ABOVE_CAP;
+    if (
+      bond?.isCore &&
+      Array.isArray(bond.thresholds) &&
+      b.tier === bond.thresholds.length &&
+      bond.thresholds[bond.thresholds.length - 1] > ps.deployCap
+    )
+      v += TOP_ABOVE_CAP;
   }
   let blockers = 0;
   let air = 0;
   let healers = 0;
-  for (const p of set) { const c = chessRec(m, p.id, ps); if (isBlocker(c)) blockers++; if (hitsFly(c)) air++; if (isHealer(c)) healers++; }
+  for (const p of set) {
+    const c = chessRec(m, p.id, ps);
+    if (isBlocker(c)) blockers++;
+    if (hitsFly(c)) air++;
+    if (isHealer(c)) healers++;
+  }
   // (§37.62 a damage lineup has no blocker or solo healer terms: a Final Assault seldom leaks)
   const damage = ctx.faDps > 0;
   if (!damage) v -= Math.max(0, Math.min(2, ctx.roles.blockers) - blockers) * 15;
   if (ctx.fly > 0 && ctx.roles.antiAir > 0 && air === 0) v -= 12;
   v -= Math.max(0, healers - 2) * 10;
-  if (m.round >= HEAL_FROM && m.isSolo && !damage) v += Math.min(healers, 1) * HEAL_FIRST + (healers >= 2 && m.round >= 9 ? HEAL_SECOND : 0);
+  if (m.round >= HEAL_FROM && m.isSolo && !damage)
+    v += Math.min(healers, 1) * HEAL_FIRST + (healers >= 2 && m.round >= 9 ? HEAL_SECOND : 0);
   return v;
 }
 
@@ -1168,22 +1427,40 @@ function chooseLineup(m, ps, ctx) {
     // §37.43: a top tier above the deploy cap (炎 9) also seeds from 调和 (缪尔赛思: +1 to every core bond with a real member,
     // +1 more when her items grant the bond) plus just enough distinct members — one swap at a time never gets there
     const top = bond.thresholds[bond.thresholds.length - 1];
-    const mani = top > cap ? seed.find((p) => (chessRec(m, p.id, ps)?.bonds || []).some((b) => gd.bond(b)?.activeType === 'MANI')) : null;
+    const mani =
+      top > cap
+        ? seed.find((p) => (chessRec(m, p.id, ps)?.bonds || []).some((b) => gd.bond(b)?.activeType === 'MANI'))
+        : null;
     const need = mani ? top - 1 - (pieceBonds(gd, mani, m.rules).includes(id) ? 1 : 0) : 0;
     if (mani && need >= 1 && need + 1 <= cap && members.length >= need) {
       const pick = [mani, ...members.slice(0, need)];
       const inPick = new Set(pick.map((p) => p.uid));
       const start = pick.concat(seed.filter((p) => !inPick.has(p.uid))).slice(0, cap);
       const used = new Set(start.map((p) => p.uid));
-      const run = climbLineup(m, ps, ctx, start, seed.filter((p) => !used.has(p.uid)));
+      const run = climbLineup(
+        m,
+        ps,
+        ctx,
+        start,
+        seed.filter((p) => !used.has(p.uid)),
+      );
       if (run.score > best.score + 0.5) best = run;
     }
     const t = bond.thresholds.filter((x) => x > 3 && x <= Math.min(cap, members.length)).pop();
     if (!t) continue;
     const core = new Set(members.slice(0, t).map((p) => p.uid));
-    const start = members.slice(0, t).concat(seed.filter((p) => !core.has(p.uid))).slice(0, cap);
+    const start = members
+      .slice(0, t)
+      .concat(seed.filter((p) => !core.has(p.uid)))
+      .slice(0, cap);
     const used = new Set(start.map((p) => p.uid));
-    const run = climbLineup(m, ps, ctx, start, seed.filter((p) => !used.has(p.uid)));
+    const run = climbLineup(
+      m,
+      ps,
+      ctx,
+      start,
+      seed.filter((p) => !used.has(p.uid)),
+    );
     if (run.score > best.score + 0.5) best = run;
   }
   return best;
@@ -1194,7 +1471,11 @@ function climbLineup(m, ps, ctx, set0, bench0) {
   let bench = bench0.slice();
   let score = lineupScore(m, ps, set, ctx);
   // identical pieces (same chess, same items — a bond can hang on an item pair) score alike: only the first is tried
-  const sig = (p) => `${p.id}|${(p.items || []).map((it) => it.id).sort().join('+')}`;
+  const sig = (p) =>
+    `${p.id}|${(p.items || [])
+      .map((it) => it.id)
+      .sort()
+      .join('+')}`;
   for (let iter = 0; iter < 12 && bench.length; iter++) {
     let best = null;
     const tried = new Set();
@@ -1207,7 +1488,8 @@ function climbLineup(m, ps, ctx, set0, bench0) {
         const trial = set.slice();
         trial[i] = bench[j];
         const s = lineupScore(m, ps, trial, ctx);
-        if (s > score + 0.5 && (!best || s > best.s || (s === best.s && (i < best.i || (i === best.i && j < best.j))))) best = { i, j, s };
+        if (s > score + 0.5 && (!best || s > best.s || (s === best.s && (i < best.i || (i === best.i && j < best.j)))))
+          best = { i, j, s };
       }
     }
     if (!best) break;
@@ -1243,14 +1525,23 @@ function buyScore(m, ps, id, ctx) {
       if (copies + 1 >= mergeNeed(m, base)) s += keep ? 40 : 30;
       else s += keep ? 14 : ctx.pairs < MAX_PAIRS && c.tier <= 3 ? 6 : 1;
       // §37.37: an elite engine gains twice the layers in the same board slot — its pair and its merge are worth more
-      if (m.round < m.gd.bossRound && engineFor(m, c, ctx.focus)) s += copies + 1 >= mergeNeed(m, base) ? ENGINE_BONUS : ENGINE_BONUS / 2;
+      if (m.round < m.gd.bossRound && engineFor(m, c, ctx.focus))
+        s += copies + 1 >= mergeNeed(m, base) ? ENGINE_BONUS : ENGINE_BONUS / 2;
     }
   }
   if (!ctx.owned.bases.has(base)) s += bondValue(m, c, ctx.owned, ctx.focus, ctx.second);
   // role needs
   if (isBlocker(c) && ctx.roles.blockers < 2) s += 10;
   if (hitsFly(c) && ctx.fly > 0 && ctx.roles.antiAir < 2) s += 8;
-  if (isHealer(c)) s += ctx.roles.healers === 0 && m.round >= 3 ? 14 : ctx.roles.healers >= 2 ? -14 : ctx.roles.healers === 1 && m.round >= 8 ? 4 : -3;
+  if (isHealer(c))
+    s +=
+      ctx.roles.healers === 0 && m.round >= 3
+        ? 14
+        : ctx.roles.healers >= 2
+          ? -14
+          : ctx.roles.healers === 1 && m.round >= 8
+            ? 4
+            : -3;
   if (c.attackKind === 'none' && !isHealer(c)) s -= 4;
   if (ctx.model && !isHealer(c)) s += ARMOR_WEIGHT * 0.6 * (armorFit(ctx.model, c) - 0.6);
   // the player's own 自选 piece (a slotted slot: its composed record carries diyFor) — AI 托管 of a human with picks
@@ -1260,7 +1551,8 @@ function buyScore(m, ps, id, ctx) {
   // 12 for tiers 1–4 (#121: a 歌利亚 bot hoarded a 潘格尼尼 player's low-tier <拉特兰>) — unless the own opening strategy
   // needs that bond too. Humans and bots count equally; one penalty however many teammates; an own merge (MERGE_HIT)
   // or a missing blocker / healer still outweighs it.
-  if (!c.isGolden && !c.diyFor && m.pool.has(base) && c.bonds.some((b) => ctx.mateBonds?.has(b))) s -= c.tier >= 5 ? 18 : 12;
+  if (!c.isGolden && !c.diyFor && m.pool.has(base) && c.bonds.some((b) => ctx.mateBonds?.has(b)))
+    s -= c.tier >= 5 ? 18 : 12;
   return s + (ctx.policy?.buyBonus(m, ps, id, ctx) || 0);
 }
 
@@ -1332,7 +1624,8 @@ function bossGroundPath(m, pts) {
   if (!cache || cache.st !== st) {
     const grid = new Grid({ ...st, legend: st.tiles ?? st.legend }, GEO.BOSS_RECT);
     for (const d of Array.isArray(st.devices) ? st.devices : []) {
-      if (d && d.active && Array.isArray(d.pos) && ['crate', 'platform', 'mound'].includes(d.role)) grid.setObstacle(d.pos[0], d.pos[1], true, d.role === 'crate' ? 'crate' : undefined);
+      if (d && d.active && Array.isArray(d.pos) && ['crate', 'platform', 'mound'].includes(d.role))
+        grid.setObstacle(d.pos[0], d.pos[1], true, d.role === 'crate' ? 'crate' : undefined);
     }
     cache = m._botBossGrid = { st, grid };
   }
@@ -1340,7 +1633,10 @@ function bossGroundPath(m, pts) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const p = cache.grid.findPath(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
     if (!p) return null;
-    for (const t of p) { const l = out[out.length - 1]; if (!l || l[0] !== t[0] || l[1] !== t[1]) out.push(t); }
+    for (const t of p) {
+      const l = out[out.length - 1];
+      if (!l || l[0] !== t[0] || l[1] !== t[1]) out.push(t);
+    }
   }
   return out;
 }
@@ -1373,11 +1669,12 @@ export function fieldModel(m, ps = null, body = false) {
   const st = m.stage;
   const gpaths = (st && (st.groundPathsWithDevices || st.groundPaths)) || {};
   const routesOut = [];
-  const toBoard = boss
-    ? ([r, c]) => boardTileOf(boss.side === 'R' ? 'bossR' : 'bossL', r, c)
-    : (p) => p;
+  const toBoard = boss ? ([r, c]) => boardTileOf(boss.side === 'R' ? 'bossR' : 'bossL', r, c) : (p) => p;
   const pushRoute = (tilesRC, n, fly, hp, speed, dwell = 0) => {
-    const own = tilesRC.map(toBoard).filter(([r, c]) => inRect(r, c)).map(([r, c]) => tileKey(r, c));
+    const own = tilesRC
+      .map(toBoard)
+      .filter(([r, c]) => inRect(r, c))
+      .map(([r, c]) => tileKey(r, c));
     if (own.length > 1) own.pop(); // the objective / last tile: an enemy there has already leaked
     if (!own.length) return;
     const tileTime = Math.max(0.4, Math.min(6, 1 / Math.max(0.05, speed * 0.5)));
@@ -1395,7 +1692,12 @@ export function fieldModel(m, ps = null, body = false) {
     // the right player fights the mirror image of the routes that end on the left goal (its own copy of the leader)
     if (!boss || boss.side !== 'R' || !Array.isArray(rt.end) || rt.end[1] > BOSS_MID_COL) return rt;
     const mc = ([r, c]) => [r, BOSS_MIRROR_COL - c];
-    return { ...rt, start: mc(rt.start), end: mc(rt.end), checkpoints: Array.isArray(rt.checkpoints) ? rt.checkpoints.map(mc) : [] };
+    return {
+      ...rt,
+      start: mc(rt.start),
+      end: mc(rt.end),
+      checkpoints: Array.isArray(rt.checkpoints) ? rt.checkpoints.map(mc) : [],
+    };
   };
   const foes = new Map(); // DEF|RES → HP share of the round's enemies (effDps)
   const leadTiles = new Set();
@@ -1416,10 +1718,20 @@ export function fieldModel(m, ps = null, body = false) {
       const spd = ((e && e.stats && e.stats.moveSpeed) || 1) * ((s.mods && s.mods.speedMul) || 1);
       const air = HOVER.has(s.enemyKey);
       const key = `${s.routeIndex}|${isLeader ? 'boss' : ''}|${air ? 'air' : ''}`;
-      const a = per.get(key) || { ri: s.routeIndex, boss: isLeader, air, n: 0, hp: 0, spd: 0,
-        selfBound: isLeader && SELF_BOUND.includes(s.enemyKey), area: isLeader && e ? normHitArea(e.hitArea) : null,
-        strike: isLeader && PLUS_STRIKE.includes(s.enemyKey) ? Number(e?.stats?.rangeRadius) || 0 : 0 };
-      a.n += isLeader ? LEADER_WEIGHT : n; a.hp += hp * n; a.spd += spd * n;
+      const a = per.get(key) || {
+        ri: s.routeIndex,
+        boss: isLeader,
+        air,
+        n: 0,
+        hp: 0,
+        spd: 0,
+        selfBound: isLeader && SELF_BOUND.includes(s.enemyKey),
+        area: isLeader && e ? normHitArea(e.hitArea) : null,
+        strike: isLeader && PLUS_STRIKE.includes(s.enemyKey) ? Number(e?.stats?.rangeRadius) || 0 : 0,
+      };
+      a.n += isLeader ? LEADER_WEIGHT : n;
+      a.hp += hp * n;
+      a.spd += spd * n;
       per.set(key, a);
     }
     for (const a of per.values()) {
@@ -1438,16 +1750,24 @@ export function fieldModel(m, ps = null, body = false) {
         // §37.64 the own tiles where a plus-shaped strike may pick its target: within rangeRadius of where it stands
         if (a.strike > 0) {
           const [lr, lc] = toBoard(rt.start);
-          for (let r = FIELD.r0; r <= FIELD.r1; r++) for (let c = FIELD.c0; c <= FIELD.c1; c++) {
-            if ((r - lr) ** 2 + (c - lc) ** 2 <= a.strike ** 2 + 1e-9) strikeTiles.add(tileKey(r, c));
-          }
+          for (let r = FIELD.r0; r <= FIELD.r1; r++)
+            for (let c = FIELD.c0; c <= FIELD.c1; c++) {
+              if ((r - lr) ** 2 + (c - lc) ** 2 <= a.strike ** 2 + 1e-9) strikeTiles.add(tileKey(r, c));
+            }
         }
         continue;
       }
       const cnt = a.boss ? 1 : a.n;
       const dwell = a.boss ? BOSS_DWELL : 0;
       if (rt.motion === 'FLY') {
-        pushRoute(traceLine([rt.start, ...(Array.isArray(rt.checkpoints) ? rt.checkpoints : []), rt.end]), a.n, true, a.hp / cnt, a.spd / cnt, dwell);
+        pushRoute(
+          traceLine([rt.start, ...(Array.isArray(rt.checkpoints) ? rt.checkpoints : []), rt.end]),
+          a.n,
+          true,
+          a.hp / cnt,
+          a.spd / cnt,
+          dwell,
+        );
       } else {
         const key = `${rt.start[0]},${rt.start[1]}->${rt.end[0]},${rt.end[1]}`;
         const cps = boss && Array.isArray(rt.checkpoints) ? rt.checkpoints : [];
@@ -1455,7 +1775,10 @@ export function fieldModel(m, ps = null, body = false) {
         // self-bound one never walks them: its candidates are the §37.61 body plans)
         // On `patrol` steps it never reaches the goal: from the last checkpoint it goes back to the first (sim bosses.js patrolLoop).
         const patrol = Array.isArray(rt.steps) && rt.steps.some((st) => st && st.t === 'patrol');
-        const real = boss && a.boss && !a.selfBound && cps.length ? bossGroundPath(m, [rt.start, ...cps, patrol ? cps[0] : rt.end]) : null;
+        const real =
+          boss && a.boss && !a.selfBound && cps.length
+            ? bossGroundPath(m, [rt.start, ...cps, patrol ? cps[0] : rt.end])
+            : null;
         const path = real || (Array.isArray(gpaths[key]) ? gpaths[key] : traceLine([rt.start, ...cps, rt.end]));
         const before = routesOut.length;
         pushRoute(path, a.n, a.air, a.hp / cnt, a.spd / cnt, dwell); // a hovering enemy: ground tiles, air unit
@@ -1492,9 +1815,21 @@ export function fieldModel(m, ps = null, body = false) {
   const flyTotal = routesOut.filter((r) => r.fly).reduce((s, r) => s + r.n, 0);
   let wsum = 0;
   for (const w of foes.values()) wsum += w;
-  const armor = [...foes.entries()].map(([k, w]) => { const [def, res] = k.split('|').map(Number); return { def, res, w: w / wsum }; });
-  m[slot] = { key: cacheKey, routes: routesOut, index, ground, flyTotal, airflow: airflowOf(st, toBoard, boss && boss.side === 'R'), armor, dps: new Map(),
-    lead: leadTiles.size ? { tiles: leadTiles, strike: strikeTiles.size ? strikeTiles : null } : null };
+  const armor = [...foes.entries()].map(([k, w]) => {
+    const [def, res] = k.split('|').map(Number);
+    return { def, res, w: w / wsum };
+  });
+  m[slot] = {
+    key: cacheKey,
+    routes: routesOut,
+    index,
+    ground,
+    flyTotal,
+    airflow: airflowOf(st, toBoard, boss && boss.side === 'R'),
+    armor,
+    dps: new Map(),
+    lead: leadTiles.size ? { tiles: leadTiles, strike: strikeTiles.size ? strikeTiles : null } : null,
+  };
   return m[slot];
 }
 
@@ -1506,7 +1841,7 @@ export function fieldModel(m, ps = null, body = false) {
  */
 function airflowOf(st, toBoard, mirrored) {
   const out = new Map();
-  for (const d of (st && Array.isArray(st.devices) ? st.devices : [])) {
+  for (const d of st && Array.isArray(st.devices) ? st.devices : []) {
     if (!d || d.role !== 'blower' || d.active === false || d.hidden) continue;
     const bb = (d.skill && d.skill.bb) || {};
     const dir = mirrored ? mirrorDir(normDir(d.dir, 'UP')) : normDir(d.dir, 'UP');
@@ -1534,7 +1869,10 @@ export const PLAN_DIRS = Object.freeze(['RIGHT', 'UP', 'DOWN', 'LEFT']);
 /** Board tile keys covered by a record's range grid standing on (r, c) facing `dir` (grid rotated, DESIGN §3). */
 export function rangeTiles(rec, r, c, dir = 'RIGHT') {
   const grid = rec && Array.isArray(rec.rangeGrid) && rec.rangeGrid.length ? rec.rangeGrid : DEFAULT_MELEE_RANGE;
-  return grid.map(([dr, dc]) => { const [a, b] = rotateOffset(dr, dc, dir); return tileKey(r + a, c + b); });
+  return grid.map(([dr, dc]) => {
+    const [a, b] = rotateOffset(dr, dc, dir);
+    return tileKey(r + a, c + b);
+  });
 }
 
 /**
@@ -1543,14 +1881,21 @@ export function rangeTiles(rec, r, c, dir = 'RIGHT') {
  * range (sim professions.js rangeAoe, community report E3 after 0.1.0 — the 阵法术师's skill-off pause is the 0.4 of a
  * non-attacker), splash and chain branches a few [ASSUMED values, botbench A/B in BALANCE.md].
  */
-const CROWD = Object.freeze({ phalanx: 2, blastcaster: 2, splashcaster: 1.3, aoesniper: 1.3, bombarder: 1.3, chain: 1.4 });
+const CROWD = Object.freeze({
+  phalanx: 2,
+  blastcaster: 2,
+  splashcaster: 1.3,
+  aoesniper: 1.3,
+  bombarder: 1.3,
+  chain: 1.4,
+});
 const crowdOf = (rec) => CROWD[rec && rec.subProfessionId] ?? 1;
 
 /** Damage per second of a record (attack / attack interval; healers and non-attackers 0). */
 function dpsOf(rec) {
   const st = rec && rec.stats;
   if (!st || isHealer(rec)) return 0;
-  const interval = Math.max(0.2, (st.bat || 1) * 100 / Math.max(ASPD_MIN, st.aspd || 100));
+  const interval = Math.max(0.2, ((st.bat || 1) * 100) / Math.max(ASPD_MIN, st.aspd || 100));
   const d = ((st.atk || 0) / interval) * crowdOf(rec);
   return rec.attackKind === 'none' ? d * 0.4 : d;
 }
@@ -1559,7 +1904,7 @@ function dpsOf(rec) {
 function dpsVs(rec, def, res, atk = rec?.stats?.atk || 0) {
   const st = rec && rec.stats;
   if (!st || isHealer(rec)) return 0;
-  const interval = Math.max(0.2, (st.bat || 1) * 100 / Math.max(ASPD_MIN, st.aspd || 100));
+  const interval = Math.max(0.2, ((st.bat || 1) * 100) / Math.max(ASPD_MIN, st.aspd || 100));
   const d = (mitigate(atk, rec.dmgType === 'arts' ? 'arts' : 'phys', { def, res }) / interval) * crowdOf(rec);
   return rec.attackKind === 'none' ? d * 0.4 : d;
 }
@@ -1588,8 +1933,11 @@ export function rangeRec(ps, rec) {
     // the whole fight; scoring and facing still use this grid for the deployment (#31).
     const sk = resolved && resolved.skill;
     if (sk && sk.skillId === 'skchr_rmixer_3' && Array.isArray(sk.rangeGrid) && sk.rangeGrid.length) g = sk.rangeGrid;
-    if (Array.isArray(g) && g.length && JSON.stringify(g) !== JSON.stringify(rec.rangeGrid)) out = Object.freeze({ ...rec, rangeGrid: g });
-  } catch { out = rec; }
+    if (Array.isArray(g) && g.length && JSON.stringify(g) !== JSON.stringify(rec.rangeGrid))
+      out = Object.freeze({ ...rec, rangeGrid: g });
+  } catch {
+    out = rec;
+  }
   cache.set(key, out);
   return out;
 }
@@ -1603,7 +1951,9 @@ export function effDps(model, rec) {
   if (!rec) return 0;
   if (!model || !Array.isArray(model.armor) || !model.armor.length) return dpsOf(rec);
   // (a 自选 record — one DIY slot id, each player's own operator — is cached per operator and skill)
-  const id = rec.diyFor ? `${rec.chessId}@${rec.charId}#${rec.skill?.index ?? ''}` : rec.chessId || rec.tokenId || rec.id || rec.name;
+  const id = rec.diyFor
+    ? `${rec.chessId}@${rec.charId}#${rec.skill?.index ?? ''}`
+    : rec.chessId || rec.tokenId || rec.id || rec.name;
   const cache = model.dps instanceof Map ? model.dps : null;
   if (cache && cache.has(id)) return cache.get(id);
   let v = 0;
@@ -1619,7 +1969,14 @@ function armorFit(model, rec) {
 }
 
 /** Tunables of the exposure model (tuned offline against the real simulation, tools/matchrun.mjs sweeps). */
-export const LAYOUT_PARAMS = Object.freeze({ hold: 4, kill: 1.5, secondHold: 0.5, healHold: 0.5, roadPenalty: 0.15, spread: 99 });
+export const LAYOUT_PARAMS = Object.freeze({
+  hold: 4,
+  kill: 1.5,
+  secondHold: 0.5,
+  healHold: 0.5,
+  roadPenalty: 0.15,
+  spread: 99,
+});
 
 /**
  * Exposure model of a layout: every enemy of route ρ spends tileTime on each tile of its route (plus the hold time
@@ -1649,7 +2006,8 @@ class Layout {
       }
     }
     const blockAt = new Map();
-    for (const u of this.units) if (u.block > 0 && this.model.ground.has(u.key)) blockAt.set(u.key, (blockAt.get(u.key) || 0) + u.block);
+    for (const u of this.units)
+      if (u.block > 0 && this.model.ground.has(u.key)) blockAt.set(u.key, (blockAt.get(u.key) || 0) + u.block);
     let total = 0;
     for (const rt of routes) {
       let exp = 0;
@@ -1660,7 +2018,11 @@ class Layout {
         if (!rt.fly && blockAt.has(k)) {
           // a blocker right behind another one mostly holds what slipped past; a separate line holds again
           const fresh = i - lastBlock >= p.spread;
-          t += p.hold * blockAt.get(k) * (fresh ? 1 : p.secondHold) * (1 + p.healHold * Math.min(2, healCover.get(k) || 0));
+          t +=
+            p.hold *
+            blockAt.get(k) *
+            (fresh ? 1 : p.secondHold) *
+            (1 + p.healHold * Math.min(2, healCover.get(k) || 0));
           lastBlock = i;
         }
         const c = cover.get(k);
@@ -1675,7 +2037,11 @@ class Layout {
     if (bodyTiles && p.body > 0) {
       for (const u of this.units) {
         if (!u.ground || !(u.dps > 0)) continue;
-        for (const k of u.cover) if (bodyTiles.has(k)) { total += p.body * u.dps; break; }
+        for (const k of u.cover)
+          if (bodyTiles.has(k)) {
+            total += p.body * u.dps;
+            break;
+          }
       }
     }
     // §37.64 spaced against a plus-shaped strike (lead.strike: where it may pick its target)
@@ -1688,13 +2054,15 @@ class Layout {
         for (let j = i + 1; j < U.length; j++) {
           if (!strike.has(U[i].key) && !strike.has(U[j].key)) continue;
           const [rj, cj] = parseKey(U[j].key);
-          if (Math.abs(ri - rj) + Math.abs(ci - cj) === 1) total -= p.strike * FA_BODY_WEIGHT * (dps(U[i]) + dps(U[j])) / 2;
+          if (Math.abs(ri - rj) + Math.abs(ci - cj) === 1)
+            total -= (p.strike * FA_BODY_WEIGHT * (dps(U[i]) + dps(U[j]))) / 2;
         }
         if (p.strikeSafe > 0 && !U[i].block && strike.has(U[i].key)) total -= p.strikeSafe * FA_BODY_WEIGHT * dps(U[i]);
       }
     }
     // ranged units standing on a road block and get hit: a small penalty per road tile they occupy
-    for (const u of this.units) if (!u.block && this.model.ground.has(u.key)) total -= p.roadPenalty * this.model.ground.get(u.key).flow;
+    for (const u of this.units)
+      if (!u.block && this.model.ground.has(u.key)) total -= p.roadPenalty * this.model.ground.get(u.key).flow;
     return total;
   }
 }
@@ -1703,16 +2071,29 @@ function unitOf(rec, key, r, c, dir = 'RIGHT', model = null) {
   const block = isBlocker(rec) ? Math.max(1, rec.stats?.blockCnt ?? 1) : 0;
   const atkMul = airflowAtkMul(model, key, dir);
   return {
-    rec, key, dir, dps: effDps(model, rec) * atkMul, atkMul, air: hitsFly(rec), ground: rec.attackKind !== 'heal' && !isHealer(rec),
-    block, heal: isHealer(rec), cover: new Set(rangeTiles(rec, r, c, dir)),
+    rec,
+    key,
+    dir,
+    dps: effDps(model, rec) * atkMul,
+    atkMul,
+    air: hitsFly(rec),
+    ground: rec.attackKind !== 'heal' && !isHealer(rec),
+    block,
+    heal: isHealer(rec),
+    cover: new Set(rangeTiles(rec, r, c, dir)),
   };
 }
 
 /** A layout plan: Map uid → tile key, plus `dirs`: Map uid → direction (UP|RIGHT|DOWN|LEFT). */
 export class LayoutPlan extends Map {
-  constructor(entries) { super(entries); this.dirs = new Map(); }
+  constructor(entries) {
+    super(entries);
+    this.dirs = new Map();
+  }
   /** The planned direction of a piece (RIGHT when unplanned). */
-  dirOf(uid) { return this.dirs.get(uid) ?? 'RIGHT'; }
+  dirOf(uid) {
+    return this.dirs.get(uid) ?? 'RIGHT';
+  }
 }
 
 /** Every incoming ground route needs one ally covering both this tile and its preceding blocking contact (#452).
@@ -1720,8 +2101,17 @@ export class LayoutPlan extends Map {
 function supportedContact(model, units, key, self = null) {
   return (model.index.get(key) || []).every(([ri, i]) => {
     const rt = model.routes[ri];
-    return rt.fly || units.some((ally) => ally !== self && ally.ground && ally.dps > 0
-      && ally.cover.has(key) && ally.cover.has(rt.tiles[Math.max(0, i - 1)]));
+    return (
+      rt.fly ||
+      units.some(
+        (ally) =>
+          ally !== self &&
+          ally.ground &&
+          ally.dps > 0 &&
+          ally.cover.has(key) &&
+          ally.cover.has(rt.tiles[Math.max(0, i - 1)]),
+      )
+    );
   });
 }
 
@@ -1744,10 +2134,20 @@ export function* planLayoutSteps(m, ps, pieces, params = LAYOUT_PARAMS, { occupi
   const pgd = ps.gd || m.gd;
   const rec = recOf || ((p) => (p.kind === 'token' ? pgd.token(p.id) : rangeRec(ps, pgd.chess(p.id))));
   const layout = new Layout(model, params);
-  const rank = (p) => { const r = rec(p); return isBlocker(r) ? 0 : isHealer(r) ? 2 : 1; };
+  const rank = (p) => {
+    const r = rec(p);
+    return isBlocker(r) ? 0 : isHealer(r) ? 2 : 1;
+  };
   // [ASSUMED] Boss rounds place wider healing ranges first (#315). The last arrangement still rehearses.
-  const order = pieces.slice().sort((a, b) => rank(a) - rank(b) || dpsOf(rec(b)) - dpsOf(rec(a))
-    || (!m.wave && isHealer(rec(a)) ? (rec(b)?.rangeGrid?.length || 0) - (rec(a)?.rangeGrid?.length || 0) : 0) || a.uid - b.uid);
+  const order = pieces
+    .slice()
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        dpsOf(rec(b)) - dpsOf(rec(a)) ||
+        (!m.wave && isHealer(rec(a)) ? (rec(b)?.rangeGrid?.length || 0) - (rec(a)?.rangeGrid?.length || 0) : 0) ||
+        a.uid - b.uid,
+    );
   const taken = new Set(occupied);
   const out = new LayoutPlan();
   for (const p of order) {
@@ -1796,18 +2196,33 @@ export function* planLayoutSteps(m, ps, pieces, params = LAYOUT_PARAMS, { occupi
         const value = layout.value();
         const v = value + noise + planPlacementWeight(m, ps, p.id, r, c, dir);
         layout.units.pop();
-        if (v > bestV) { bestV = v; best = [k, r, c, dir]; }
+        if (v > bestV) {
+          bestV = v;
+          best = [k, r, c, dir];
+        }
         // [ASSUMED] On boss ties cover damage not already covered by a previously placed medic (#315).
-        const healing = !m.wave ? layout.units.reduce((sum, ally) => sum
-          + (u.cover.has(ally.key) && !healed.has(ally.key) ? ally.dps : 0), 0) : 0;
+        const healing = !m.wave
+          ? layout.units.reduce((sum, ally) => sum + (u.cover.has(ally.key) && !healed.has(ally.key) ? ally.dps : 0), 0)
+          : 0;
         const safeV = m.wave ? v : value;
-        if (safety > 0 && (safety > bestSafety || (safety === bestSafety && (safeV > bestSafeV
-          || (safeV === bestSafeV && (healing > bestHealing || (healing === bestHealing && noise > bestNoise))))))) {
-          bestSafety = safety; bestSafeV = safeV; bestHealing = healing; bestNoise = noise;
+        if (
+          safety > 0 &&
+          (safety > bestSafety ||
+            (safety === bestSafety &&
+              (safeV > bestSafeV ||
+                (safeV === bestSafeV && (healing > bestHealing || (healing === bestHealing && noise > bestNoise))))))
+        ) {
+          bestSafety = safety;
+          bestSafeV = safeV;
+          bestHealing = healing;
+          bestNoise = noise;
           bestSafe = [k, r, c, dir];
         }
         // (the best road tile by the same value)
-        if (preferRoad && model.ground.has(k) && v > bestRoadV) { bestRoadV = v; bestRoad = [k, r, c, dir]; }
+        if (preferRoad && model.ground.has(k) && v > bestRoadV) {
+          bestRoadV = v;
+          bestRoad = [k, r, c, dir];
+        }
         if (preferHigh && map.get(k) === 'ranged' && [...u.cover].some((ck) => model.ground.has(ck)) && v > bestHighV) {
           bestHighV = v;
           bestHigh = [k, r, c, dir];
@@ -1828,8 +2243,15 @@ export function* planLayoutSteps(m, ps, pieces, params = LAYOUT_PARAMS, { occupi
   for (const p of order) {
     const key = out.get(p.uid);
     const r0 = rec(p);
-    if (p.kind === 'token' || !key || !isBlocker(r0) || r0.rangeGrid?.length !== 1
-      || !r0.rangeGrid[0].every((v) => v === 0) || !model.ground.has(key)) continue;
+    if (
+      p.kind === 'token' ||
+      !key ||
+      !isBlocker(r0) ||
+      r0.rangeGrid?.length !== 1 ||
+      !r0.rangeGrid[0].every((v) => v === 0) ||
+      !model.ground.has(key)
+    )
+      continue;
     const index = layout.units.findIndex((u) => u.key === key);
     if (index < 0) continue;
     const unit = layout.units[index];
@@ -1844,10 +2266,14 @@ export function* planLayoutSteps(m, ps, pieces, params = LAYOUT_PARAMS, { occupi
       layout.units[index] = candidate;
       const v = layout.value();
       layout.units[index] = unit;
-      if (v >= bestV) { best = candidate; bestV = v; }
+      if (v >= bestV) {
+        best = candidate;
+        bestV = v;
+      }
     }
     if (best !== unit) {
-      taken.delete(key); taken.add(best.key);
+      taken.delete(key);
+      taken.add(best.key);
       layout.units[index] = best;
       out.set(p.uid, best.key);
     }
@@ -1883,7 +2309,7 @@ export function faRehearsalTicks(m) {
  * @param {import('./PlayerState.js').PlayerState} ps
  */
 export function faRehearsalSeed(m, ps) {
-  return deriveSeed(0xA11CE, `fa:${m.round}:${ps.seat}`);
+  return deriveSeed(0xa11ce, `fa:${m.round}:${ps.seat}`);
 }
 
 /** Detached board of one candidate (uid → tile). */
@@ -1911,10 +2337,20 @@ function bossCandidateOpts(m, ps, byUid, plan) {
   const hidden = m.round === m.gd.hiddenRound && m.round !== m.gd.bossRound;
   const kind = hidden ? 'hidden' : 'boss';
   const bossId = hidden ? m.hiddenBossId : m.bossId;
-  let spawns = (Array.isArray(wave.spawns) ? wave.spawns : []).map((s) => ({ ...s, mods: s.mods ? { ...s.mods } : undefined }));
-  const waveSpawns = (Array.isArray(wave.spawns) ? wave.spawns : []).map((s) => ({ ...s, mods: s.mods ? { ...s.mods } : undefined }));
+  let spawns = (Array.isArray(wave.spawns) ? wave.spawns : []).map((s) => ({
+    ...s,
+    mods: s.mods ? { ...s.mods } : undefined,
+  }));
+  const waveSpawns = (Array.isArray(wave.spawns) ? wave.spawns : []).map((s) => ({
+    ...s,
+    mods: s.mods ? { ...s.mods } : undefined,
+  }));
   players.forEach((p, j) => {
-    for (const b of bountySpawns(m.gd, m.round, wave, p.bounties, p.playerId, { solo: !!m.isSolo, side: j === 0 ? 'L' : 'R' })) spawns.push(b);
+    for (const b of bountySpawns(m.gd, m.round, wave, p.bounties, p.playerId, {
+      solo: !!m.isSolo,
+      side: j === 0 ? 'L' : 'R',
+    }))
+      spawns.push(b);
   });
   let routes = wave.routes;
   const alive = typeof m.alivePlayers === 'function' ? m.alivePlayers() : players;
@@ -1927,7 +2363,12 @@ function bossCandidateOpts(m, ps, byUid, plan) {
     const input = view.battleInput({ side: j === 0 ? 'L' : 'R', colOffset: j === 0 ? 0 : 8 });
     input.lpForBoss = teamLp;
     const ev = {
-      input, kind, round: m.round, spawns, waveSpawns, routes,
+      input,
+      kind,
+      round: m.round,
+      spawns,
+      waveSpawns,
+      routes,
       side: players.length > 1 ? (j === 0 ? 'L' : 'R') : null,
       preview: true,
     };
@@ -1974,8 +2415,14 @@ function distinctPlans(plans) {
   const out = [];
   const seen = new Set();
   for (const plan of plans) {
-    const sig = [...plan.entries()].sort((a, b) => a[0] - b[0]).map(([u, k]) => `${u}@${k}:${planDir(plan, u)}`).join(' ');
-    if (!seen.has(sig)) { seen.add(sig); out.push(plan); }
+    const sig = [...plan.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([u, k]) => `${u}@${k}:${planDir(plan, u)}`)
+      .join(' ');
+    if (!seen.has(sig)) {
+      seen.add(sig);
+      out.push(plan);
+    }
   }
   return out;
 }
@@ -2006,25 +2453,54 @@ export function createRehearsalJob(m, ps, chosen, plans, inputs, prebuilt = null
   let run = null;
   const held = prebuilt ? prebuilt.slice() : null;
   const built = held
-    ? held.map((_, i) => () => { const battle = held[i]; held[i] = null; return battle; })
+    ? held.map((_, i) => () => {
+        const battle = held[i];
+        held[i] = null;
+        return battle;
+      })
     : inputs.map((o) => () => m.newBattle(o, { preview: true }));
   // §37.67: a Final Assault rehearsal counts each own operator's leader damage (by piece uid) for the damage items
   const leads = [];
   const countLead = faCountsLead(m, ps);
-  const factories = !countLead ? built : built.map((f, i) => () => {
-    const battle = f();
-    const lead = leads[i] = new Map();
-    try {
-      battle?.on?.('hpChanged', (c) => {
-        const u = c && c.credit;
-        if (!(c && c.delta < 0) || !c.target || !c.target.bossPool || c.target.side === 'ally' || !u || u.uid == null || u.ownerId !== ps.playerId) return;
-        lead.set(u.uid, (lead.get(u.uid) || 0) - c.delta);
-      }, { priority: -2000, owner: 'bot-fa-items' });
-    } catch { /* no counts: faItemTarget falls back to the DPS model */ }
-    return battle;
-  });
+  const factories = !countLead
+    ? built
+    : built.map((f, i) => () => {
+        const battle = f();
+        const lead = (leads[i] = new Map());
+        try {
+          battle?.on?.(
+            'hpChanged',
+            (c) => {
+              const u = c && c.credit;
+              if (
+                !(c && c.delta < 0) ||
+                !c.target ||
+                !c.target.bossPool ||
+                c.target.side === 'ally' ||
+                !u ||
+                u.uid == null ||
+                u.ownerId !== ps.playerId
+              )
+                return;
+              lead.set(u.uid, (lead.get(u.uid) || 0) - c.delta);
+            },
+            { priority: -2000, owner: 'bot-fa-items' },
+          );
+        } catch {
+          /* no counts: faItemTarget falls back to the DPS model */
+        }
+        return battle;
+      });
   const job = {
-    chosen, plans, inputs, cap: ticks, limits, stats: null, best: plans[0], done: false, pending: false,
+    chosen,
+    plans,
+    inputs,
+    cap: ticks,
+    limits,
+    stats: null,
+    best: plans[0],
+    done: false,
+    pending: false,
     run(budgetMs = Infinity, control = null) {
       if (job.done) return true;
       if (!run) run = new RehearsalRun(factories, ps.playerId, ticks, limits || {});
@@ -2036,8 +2512,14 @@ export function createRehearsalJob(m, ps, chosen, plans, inputs, prebuilt = null
       job.done = run.run(timed || replaying ? over : null, control);
       job.best = job.plans[run.score.index] || job.best;
       if (countLead && job.done) ps._botFaLead = { round: m.round, lead: leads[run.score.index] || null };
-      job.stats = { totalTicks: run.totalTicks, completed: run.completed, considered: run.index,
-        stopReason: run.stopReason, choice: run.score.index, candidates: factories.length };
+      job.stats = {
+        totalTicks: run.totalTicks,
+        completed: run.completed,
+        considered: run.index,
+        stopReason: run.stopReason,
+        choice: run.score.index,
+        candidates: factories.length,
+      };
       return job.done;
     },
   };
@@ -2056,10 +2538,20 @@ export function createDelegatedRehearsalJob(m, ps, chosen, plans, inputs, cap = 
   const step = job.run;
   job.pending = true;
   /** The host's pick (MatchRehearsal checked the sender, the task and the index). */
-  job.accept = (index) => { if (!job.pending) return; job.pending = false; job.done = true; job.best = job.plans[index]; };
+  job.accept = (index) => {
+    if (!job.pending) return;
+    job.pending = false;
+    job.done = true;
+    job.best = job.plans[index];
+  };
   /** The server runs the same candidates (timeout, host gone, a failed or refused task). */
-  job.takeOver = () => { job.pending = false; };
-  job.run = (budgetMs, control) => { if (job.pending) job.takeOver(); return step(budgetMs, control); };
+  job.takeOver = () => {
+    job.pending = false;
+  };
+  job.run = (budgetMs, control) => {
+    if (job.pending) job.takeOver();
+    return step(budgetMs, control);
+  };
   return job;
 }
 
@@ -2088,7 +2580,13 @@ export function createRehearsal(m, ps, chosen, plans) {
  * browser (Match.delegateRehearsal — an AI teammate's prep only, and never a gameplay-plugin room). Nothing is built
  * here in that case; a synchronous caller leaves it off and simulates on the server.
  */
-export function* createRehearsalSteps(m, ps, chosen, plans, { delegate = false, pooled = false, limits = null, candidateLimit = m.botRehearsal, maxCandidates = 8 } = {}) {
+export function* createRehearsalSteps(
+  m,
+  ps,
+  chosen,
+  plans,
+  { delegate = false, pooled = false, limits = null, candidateLimit = m.botRehearsal, maxCandidates = 8 } = {},
+) {
   const boss = !m.wave && bossWaveOf(m, ps);
   const distinct = distinctPlans(plans);
   if ((!m.wave && !boss) || distinct.length < 2 || !(m.botRehearsal > 0)) return null;
@@ -2147,7 +2645,12 @@ export function rehearse(m, ps, chosen, plans) {
 // prep routine
 
 function tryDo(fn) {
-  try { const r = fn(); return !!(r && r.ok); } catch { return false; }
+  try {
+    const r = fn();
+    return !!(r && r.ok);
+  } catch {
+    return false;
+  }
 }
 
 function canUseItem(m, ps, item) {
@@ -2168,8 +2671,20 @@ function context(m, ps, policy = null) {
   for (const [b, k] of copies) if (k + 1 >= mergeNeed(m, b)) pairs++;
   const keep = keeperBases(m, ps, plan);
   if (policy) for (const p of ps.allChess()) if (policy.core(m, ps, p.id)) keep.add(m.gd.baseIdOf(p.id));
-  return { ps, policy, owned, focus: plan.focus, second: plan.second, keep, copies, pairs, roles: roles(m, ps), fly: model.flyTotal, model,
-    mateBonds: teammateBonds(m, ps) };
+  return {
+    ps,
+    policy,
+    owned,
+    focus: plan.focus,
+    second: plan.second,
+    keep,
+    copies,
+    pairs,
+    roles: roles(m, ps),
+    fly: model.flyTotal,
+    model,
+    mateBonds: teammateBonds(m, ps),
+  };
 }
 
 /** Normal copies owned per base (board, hand, temp). */
@@ -2207,7 +2722,8 @@ function refreshValue(m, ps, ctx) {
   // §35.63: a refresh may also show a missing member of the focus core bond on its way to the top threshold
   if (coreGap(m, ctx.focus, ctx.owned, ps)) {
     let miss = 1;
-    let bondLeft = 0, missingLeft = 0;
+    let bondLeft = 0,
+      missingLeft = 0;
     for (const [id, e] of m.pool.entries) {
       if (!(e.left > 0) || e.tier > L) continue;
       const c = m.gd.chess(id);
@@ -2236,7 +2752,11 @@ function refreshValue(m, ps, ctx) {
  * Never the 杰西卡 seat's last copy of a 谢拉格 member (pagerKeeps, §37.69); `keepCarriers`: nor a piece carrying equipment.
  * §37.71: nor a piece the seat's plan protects (planProtected); a piece the plan sells goes first, weakest first.
  */
-export function sellWeakestHand(m, ps, { keepPairs = true, below = Infinity, handOnly = false, keepFresh = false, keepCarriers = false } = {}) {
+export function sellWeakestHand(
+  m,
+  ps,
+  { keepPairs = true, below = Infinity, handOnly = false, keepFresh = false, keepCarriers = false } = {},
+) {
   const ctx = context(m, ps);
   let worst = null;
   let worstV = Infinity;
@@ -2253,7 +2773,11 @@ export function sellWeakestHand(m, ps, { keepPairs = true, below = Infinity, han
     if (planProtected(m, ps, p)) continue;
     const sold = planSells(m, ps, p.id);
     const v = pieceValue(m, ps, p, ctx);
-    if ((sold && !worstSold) || (sold === worstSold && v < worstV)) { worstV = v; worst = p; worstSold = sold; }
+    if ((sold && !worstSold) || (sold === worstSold && v < worstV)) {
+      worstV = v;
+      worst = p;
+      worstSold = sold;
+    }
   }
   if (!worst || (!worstSold && worstV >= below)) return false;
   return tryDo(() => ps.sell(worst.uid));
@@ -2302,10 +2826,13 @@ export function sellJunk(m, ps, policy = null) {
     const copies = c.isGolden ? 0 : ctx.copies.get(base) || 0;
     // a pair whose third copy can still come (the merge's reward is worth it for any pair)
     const pairLive = copies + 1 >= mergeNeed(m, base) && (m.pool.left(base) > 0 || !m.pool.has(base));
-    const coreReady = (c.bonds || []).some((b) => m.gd.bond(b)?.isCore && (ctx.owned.counts.get(b) || 0) >= CORE_KEEP_OWNED);
+    const coreReady = (c.bonds || []).some(
+      (b) => m.gd.bond(b)?.isCore && (ctx.owned.counts.get(b) || 0) >= CORE_KEEP_OWNED,
+    );
     // §37.71: a piece the plan sells is junk
     const sold = planSells(m, ps, p.id);
-    const useful = !sold && (c.isGolden || pairLive || ctx.keep.has(base) || coreReady || (copies >= 2 && m.round <= 6));
+    const useful =
+      !sold && (c.isGolden || pairLive || ctx.keep.has(base) || coreReady || (copies >= 2 && m.round <= 6));
     (useful ? keep : junk).push({ p, v: pieceValue(m, ps, p, ctx) + (sold ? 0 : pairLive ? 150 : useful ? 100 : 0) });
   }
   // bench budget: at most BENCH_BUDGET spare units beyond the lineup (pairs first)
@@ -2328,9 +2855,13 @@ function takeOffers(m, ps, policy = null) {
       // §37.69: the 杰西卡 seat takes a missing 谢拉格 member first (the highest tier)
       if (s.kind === 'chess' && !policy) {
         const h = pagerPlan(m, ps);
-        if (h && (chessRec(m, s.id, ps)?.bonds || []).includes(h.bond) && !h.owned.bases.has(gd.baseIdOf(s.id))) sc += 1000 + gd.tierOf(s.id);
+        if (h && (chessRec(m, s.id, ps)?.bonds || []).includes(h.bond) && !h.owned.bases.has(gd.baseIdOf(s.id)))
+          sc += 1000 + gd.tierOf(s.id);
       }
-      if (sc > bestS) { bestS = sc; best = i; }
+      if (sc > bestS) {
+        bestS = sc;
+        best = i;
+      }
     });
     if (best < 0) break;
     const picked = offer.slots[best];
@@ -2338,7 +2869,8 @@ function takeOffers(m, ps, policy = null) {
       if (ps.equipHand && picked.kind === 'item') equipItems(m, ps);
       else sellWeakestHand(m, ps, { keepPairs: false });
     }
-    const before = picked.kind === 'chess' && sellOnArrival(m, ps, ctx, picked.id) ? new Set(ps.allChess().map((p) => p.uid)) : null;
+    const before =
+      picked.kind === 'chess' && sellOnArrival(m, ps, ctx, picked.id) ? new Set(ps.allChess().map((p) => p.uid)) : null;
     if (!tryDo(() => ps.pickReward(best))) {
       // could not take it (sold out / no room): drop the offer
       ps.offers.shift();
@@ -2382,7 +2914,10 @@ function pagerCarrier(m, ps, h) {
       if (cb.includes(h.bond) && !h.owned.bases.has(id)) miss += e.left;
     }
     const P = all > 0 ? 1 - (1 - miss / all) ** 3 : 0;
-    if (P > bestP + 1e-9) { bestP = P; best = p; }
+    if (P > bestP + 1e-9) {
+      bestP = P;
+      best = p;
+    }
   }
   return best;
 }
@@ -2453,27 +2988,39 @@ export function botPrep(m, ps) {
 export function maybeFreeze(m, ps, policy = null) {
   if (ps.shop.frozen) return;
   // §37.71: an explicit plan target (planBuyTarget) the seat cannot pay is kept like a merge copy
-  if (ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess' && ps.priceOf(s) > ps.funds
-    && (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id))
-    && (!policy || policy.core(m, ps, s.id) || buyScoreOf(m, ps, s.id, policy) >= 60))) tryDo(() => ps.freeze());
+  if (
+    ps.shop.slots.some(
+      (s) =>
+        s &&
+        !s.sold &&
+        s.kind === 'chess' &&
+        ps.priceOf(s) > ps.funds &&
+        (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id)) &&
+        (!policy || policy.core(m, ps, s.id) || buyScoreOf(m, ps, s.id, policy) >= 60),
+    )
+  )
+    tryDo(() => ps.freeze());
   // §37.69: a missing 谢拉格 member the 杰西卡 seat could not pay stays for the next round
   else if (!policy && pagerShowsMissing(m, ps)) tryDo(() => ps.freeze());
 }
 
 /** §35.14: the plan's explicit buy targets bought this prep (planProtected) and the prep's first refresh count. */
 function advisorPrepState(m, ps) {
-  if (ps._advisorBought?.round !== m.round) ps._advisorBought = { round: m.round, uids: new Set(), refreshStart: ps.stats.refreshes };
+  if (ps._advisorBought?.round !== m.round)
+    ps._advisorBought = { round: m.round, uids: new Set(), refreshStart: ps.stats.refreshes };
   return ps._advisorBought;
 }
 
 function buyOffer(m, ps, index) {
   const slot = ps.shop.slots[index];
   const protect = slot?.kind === 'chess' && planBuyTarget(m, ps, slot.id);
-  const before = protect ? new Set(ps.allChess().map(p => p.uid)) : null;
+  const before = protect ? new Set(ps.allChess().map((p) => p.uid)) : null;
   if (!tryDo(() => ps.buy(index))) return false;
-  if (protect) for (const p of ps.allChess()) {
-    if (!before.has(p.uid) && ps.gd.baseIdOf(p.id) === ps.gd.baseIdOf(slot.id)) advisorPrepState(m, ps).uids.add(p.uid);
-  }
+  if (protect)
+    for (const p of ps.allChess()) {
+      if (!before.has(p.uid) && ps.gd.baseIdOf(p.id) === ps.gd.baseIdOf(slot.id))
+        advisorPrepState(m, ps).uids.add(p.uid);
+    }
   // [ASSUMED] Equip between purchases so several items cannot all claim the same free carrier slot.
   if (slot?.kind === 'item' && planItemWanted(m, ps, slot.id)) equipItems(m, ps);
   return true;
@@ -2488,13 +3035,19 @@ function planItemRoom(m, ps, slot) {
 }
 
 function canFreezeSearch(m, ps, eligible) {
-  const plan = planOf(m, ps), gd = ps.gd || m.gd;
+  const plan = planOf(m, ps),
+    gd = ps.gd || m.gd;
   if (!plan.economy?.freezeSearch || countFree(ps.hand) <= 1) return false;
-  const state = advisorPrepState(m, ps), price = ps.shop.freeRefreshes > 0 ? 0 : gd.refreshPrice;
-  if (ps.stats.refreshes - state.refreshStart >= (plan.economy.maxRefreshes ?? MAX_REFRESHES) || ps.funds < price) return false;
-  return eligible.some(id => planBuyTarget(m, ps, id)
-    && !ps.shop.slots.some(s => s && !s.sold && s.kind === 'chess' && gd.baseIdOf(s.id) === gd.baseIdOf(id))
-    && ps.priceOf({ kind: 'chess', id, basePrice: gd.chessPrice(id) }) > ps.funds - price);
+  const state = advisorPrepState(m, ps),
+    price = ps.shop.freeRefreshes > 0 ? 0 : gd.refreshPrice;
+  if (ps.stats.refreshes - state.refreshStart >= (plan.economy.maxRefreshes ?? MAX_REFRESHES) || ps.funds < price)
+    return false;
+  return eligible.some(
+    (id) =>
+      planBuyTarget(m, ps, id) &&
+      !ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess' && gd.baseIdOf(s.id) === gd.baseIdOf(id)) &&
+      ps.priceOf({ kind: 'chess', id, basePrice: gd.chessPrice(id) }) > ps.funds - price,
+  );
 }
 
 /**
@@ -2520,8 +3073,18 @@ export function levelUp(m, ps, { spare = false, policy = null } = {}) {
   const gd = ps?.gd || m.gd;
   if (policy) {
     if (!policy.canLevel(m, ps) || ps.offers.length) return;
-    if (ps.shop.slots.some(s => s && !s.sold && s.kind === 'chess' && ps.priceOf(s) <= ps.funds
-      && ps.completesChessMerge(s.id) && policy.core(m, ps, s.id))) return;
+    if (
+      ps.shop.slots.some(
+        (s) =>
+          s &&
+          !s.sold &&
+          s.kind === 'chess' &&
+          ps.priceOf(s) <= ps.funds &&
+          ps.completesChessMerge(s.id) &&
+          policy.core(m, ps, s.id),
+      )
+    )
+      return;
     return tryDo(() => ps.levelUp());
   }
   for (let guard = 0; guard < 6; guard++) {
@@ -2547,7 +3110,8 @@ export function levelUp(m, ps, { spare = false, policy = null } = {}) {
     // a human's 自选 slots of the next level (AI 托管): that step one round earlier (DIY_PIECE_BONUS)
     if (!want && boardReady && ps.shop.level < nextTarget && diyOpensAt(ps, ps.shop.level + 1)) want = true;
     if (!want && ps.shop.level < nextTarget && price <= 2 && boardReady) want = true;
-    if (!want && spare && ps.funds >= price + 1 + fundsReserve(m, ps) && ps.shop.level < nextTarget + 1 && boardReady) want = true;
+    if (!want && spare && ps.funds >= price + 1 + fundsReserve(m, ps) && ps.shop.level < nextTarget + 1 && boardReady)
+      want = true;
     if (!want && ps.funds >= price + 14) want = true;
     if (!want || !tryDo(() => ps.levelUp())) return;
   }
@@ -2586,8 +3150,13 @@ export function spendDown(m, ps) {
     for (let i = 0; i < 6 && planTargetBuy(m, ps); i++);
     if (pagerShowsMissing(m, ps)) return;
     // §37.71: nor is an explicit plan target refreshed away
-    if (ps.shop.frozen || ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess'
-      && (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id)))) return;
+    if (
+      ps.shop.frozen ||
+      ps.shop.slots.some(
+        (s) => s && !s.sold && s.kind === 'chess' && (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id)),
+      )
+    )
+      return;
     const cost = ps.shop.freeRefreshes > 0 ? 0 : gd.refreshPrice;
     if (ps.funds < cost || (cost === 0 && guard > 0) || !tryDo(() => ps.refresh())) return;
     takeOffers(m, ps);
@@ -2599,7 +3168,7 @@ function deferPolicyMerge(m, ps, purchasePrice = 0, policy = null) {
   if (!policy || ps.shop.level >= 4 || ps.lp <= 10 || ps.deployCount < ps.deployCap) return false;
   if (!policy.canLevel(m, ps) || ps.funds < Math.max(0, ps.shop.upgradePrice) + purchasePrice) return false;
   const previous = m.lastResults.get(ps.playerId);
-  return !!previous && !(previous.leaked || []).some(l => l.counted !== false);
+  return !!previous && !(previous.leaked || []).some((l) => l.counted !== false);
 }
 
 /** §37.69 [ASSUMED]: at most this many extra refreshes a prep, before the level-up, for a missing 谢拉格 member. */
@@ -2622,7 +3191,7 @@ function plannedLevelFunds(m, ps) {
   const target = Math.min(LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, m.round)], BOT_MAX_LEVEL, gd.maxShopLevel);
   let funds = 0;
   for (let level = ps.shop.level; level < target; level++) {
-    funds += Math.max(0, level === ps.shop.level ? ps.shop.upgradePrice : gd.upgradeBase(level) ?? 0);
+    funds += Math.max(0, level === ps.shop.level ? ps.shop.upgradePrice : (gd.upgradeBase(level) ?? 0));
   }
   return funds;
 }
@@ -2643,12 +3212,16 @@ function pagerBuy(m, ps) {
     if (!s || s.sold || s.kind !== 'chess' || ps.priceOf(s) > cap) return;
     const c = chessRec(m, s.id, ps);
     if (!c || !(c.bonds || []).includes(h.bond) || h.owned.bases.has(gd.baseIdOf(s.id))) return;
-    if (c.tier > bestT) { bestT = c.tier; best = i; }
+    if (c.tier > bestT) {
+      bestT = c.tier;
+      best = i;
+    }
   });
   if (best < 0) return false;
   if (freeSlot(ps.hand) < 0) {
     // never a piece carrying equipment: its items return to the hand and fill the slot again (PlayerState.sell)
-    if (!sellWeakestHand(m, ps, { handOnly: true, keepFresh: true, keepCarriers: true })) sellWeakestHand(m, ps, { handOnly: true, keepCarriers: true });
+    if (!sellWeakestHand(m, ps, { handOnly: true, keepFresh: true, keepCarriers: true }))
+      sellWeakestHand(m, ps, { handOnly: true, keepCarriers: true });
     if (freeSlot(ps.hand) < 0) return false;
   }
   // a sale returns 1 fund, never less: the slot stays affordable
@@ -2659,8 +3232,14 @@ function pagerBuy(m, ps) {
 function pagerShowsMissing(m, ps, h = pagerPlan(m, ps)) {
   if (!h) return false;
   const gd = ps.gd || m.gd;
-  return ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess' && (chessRec(m, s.id, ps)?.bonds || []).includes(h.bond)
-    && !h.owned.bases.has(gd.baseIdOf(s.id)));
+  return ps.shop.slots.some(
+    (s) =>
+      s &&
+      !s.sold &&
+      s.kind === 'chess' &&
+      (chessRec(m, s.id, ps)?.bonds || []).includes(h.bond) &&
+      !h.owned.bases.has(gd.baseIdOf(s.id)),
+  );
 }
 
 /**
@@ -2712,20 +3291,32 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
   for (let guard = 0; guard < 40; guard++) {
     if (guard > 0) yield;
     // §37.69: the 杰西卡 seat's missing 谢拉格 members come first
-    if (!policy && pagerBuy(m, ps)) { memo = null; continue; }
+    if (!policy && pagerBuy(m, ps)) {
+      memo = null;
+      continue;
+    }
     if (!policy && !fillOnly && tradeOnce(m, ps, () => context(m, ps))) continue;
-    if (!policy && !fillOnly && layerRefresh(m, ps)) { refreshes++; continue; }
+    if (!policy && !fillOnly && layerRefresh(m, ps)) {
+      refreshes++;
+      continue;
+    }
     if (policy) takeOffers(m, ps, policy); // a merge reward can enable another merge before upgrading
     if (customPolicy && !fillOnly && policy.canLevel(m, ps)) {
       const oldLevel = ps.shop.level;
       levelUp(m, ps, { policy });
-      if (ps.shop.level !== oldLevel) { memo = null; continue; }
+      if (ps.shop.level !== oldLevel) {
+        memo = null;
+        continue;
+      }
     }
     // §35.14: complete merges first, then the plan's affordable level floor, before any fill-only single can spend it.
     const floorPending = (planLevel(m, ps) ?? 0) > ps.shop.level && ps.funds >= Math.max(0, ps.shop.upgradePrice);
     const ctx = context(m, ps, policy);
     const ownedN = ps.allChess().length;
-    const ownKey = `${ps.allChess().map((p) => `${p.uid}:${p.id}:${(p.items || []).length}`).join()}|${ctx.focus}|${ctx.second}`;
+    const ownKey = `${ps
+      .allChess()
+      .map((p) => `${p.uid}:${p.id}:${(p.items || []).length}`)
+      .join()}|${ctx.focus}|${ctx.second}`;
     const boardFull = ownedN >= ps.deployCap;
     // the first pass fills the board, then completes the merges it can afford — before any level-up spends the funds
     const mergesOnly = fillOnly && (boardFull || floorPending);
@@ -2740,13 +3331,25 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
     if (used >= gd.benchSize - 1 && ownedN > ps.deployCap) sellWeakestHand(m, ps, { keepFresh: true });
     // a full hand refuses every purchase, the third copy of a held pair too (PlayerState.buy, PRTS 卫戍协议/帮助 §手牌区):
     // an affordable one sheds the weakest hand single first (like the shed above, never one of this prep)
-    if (freeSlot(ps.hand) < 0 && ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess' && ps.priceOf(s) <= ps.funds
-      && (ps.completesChessMerge(s.id) || (!mergesOnly && planBuyTarget(m, ps, s.id))))) {
+    if (
+      freeSlot(ps.hand) < 0 &&
+      ps.shop.slots.some(
+        (s) =>
+          s &&
+          !s.sold &&
+          s.kind === 'chess' &&
+          ps.priceOf(s) <= ps.funds &&
+          (ps.completesChessMerge(s.id) || (!mergesOnly && planBuyTarget(m, ps, s.id))),
+      )
+    ) {
       sellWeakestHand(m, ps, { handOnly: true, keepFresh: true });
     }
     // Reserve for searching only when this loop can actually refresh and buy.
     const refreshCost = ps.shop.freeRefreshes > 0 ? 0 : gd.refreshPrice;
-    const canRefresh = refreshes < maxRefreshes && ps.funds - refreshCost >= (advisorEconomy?.refreshAbove ?? 0) && ps.funds >= refreshCost + (refreshCost > 0 ? Math.max(minPrice, reserve) : minPrice);
+    const canRefresh =
+      refreshes < maxRefreshes &&
+      ps.funds - refreshCost >= (advisorEconomy?.refreshAbove ?? 0) &&
+      ps.funds >= refreshCost + (refreshCost > 0 ? Math.max(minPrice, reserve) : minPrice);
     let best = -1;
     let bestS = 0;
     let bestPrice = Infinity;
@@ -2762,30 +3365,45 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
         const merges = ps.completesChessMerge(s.id);
         const base = gd.baseIdOf(s.id);
         // §37.35: before the level-up, a new member of the opening strategy's core bond is bought like a merge
-        const bandStep = fillOnly && !merges && !customPolicy && ctx.focus && ctx.focus === bandMain(m, ps)
-          && !ctx.owned.bases.has(base) && countFree(ps.hand) >= 3 && (chessRec(m, s.id, ps)?.bonds || []).includes(ctx.focus)
-          && !!coreGap(m, ctx.focus, ctx.owned, ps)
+        const bandStep =
+          fillOnly &&
+          !merges &&
+          !customPolicy &&
+          ctx.focus &&
+          ctx.focus === bandMain(m, ps) &&
+          !ctx.owned.bases.has(base) &&
+          countFree(ps.hand) >= 3 &&
+          (chessRec(m, s.id, ps)?.bonds || []).includes(ctx.focus) &&
+          !!coreGap(m, ctx.focus, ctx.owned, ps) &&
           // §37.69: the 杰西卡 seat's member before the level-up only with the level-up's funds kept
-          && !(pagerPlan(m, ps, ctx.owned) && ps.funds - price < plannedLevelFunds(m, ps));
+          !(pagerPlan(m, ps, ctx.owned) && ps.funds - price < plannedLevelFunds(m, ps));
         if (freeSlot(ps.hand) < 0 || (mergesOnly && !merges && !bandStep)) return;
         const core = customPolicy && policy.core(m, ps, s.id);
         if (customPolicy) {
           if (fillOnly && !merges && policy.canLevel(m, ps)) return;
           const target = policy.target(m, ps, s.id);
-          const hasElite = ps.allChess().some(p => gd.baseIdOf(p.id) === base && gd.isGolden(p.id));
+          const hasElite = ps.allChess().some((p) => gd.baseIdOf(p.id) === base && gd.isGolden(p.id));
           if (!gd.isGolden(s.id) && (hasElite || (target?.copies === 1 && ctx.owned.bases.has(base)))) return;
           // [ASSUMED] Delay a healthy optional merge only for a concrete, affordable upgrade.
           // A planned upgrade is performed above before the third copy is purchased.
           if (merges && !core && deferPolicyMerge(m, ps, price, policy)) return;
-          if (fillOnly && !core && policy.canLevel(m, ps)
-            && (!merges || ps.funds >= Math.max(0, ps.shop.upgradePrice) + price)) return;
+          if (
+            fillOnly &&
+            !core &&
+            policy.canLevel(m, ps) &&
+            (!merges || ps.funds >= Math.max(0, ps.shop.upgradePrice) + price)
+          )
+            return;
         }
         if (boardFull && !merges && ps.funds - price < reserve) return; // banked (坎诺特)
         sc = buyScore(m, ps, s.id, ctx) - price;
         // §35.63: a missing member of the focus core bond is bought even when one swap does not raise the lineup yet,
         // while the bench keeps room for it and the members a later swap withdraws (3 free hand slots)
-        const coreStep = !ctx.owned.bases.has(base) && countFree(ps.hand) >= 3 && (chessRec(m, s.id, ps)?.bonds || []).includes(ctx.focus)
-          && !!coreGap(m, ctx.focus, ctx.owned, ps);
+        const coreStep =
+          !ctx.owned.bases.has(base) &&
+          countFree(ps.hand) >= 3 &&
+          (chessRec(m, s.id, ps)?.bonds || []).includes(ctx.focus) &&
+          !!coreGap(m, ctx.focus, ctx.owned, ps);
         if (boardFull && !merges && !planBuyTarget(m, ps, s.id) && !coreStep) {
           if (!ctx.copies.get(base)) {
             // with a full board a new operator must improve the lineup
@@ -2796,7 +3414,11 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
             const gain = lineupGain(m, ps, s.id, ctx, cur);
             if (gain <= 2 && !core) return;
             sc += Math.min(15, gain * 0.5);
-          } else if (gd.isGolden(s.id) || (!ctx.keep.has(base) && !(ctx.pairs < MAX_PAIRS && (chessRec(m, s.id, ps)?.tier ?? 6) <= 3 && countFree(ps.hand) >= 3))) {
+          } else if (
+            gd.isGolden(s.id) ||
+            (!ctx.keep.has(base) &&
+              !(ctx.pairs < MAX_PAIRS && (chessRec(m, s.id, ps)?.tier ?? 6) <= 3 && countFree(ps.hand) >= 3))
+          ) {
             // a second copy of a non-keeper with no bench room for another pair is clutter, sold later at a loss
             return;
           }
@@ -2815,22 +3437,45 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
         const wanted = !customPolicy && shopItemWanted(m, ps, s.id, ctx);
         if (!customPolicy && !requested && !wanted && !ps.completesItemMerge(s.id)) return;
         if (requested && !wanted && !ps.completesItemMerge(s.id) && !planItemRoom(m, ps, s)) return;
-        if (customPolicy && (policy.canLevel(m, ps) || (canRefresh && freeSlot(ps.hand) >= 0
-          && policy.searchTargets(m, ps).some(t => ps.funds >= refreshCost
-            + ps.priceOf({ kind: 'chess', id: t.base, basePrice: gd.chessPrice(t.base) }))))) return;
+        if (
+          customPolicy &&
+          (policy.canLevel(m, ps) ||
+            (canRefresh &&
+              freeSlot(ps.hand) >= 0 &&
+              policy
+                .searchTargets(m, ps)
+                .some(
+                  (t) =>
+                    ps.funds >=
+                    refreshCost + ps.priceOf({ kind: 'chess', id: t.base, basePrice: gd.chessPrice(t.base) }),
+                )))
+        )
+          return;
         if (!canUseItem(m, ps, { id: s.id })) return;
         if (ps.handSlot('item') < 0) return;
         if (ps.funds - price < reserve && !ps.completesItemMerge(s.id)) return;
-        const carriers = [...ps.board.values()].filter((p) => p.kind === 'chess' && slotFree(m, ps, p, gd.item(s.id))).length;
+        const carriers = [...ps.board.values()].filter(
+          (p) => p.kind === 'chess' && slotFree(m, ps, p, gd.item(s.id)),
+        ).length;
         if (!carriers && !requested) return;
-        sc = 6 + (gd.tierOf(s.id) || 1) * 3 - price + (ps.completesItemMerge(s.id) ? 10 : 0) + (requested ? 24 : 0) + (wanted ? WANTED_ITEM : 0);
+        sc =
+          6 +
+          (gd.tierOf(s.id) || 1) * 3 -
+          price +
+          (ps.completesItemMerge(s.id) ? 10 : 0) +
+          (requested ? 24 : 0) +
+          (wanted ? WANTED_ITEM : 0);
         if (wanted) wantedSlots.add(i);
       }
-      const merges = s.kind === 'chess' && ps.completesChessMerge(s.id)
-        && (!customPolicy || policy.core(m, ps, s.id));
+      const merges = s.kind === 'chess' && ps.completesChessMerge(s.id) && (!customPolicy || policy.core(m, ps, s.id));
       const mergeFirst = !!policy && merges !== bestMerges;
       const betterScore = sc > bestS + 1e-9 || (best >= 0 && Math.abs(sc - bestS) <= 1e-9 && price < bestPrice);
-      if (mergeFirst ? merges : betterScore) { bestS = sc; best = i; bestMerges = merges; bestPrice = price; }
+      if (mergeFirst ? merges : betterScore) {
+        bestS = sc;
+        best = i;
+        bestMerges = merges;
+        bestPrice = price;
+      }
     });
     // leftover funds are lost at prep end: reroll while a purchase stays affordable (a band that keeps them: down to its
     // reserve — a free refresh is always taken)
@@ -2839,7 +3484,7 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
     let buy = best >= 0 && bestS >= (boardFull ? BUY_FULL_MIN : 3);
     if (buy && boardFull && canRefresh && !bestMerges && !wantedSlots.has(best)) {
       const price = Math.max(1, ps.priceOf(ps.shop.slots[best]));
-      if (bestS < refreshValue(m, ps, ctx) * price / Math.max(1, refreshCost)) buy = false;
+      if (bestS < (refreshValue(m, ps, ctx) * price) / Math.max(1, refreshCost)) buy = false;
     }
     if (buy) {
       const bought = ps.shop.slots[best];
@@ -2854,10 +3499,21 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
     }
     // §37.35 [ASSUMED] 职业队: the refreshes the opening strategy rigs toward its core bond (杜遥夜's first two, 佩佩's after a
     // 2 / 4 / 6 level-up) come before the level-up spends the funds, while a missing member can still come and be bought
-    const bandRefresh = fillOnly && !customPolicy && ctx.focus && ctx.focus === bandMain(m, ps)
-      && ps.funds >= refreshCost + minPrice && bandRefreshGain(m, ps, ctx.focus, { sure: true }) >= 1
-      && !!coreGap(m, ctx.focus, ctx.owned, ps) && [...m.pool.entries].some(([id, e]) => e.left > 0 && e.tier <= ps.shop.level
-        && !ctx.owned.bases.has(id) && (m.gd.chess(id)?.bonds || []).includes(ctx.focus));
+    const bandRefresh =
+      fillOnly &&
+      !customPolicy &&
+      ctx.focus &&
+      ctx.focus === bandMain(m, ps) &&
+      ps.funds >= refreshCost + minPrice &&
+      bandRefreshGain(m, ps, ctx.focus, { sure: true }) >= 1 &&
+      !!coreGap(m, ctx.focus, ctx.owned, ps) &&
+      [...m.pool.entries].some(
+        ([id, e]) =>
+          e.left > 0 &&
+          e.tier <= ps.shop.level &&
+          !ctx.owned.bases.has(id) &&
+          (m.gd.chess(id)?.bonds || []).includes(ctx.focus),
+      );
     if (bandRefresh) {
       if (!tryDo(() => ps.refresh())) return;
       continue;
@@ -2868,8 +3524,14 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
     if (!customPolicy && pagerShowsMissing(m, ps)) return;
     if (canRefresh) {
       // Manual g.refresh cancels freezing and replaces its cards. §37.71: save an unaffordable explicit plan target first.
-      if (ps.shop.slots.some(s => s && !s.sold && s.kind === 'chess'
-        && planBuyTarget(m, ps, s.id) && ps.priceOf(s) > ps.funds)) { maybeFreeze(m, ps); return; }
+      if (
+        ps.shop.slots.some(
+          (s) => s && !s.sold && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) > ps.funds,
+        )
+      ) {
+        maybeFreeze(m, ps);
+        return;
+      }
       if (!tryDo(() => ps.refresh())) return;
       refreshes++;
       continue;
@@ -2896,8 +3558,15 @@ function planItemRoomFor(m, ps) {
   if (!ps.isBot || ps.autoplay || ps.equipHand) return false;
   const gd = ps.gd || m.gd;
   const kept = planOf(m, ps).items?.keep;
-  const junk = ps.hand.filter((q) => q && q.kind === 'item' && !isMutationCell(gd, q.id) && !planContains(m, kept, q.id)
-    && (gd.item(q.id)?.price ?? Infinity) <= 2)
+  const junk = ps.hand
+    .filter(
+      (q) =>
+        q &&
+        q.kind === 'item' &&
+        !isMutationCell(gd, q.id) &&
+        !planContains(m, kept, q.id) &&
+        (gd.item(q.id)?.price ?? Infinity) <= 2,
+    )
     .sort((a, b) => gd.item(a.id).price - gd.item(b.id).price || a.uid - b.uid)[0];
   // (the freed slot may pull a temp piece in at once: callers recheck where their piece is)
   return !!junk && tryDo(() => ps.destroy(junk.uid));
@@ -2907,7 +3576,9 @@ function planItemRoomFor(m, ps) {
 function planTargetBuy(m, ps) {
   if (freeSlot(ps.hand) < 0) return false;
   const reserve = fundsReserve(m, ps);
-  const i = ps.shop.slots.findIndex(s => s && !s.sold && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) <= ps.funds - reserve);
+  const i = ps.shop.slots.findIndex(
+    (s) => s && !s.sold && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) <= ps.funds - reserve,
+  );
   if (i < 0 || !buyOffer(m, ps, i)) return false;
   takeOffers(m, ps);
   return true;
@@ -2920,8 +3591,15 @@ export function* planSpendSteps(m, ps) {
   const reserve = fundsReserve(m, ps);
   for (let guard = 0; guard < 16; guard++) {
     if (guard) yield;
-    const item = ps.shop.slots.findIndex(s => s && !s.sold && s.kind === 'item' && planItemWanted(m, ps, s.id)
-      && ps.priceOf(s) <= ps.funds - reserve && planItemRoom(m, ps, s));
+    const item = ps.shop.slots.findIndex(
+      (s) =>
+        s &&
+        !s.sold &&
+        s.kind === 'item' &&
+        planItemWanted(m, ps, s.id) &&
+        ps.priceOf(s) <= ps.funds - reserve &&
+        planItemRoom(m, ps, s),
+    );
     if (item >= 0) {
       if (!buyOffer(m, ps, item)) return;
       continue;
@@ -2945,8 +3623,14 @@ function faLineups(m, ps, ctx, chosen) {
   if (m.wave || m.round !== m.gd.bossRound) return [];
   const gd = ps.gd || m.gd;
   const inSet = new Set(chosen.map((p) => p.uid));
-  const bench = ps.allChess().filter((p) => !inSet.has(p.uid) && ps.find(p.uid)?.area !== 'board'
-    && ((chessRec(m, p.id, ps)?.tier || 0) >= 4 || gd.isGolden(p.id)));
+  const bench = ps
+    .allChess()
+    .filter(
+      (p) =>
+        !inSet.has(p.uid) &&
+        ps.find(p.uid)?.area !== 'board' &&
+        ((chessRec(m, p.id, ps)?.tier || 0) >= 4 || gd.isGolden(p.id)),
+    );
   return benchSwaps(m, ps, ctx, chosen, bench).slice(0, FA_LINEUPS);
 }
 
@@ -2979,7 +3663,15 @@ function benchSwaps(m, ps, ctx, chosen, bench, key = (q) => q.id, skipSame = fal
  * lineup, the pieces it brings in, and (deployed uid, incoming uid) pairs (plan.swaps).
  * @returns {{ set: object[], ins: object[], swaps: [number, number][] }[]}
  */
-function lineupDiffs(chosen, sets, sig = (set) => set.map((p) => p.uid).sort((a, b) => a - b).join(',')) {
+function lineupDiffs(
+  chosen,
+  sets,
+  sig = (set) =>
+    set
+      .map((p) => p.uid)
+      .sort((a, b) => a - b)
+      .join(','),
+) {
   const inSet = new Set(chosen.map((p) => p.uid));
   const seen = new Set([sig(chosen)]);
   const out = [];
@@ -2987,7 +3679,8 @@ function lineupDiffs(chosen, sets, sig = (set) => set.map((p) => p.uid).sort((a,
     if (seen.has(sig(set))) continue;
     seen.add(sig(set));
     const inNew = new Set(set.map((p) => p.uid));
-    const outs = chosen.filter((p) => !inNew.has(p.uid)), ins = set.filter((p) => !inSet.has(p.uid));
+    const outs = chosen.filter((p) => !inNew.has(p.uid)),
+      ins = set.filter((p) => !inSet.has(p.uid));
     out.push({ set, ins, swaps: outs.slice(0, ins.length).map((o, i) => [o.uid, ins[i].uid]) });
   }
   return out;
@@ -3006,7 +3699,10 @@ function lineupDiffs(chosen, sets, sig = (set) => set.map((p) => p.uid).sort((a,
 const FA_DAMAGE_WEIGHTS = Object.freeze([1, 3]);
 export function faDamageLineups(m, ps, chosen, ctx = context(m, ps)) {
   if (m.wave || m.round !== m.gd.bossRound || !bossWaveOf(m, ps) || !ctx.model) return [];
-  return lineupDiffs(chosen, FA_DAMAGE_WEIGHTS.map((w) => chooseLineup(m, ps, { ...ctx, faDps: w }).set));
+  return lineupDiffs(
+    chosen,
+    FA_DAMAGE_WEIGHTS.map((w) => chooseLineup(m, ps, { ...ctx, faDps: w }).set),
+  );
 }
 
 /**
@@ -3028,11 +3724,21 @@ export function coopAltLineups(m, ps, chosen, ctx = context(m, ps)) {
   const inSet = new Set(chosen.map((p) => p.uid));
   const bench = ps.allChess().filter((p) => !inSet.has(p.uid) && p.kind === 'chess');
   // a piece by its chess and items: a lineup that only trades copies of a pair is the default lineup again
-  const kit = (q) => `${q.id}|${(q.items || []).map((it) => it.id).sort().join('+')}`;
-  return lineupDiffs(chosen, [
-    ...COOP_ALT_WEIGHTS.map((w) => chooseLineup(m, ps, { ...ctx, coopDps: w }).set),
-    ...benchSwaps(m, ps, ctx, chosen, bench, kit, true).slice(0, COOP_ALT_SWAPS).map((c) => c.set),
-  ], (set) => set.map(kit).sort().join(','));
+  const kit = (q) =>
+    `${q.id}|${(q.items || [])
+      .map((it) => it.id)
+      .sort()
+      .join('+')}`;
+  return lineupDiffs(
+    chosen,
+    [
+      ...COOP_ALT_WEIGHTS.map((w) => chooseLineup(m, ps, { ...ctx, coopDps: w }).set),
+      ...benchSwaps(m, ps, ctx, chosen, bench, kit, true)
+        .slice(0, COOP_ALT_SWAPS)
+        .map((c) => c.set),
+    ],
+    (set) => set.map(kit).sort().join(','),
+  );
 }
 
 /**
@@ -3047,7 +3753,11 @@ export function arrange(m, ps, opts = {}) {
 }
 
 /** arrange as a step generator (yields inside the layout planning, see planLayoutSteps). */
-export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = false, pooled = false, candidatePlans = null, adaptive = false } = {}) {
+export function* arrangeSteps(
+  m,
+  ps,
+  { final = false, defer = false, delegate = false, pooled = false, candidatePlans = null, adaptive = false } = {},
+) {
   const ctx = context(m, ps);
   let chosen = chooseLineup(m, ps, ctx).set;
   let chosenSet = new Set(chosen.map((p) => p.uid));
@@ -3059,8 +3769,17 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
     // §37.71: so does a piece the plan protects
     if (idx < 0 && (pagerKeeps(m, ps, p) || planProtected(m, ps, p))) {
       const gd = ps.gd || m.gd;
-      const cand = ps.hand.filter((q) => q && q.kind === 'chess' && !chosenSet.has(q.uid) && !pagerKeeps(m, ps, q)
-        && !planProtected(m, ps, q) && !gd.isGolden(q.id) && (ctx.copies.get(gd.baseIdOf(q.id)) || 0) < 2)
+      const cand = ps.hand
+        .filter(
+          (q) =>
+            q &&
+            q.kind === 'chess' &&
+            !chosenSet.has(q.uid) &&
+            !pagerKeeps(m, ps, q) &&
+            !planProtected(m, ps, q) &&
+            !gd.isGolden(q.id) &&
+            (ctx.copies.get(gd.baseIdOf(q.id)) || 0) < 2,
+        )
         .sort((a, b) => pieceValue(m, ps, a, ctx) - pieceValue(m, ps, b, ctx) || a.uid - b.uid)[0];
       if (cand && tryDo(() => ps.sell(cand.uid))) idx = freeSlot(ps.hand);
       else if (planProtected(m, ps, p) && planItemRoomFor(m, ps)) idx = freeSlot(ps.hand);
@@ -3079,7 +3798,14 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
     // §37.61 a self-bound leader's body plans go in right after the default plan (Final Assault and Hidden Core)
     if (!m.wave && fieldModel(m, ps, true).lead) {
       const body = [];
-      for (let i = 0; i < FA_BODY_PLANS; i++) body.push(yield* planLayoutSteps(m, ps, chosen, { ...LAYOUT_PARAMS, ...REHEARSAL_VARIANTS[i % REHEARSAL_VARIANTS.length], body: FA_BODY_WEIGHT }));
+      for (let i = 0; i < FA_BODY_PLANS; i++)
+        body.push(
+          yield* planLayoutSteps(m, ps, chosen, {
+            ...LAYOUT_PARAMS,
+            ...REHEARSAL_VARIANTS[i % REHEARSAL_VARIANTS.length],
+            body: FA_BODY_WEIGHT,
+          }),
+        );
       plans.splice(1, 0, ...body);
     }
   } else {
@@ -3110,7 +3836,10 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
   // §37.37 the positional traits' arrangement goes first (the rehearsal still prefers one that leaks less or kills more)
   if (final && plans.length) {
     const pos = yield* positionPlanSteps(m, ps, chosen, plans[0], ctx);
-    if (pos) { if (plans[0].lineup) pos.lineup = plans[0].lineup; plans.unshift(pos); }
+    if (pos) {
+      if (plans[0].lineup) pos.lineup = plans[0].lineup;
+      plans.unshift(pos);
+    }
   }
   // §37.62 the damage lineups: their default plan and, for a self-bound leader, the body plan, for a walking one the
   // leader chain; §37.63 the co-op alternatives of a normal round: their default plan — after the candidates the
@@ -3128,10 +3857,22 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
       for (const d of lineups) {
         const lineup = new Set(d.set.map((p) => p.uid));
         const first = yield* planLayoutSteps(m, ps, d.set);
-        const second = !boss ? null : bodyLead ? yield* planLayoutSteps(m, ps, d.set, { ...LAYOUT_PARAMS, body: FA_BODY_WEIGHT })
-          : leaderChainPlan(m, ps, d.set, first);
-        for (const pl of [first, second]) if (pl) { pl.lineup = lineup; pl.swaps = d.swaps; add.push(pl); }
-        for (const q of d.ins) if (!known.has(q.uid)) { known.add(q.uid); rehChosen = [...rehChosen, q]; }
+        const second = !boss
+          ? null
+          : bodyLead
+            ? yield* planLayoutSteps(m, ps, d.set, { ...LAYOUT_PARAMS, body: FA_BODY_WEIGHT })
+            : leaderChainPlan(m, ps, d.set, first);
+        for (const pl of [first, second])
+          if (pl) {
+            pl.lineup = lineup;
+            pl.swaps = d.swaps;
+            add.push(pl);
+          }
+        for (const q of d.ins)
+          if (!known.has(q.uid)) {
+            known.add(q.uid);
+            rehChosen = [...rehChosen, q];
+          }
       }
       const base = distinctPlans(plans).slice(0, Math.min(8, (adaptive ? 8 : m.botRehearsal) + extra));
       const fresh = distinctPlans([...base, ...add]).slice(base.length);
@@ -3141,7 +3882,10 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
   }
   // §37.64 against a plus-shaped strike: the body plan of the default lineup and of each damage lineup once more, spaced —
   // after every other candidate, which keep their places
-  const strike = final && !m.wave && bossWaveOf(m, ps) && m.botRehearsal > 0 && plans.length ? fieldModel(m, ps, true).lead?.strike : null;
+  const strike =
+    final && !m.wave && bossWaveOf(m, ps) && m.botRehearsal > 0 && plans.length
+      ? fieldModel(m, ps, true).lead?.strike
+      : null;
   if (strike) {
     const own = new Set(chosen.map((p) => p.uid));
     for (const pl of plans) if (!pl.lineup) pl.lineup = own;
@@ -3149,11 +3893,22 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
     const spaced = { ...LAYOUT_PARAMS, body: FA_BODY_WEIGHT, strike: FA_STRIKE_PAIR, strikeSafe: FA_STRIKE_SAFE };
     const add = [];
     const first = yield* planLayoutSteps(m, ps, chosen, spaced);
-    if (first) { first.lineup = own; add.push(first); }
+    if (first) {
+      first.lineup = own;
+      add.push(first);
+    }
     for (const d of faDamageLineups(m, ps, chosen, ctx)) {
       const pl = yield* planLayoutSteps(m, ps, d.set, spaced);
-      if (pl) { pl.lineup = new Set(d.set.map((p) => p.uid)); pl.swaps = d.swaps; add.push(pl); }
-      for (const q of d.ins) if (!known.has(q.uid)) { known.add(q.uid); rehChosen = [...rehChosen, q]; }
+      if (pl) {
+        pl.lineup = new Set(d.set.map((p) => p.uid));
+        pl.swaps = d.swaps;
+        add.push(pl);
+      }
+      for (const q of d.ins)
+        if (!known.has(q.uid)) {
+          known.add(q.uid);
+          rehChosen = [...rehChosen, q];
+        }
     }
     const base = distinctPlans(plans).slice(0, Math.min(8, (adaptive ? 8 : m.botRehearsal) + extra) + more);
     const fresh = distinctPlans([...base, ...add]).slice(base.length);
@@ -3167,10 +3922,21 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
     for (const pl of plans) if (!pl.lineup) pl.lineup = own;
     const known = new Set(rehChosen.map((p) => p.uid));
     const add = [];
-    for (const pl of yield* leaderHoldPlansSteps(m, ps, chosen)) { pl.lineup = own; add.push(pl); }
+    for (const pl of yield* leaderHoldPlansSteps(m, ps, chosen)) {
+      pl.lineup = own;
+      add.push(pl);
+    }
     for (const d of faDamageLineups(m, ps, chosen, ctx)) {
-      for (const pl of yield* leaderHoldPlansSteps(m, ps, d.set)) { pl.lineup = new Set(d.set.map((p) => p.uid)); pl.swaps = d.swaps; add.push(pl); }
-      for (const q of d.ins) if (!known.has(q.uid)) { known.add(q.uid); rehChosen = [...rehChosen, q]; }
+      for (const pl of yield* leaderHoldPlansSteps(m, ps, d.set)) {
+        pl.lineup = new Set(d.set.map((p) => p.uid));
+        pl.swaps = d.swaps;
+        add.push(pl);
+      }
+      for (const q of d.ins)
+        if (!known.has(q.uid)) {
+          known.add(q.uid);
+          rehChosen = [...rehChosen, q];
+        }
     }
     const base = distinctPlans(plans).slice(0, Math.min(8, (adaptive ? 8 : m.botRehearsal) + extra) + more);
     const fresh = distinctPlans([...base, ...add]).slice(base.length);
@@ -3190,9 +3956,19 @@ export function* arrangeSteps(m, ps, { final = false, defer = false, delegate = 
     }
   }
   if ((defer || adaptive) && plans.length > 1) {
-    const limits = adaptive ? { stage: 3, tickBudget: 6 * (!m.wave && bossWaveOf(m, ps) ? faRehearsalTicks(m) : rehearsalCap(m.wave?.timeLimit)) } : null;
-    const job = yield* createRehearsalSteps(m, ps, rehChosen, plans,
-      { delegate, pooled, limits, candidateLimit: (adaptive ? 8 : m.botRehearsal) + extra + more, maxCandidates: Math.min(REHEARSAL_MAX_CANDIDATES, 8 + more) });
+    const limits = adaptive
+      ? {
+          stage: 3,
+          tickBudget: 6 * (!m.wave && bossWaveOf(m, ps) ? faRehearsalTicks(m) : rehearsalCap(m.wave?.timeLimit)),
+        }
+      : null;
+    const job = yield* createRehearsalSteps(m, ps, rehChosen, plans, {
+      delegate,
+      pooled,
+      limits,
+      candidateLimit: (adaptive ? 8 : m.botRehearsal) + extra + more,
+      maxCandidates: Math.min(REHEARSAL_MAX_CANDIDATES, 8 + more),
+    });
     if (!defer && job) job.run();
     yield* applyPlanSteps(m, ps, !defer && job ? rehChosen : chosen, !defer && job ? job.best : plans[0]);
     return job;
@@ -3234,22 +4010,37 @@ export function positionTraitsOf(m, ps, c) {
   for (const gid of c.garrisonIds || []) {
     const g = gd.garrison(gid);
     if (!g) continue;
-    const bb = g.bb || {}, bs = g.bbStr || {};
+    const bb = g.bb || {},
+      bs = g.bbStr || {};
     const before = out.length;
-    if (g.effectKey === 'SERVER_ADD_BOND_POSITION') out.push({ kind: 'pos', off: bs.dir === 'behind' ? -1 : 1, n: numOr(bb.count) });
-    else if (g.effectKey === 'SERVER_ADD_BOND_METHOD' && bs.add_method === 'same_row') out.push({ kind: 'row', bonds: bondList(bs.bond), n: numOr(bb.multi, 1) });
+    if (g.effectKey === 'SERVER_ADD_BOND_POSITION')
+      out.push({ kind: 'pos', off: bs.dir === 'behind' ? -1 : 1, n: numOr(bb.count) });
+    else if (g.effectKey === 'SERVER_ADD_BOND_METHOD' && bs.add_method === 'same_row')
+      out.push({ kind: 'row', bonds: bondList(bs.bond), n: numOr(bb.multi, 1) });
     else if (bs.conditionkey === 'character_same_row') out.push({ kind: 'row3', need: numOr(bb.check_count, 3), g });
-    else if (bs.bond_add_type === 'by_charcount_samerow') out.push({ kind: 'rowSkill', cap: numOr(bb.max_add_count_per_battle, 10), n: numOr(bb.bond_add_count_multi, numOr(bb.bond_add_count, 1)) });
+    else if (bs.bond_add_type === 'by_charcount_samerow')
+      out.push({
+        kind: 'rowSkill',
+        cap: numOr(bb.max_add_count_per_battle, 10),
+        n: numOr(bb.bond_add_count_multi, numOr(bb.bond_add_count, 1)),
+      });
     else if ((bs.give_garrison_id ?? bs.give_garrion_id) && g.eventType === 'IN_BATTLE') {
       // a granted trait, targets read from the text as garrisons/battle.js grantTargets does; only one that adds layers
       const g2 = gd.garrison(bs.give_garrison_id ?? bs.give_garrion_id);
       const desc = String(g.desc || '');
       if (g2 && /层数\+/.test(String(g2.desc || '')) && !desc.includes('所有')) {
-        out.push(desc.includes('同一行最右边') ? { kind: 'mostRight', g2 } : { kind: 'grant', g2, need: bs.check_bond_id || null });
+        out.push(
+          desc.includes('同一行最右边')
+            ? { kind: 'mostRight', g2 }
+            : { kind: 'grant', g2, need: bs.check_bond_id || null },
+        );
       }
-    } else if (g.effectKey === 'act1autochess_gar_event_addition_cnt') out.push({ kind: 'extra', n: numOr(bb.extra_cnt, 1) });
-    else if (g.effectKey === 'SERVER_TRIGGER_ANOTHER' && bs.scope === 'front' && bs.event === 'SERVER_GAIN') out.push({ kind: 'trigger' });
-    else if (g.effectKey === 'SERVER_FRONT_SAME_EFFECT_PREP_START') out.push({ kind: 'copy', event: 'SERVER_PREP_START' });
+    } else if (g.effectKey === 'act1autochess_gar_event_addition_cnt')
+      out.push({ kind: 'extra', n: numOr(bb.extra_cnt, 1) });
+    else if (g.effectKey === 'SERVER_TRIGGER_ANOTHER' && bs.scope === 'front' && bs.event === 'SERVER_GAIN')
+      out.push({ kind: 'trigger' });
+    else if (g.effectKey === 'SERVER_FRONT_SAME_EFFECT_PREP_START')
+      out.push({ kind: 'copy', event: 'SERVER_PREP_START' });
     else if (g.effectKey === 'SERVER_FRONT_SAME_EFFECT_PREP_FIN') out.push({ kind: 'copy', event: 'SERVER_PREP_FIN' });
     for (let i = before; i < out.length; i++) out[i].on = g.eventType;
   }
@@ -3259,11 +4050,16 @@ export function positionTraitsOf(m, ps, c) {
 
 /** §37.37 A plan as a board: piece per tile key, tile and facing per uid. */
 function planView(plan, pieces) {
-  const at = new Map(), keyOf = new Map(), dirOf = new Map(), byUid = new Map(pieces.map((p) => [p.uid, p]));
+  const at = new Map(),
+    keyOf = new Map(),
+    dirOf = new Map(),
+    byUid = new Map(pieces.map((p) => [p.uid, p]));
   for (const [uid, key] of plan) {
     const p = byUid.get(uid);
     if (!p) continue;
-    at.set(key, p); keyOf.set(uid, key); dirOf.set(uid, planDir(plan, uid));
+    at.set(key, p);
+    keyOf.set(uid, key);
+    dirOf.set(uid, planDir(plan, uid));
   }
   return { at, keyOf, dirOf, byUid };
 }
@@ -3276,7 +4072,12 @@ function chessAhead(view, key, dir, k = 1) {
   return q && q.kind === 'chess' ? q : null;
 }
 
-const rowChess = (view, key) => { const r = parseKey(key)[0]; let n = 0; for (const [k, q] of view.at) if (q.kind === 'chess' && parseKey(k)[0] === r) n++; return n; };
+const rowChess = (view, key) => {
+  const r = parseKey(key)[0];
+  let n = 0;
+  for (const [k, q] of view.at) if (q.kind === 'chess' && parseKey(k)[0] === r) n++;
+  return n;
+};
 
 /**
  * §37.37 [ASSUMED] Layers per prep, in focus-bond equivalents, that a prep trait `g` run by `self` (standing on `key`
@@ -3284,33 +4085,63 @@ const rowChess = (view, key) => { const r = parseKey(key)[0]; let n = 0; for (co
  * gained and 3 refreshes a round, 15 funds spent.
  */
 function prepTraitValue(m, ps, view, W, self, key, dir, g, copied = false) {
-  const bb = g.bb || {}, bs = g.bbStr || {};
+  const bb = g.bb || {},
+    bs = g.bbStr || {};
   const sum = (bonds, n) => bonds.reduce((s, b) => s + n * W(b), 0);
   const own = chessRec(m, self.id, ps)?.bonds || [];
   const hand = ps.hand.filter((p) => p && p.kind === 'chess').length;
   switch (g.effectKey) {
-    case 'SERVER_ADD_BOND_CHESS_ALL': return sum(own, numOr(bb.count));
-    case 'SERVER_ADD_BOND': return sum(bondList(bs.bond), numOr(bb.count));
-    case 'SERVER_ADD_MULTIPLE_BOND': { const counts = bondList(bs.count).map(Number); return bondList(bs.bond).reduce((s, b, i) => s + (counts[i] ?? counts[counts.length - 1] ?? 0) * W(b), 0); }
+    case 'SERVER_ADD_BOND_CHESS_ALL':
+      return sum(own, numOr(bb.count));
+    case 'SERVER_ADD_BOND':
+      return sum(bondList(bs.bond), numOr(bb.count));
+    case 'SERVER_ADD_MULTIPLE_BOND': {
+      const counts = bondList(bs.count).map(Number);
+      return bondList(bs.bond).reduce((s, b, i) => s + (counts[i] ?? counts[counts.length - 1] ?? 0) * W(b), 0);
+    }
     case 'SERVER_ADD_BOND_METHOD': {
-      const per = { shoplv: ps.shop.level, round_gain_char: 3, hand_count: hand, same_row: rowChess(view, key), same_bond_diff_lv: 3 }[bs.add_method] ?? 0;
+      const per =
+        {
+          shoplv: ps.shop.level,
+          round_gain_char: 3,
+          hand_count: hand,
+          same_row: rowChess(view, key),
+          same_bond_diff_lv: 3,
+        }[bs.add_method] ?? 0;
       return sum(bondList(bs.bond), per * numOr(bb.multi, 1));
     }
     case 'SERVER_ADD_BOND_POSITION': {
       const other = chessAhead(view, key, dir, bs.dir === 'behind' ? -1 : 1);
       return sum(own, numOr(bb.count)) + (other ? sum(chessRec(m, other.id, ps)?.bonds || [], numOr(bb.count)) : 0);
     }
-    case 'SERVER_ADD_BOND_ACTIVATED_MOST_LAYER': return numOr(bb.count);
-    case 'SERVER_ADD_ACT_BOND_DIFF_LV_MOST_LAYER': return 3 * numOr(bb.multi, 1);
-    case 'SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER': return sum(bondList(bs.bond), Math.min(numOr(bb.max_layer, Infinity), 3 * numOr(bb.multiplier)));
-    case 'SERVER_ADD_BOND_IN_HAND': return hand * numOr(bb.count) * 0.5;
-    case 'SERVER_ADD_BOND_ROUND_COIN_COST': return sum(bondList(bs.bond), Math.floor(15 / Math.max(1, numOr(bb.count, 1))) * numOr(bb.layer));
+    case 'SERVER_ADD_BOND_ACTIVATED_MOST_LAYER':
+      return numOr(bb.count);
+    case 'SERVER_ADD_ACT_BOND_DIFF_LV_MOST_LAYER':
+      return 3 * numOr(bb.multi, 1);
+    case 'SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER':
+      return sum(bondList(bs.bond), Math.min(numOr(bb.max_layer, Infinity), 3 * numOr(bb.multiplier)));
+    case 'SERVER_ADD_BOND_IN_HAND':
+      return hand * numOr(bb.count) * 0.5;
+    case 'SERVER_ADD_BOND_ROUND_COIN_COST':
+      return sum(bondList(bs.bond), Math.floor(15 / Math.max(1, numOr(bb.count, 1))) * numOr(bb.layer));
     // a 白面鸮 copy of 歌蕾蒂娅 / 余 skips the row gate (garrisons/meta.js rowCondition, #473)
-    case 'SERVER_POOL_CHAR': case 'SERVER_MOST_BOND': return copied || bs.conditionkey !== 'character_same_row' || rowChess(view, key) >= numOr(bb.check_count, 3) ? GIFT_VALUE : 0;
-    case 'SERVER_TRIGGER_ANOTHER': { const q = chessAhead(view, key, dir); return q ? [...acquireLayers(m, ps, chessRec(m, q.id, ps)).entries()].reduce((s, [b, n]) => s + n * W(b), 0) : 0; }
-    case 'SERVER_GAIN_RANDOM_EQUIP_CHESS_IN_POOL': case 'SERVER_POOL_EQUIP': return 4;
-    case 'SERVER_GAIN_FREE_REFRESH_COUNT': case 'SERVER_ONCE_GOLD_WITH_BOND_CONDITION': return 2;
-    default: return 0;
+    case 'SERVER_POOL_CHAR':
+    case 'SERVER_MOST_BOND':
+      return copied || bs.conditionkey !== 'character_same_row' || rowChess(view, key) >= numOr(bb.check_count, 3)
+        ? GIFT_VALUE
+        : 0;
+    case 'SERVER_TRIGGER_ANOTHER': {
+      const q = chessAhead(view, key, dir);
+      return q ? [...acquireLayers(m, ps, chessRec(m, q.id, ps)).entries()].reduce((s, [b, n]) => s + n * W(b), 0) : 0;
+    }
+    case 'SERVER_GAIN_RANDOM_EQUIP_CHESS_IN_POOL':
+    case 'SERVER_POOL_EQUIP':
+      return 4;
+    case 'SERVER_GAIN_FREE_REFRESH_COUNT':
+    case 'SERVER_ONCE_GOLD_WITH_BOND_CONDITION':
+      return 2;
+    default:
+      return 0;
   }
 }
 
@@ -3322,35 +4153,63 @@ function positionTraitValue(m, ps, view, W, p, key, dir, t, final) {
   const bondsOf = (q) => chessRec(m, q.id, ps)?.bonds || [];
   const sum = (bonds, n) => bonds.reduce((s, b) => s + n * W(b), 0);
   switch (t.kind) {
-    case 'pos': { const q = chessAhead(view, key, dir, t.off); return q ? sum(bondsOf(q), t.n) : 0; }
-    case 'row': return sum(t.bonds, t.n * rowChess(view, key));
+    case 'pos': {
+      const q = chessAhead(view, key, dir, t.off);
+      return q ? sum(bondsOf(q), t.n) : 0;
+    }
+    case 'row':
+      return sum(t.bonds, t.n * rowChess(view, key));
     case 'row3': {
       if (rowChess(view, key) < t.need) return 0;
       if (t.g.eventType === 'SERVER_PREP_START') return final ? 0 : GIFT_VALUE;
       const bs = t.g.bbStr || {};
       return sum(bondList(bs.bond_id), 3 * numOr(t.g.bb?.bond_add_count, 1));
     }
-    case 'rowSkill': return Math.min(t.cap, 2 * t.n * rowChess(view, key));
+    case 'rowSkill':
+      return Math.min(t.cap, 2 * t.n * rowChess(view, key));
     case 'grant': {
       const q = front();
       if (!q || (t.need && !bondsOf(q).includes(t.need))) return 0;
-      const bb = t.g2.bb || {}, bs = t.g2.bbStr || {};
+      const bb = t.g2.bb || {},
+        bs = t.g2.bbStr || {};
       const n = bs.key === 'act1autochess_gar_event_useskill' ? 0.5 * numOr(bb.max_add_count_per_battle, 10) : 4;
       return sum(bs.bond_type === 'bond_self' ? bondsOf(q) : bondList(bs.bond_id), n);
     }
     case 'mostRight': {
       // the rightmost chess of the row carries it on every deployment: a piece that falls and redeploys (砾, 幽灵鲨, 瑕光 …) gains it again
       const r = parseKey(key)[0];
-      let q = null, qc = -Infinity;
-      for (const [k, x] of view.at) { const [rr, cc] = parseKey(k); if (x.kind === 'chess' && rr === r && cc > qc) { q = x; qc = cc; } }
+      let q = null,
+        qc = -Infinity;
+      for (const [k, x] of view.at) {
+        const [rr, cc] = parseKey(k);
+        if (x.kind === 'chess' && rr === r && cc > qc) {
+          q = x;
+          qc = cc;
+        }
+      }
       if (!q) return 0;
       const gd = ps.gd || m.gd;
-      const stacker = (chessRec(m, q.id, ps)?.garrisonIds || []).some((gid) => /gar_event_(selfdead|onstart)$/.test(gd.garrison(gid)?.bbStr?.key || ''));
+      const stacker = (chessRec(m, q.id, ps)?.garrisonIds || []).some((gid) =>
+        /gar_event_(selfdead|onstart)$/.test(gd.garrison(gid)?.bbStr?.key || ''),
+      );
       const bb = t.g2.bb || {};
-      return sum(bondList(t.g2.bbStr?.bond_id), Math.min(numOr(bb.max_add_count_per_battle, 24), numOr(bb.bond_add_count, 4) * (stacker ? 4 : 1)));
+      return sum(
+        bondList(t.g2.bbStr?.bond_id),
+        Math.min(numOr(bb.max_add_count_per_battle, 24), numOr(bb.bond_add_count, 4) * (stacker ? 4 : 1)),
+      );
     }
-    case 'extra': { const q = front(); return q ? bondsOf(q).filter((b) => engineFor(m, chessRec(m, q.id, ps), b)).reduce((s, b) => s + 4 * t.n * W(b), 0) : 0; }
-    case 'trigger': { const q = front(); return q ? [...acquireLayers(m, ps, chessRec(m, q.id, ps)).entries()].reduce((s, [b, n]) => s + n * W(b), 0) : 0; }
+    case 'extra': {
+      const q = front();
+      return q
+        ? bondsOf(q)
+            .filter((b) => engineFor(m, chessRec(m, q.id, ps), b))
+            .reduce((s, b) => s + 4 * t.n * W(b), 0)
+        : 0;
+    }
+    case 'trigger': {
+      const q = front();
+      return q ? [...acquireLayers(m, ps, chessRec(m, q.id, ps)).entries()].reduce((s, [b, n]) => s + n * W(b), 0) : 0;
+    }
     case 'copy': {
       // 进入休整期时 pays at the next prep: nothing after the Final Assault prep
       if (final && t.event === 'SERVER_PREP_START') return 0;
@@ -3360,17 +4219,24 @@ function positionTraitValue(m, ps, view, W, p, key, dir, t, final) {
       let v = 0;
       for (const gid of chessRec(m, q.id, ps)?.garrisonIds || []) {
         const g = gd.garrison(gid);
-        if (g && g.eventType === t.event && !String(g.effectKey).startsWith('SERVER_FRONT_SAME_EFFECT')) v += prepTraitValue(m, ps, view, W, p, key, dir, g, true);
+        if (g && g.eventType === t.event && !String(g.effectKey).startsWith('SERVER_FRONT_SAME_EFFECT'))
+          v += prepTraitValue(m, ps, view, W, p, key, dir, g, true);
       }
       return v;
     }
-    default: return 0;
+    default:
+      return 0;
   }
 }
 
 /** 第一期's 海沟实验体 (sim bonds/core.js devour): an 阿戈尔 holding it devours its four neighbours instead of the tile in front. */
 const TRENCH_BUFF = 'act1autochess_equip_acarm078_global_buff';
-const N4 = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+const N4 = Object.freeze([
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 
 /**
  * §37.70 [ASSUMED] What the battle-start devour does to each piece of a lineup with an active 阿戈尔 (null without):
@@ -3393,14 +4259,28 @@ function devourModel(m, ps, chess, bonds) {
     const mul = cv ? cultivateMul((id) => gd.effect(id), cv.cultivate) : null;
     const hp = (rec?.stats?.maxHp || 0) * (mul?.hp ?? 1) * (member ? memberHp : 1);
     const loss = mitigate(hit, 'phys', { def: (rec?.stats?.def || 0) * (mul?.def ?? 1) });
-    const trench = (p.items || []).some((it) => (gd.item(it.id)?.buffs || []).some((b) => b?.bbStr?.key === TRENCH_BUFF));
-    units.set(p.uid, { member, tier: rec?.tier || 1, hp, loss, trench, atk: rec?.stats?.atk || 0, atkMul: mul?.atk ?? 1 });
+    const trench = (p.items || []).some((it) =>
+      (gd.item(it.id)?.buffs || []).some((b) => b?.bbStr?.key === TRENCH_BUFF),
+    );
+    units.set(p.uid, {
+      member,
+      tier: rec?.tier || 1,
+      hp,
+      loss,
+      trench,
+      atk: rec?.stats?.atk || 0,
+      atkMul: mul?.atk ?? 1,
+    });
   }
   // the 5-member tier as the sim reads it (bonds/core.js reached): the count, or the tier index of that threshold
   const need = numOr(bb.power_bond_char_cnt);
   const at = (bond?.thresholds || []).indexOf(need);
   const five = need > 0 && ((bonds.egirShip.count || 0) >= need || (at >= 0 && bonds.egirShip.tier >= at + 1));
-  return { units, revives: five ? Math.max(0, Math.floor(numOr(bb.max_free_respawn_cnt))) : 0, rowFirst: !!gd.config?.version };
+  return {
+    units,
+    revives: five ? Math.max(0, Math.floor(numOr(bb.max_free_respawn_cnt))) : 0,
+    rowFirst: !!gd.config?.version,
+  };
 }
 
 /**
@@ -3425,13 +4305,14 @@ function devourMarks(view, dm) {
   const tiles = new Map();
   const tile = (uid) => {
     let t = tiles.get(uid);
-    if (!t) tiles.set(uid, t = parseKey(view.keyOf.get(uid)));
+    if (!t) tiles.set(uid, (t = parseKey(view.keyOf.get(uid))));
     return t;
   };
   const members = [...view.keyOf.keys()].filter((uid) => dm.units.get(uid)?.member);
   // the marking order: version data the bottom row first, then from the left; otherwise from the left, the top first
   members.sort((a, b) => {
-    const [ra, ca] = tile(a), [rb, cb] = tile(b);
+    const [ra, ca] = tile(a),
+      [rb, cb] = tile(b);
     return dm.rowFirst ? ra - rb || ca - cb || a - b : ca - cb || rb - ra || a - b;
   });
   const targets = (uid) => {
@@ -3462,10 +4343,15 @@ function devourMarks(view, dm) {
   for (const [uid, n] of marks) {
     const u = dm.units.get(uid);
     if (n * u.loss < u.hp) continue;
-    if (u.member) fallen.push(uid); else down.add(uid);
+    if (u.member) fallen.push(uid);
+    else down.add(uid);
   }
   // the 5-member tier's revives: by board position, the columns from the left, bottom first inside a column (egirReviveScan)
-  fallen.sort((a, b) => { const [ra, ca] = tile(a), [rb, cb] = tile(b); return ca - cb || ra - rb || a - b; });
+  fallen.sort((a, b) => {
+    const [ra, ca] = tile(a),
+      [rb, cb] = tile(b);
+    return ca - cb || ra - rb || a - b;
+  });
   for (const uid of fallen.slice(dm.revives)) down.add(uid);
   return { marks, down, markedBy };
 }
@@ -3495,13 +4381,25 @@ export function* devourTwinsSteps(m, ps, pieces, plans, ctx) {
  */
 function leaderShareOf(m, ps) {
   const lead = fieldModel(m, ps, true).lead;
-  if (lead) return (cover) => { for (const k of cover) if (lead.tiles.has(k)) return 1; return 0; };
+  if (lead)
+    return (cover) => {
+      for (const k of cover) if (lead.tiles.has(k)) return 1;
+      return 0;
+    };
   const rt = fieldModel(m, ps).routes.find((x) => !x.fly && x.dwell > 0);
   if (!rt) return () => 1;
   const time = new Map();
   let total = 0;
-  rt.tiles.forEach((k, i) => { const t = rt.tileTime + (i < 2 ? rt.dwell : 0); time.set(k, (time.get(k) || 0) + t); total += t; });
-  return (cover) => { let t = 0; for (const k of cover) t += time.get(k) || 0; return Math.min(1, t / total); };
+  rt.tiles.forEach((k, i) => {
+    const t = rt.tileTime + (i < 2 ? rt.dwell : 0);
+    time.set(k, (time.get(k) || 0) + t);
+    total += t;
+  });
+  return (cover) => {
+    let t = 0;
+    for (const k of cover) t += time.get(k) || 0;
+    return Math.min(1, t / total);
+  };
 }
 
 /**
@@ -3517,7 +4415,11 @@ const TIDE_SKILL = 'skchr_skadi2_3';
 export const fedAtk = (atk, marked, cultivate, airflow) => (atk * airflow + marked) * cultivate;
 function feedDps(plan, chess, dm, { recs, unit, share, armor, T }) {
   const { markedBy, down } = devourMarks(planView(plan, chess), dm);
-  const dps = (rec, atk) => { let v = 0; for (const a of armor) v += a.w * dpsVs(rec, a.def, a.res, atk); return v; };
+  const dps = (rec, atk) => {
+    let v = 0;
+    for (const a of armor) v += a.w * dpsVs(rec, a.def, a.res, atk);
+    return v;
+  };
   const up = (p, rec) => (down.has(p.uid) ? Math.max(0, 1 - numOr(rec.stats?.respawnTime) / T) : 1);
   const atkOf = (p, u) => {
     const d = dm.units.get(p.uid);
@@ -3539,12 +4441,14 @@ function feedDps(plan, chess, dm, { recs, unit, share, armor, T }) {
     v += dps(rec, e.atk) * e.hit;
   }
   for (const p of chess) {
-    const rec = recs.get(p.uid), sk = rec?.skill;
+    const rec = recs.get(p.uid),
+      sk = rec?.skill;
     if (sk?.skillId !== TIDE_SKILL || !dm.units.has(p.uid)) continue;
     const u = unit(p.uid, plan.get(p.uid), planDir(plan, p.uid));
     const atk = atkOf(p, u);
-    const duty = up(p, rec) * numOr(sk.duration) / Math.max(1, numOr(sk.duration) + numOr(sk.spCost));
-    for (const e of dealers) if (u.cover.has(e.key)) v += duty * e.hit * (dps(e.rec, e.atk + numOr(sk.bb?.atk) * atk) - dps(e.rec, e.atk));
+    const duty = (up(p, rec) * numOr(sk.duration)) / Math.max(1, numOr(sk.duration) + numOr(sk.spCost));
+    for (const e of dealers)
+      if (u.cover.has(e.key)) v += duty * e.hit * (dps(e.rec, e.atk + numOr(sk.bb?.atk) * atk) - dps(e.rec, e.atk));
     v += duty * numOr(sk.bb?.atk_scale) * atk * share(u.cover);
   }
   return v;
@@ -3582,7 +4486,8 @@ function positionValue(m, ps, view, W, final, dm = null) {
   for (const [uid, key] of view.keyOf) {
     const p = view.byUid.get(uid);
     if (p.kind !== 'chess') continue;
-    for (const t of positionTraitsOf(m, ps, chessRec(m, p.id, ps))) v += positionTraitValue(m, ps, view, W, p, key, view.dirOf.get(uid), t, final);
+    for (const t of positionTraitsOf(m, ps, chessRec(m, p.id, ps)))
+      v += positionTraitValue(m, ps, view, W, p, key, view.dirOf.get(uid), t, final);
   }
   return v;
 }
@@ -3601,7 +4506,12 @@ export function* positionPlanSteps(m, ps, chosen, base, ctx, { devourOnly = fals
   // the lineup's bonds (as lineupScore reads them): a layer counts on an active bond, the focus most
   const board = new Map(chess.map((p, i) => [`x${i}`, p]));
   const inSet = new Set(chess.map((p) => p.uid));
-  const bonds = computeBonds(pgd, { board, hand: ps.hand.filter((p) => p && !inSet.has(p.uid)), layers: ps.layers, bondCountBonus: ps.bondCountBonus });
+  const bonds = computeBonds(pgd, {
+    board,
+    hand: ps.hand.filter((p) => p && !inSet.has(p.uid)),
+    layers: ps.layers,
+    bondCountBonus: ps.bondCountBonus,
+  });
   const W = (b) => (!bonds[b]?.active ? 0 : b === ctx.focus ? 1 : pgd.bond(b)?.isCore ? 0.5 : 0.3);
   // the devour where it brings layers (a normal round): a boss field gains none, but its devour hands the members the base
   // ATK and block of what they devour, which the rehearsal measures (§37.70: its devour-safe candidates dealt less leader
@@ -3610,17 +4520,30 @@ export function* positionPlanSteps(m, ps, chosen, base, ctx, { devourOnly = fals
   // §37.70 a twin (devourTwinsSteps): only of a candidate that feeds a piece that stays down, and only for the devour
   if (devourOnly && (!dm || !devourMarks(planView(base, chess), dm).down.size)) return null;
   if (feed && !dm) return null;
-  const traitUids = chess.filter((p) => (!devourOnly && !feed && positionTraitsOf(m, ps, chessRec(m, p.id, ps)).length)
-    || (dm && dm.units.get(p.uid)?.member)).map((p) => p.uid);
+  const traitUids = chess
+    .filter(
+      (p) =>
+        (!devourOnly && !feed && positionTraitsOf(m, ps, chessRec(m, p.id, ps)).length) ||
+        (dm && dm.units.get(p.uid)?.member),
+    )
+    .map((p) => p.uid);
   if (!traitUids.length) return null;
   const model = fieldModel(m, ps);
   const deployMap = ps.deployMap();
   const recs = new Map(chess.map((p) => [p.uid, rangeRec(ps, pgd.chess(p.id))]));
-  const legal = new Map(chess.map((p) => [p.uid, new Set(legalTiles(deployMap, placeClass(ps, pgd.chess(p.id))).map(([r, c]) => tileKey(r, c)))]));
+  const legal = new Map(
+    chess.map((p) => [
+      p.uid,
+      new Set(legalTiles(deployMap, placeClass(ps, pgd.chess(p.id))).map(([r, c]) => tileKey(r, c))),
+    ]),
+  );
   const units = new Map();
   const unit = (uid, key, dir) => {
     const k = `${uid}|${key}|${dir}`;
-    if (!units.has(k)) { const [r, c] = parseKey(key); units.set(k, unitOf(recs.get(uid), key, r, c, dir, model)); }
+    if (!units.has(k)) {
+      const [r, c] = parseKey(key);
+      units.set(k, unitOf(recs.get(uid), key, r, c, dir, model));
+    }
     return units.get(k);
   };
   const layoutValue = (plan) => {
@@ -3630,11 +4553,18 @@ export function* positionPlanSteps(m, ps, chosen, base, ctx, { devourOnly = fals
   };
   // §37.77 a feeding candidate (devourFeedSteps): leader damage alone, no layout floor: the boss rehearsal judges it
   const feedCtx = feed ? { recs, unit, share: leaderShareOf(m, ps), armor: model.armor, T: faFightSeconds(m) } : null;
-  const score = feed ? (plan) => feedDps(plan, chess, dm, feedCtx)
-    : devourOnly ? (plan) => devourValue(planView(plan, chess), dm, W('egirShip'))
+  const score = feed
+    ? (plan) => feedDps(plan, chess, dm, feedCtx)
+    : devourOnly
+      ? (plan) => devourValue(planView(plan, chess), dm, W('egirShip'))
       : (plan) => positionValue(m, ps, planView(plan, chess), W, final, dm);
   if (rate) return score(base);
-  const floor = feed ? -Infinity : (() => { const v = layoutValue(base); return v - POSITION_TOLERANCE * Math.abs(v); })();
+  const floor = feed
+    ? -Infinity
+    : (() => {
+        const v = layoutValue(base);
+        return v - POSITION_TOLERANCE * Math.abs(v);
+      })();
   let cur = new LayoutPlan(base);
   for (const [u, d] of base.dirs) cur.dirs.set(u, d);
   let curT = score(cur);
@@ -3653,7 +4583,8 @@ export function* positionPlanSteps(m, ps, chosen, base, ctx, { devourOnly = fals
     if (occ != null && !legal.get(occ)?.has(from)) return null;
     const next = new LayoutPlan(plan);
     for (const [u, d] of plan.dirs) next.dirs.set(u, d);
-    next.set(uid, key); next.dirs.set(uid, dir);
+    next.set(uid, key);
+    next.dirs.set(uid, dir);
     if (occ != null) next.set(occ, from);
     return next;
   };
@@ -3667,22 +4598,31 @@ export function* positionPlanSteps(m, ps, chosen, base, ctx, { devourOnly = fals
         }
       }
       // a partner onto the tiles this piece's traits look at (front, behind, its row)
-      const key = cur.get(uid), dir = planDir(cur, uid);
+      const key = cur.get(uid),
+        dir = planDir(cur, uid);
       const [r] = parseKey(key);
       const spots = new Set();
-      for (const k of [1, -1]) { const [pr, pc] = parseKey(key); const [dr, dc] = rotateOffset(0, k, dir); spots.add(tileKey(pr + dr, pc + dc)); }
+      for (const k of [1, -1]) {
+        const [pr, pc] = parseKey(key);
+        const [dr, dc] = rotateOffset(0, k, dir);
+        spots.add(tileKey(pr + dr, pc + dc));
+      }
       for (const [rr, cc] of legalTiles(deployMap, 'all')) if (rr === r) spots.add(tileKey(rr, cc));
       for (const q of chess) {
         if (q.uid === uid) continue;
         for (const spot of spots) {
           if (!legal.get(q.uid)?.has(spot) || cur.get(q.uid) === spot) continue;
-          for (const qd of PLAN_DIRS) { const next = moved(cur, q.uid, spot, qd); if (next) best = tryPlan(next, best); }
+          for (const qd of PLAN_DIRS) {
+            const next = moved(cur, q.uid, spot, qd);
+            if (next) best = tryPlan(next, best);
+          }
         }
       }
       yield;
     }
     if (!best) break;
-    cur = best.plan; curT = best.T;
+    cur = best.plan;
+    curT = best.T;
   }
   return curT > t0 + 0.5 ? cur : null;
 }
@@ -3719,10 +4659,16 @@ export function* leaderHoldPlansSteps(m, ps, chosen) {
   if (!ends.length) return [];
   const deployMap = ps.deployMap();
   const melee = new Set(legalTiles(deployMap, 'melee').map(([r, c]) => tileKey(r, c)));
-  const recs = new Map(chosen.map((p) => [p.uid, p.kind === 'chess' ? rangeRec(ps, pgd.chess(p.id)) : (p.kind === 'token' ? pgd.token(p.id) : null)]));
+  const recs = new Map(
+    chosen.map((p) => [
+      p.uid,
+      p.kind === 'chess' ? rangeRec(ps, pgd.chess(p.id)) : p.kind === 'token' ? pgd.token(p.id) : null,
+    ]),
+  );
   const classOf = (p) => (p.kind === 'chess' ? placeClass(ps, pgd.chess(p.id)) : positionClass(recs.get(p.uid)));
   const blockCnt = (p) => recs.get(p.uid)?.stats?.blockCnt ?? 1;
-  const blockers = chosen.filter((p) => p.kind === 'chess' && isBlocker(recs.get(p.uid)) && classOf(p) !== 'ranged')
+  const blockers = chosen
+    .filter((p) => p.kind === 'chess' && isBlocker(recs.get(p.uid)) && classOf(p) !== 'ranged')
     .sort((a, b) => blockCnt(b) - blockCnt(a) || a.uid - b.uid);
   if (!blockers.length) return [];
   // the path as a graph (consecutive route tiles), path distance from the first dead end
@@ -3731,18 +4677,28 @@ export function* leaderHoldPlansSteps(m, ps, chosen) {
     if (T[i] === T[i + 1]) continue;
     if (!adj.has(T[i])) adj.set(T[i], new Set());
     if (!adj.has(T[i + 1])) adj.set(T[i + 1], new Set());
-    adj.get(T[i]).add(T[i + 1]); adj.get(T[i + 1]).add(T[i]);
+    adj.get(T[i]).add(T[i + 1]);
+    adj.get(T[i + 1]).add(T[i]);
   }
   const dist = new Map([[ends[0], 0]]);
   const queue = [ends[0]];
-  while (queue.length) { // loop-cap: the path's tiles
+  while (queue.length) {
+    // loop-cap: the path's tiles
     const k = queue.shift();
-    for (const n of adj.get(k) || []) if (!dist.has(n)) { dist.set(n, dist.get(k) + 1); queue.push(n); }
+    for (const n of adj.get(k) || [])
+      if (!dist.has(n)) {
+        dist.set(n, dist.get(k) + 1);
+        queue.push(n);
+      }
   }
-  const near = [...dist.keys()].filter((k) => melee.has(k)).sort((a, b) => dist.get(a) - dist.get(b) || T.indexOf(a) - T.indexOf(b));
+  const near = [...dist.keys()]
+    .filter((k) => melee.has(k))
+    .sort((a, b) => dist.get(a) - dist.get(b) || T.indexOf(a) - T.indexOf(b));
   const facing = (key) => {
-    const i = T.indexOf(key), prev = T[Math.max(0, i - 1)];
-    const [r, c] = parseKey(key), [pr, pc] = parseKey(prev);
+    const i = T.indexOf(key),
+      prev = T[Math.max(0, i - 1)];
+    const [r, c] = parseKey(key),
+      [pr, pc] = parseKey(prev);
     return pr > r ? 'UP' : pr < r ? 'DOWN' : pc < c ? 'LEFT' : 'RIGHT';
   };
   const out = [];
@@ -3750,12 +4706,23 @@ export function* leaderHoldPlansSteps(m, ps, chosen) {
     const chain = (spaced ? near.filter((k) => dist.get(k) % 2 === 0) : near).slice(0, blockers.length);
     if (!chain.length) continue;
     const plan = new LayoutPlan();
-    blockers.slice(0, chain.length).forEach((p, i) => { plan.set(p.uid, chain[i]); plan.dirs.set(p.uid, facing(chain[i])); });
+    blockers.slice(0, chain.length).forEach((p, i) => {
+      plan.set(p.uid, chain[i]);
+      plan.dirs.set(p.uid, facing(chain[i]));
+    });
     const hold = new Set(chain);
     for (const k of chain) for (const n of adj.get(k) || []) hold.add(n);
-    const sub = yield* planLayoutSteps(m, ps, chosen.filter((p) => !plan.has(p.uid)), { ...LAYOUT_PARAMS, roadPenalty: 0, body: FA_BODY_WEIGHT, holdTiles: hold },
-      { occupied: new Set(chain) });
-    for (const [uid, key] of sub) { plan.set(uid, key); plan.dirs.set(uid, planDir(sub, uid)); }
+    const sub = yield* planLayoutSteps(
+      m,
+      ps,
+      chosen.filter((p) => !plan.has(p.uid)),
+      { ...LAYOUT_PARAMS, roadPenalty: 0, body: FA_BODY_WEIGHT, holdTiles: hold },
+      { occupied: new Set(chain) },
+    );
+    for (const [uid, key] of sub) {
+      plan.set(uid, key);
+      plan.dirs.set(uid, planDir(sub, uid));
+    }
     out.push(plan);
   }
   return out;
@@ -3774,8 +4741,14 @@ export function leaderChainPlan(m, ps, chosen, base) {
   const model = fieldModel(m, ps);
   const lead = model.routes.find((rt) => !rt.fly && rt.dwell > 0);
   if (!lead || lead.tiles.length < 2) return null;
-  const pgd = ps.gd || m.gd, deployMap = ps.deployMap();
-  const recs = new Map(chosen.map((p) => [p.uid, p.kind === 'chess' ? rangeRec(ps, pgd.chess(p.id)) : (p.kind === 'token' ? pgd.token(p.id) : null)]));
+  const pgd = ps.gd || m.gd,
+    deployMap = ps.deployMap();
+  const recs = new Map(
+    chosen.map((p) => [
+      p.uid,
+      p.kind === 'chess' ? rangeRec(ps, pgd.chess(p.id)) : p.kind === 'token' ? pgd.token(p.id) : null,
+    ]),
+  );
   const classOf = (p) => (p.kind === 'chess' ? placeClass(ps, pgd.chess(p.id)) : positionClass(recs.get(p.uid)));
   const melee = new Set(legalTiles(deployMap, 'melee').map(([r, c]) => tileKey(r, c)));
   const visits = new Map();
@@ -3785,36 +4758,52 @@ export function leaderChainPlan(m, ps, chosen, base) {
   const blockers = chosen.filter((p) => p.kind === 'chess' && isBlocker(recs.get(p.uid)) && classOf(p) !== 'ranged');
   const n = Math.min(blockers.length, order.length);
   if (!n) return null;
-  let bestAt = 0, best = -1;
+  let bestAt = 0,
+    best = -1;
   for (let i = 0; i + n <= order.length; i++) {
     const v = order.slice(i, i + n).reduce((s, k) => s + visits.get(k), 0);
-    if (v > best) { best = v; bestAt = i; }
+    if (v > best) {
+      best = v;
+      bestAt = i;
+    }
   }
   const chain = order.slice(bestAt, bestAt + n);
   const facing = (key) => {
-    const i = lead.tiles.indexOf(key), prev = lead.tiles[Math.max(0, i - 1)];
-    const [r, c] = parseKey(key), [pr, pc] = parseKey(prev);
+    const i = lead.tiles.indexOf(key),
+      prev = lead.tiles[Math.max(0, i - 1)];
+    const [r, c] = parseKey(key),
+      [pr, pc] = parseKey(prev);
     return pr > r ? 'UP' : pr < r ? 'DOWN' : pc < c ? 'LEFT' : 'RIGHT';
   };
-  const plan = new LayoutPlan(), taken = new Set();
-  const put = (p, key, dir) => { plan.set(p.uid, key); plan.dirs.set(p.uid, dir); taken.add(key); };
+  const plan = new LayoutPlan(),
+    taken = new Set();
+  const put = (p, key, dir) => {
+    plan.set(p.uid, key);
+    plan.dirs.set(p.uid, dir);
+    taken.add(key);
+  };
   blockers.slice(0, n).forEach((p, i) => put(p, chain[i], facing(chain[i])));
   const want = new Set(chain);
   for (const p of chosen) {
     if (plan.has(p.uid)) continue;
     const rec = recs.get(p.uid);
-    let pick = null, score = -1;
-    if (rec) for (const [r, c] of legalTiles(deployMap, classOf(p))) {
-      const key = tileKey(r, c);
-      if (taken.has(key)) continue;
-      for (const dir of PLAN_DIRS) {
-        const u = unitOf(rec, key, r, c, dir, model);
-        const hit = [...u.cover].filter((k) => want.has(k)).length;
-        // ties keep the default layout's tile and facing
-        const v = hit * 2 + (base.get(p.uid) === key && planDir(base, p.uid) === dir ? 1 : 0);
-        if (v > score) { score = v; pick = [key, dir]; }
+    let pick = null,
+      score = -1;
+    if (rec)
+      for (const [r, c] of legalTiles(deployMap, classOf(p))) {
+        const key = tileKey(r, c);
+        if (taken.has(key)) continue;
+        for (const dir of PLAN_DIRS) {
+          const u = unitOf(rec, key, r, c, dir, model);
+          const hit = [...u.cover].filter((k) => want.has(k)).length;
+          // ties keep the default layout's tile and facing
+          const v = hit * 2 + (base.get(p.uid) === key && planDir(base, p.uid) === dir ? 1 : 0);
+          if (v > score) {
+            score = v;
+            pick = [key, dir];
+          }
+        }
       }
-    }
     if (!pick) {
       const key = base.get(p.uid);
       if (!key || taken.has(key)) return null;
@@ -3830,19 +4819,40 @@ export function leaderChainPlan(m, ps, chosen, base) {
  * the last available rehearsal slot to a distinct repair. This keeps the existing configured budget (at most 8).
  * With the default budget of 3, merely appending to all 5 legacy plans would never rehearse the extra candidate.
  */
-export function* contactCandidatePlansSteps(m, ps, chosen, plans, { budget = Math.min(8, Math.floor(m.botRehearsal)) } = {}) {
-  if (!(budget > 1) || !m.wave || !Number.isInteger(m.round) || m.round < 1
-    || m.round === m.gd.bossRound || m.round === m.gd.hiddenRound || !plans.length) return plans;
+export function* contactCandidatePlansSteps(
+  m,
+  ps,
+  chosen,
+  plans,
+  { budget = Math.min(8, Math.floor(m.botRehearsal)) } = {},
+) {
+  if (
+    !(budget > 1) ||
+    !m.wave ||
+    !Number.isInteger(m.round) ||
+    m.round < 1 ||
+    m.round === m.gd.bossRound ||
+    m.round === m.gd.hiddenRound ||
+    !plans.length
+  )
+    return plans;
   const model = fieldModel(m, ps);
   if (!model.routes.length) return plans;
-  const base = plans[0], pgd = ps.gd || m.gd, deployMap = ps.deployMap();
+  const base = plans[0],
+    pgd = ps.gd || m.gd,
+    deployMap = ps.deployMap();
   const units = [];
   for (const piece of chosen) {
-    const key = base.get(piece.uid), rec = rangeRec(ps, pgd.chess(piece.id));
+    const key = base.get(piece.uid),
+      rec = rangeRec(ps, pgd.chess(piece.id));
     if (piece.kind !== 'chess' || !key || !rec) return plans;
     const [r, c] = parseKey(key);
-    units.push({ ...unitOf(rec, key, r, c, planDir(base, piece.uid), model), uid: piece.uid, kind: piece.kind,
-      placementClass: placeClass(ps, pgd.chess(piece.id)) });
+    units.push({
+      ...unitOf(rec, key, r, c, planDir(base, piece.uid), model),
+      uid: piece.uid,
+      kind: piece.kind,
+      placementClass: placeClass(ps, pgd.chess(piece.id)),
+    });
   }
   const repaired = yield* refineFormationSteps(model, units, function* (unit) {
     for (const [r, c] of legalTiles(deployMap, unit.placementClass)) {
@@ -3852,7 +4862,10 @@ export function* contactCandidatePlansSteps(m, ps, chosen, plans, { budget = Mat
   });
   if (repaired === units) return plans;
   const candidate = new LayoutPlan(base);
-  for (const unit of repaired) { candidate.set(unit.uid, unit.key); candidate.dirs.set(unit.uid, unit.dir); }
+  for (const unit of repaired) {
+    candidate.set(unit.uid, unit.key);
+    candidate.dirs.set(unit.uid, unit.dir);
+  }
   const distinct = distinctPlans(plans);
   if (distinctPlans([...distinct, candidate]).length === distinct.length) return plans;
   return [...distinct.slice(0, budget - 1), candidate];
@@ -3874,7 +4887,8 @@ export function* adaptiveCandidatePlansSteps(m, ps, chosen, plans) {
 /** Trusted strategy hook pair; selecting it is explicit and leaves the legacy adapter untouched. */
 export function createContactPrepSteps() {
   return createBotPrepSteps({
-    arrangeSteps: (m, ps, options = {}) => arrangeSteps(m, ps, { ...options, candidatePlans: contactCandidatePlansSteps }),
+    arrangeSteps: (m, ps, options = {}) =>
+      arrangeSteps(m, ps, { ...options, candidatePlans: contactCandidatePlansSteps }),
   });
 }
 
@@ -3887,7 +4901,8 @@ function* applyPlanSteps(m, ps, chosen, target) {
   if (target && target.lineup) {
     // another lineup (§37.37, §37.62, §37.63): each incoming piece takes the tile of the one it replaces first
     for (const [o, i] of target.swaps || []) {
-      const out = ps.find(o), inn = ps.find(i);
+      const out = ps.find(o),
+        inn = ps.find(i);
       if (out && inn && out.area === 'board' && inn.area !== 'board') {
         const [r, c] = parseKey(out.key);
         tryDo(() => ps.move(i, { area: 'board', row: r, col: c }, pieceDir(out.piece)));
@@ -3915,7 +4930,9 @@ function* applyPlanSteps(m, ps, chosen, target) {
   // board full: it steps onto the incoming piece's planned tile (or into the hand), which the incoming piece then takes
   if (target && target.lineup) {
     for (const [o, i] of target.swaps || []) {
-      const out = ps.find(o), inn = ps.find(i), k = target.get(i);
+      const out = ps.find(o),
+        inn = ps.find(i),
+        k = target.get(i);
       if (!out || !inn || out.area !== 'board' || inn.area === 'board' || !k) continue;
       const [r, c] = parseKey(k);
       if (out.key !== k && !tryDo(() => ps.move(o, { area: 'board', row: r, col: c }, pieceDir(out.piece)))) {
@@ -3929,10 +4946,15 @@ function* applyPlanSteps(m, ps, chosen, target) {
   // (the server's g.move decides legality: a refused tile is excluded on the second pass)
   const refused = new Set();
   for (let pass = 0; pass < 2; pass++) {
-    const off = chosen.filter((p) => { const loc = ps.find(p.uid); return loc && loc.area !== 'board'; });
+    const off = chosen.filter((p) => {
+      const loc = ps.find(p.uid);
+      return loc && loc.area !== 'board';
+    });
     if (!off.length || ps.deployCount >= ps.deployCap) break;
     yield;
-    const again = yield* planLayoutSteps(m, ps, off, LAYOUT_PARAMS, { occupied: new Set([...ps.board.keys(), ...refused]) });
+    const again = yield* planLayoutSteps(m, ps, off, LAYOUT_PARAMS, {
+      occupied: new Set([...ps.board.keys(), ...refused]),
+    });
     for (const p of off) {
       const k = again.get(p.uid);
       if (!k || ps.deployCount >= ps.deployCap) continue;
@@ -3960,7 +4982,12 @@ function liftTokens(ps) {
  */
 const FRONT_SUPPORT_TOKENS = new Set(['token_10041_cathy_catsld']);
 /** Device tile offsets around an operator (behind it — enemies come from the gates on the right —, above, below, in front) and the facing that points back at it. */
-const SUPPORT_SPOTS = Object.freeze([[0, -1, 'RIGHT'], [1, 0, 'DOWN'], [-1, 0, 'UP'], [0, 1, 'LEFT']]);
+const SUPPORT_SPOTS = Object.freeze([
+  [0, -1, 'RIGHT'],
+  [1, 0, 'DOWN'],
+  [-1, 0, 'UP'],
+  [0, 1, 'LEFT'],
+]);
 
 /**
  * A tile + direction for a front-support device: next to the most valuable operator no device faces yet (blockers
@@ -3978,8 +5005,16 @@ function supportSpot(m, ps, p) {
     const [dr, dc] = rotateOffset(0, 1, pieceDir(q));
     faced.add(tileKey(r + dr, c + dc));
   }
-  const ops = [...ps.board.entries()].filter(([k, q]) => q.kind === 'chess' && !faced.has(k)).map(([k, q]) => [k, (ps.gd || m.gd).chess(q.id)]).filter(([, c]) => c)
-    .sort((a, b) => Number(isBlocker(b[1])) - Number(isBlocker(a[1])) || dpsOf(b[1]) - dpsOf(a[1]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const ops = [...ps.board.entries()]
+    .filter(([k, q]) => q.kind === 'chess' && !faced.has(k))
+    .map(([k, q]) => [k, (ps.gd || m.gd).chess(q.id)])
+    .filter(([, c]) => c)
+    .sort(
+      (a, b) =>
+        Number(isBlocker(b[1])) - Number(isBlocker(a[1])) ||
+        dpsOf(b[1]) - dpsOf(a[1]) ||
+        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+    );
   for (const [k] of ops) {
     const [r, c] = parseKey(k);
     for (const [dr, dc, dir] of SUPPORT_SPOTS) {
@@ -4010,7 +5045,9 @@ function* placeTokensSteps(m, ps) {
       const refused = new Set();
       let placed = false;
       for (let t = 0; t < SUMMON_TRIES && !placed; t++) {
-        const plan = yield* planLayoutSteps(m, ps, [p], LAYOUT_PARAMS, { occupied: new Set([...ps.board.keys(), ...refused]) });
+        const plan = yield* planLayoutSteps(m, ps, [p], LAYOUT_PARAMS, {
+          occupied: new Set([...ps.board.keys(), ...refused]),
+        });
         const k = plan.get(p.uid);
         if (!k) break;
         const [r, c] = parseKey(k);
@@ -4027,11 +5064,15 @@ function slotFree(m, ps, p, incoming = null) {
   const gd = ps?.gd || m.gd;
   const policy = morphSlotPolicy(ruleOption(m?.rules, 'morphPairing'), (it) => !!gd.item(it?.id)?.canGiveBond);
   const items = p?.items || [];
-  return policy.accepts(items, incoming) && (!policy.occupies(incoming) || policy.slotsUsed(items) < policy.slotCap(gd.equipSlots(p?.id)));
+  return (
+    policy.accepts(items, incoming) &&
+    (!policy.occupies(incoming) || policy.slotsUsed(items) < policy.slotCap(gd.equipSlots(p?.id)))
+  );
 }
 
 /** What an item does: the key of its first buff (data/items.json `buffs`, e.g. use_equip_reward_char_chess). */
-const itemEffect = (rec) => (rec && Array.isArray(rec.buffs) && rec.buffs[0] && typeof rec.buffs[0].key === 'string' ? rec.buffs[0].key : '');
+const itemEffect = (rec) =>
+  rec && Array.isArray(rec.buffs) && rec.buffs[0] && typeof rec.buffs[0].key === 'string' ? rec.buffs[0].key : '';
 
 /**
  * 规程 renamed the 盟约 consume keys (builtinMeta.js). Those new keys do not occur on older items, so the map never
@@ -4050,7 +5091,11 @@ const EFFECT_ALIAS = Object.freeze({
   equip_use_main_bond: 'use_equip_reward_char_chess_with_same_bond',
   prep_end_act_bond: 'use_equip_reward_char_chess_bond_layer',
 });
-const FIRST_BOND_KEYS = new Set(['equip_destory_first_bond_char', 'use_equip_spe_goods_first_bond', 'equip_use_main_bond']);
+const FIRST_BOND_KEYS = new Set([
+  'equip_destory_first_bond_char',
+  'use_equip_spe_goods_first_bond',
+  'equip_use_main_bond',
+]);
 const effectKey = (rec) => EFFECT_ALIAS[itemEffect(rec)] || itemEffect(rec);
 
 /** 突变细胞 (buff char_chess_transformation_equip). */
@@ -4071,8 +5116,13 @@ function eliteItem(m, ps, id) {
   const rec = gd.item(id);
   switch (effectKey(rec)) {
     case 'equip_round_start_upgrade_char':
-      return m.round < gd.bossRound && [...ps.board.values()].some((p) => p.kind === 'chess' && !gd.isGolden(p.id)
-        && gd.tierOf(p.id) >= ELITE_ITEM_TIER && slotFree(m, ps, p, rec));
+      return (
+        m.round < gd.bossRound &&
+        [...ps.board.values()].some(
+          (p) =>
+            p.kind === 'chess' && !gd.isGolden(p.id) && gd.tierOf(p.id) >= ELITE_ITEM_TIER && slotFree(m, ps, p, rec),
+        )
+      );
     case 'use_equip_reward_char_chess':
       // [ASSUMED] 规程 拟态物质 still pays out when the pool is empty (requirePool false).
       for (const [base, k] of copyCounts(m, ps)) {
@@ -4105,9 +5155,13 @@ function dollItem(m, ps, id) {
 const isBondItem = (gd, p) => !!p && p.kind === 'item' && !!gd.item(p.id)?.giveBondId && !gd.item(p.id)?.canGiveBond;
 const isMorph = (gd, p) => !!p && p.kind === 'item' && !!gd.item(p.id)?.canGiveBond;
 /** The bond's top threshold exceeds the deploy cap (炎 9 > 8): only 调和 plus a conversion reaches it. */
-const topAboveCap = (m, ps, bond) => { const th = bond ? (ps.gd || m.gd).bond(bond)?.thresholds : null; return Array.isArray(th) && th.length > 0 && th[th.length - 1] > ps.deployCap; };
+const topAboveCap = (m, ps, bond) => {
+  const th = bond ? (ps.gd || m.gd).bond(bond)?.thresholds : null;
+  return Array.isArray(th) && th.length > 0 && th[th.length - 1] > ps.deployCap;
+};
 /** A held (loose) bond item of `bond`. */
-const holdsBondItem = (m, ps, bond) => ps.itemCards().some((p) => isBondItem(ps.gd || m.gd, p) && (ps.gd || m.gd).item(p.id).giveBondId === bond);
+const holdsBondItem = (m, ps, bond) =>
+  ps.itemCards().some((p) => isBondItem(ps.gd || m.gd, p) && (ps.gd || m.gd).item(p.id).giveBondId === bond);
 
 /**
  * §37.41 [ASSUMED] 9 炎 (the maintainer: 「大炎盟约缪尔赛斯转炎可以做到8人口9大炎」, 「一般只买自己准备玩的阵容可能需要的转职装备，
@@ -4117,13 +5171,16 @@ const holdsBondItem = (m, ps, bond) => ps.itemCards().some((p) => isBondItem(ps.
  */
 const NINE_FROM = 6;
 function nineItem(m, ps, id, ctx) {
-  const gd = ps.gd || m.gd, rec = gd.item(id);
-  if (!rec || rec.canGiveBond || !ctx.focus || rec.giveBondId !== ctx.focus || !topAboveCap(m, ps, ctx.focus)) return false;
+  const gd = ps.gd || m.gd,
+    rec = gd.item(id);
+  if (!rec || rec.canGiveBond || !ctx.focus || rec.giveBondId !== ctx.focus || !topAboveCap(m, ps, ctx.focus))
+    return false;
   return m.round >= NINE_FROM && m.round < gd.bossRound && countFree(ps.hand) >= 2 && !holdsBondItem(m, ps, ctx.focus);
 }
 
 /** §37.41: the shop items bought despite §37.39 (ahead of the refreshes, WANTED_ITEM). */
-const shopItemWanted = (m, ps, id, ctx) => eliteItem(m, ps, id) || dollItem(m, ps, id) || nineItem(m, ps, id, ctx) || lendItem(m, ps, id, ctx);
+const shopItemWanted = (m, ps, id, ctx) =>
+  eliteItem(m, ps, id) || dollItem(m, ps, id) || nineItem(m, ps, id, ctx) || lendItem(m, ps, id, ctx);
 
 /**
  * §37.44: the item tier up to which the strategy turns the focus bond's top tier into lending a skill-starting member's
@@ -4131,7 +5188,9 @@ const shopItemWanted = (m, ps, id, ctx) => eliteItem(m, ps, id) || dollItem(m, p
  */
 function lendsEquipment(m, ps, bond) {
   const rec = bond ? (ps.gd || m.gd).bond(bond) : null;
-  const b = (rec?.buffs || []).find((x) => x?.bbStr?.valid_in_band === ps.bandId && Number(x.bb?.filter_item_level) > 0);
+  const b = (rec?.buffs || []).find(
+    (x) => x?.bbStr?.valid_in_band === ps.bandId && Number(x.bb?.filter_item_level) > 0,
+  );
   return b ? Number(b.bb.filter_item_level) : 0;
 }
 /**
@@ -4143,11 +5202,21 @@ const LEND_TIER = 3;
 function lendItem(m, ps, id, ctx) {
   const lent = lendsEquipment(m, ps, ctx.focus);
   if (!lent || (ctx.owned.counts.get(ctx.focus) || 0) < LEND_MEMBERS) return false;
-  const gd = ps.gd || m.gd, rec = gd.item(id);
-  if (!rec || rec.itemType !== 'EQUIP' || rec.tier < LEND_TIER || rec.tier > lent || rec.giveBondId || rec.canGiveBond) return false;
+  const gd = ps.gd || m.gd,
+    rec = gd.item(id);
+  if (!rec || rec.itemType !== 'EQUIP' || rec.tier < LEND_TIER || rec.tier > lent || rec.giveBondId || rec.canGiveBond)
+    return false;
   const key = itemEffect(rec);
-  if ((typeof rec.kind === 'string' && rec.kind.startsWith('consume')) || !key || key.startsWith('use_') || key.includes('coin')) return false;
-  return [...ps.board.values()].some((p) => p.kind === 'chess' && (chessRec(m, p.id, ps)?.bonds || []).includes(ctx.focus) && slotFree(m, ps, p, rec));
+  if (
+    (typeof rec.kind === 'string' && rec.kind.startsWith('consume')) ||
+    !key ||
+    key.startsWith('use_') ||
+    key.includes('coin')
+  )
+    return false;
+  return [...ps.board.values()].some(
+    (p) => p.kind === 'chess' && (chessRec(m, p.id, ps)?.bonds || []).includes(ctx.focus) && slotFree(m, ps, p, rec),
+  );
 }
 
 /**
@@ -4163,11 +5232,13 @@ function bringsMorph(m, ps, id) {
     return g?.effectType === 'SERVER_GAIN_EQUIP' && !!gd.item(g.bbStr?.chess)?.canGiveBond;
   });
 }
-const sellOnArrival = (m, ps, ctx, id) => !(ps.gd || m.gd).isGolden(id) && bringsMorph(m, ps, id) && !(ctx.focus && topAboveCap(m, ps, ctx.focus));
+const sellOnArrival = (m, ps, ctx, id) =>
+  !(ps.gd || m.gd).isGolden(id) && bringsMorph(m, ps, id) && !(ctx.focus && topAboveCap(m, ps, ctx.focus));
 function sellMorphBringers(m, ps) {
   if (!ps.allChess().some((p) => bringsMorph(m, ps, p.id))) return;
   const ctx = context(m, ps);
-  for (const p of ps.allChess()) if (sellOnArrival(m, ps, ctx, p.id) && !planProtected(m, ps, p)) tryDo(() => ps.sell(p.uid));
+  for (const p of ps.allChess())
+    if (sellOnArrival(m, ps, ctx, p.id) && !planProtected(m, ps, p)) tryDo(() => ps.sell(p.uid));
 }
 
 /**
@@ -4216,10 +5287,14 @@ export function cellTarget(m, ps, ctx = context(m, ps)) {
   let bestV = Infinity;
   for (const p of ps.allChess()) {
     if (gd.isGolden(p.id) || gd.tierOf(p.id) >= 6 || !slotFree(m, ps, p)) continue;
-    if ((p.items || []).some((it) => isMutationCell(gd, it.id)) || (ctx.copies.get(gd.baseIdOf(p.id)) || 0) >= 2) continue;
+    if ((p.items || []).some((it) => isMutationCell(gd, it.id)) || (ctx.copies.get(gd.baseIdOf(p.id)) || 0) >= 2)
+      continue;
     const member = !!ctx.focus && (chessRec(m, p.id, ps)?.bonds || []).includes(ctx.focus);
     const v = (member ? 1000 : 0) - 100 * gd.tierOf(p.id) + pieceValue(m, ps, p, ctx) * 0.01;
-    if (v < bestV || (v === bestV && p.uid < best.uid)) { bestV = v; best = p; }
+    if (v < bestV || (v === bestV && p.uid < best.uid)) {
+      bestV = v;
+      best = p;
+    }
   }
   return best;
 }
@@ -4251,16 +5326,20 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
   if (!rec) return null;
   const planned = usePlan ? advisorPlan(m, ps)?.items : null;
   if (planContains(m, planned?.keep, item.id)) return null;
-  const equip = planned?.equip?.find(e => e.id === item.id);
+  const equip = planned?.equip?.find((e) => e.id === item.id);
   const forbidsDiy = itemForbidsDiy(rec);
   const diyCarrier = (p) => chessIsDiy(chessRec(m, p.id, ps));
-  const preferred = equip && ps.allChess().find(p => gd.baseIdOf(equip.target) === gd.baseIdOf(p.id) && slotFree(m, ps, p, rec));
+  const preferred =
+    equip && ps.allChess().find((p) => gd.baseIdOf(equip.target) === gd.baseIdOf(p.id) && slotFree(m, ps, p, rec));
   // a plan that names a 自选 carrier for 信标 (or any item the text forbids) falls through to someone else
   if (preferred && !(forbidsDiy && diyCarrier(preferred))) return preferred;
   const raw = itemEffect(rec);
   const key = EFFECT_ALIAS[raw] || raw;
   const value = new Map();
-  const val = (p) => { if (!value.has(p.uid)) value.set(p.uid, pieceValue(m, ps, p, ctx)); return value.get(p.uid); };
+  const val = (p) => {
+    if (!value.has(p.uid)) value.set(p.uid, pieceValue(m, ps, p, ctx));
+    return value.get(p.uid);
+  };
   const deployed = [...ps.board.values()].filter((p) => p.kind === 'chess' && !(forbidsDiy && diyCarrier(p)));
   const owned = forbidsDiy ? ps.allChess().filter((p) => !diyCarrier(p)) : ps.allChess();
   const normal = (p) => !gd.isGolden(p.id);
@@ -4281,8 +5360,12 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
     case 'use_equip_recruit_new_char_and_give_char_to_player_most_bond': {
       // a bench single of the highest tier (a pick of two of its tier), else the weakest deployed normal operator
       const counts = copyCounts(m, ps);
-      const bench = owned.filter((p) => normal(p) && ps.find(p.uid)?.area !== 'board' && (counts.get(gd.baseIdOf(p.id)) || 0) < 2)
-        .sort((a, b) => (chessRec(m, b.id, ps)?.tier || 0) - (chessRec(m, a.id, ps)?.tier || 0) || val(a) - val(b) || a.uid - b.uid);
+      const bench = owned
+        .filter((p) => normal(p) && ps.find(p.uid)?.area !== 'board' && (counts.get(gd.baseIdOf(p.id)) || 0) < 2)
+        .sort(
+          (a, b) =>
+            (chessRec(m, b.id, ps)?.tier || 0) - (chessRec(m, a.id, ps)?.tier || 0) || val(a) - val(b) || a.uid - b.uid,
+        );
       return bench[0] || byVal(deployed.filter(normal), 1)[0] || null;
     }
     case 'use_equip_reward_char_chess': {
@@ -4290,11 +5373,21 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
       // [ASSUMED] 规程 拟态物质 still grants that operator, so the empty pool does not disqualify the pair.
       const counts = copyCounts(m, ps);
       const sameTier = raw === 'use_equip_reward_same_tier';
-      const live = (base) => { const pool = typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool; return pool.left(base) > 0 || !pool.has(base); };
+      const live = (base) => {
+        const pool = typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool;
+        return pool.left(base) > 0 || !pool.has(base);
+      };
       const dead = (p) => !sameTier && (counts.get(gd.baseIdOf(p.id)) || 0) >= 2 && !live(gd.baseIdOf(p.id));
-      const pair = owned.filter((p) => normal(p) && !dead(p) && (counts.get(gd.baseIdOf(p.id)) || 0) + 1 >= mergeNeed(m, gd.baseIdOf(p.id)))
+      const pair = owned
+        .filter(
+          (p) => normal(p) && !dead(p) && (counts.get(gd.baseIdOf(p.id)) || 0) + 1 >= mergeNeed(m, gd.baseIdOf(p.id)),
+        )
         .sort((a, b) => (chessRec(m, b.id, ps)?.tier || 0) - (chessRec(m, a.id, ps)?.tier || 0) || a.uid - b.uid);
-      return pair[0] || owned.filter((p) => !dead(p)).sort((a, b) => rel(b) - rel(a) || val(b) - val(a) || a.uid - b.uid)[0] || null;
+      return (
+        pair[0] ||
+        owned.filter((p) => !dead(p)).sort((a, b) => rel(b) - rel(a) || val(b) - val(a) || a.uid - b.uid)[0] ||
+        null
+      );
     }
     // 博士投影: the normal one promotes at the next round start, the golden one (缪尔赛思's R1 item, item merges) at once;
     // both refuse an elite (builtinMeta: BAD_TARGET 'already elite')
@@ -4338,19 +5431,32 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
         const add = Number(g.bb?.bond_add_count) || Number(g.bb?.bond_add_count_multi) || 1;
         const cap = Number(g.bb?.max_add_count_per_battle) || Infinity;
         const bonds = g.bbStr.bond_type === 'bond_by_id' ? bondList(g.bbStr.bond_id) : [ctx.focus];
-        for (const b of bonds) if (b && ps.bonds[b]?.active) v += add * (b === ctx.focus ? 2 : 1) * (cap <= add ? 0.5 : 1);
+        for (const b of bonds)
+          if (b && ps.bonds[b]?.active) v += add * (b === ctx.focus ? 2 : 1) * (cap <= add ? 0.5 : 1);
       }
       return v;
     };
-    const caster = list.filter(free).map((p) => [p, castValue(p)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || a[0].uid - b[0].uid)[0];
+    const caster = list
+      .filter(free)
+      .map((p) => [p, castValue(p)])
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1] || a[0].uid - b[0].uid)[0];
     if (caster) return caster[0];
   }
   // damage dealers carry equipment first (healers / non-attackers last); survival items on blockers first
-  const dealer = (p) => { const c = chessRec(m, p.id, ps); return c && !isHealer(c) && c.attackKind !== 'none'; };
+  const dealer = (p) => {
+    const c = chessRec(m, p.id, ps);
+    return c && !isHealer(c) && c.attackKind !== 'none';
+  };
   const blocker = (p) => isBlocker(chessRec(m, p.id, ps));
-  let order = rec.category === 'SURVIVAL'
-    ? [...list.filter(blocker), ...list.filter((p) => !blocker(p) && dealer(p)), ...list.filter((p) => !blocker(p) && !dealer(p))]
-    : [...list.filter(dealer), ...list.filter((p) => !dealer(p))];
+  let order =
+    rec.category === 'SURVIVAL'
+      ? [
+          ...list.filter(blocker),
+          ...list.filter((p) => !blocker(p) && dealer(p)),
+          ...list.filter((p) => !blocker(p) && !dealer(p)),
+        ]
+      : [...list.filter(dealer), ...list.filter((p) => !dealer(p))];
   // §37.44: a strategy that lends the focus members' equipment (娜仁图亚) — they carry first
   if (lendsEquipment(m, ps, ctx.focus)) {
     const mem = (p) => (chessRec(m, p.id, ps)?.bonds || []).includes(ctx.focus);
@@ -4366,7 +5472,10 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
 }
 
 /** 教鞭 / “神秘顾客”: an Art that adds a bounty to the own next battle (trap_create_self_choice). */
-const isBountyArt = (gd, itemId) => { const rec = gd.item(itemId); return !!rec && Array.isArray(rec.buffs) && rec.buffs.some((b) => b && b.key === 'trap_create_self_choice'); };
+const isBountyArt = (gd, itemId) => {
+  const rec = gd.item(itemId);
+  return !!rec && Array.isArray(rec.buffs) && rec.buffs.some((b) => b && b.key === 'trap_create_self_choice');
+};
 
 /**
  * Use an Art: 画卷 copies the operator on its tile (its range is the tile + the one in front) — the most valuable
@@ -4379,7 +5488,9 @@ function useArt(m, ps, item, ctx) {
   const keys = (rec && Array.isArray(rec.buffs) ? rec.buffs : []).map((b) => b && b.key);
   if (keys.includes('trap_copy_front_char')) {
     if (freeSlot(ps.hand) < 0) return;
-    const best = [...ps.board.entries()].filter(([, p]) => p.kind === 'chess').sort((a, b) => pieceValue(m, ps, b[1], ctx) - pieceValue(m, ps, a[1], ctx) || a[1].uid - b[1].uid)[0];
+    const best = [...ps.board.entries()]
+      .filter(([, p]) => p.kind === 'chess')
+      .sort((a, b) => pieceValue(m, ps, b[1], ctx) - pieceValue(m, ps, a[1], ctx) || a[1].uid - b[1].uid)[0];
     if (!best) return;
     const [r, c] = parseKey(best[0]);
     tryDo(() => ps.useArt(item.uid, r, c));
@@ -4395,7 +5506,10 @@ function useArt(m, ps, item, ctx) {
     return;
   }
   const [key] = [...ps.board.keys()];
-  if (key) { const [r, c] = parseKey(key); tryDo(() => ps.useArt(item.uid, r, c)); }
+  if (key) {
+    const [r, c] = parseKey(key);
+    tryDo(() => ps.useArt(item.uid, r, c));
+  }
 }
 
 export function equipItems(m, ps) {
@@ -4410,8 +5524,13 @@ export function equipItems(m, ps) {
     // §37.43 [ASSUMED]: with such a focus 缪尔赛思 takes its bond item and the 变形同构体 wherever she stands (one slot, two
     // members of the focus) — morphPlan only looks at the current lineup, which she is rarely in before her conversion
     if (mctx.focus && topAboveCap(m, ps, mctx.focus)) {
-      const her = ps.allChess().find((p) => (chessRec(m, p.id, ps)?.bonds || []).some((b) => gd.bond(b)?.activeType === 'MANI')
-        && !(p.items || []).some((it) => gd.item(it.id)?.canGiveBond));
+      const her = ps
+        .allChess()
+        .find(
+          (p) =>
+            (chessRec(m, p.id, ps)?.bonds || []).some((b) => gd.bond(b)?.activeType === 'MANI') &&
+            !(p.items || []).some((it) => gd.item(it.id)?.canGiveBond),
+        );
       const X = ps.itemCards().find((p) => isBondItem(gd, p) && gd.item(p.id).giveBondId === mctx.focus);
       if (her && X && slotFree(m, ps, her, gd.item(X.id)) && tryDo(() => ps.equip(X.uid, her.uid))) {
         tried.add(morph.uid);
@@ -4433,14 +5552,30 @@ export function equipItems(m, ps) {
     if (planContains(m, advisorPlan(m, ps)?.items?.keep, item.id)) continue;
     const ctx = context(m, ps);
     const rec = gd.item(item.id);
-    if (rec && rec.itemType === 'MAGIC') { useArt(m, ps, item, ctx); continue; }
+    if (rec && rec.itemType === 'MAGIC') {
+      useArt(m, ps, item, ctx);
+      continue;
+    }
     // §37.42 [ASSUMED]: the 博士投影 that promotes at once (缪尔赛思's strategy item from round 1, an item merge) waits for a
     // deployed normal operator of tier ≥ ELITE_ITEM_TIER, at the latest until the Final Assault prep — used on round 1 it
     // promoted a tier-1 piece. §37.71: not when the plan's items.equip names it.
-    if (itemEffect(rec) === 'use_equip_upgrade_char' && m.round < gd.bossRound && !planEquips(m, ps, item.id)
-      && ![...ps.board.values()].some((p) => p.kind === 'chess' && !gd.isGolden(p.id) && gd.tierOf(p.id) >= ELITE_ITEM_TIER)) continue;
+    if (
+      itemEffect(rec) === 'use_equip_upgrade_char' &&
+      m.round < gd.bossRound &&
+      !planEquips(m, ps, item.id) &&
+      ![...ps.board.values()].some(
+        (p) => p.kind === 'chess' && !gd.isGolden(p.id) && gd.tierOf(p.id) >= ELITE_ITEM_TIER,
+      )
+    )
+      continue;
     // §37.41: one bond item of a focus whose top tier needs 缪尔赛思 waits for her 变形同构体 until the Final Assault prep
-    if (!heldNine && isBondItem(gd, item) && rec.giveBondId === ctx.focus && m.round < gd.bossRound && topAboveCap(m, ps, ctx.focus)) {
+    if (
+      !heldNine &&
+      isBondItem(gd, item) &&
+      rec.giveBondId === ctx.focus &&
+      m.round < gd.bossRound &&
+      topAboveCap(m, ps, ctx.focus)
+    ) {
       heldNine = true;
       continue;
     }
@@ -4471,7 +5606,9 @@ function makeHandRoom(m, ps, piece = null) {
     if (room()) return true;
     if (!ps.isBot || ps.autoplay) return false;
     const gd = ps.gd || m.gd;
-    const junk = ps.itemCards().filter((p) => p !== piece && !ps.tempPieces().includes(p) && !isMutationCell(gd, p.id))
+    const junk = ps
+      .itemCards()
+      .filter((p) => p !== piece && !ps.tempPieces().includes(p) && !isMutationCell(gd, p.id))
       .sort((a, b) => (gd.item(a.id)?.price || 0) - (gd.item(b.id)?.price || 0) || a.uid - b.uid)[0];
     return !!junk && tryDo(() => ps.destroy(junk.uid)) && room();
   }
@@ -4479,8 +5616,12 @@ function makeHandRoom(m, ps, piece = null) {
   if (room()) return true;
   if (sellWeakestHand(m, ps, { handOnly: true }) && room()) return true;
   const gd = ps?.gd || m.gd;
-  const junk = ps.isBot && !ps.autoplay ? ps.hand.filter((p) => p && p.kind === 'item' && !isMutationCell(gd, p.id))
-    .sort((a, b) => ((gd.item(a.id) || {}).price || 0) - ((gd.item(b.id) || {}).price || 0) || a.uid - b.uid)[0] : null;
+  const junk =
+    ps.isBot && !ps.autoplay
+      ? ps.hand
+          .filter((p) => p && p.kind === 'item' && !isMutationCell(gd, p.id))
+          .sort((a, b) => ((gd.item(a.id) || {}).price || 0) - ((gd.item(b.id) || {}).price || 0) || a.uid - b.uid)[0]
+      : null;
   if (junk && tryDo(() => ps.destroy(junk.uid)) && room()) return true;
   return sellWeakestHand(m, ps, { handOnly: true, keepPairs: false }) && room();
 }
@@ -4509,7 +5650,8 @@ export function resolveTemp(m, ps) {
         if (j >= 0 && tryDo(() => ps.move(p.uid, { area: 'hand', idx: j }))) continue;
       }
       // §37.69: the 杰西卡 seat's last copy of a member goes before a copy of a pair only when nothing else can go
-      if (!sellWeakestHand(m, ps) && !(pagerKeeps(m, ps, p) && sellWeakestHand(m, ps, { keepPairs: false }))) tryDo(() => ps.sell(p.uid));
+      if (!sellWeakestHand(m, ps) && !(pagerKeeps(m, ps, p) && sellWeakestHand(m, ps, { keepPairs: false })))
+        tryDo(() => ps.sell(p.uid));
     } else if (p.kind === 'item') {
       // 突变细胞 comes back after every transformation (昆图斯's strategy item), and a human's item under AI 托管 is theirs:
       // make room in the hand (sell a bench operator) rather than lose it — only a hand of nothing but items still drops it
@@ -4558,12 +5700,18 @@ export function faItemMods(rec) {
     const bb = (b && b.bb) || {};
     const key = b && b.bbStr ? b.bbStr.key : null;
     if (key === FA_DRAIN_BUFF) drain = true;
-    else if (key === FA_STAT_BUFF) { mod.atk += n(bb.atk); mod.aspd += n(bb.attack_speed); }
-    else if (key === FA_RES_PEN_BUFF) mod.resPen += n(bb.magic_resist_penetrate);
+    else if (key === FA_STAT_BUFF) {
+      mod.atk += n(bb.atk);
+      mod.aspd += n(bb.attack_speed);
+    } else if (key === FA_RES_PEN_BUFF) mod.resPen += n(bb.magic_resist_penetrate);
     else if (key === FA_WEAK_BUFF) mod.weak = true;
-    else if (b && b.countType === 'COUNTING' && n(bb.attack_speed) > 0 && n(bb.max_buff_cnt) > 0) { mod.stack += n(bb.attack_speed); mod.cap = Math.max(mod.cap, Math.floor(n(bb.max_buff_cnt))); }
+    else if (b && b.countType === 'COUNTING' && n(bb.attack_speed) > 0 && n(bb.max_buff_cnt) > 0) {
+      mod.stack += n(bb.attack_speed);
+      mod.cap = Math.max(mod.cap, Math.floor(n(bb.max_buff_cnt)));
+    }
   }
-  const out = !drain && (mod.atk > 0 || mod.aspd > 0 || mod.stack > 0 || mod.resPen > 0 || mod.weak) ? Object.freeze(mod) : null;
+  const out =
+    !drain && (mod.atk > 0 || mod.aspd > 0 || mod.stack > 0 || mod.resPen > 0 || mod.weak) ? Object.freeze(mod) : null;
   FA_MODS.set(rec, out);
   return out;
 }
@@ -4573,15 +5721,21 @@ function faSumMods(list) {
   const out = { atk: 0, aspd: 0, stack: 0, cap: 0, resPen: 0, weak: false };
   for (const x of list) {
     if (!x) continue;
-    out.atk += x.atk; out.aspd += x.aspd; out.resPen += x.resPen; out.weak = out.weak || x.weak;
-    if (x.stack > 0) { out.stack += x.stack; out.cap = Math.max(out.cap, x.cap); }
+    out.atk += x.atk;
+    out.aspd += x.aspd;
+    out.resPen += x.resPen;
+    out.weak = out.weak || x.weak;
+    if (x.stack > 0) {
+      out.stack += x.stack;
+      out.cap = Math.max(out.cap, x.cap);
+    }
   }
   return out;
 }
 
 /** Attacks per second over a fight of `T` s with an ASPD bonus and `stack` ASPD more after each attack (≤ `cap` stacks). */
 function faAttackRate(st, aspd, stack, cap, T) {
-  const iv = (a) => Math.max(0.2, (st.bat || 1) * 100 / Math.max(ASPD_MIN, (st.aspd || 100) + a));
+  const iv = (a) => Math.max(0.2, ((st.bat || 1) * 100) / Math.max(ASPD_MIN, (st.aspd || 100) + a));
   if (!(stack > 0 && cap > 0 && T > 0)) return 1 / iv(aspd);
   let t = 0;
   for (let k = 0; k < cap; k++) {
@@ -4603,7 +5757,9 @@ function faModDps(rec, model, mod, T) {
   let hit = 0;
   for (const a of armor) {
     const t = { def: a.def, res: a.res };
-    hit += a.w * (mod.weak ? Math.max(mitigate(atk, 'phys', t, ign), mitigate(atk, 'arts', t, ign)) : mitigate(atk, type, t, ign));
+    hit +=
+      a.w *
+      (mod.weak ? Math.max(mitigate(atk, 'phys', t, ign), mitigate(atk, 'arts', t, ign)) : mitigate(atk, type, t, ign));
   }
   const d = hit * faAttackRate(st, mod.aspd, mod.stack, mod.cap, T) * crowdOf(rec);
   return rec.attackKind === 'none' ? d * 0.4 : d;
@@ -4640,13 +5796,22 @@ function faItemTarget(m, ps, rec, ctx, T = faFightSeconds(m)) {
   const gd = ps.gd || m.gd;
   const mod = faItemMods(rec);
   if (!mod) return null;
-  const pref = ctx.focus === 'victoriaShip' && ps.bonds.victoriaShip?.active ? 'victoriaShip'
-    : lendsEquipment(m, ps, ctx.focus) ? ctx.focus : null;
+  const pref =
+    ctx.focus === 'victoriaShip' && ps.bonds.victoriaShip?.active
+      ? 'victoriaShip'
+      : lendsEquipment(m, ps, ctx.focus)
+        ? ctx.focus
+        : null;
   const pick = (lead, members) => {
     let best = null;
     let bestV = 0;
     for (const p of ps.board.values()) {
-      if (p.kind !== 'chess' || !slotFree(m, ps, p, rec) || (p.items || []).some((it) => gd.item(it.id)?.baseId === rec.baseId)) continue;
+      if (
+        p.kind !== 'chess' ||
+        !slotFree(m, ps, p, rec) ||
+        (p.items || []).some((it) => gd.item(it.id)?.baseId === rec.baseId)
+      )
+        continue;
       const c = chessRec(m, p.id, ps);
       if (!c || isHealer(c) || c.attackKind === 'none' || (members && !(c.bonds || []).includes(members))) continue;
       const r = rangeRec(ps, c);
@@ -4655,7 +5820,10 @@ function faItemTarget(m, ps, rec, ctx, T = faFightSeconds(m)) {
       const gain = base > 0 ? faModDps(r, ctx.model, faSumMods([own, mod]), T) / base - 1 : 0;
       if (!(gain > 0)) continue;
       const v = lead ? (lead.get(p.uid) || 0) * gain : base * gain;
-      if (v > bestV + 1e-9 || (best && Math.abs(v - bestV) <= 1e-9 && p.uid < best.uid)) { bestV = v; best = p; }
+      if (v > bestV + 1e-9 || (best && Math.abs(v - bestV) <= 1e-9 && p.uid < best.uid)) {
+        bestV = v;
+        best = p;
+      }
     }
     return best;
   };
@@ -4672,8 +5840,16 @@ function faEquipHeld(m, ps, ctx) {
   const gd = ps.gd || m.gd;
   const tried = new Set();
   for (let guard = 0; guard < 12; guard++) {
-    const item = ps.itemCards().find((p) => p && p.kind === 'item' && !tried.has(p.uid) && faItemMods(gd.item(p.id))
-      && !planContains(m, planOf(m, ps).items?.keep, p.id));
+    const item = ps
+      .itemCards()
+      .find(
+        (p) =>
+          p &&
+          p.kind === 'item' &&
+          !tried.has(p.uid) &&
+          faItemMods(gd.item(p.id)) &&
+          !planContains(m, planOf(m, ps).items?.keep, p.id),
+      );
     if (!item) return;
     tried.add(item.uid);
     const t = faItemTarget(m, ps, gd.item(item.id), ctx);
@@ -4713,8 +5889,14 @@ function faItemHunt(m, ps) {
   faEquipHeld(m, ps, ctx);
   for (let guard = 0; guard < 40; guard++) {
     if (ps.handSlot('item') < 0) break; // no room for the equipment this pass buys
-    const i = ps.shop.slots.findIndex((s) => s && !s.sold && s.kind === 'item'
-      && ps.priceOf(s) <= ps.funds - reserve && !!faItemTarget(m, ps, gd.item(s.id), ctx, T));
+    const i = ps.shop.slots.findIndex(
+      (s) =>
+        s &&
+        !s.sold &&
+        s.kind === 'item' &&
+        ps.priceOf(s) <= ps.funds - reserve &&
+        !!faItemTarget(m, ps, gd.item(s.id), ctx, T),
+    );
     if (i >= 0) {
       if (!tryDo(() => ps.buy(i))) break;
       faEquipHeld(m, ps, ctx);
@@ -4728,37 +5910,64 @@ function faItemHunt(m, ps) {
 
 // Explicit operation references keep the default policy and RNG consumption unchanged.
 const LEGACY_PREP_ACTIONS = Object.freeze({
-  takeOffers, sellJunk, buyLoopSteps, levelUp, planSpendSteps, spendDown, maybeFreeze, arrangeSteps,
-  equipItems: (m, ps) => { equipItems(m, ps); if (ps.command) { botUseCommand(m, ps, true); takeOffers(m, ps); } },
-  applyPlanSteps, resolveTemp, freeHandSlot, rememberOwned,
+  takeOffers,
+  sellJunk,
+  buyLoopSteps,
+  levelUp,
+  planSpendSteps,
+  spendDown,
+  maybeFreeze,
+  arrangeSteps,
+  equipItems: (m, ps) => {
+    equipItems(m, ps);
+    if (ps.command) {
+      botUseCommand(m, ps, true);
+      takeOffers(m, ps);
+    }
+  },
+  applyPlanSteps,
+  resolveTemp,
+  freeHandSlot,
+  rememberOwned,
   hasHandRoom: (ps) => freeSlot(ps.hand) >= 0,
   ready: (ps) => tryDo(() => ps.setReady(true)),
 });
 
 /** Reuse prep scheduling with explicit operation overrides; definitions hold no per-seat state. */
 export function createBotPrepSteps(actions = {}, policy = null) {
-  const economic = policy ? {
-    // [ASSUMED] Ioleta owns its refresh budget; legacy/adaptive retain the expiring-fund sweep.
-    spendDown: () => {},
-    takeOffers: (m, ps) => takeOffers(m, ps, policy),
-    sellJunk: (m, ps) => sellJunk(m, ps, policy),
-    buyLoopSteps: (m, ps, opts) => buyLoopSteps(m, ps, { ...opts, policy }),
-    levelUp: (m, ps, opts) => levelUp(m, ps, { ...opts, policy }),
-    maybeFreeze: (m, ps) => maybeFreeze(m, ps, policy),
-  } : {};
-  return createPrepSteps({ ...LEGACY_PREP_ACTIONS, ...economic, ...actions },
-    { maxRefreshes: MAX_REFRESHES, arrangeBeforeLevel: !!policy });
+  const economic = policy
+    ? {
+        // [ASSUMED] Ioleta owns its refresh budget; legacy/adaptive retain the expiring-fund sweep.
+        spendDown: () => {},
+        takeOffers: (m, ps) => takeOffers(m, ps, policy),
+        sellJunk: (m, ps) => sellJunk(m, ps, policy),
+        buyLoopSteps: (m, ps, opts) => buyLoopSteps(m, ps, { ...opts, policy }),
+        levelUp: (m, ps, opts) => levelUp(m, ps, { ...opts, policy }),
+        maybeFreeze: (m, ps) => maybeFreeze(m, ps, policy),
+      }
+    : {};
+  return createPrepSteps(
+    { ...LEGACY_PREP_ACTIONS, ...economic, ...actions },
+    { maxRefreshes: MAX_REFRESHES, arrangeBeforeLevel: !!policy },
+  );
 }
 
 const LEGACY_PREP = createBotPrepSteps();
 
 /** Bounded command decisions: economy before shopping, battle marks after the lineup. No default-season RNG draws. */
 export function botUseCommand(m, ps, battleMarks = false) {
-  const skill = commandSkill(ps), view = commandView(ps);
+  const skill = commandSkill(ps),
+    view = commandView(ps);
   if (!view?.usable || !view.targets.length) return false;
-  const keys = new Set(skill.buffs.map(b => b.key));
-  const mark = ['skill_mark_char_inst_tag', 'skill_mark_pos_grow_use_cnt', 'skill_add_pos_effect_enemy',
-    'skill_mark_shop_equip_tag', 'skill_layer_limit_grow_round', 'skill_garr_event_extra_exec'].some(k => keys.has(k));
+  const keys = new Set(skill.buffs.map((b) => b.key));
+  const mark = [
+    'skill_mark_char_inst_tag',
+    'skill_mark_pos_grow_use_cnt',
+    'skill_add_pos_effect_enemy',
+    'skill_mark_shop_equip_tag',
+    'skill_layer_limit_grow_round',
+    'skill_garr_event_extra_exec',
+  ].some((k) => keys.has(k));
   if (mark !== battleMarks) return false;
   // [ASSUMED] Avoid irreversible health/sale commands and paying for shop equipment the bot cannot buy this prep.
   if (keys.has('skill_drop_hp_to_low_gain_coin') || keys.has('skill_sell_char_bond_layer')) return false;
@@ -4766,11 +5975,11 @@ export function botUseCommand(m, ps, battleMarks = false) {
   let target = view.targets[0];
   if (view.targetType === 'COMMON_CHESS') {
     const transform = keys.has('skill_transform_char_up_tier') || keys.has('skill_remove_gain_bond_char');
-    const score = t => {
+    const score = (t) => {
       const p = ps.find(t.uid)?.piece;
       return p ? ps.gd.tierOf(p.id) * 10 + (p.items?.length || 0) + ([...ps.board.values()].includes(p) ? 100 : 0) : 0;
     };
-    target = [...view.targets].sort((a, b) => transform ? score(a) - score(b) : score(b) - score(a))[0];
+    target = [...view.targets].sort((a, b) => (transform ? score(a) - score(b) : score(b) - score(a)))[0];
   }
   if (keys.has('skill_add_pos_effect_enemy') && view.targetType === 'MAP_TILE') {
     // [ASSUMED] First legal tile in the existing scan order that is off this round's enemy routes
@@ -4779,9 +5988,13 @@ export function botUseCommand(m, ps, battleMarks = false) {
     try {
       path = new Set();
       for (const route of fieldModel(m, ps).routes || []) for (const k of route.tiles || []) path.add(k);
-    } catch { path = null; }
+    } catch {
+      path = null;
+    }
     if (path && path.size) {
-      const off = view.targets.find((t) => Number.isInteger(t.row) && Number.isInteger(t.col) && !path.has(tileKey(t.row, t.col)));
+      const off = view.targets.find(
+        (t) => Number.isInteger(t.row) && Number.isInteger(t.col) && !path.has(tileKey(t.row, t.col)),
+      );
       if (off) target = off;
     }
   }

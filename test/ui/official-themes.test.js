@@ -9,7 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { createThemeLibrary } from '../../public/js/uiTheme.js';
 import { characterAnimName } from '../../shared/uiTheme.js';
 import {
-  assessTheme, installedOfficialThemes, officialAssetUrl, officialThemeById, themePathsOf,
+  assessTheme,
+  installedOfficialThemes,
+  officialAssetUrl,
+  officialThemeById,
+  themePathsOf,
 } from '../../shared/uiTheme.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -27,16 +31,25 @@ test('official card metadata and a safe served URL', () => {
   assert.equal(officialThemeById('ac_s_closur').name, '“全能的”可露希尔');
   assert.equal(officialThemeById('nope'), null);
   const group = 'themes/ac_n_iron';
-  assert.equal(officialAssetUrl(group, { path: '/assets/local/themes/ac_n_iron/theme.json' }), '/assets/local/themes/ac_n_iron/theme.json');
+  assert.equal(
+    officialAssetUrl(group, { path: '/assets/local/themes/ac_n_iron/theme.json' }),
+    '/assets/local/themes/ac_n_iron/theme.json',
+  );
   assert.equal(officialAssetUrl(group, { path: '/assets/local/themes/ac_n_initial/theme.json' }), null);
   assert.equal(officialAssetUrl(group, { path: '/assets/local/themes/ac_n_iron/../secret' }), null);
   assert.equal(officialAssetUrl(group, { path: 'https://evil.example/theme.json' }), null);
   const listed = installedOfficialThemes({
     groups: {
-      'themes/ac_n_iron': { 'theme.json': { path: '/assets/local/themes/ac_n_iron/theme.json' }, 'thumb.webp': { path: '/assets/local/themes/ac_n_iron/thumb.webp' } },
+      'themes/ac_n_iron': {
+        'theme.json': { path: '/assets/local/themes/ac_n_iron/theme.json' },
+        'thumb.webp': { path: '/assets/local/themes/ac_n_iron/thumb.webp' },
+      },
     },
   });
-  assert.deepEqual(listed.map((row) => row.id), ['ac_n_iron']);
+  assert.deepEqual(
+    listed.map((row) => row.id),
+    ['ac_n_iron'],
+  );
   assert.equal(listed[0].thumbnailUrl, '/assets/local/themes/ac_n_iron/thumb.webp');
   assert.deepEqual(installedOfficialThemes({ groups: {} }), []);
   assert.deepEqual(installedOfficialThemes(null), []);
@@ -58,14 +71,23 @@ test('themePathsOf gathers banner objects and a spine, and skips a scheme', () =
     character: { spine: { skel: 'spine/a.skel', atlas: 'spine/a.atlas', textures: ['spine/a.png'] } },
   });
   assert.deepEqual(paths.sort(), [
-    'spine/a.atlas', 'spine/a.png', 'spine/a.skel', 'sprites/a.webp', 'sprites/rest.webp', 'sprites/start.webp', 'thumb.webp', 'voice/cn_001.mp3',
+    'spine/a.atlas',
+    'spine/a.png',
+    'spine/a.skel',
+    'sprites/a.webp',
+    'sprites/rest.webp',
+    'sprites/start.webp',
+    'thumb.webp',
+    'voice/cn_001.mp3',
   ]);
   assert.deepEqual(themePathsOf({ thumbnail: 'http://evil/a.png' }), []);
 });
 
 test('a sliced banner and a character are kept; a bad character drops only that key', () => {
   const doc = {
-    spTheme: 1, id: 'iron-fan', name: '主题名',
+    spTheme: 1,
+    id: 'iron-fan',
+    name: '主题名',
     images: { char_spine_outer: 'sprites/frame.webp', shop_level_1: 'sprites/lv.webp' },
     banners: { rest: { src: 'sprites/rest.webp', slice: [8, 9, 10, 11] }, gameStart: { src: 1 } },
     character: {
@@ -73,8 +95,14 @@ test('a sliced banner and a character are kept; a bad character drops only that 
       anims: { idle: 'Idle', voice: { CN_001: 'Happy', 'nope key': 'Talk' } },
     },
   };
-  const files = ['sprites/frame.webp', 'sprites/lv.webp', 'sprites/rest.webp', 'spine/a.skel', 'spine/a.atlas', 'spine/a.png']
-    .map((path) => ({ path, size: 12, width: 8, height: 8, measured: true }));
+  const files = [
+    'sprites/frame.webp',
+    'sprites/lv.webp',
+    'sprites/rest.webp',
+    'spine/a.skel',
+    'spine/a.atlas',
+    'spine/a.png',
+  ].map((path) => ({ path, size: 12, width: 8, height: 8, measured: true }));
   const report = assessTheme({ jsonText: JSON.stringify(doc), files, replace: true });
   assert.equal(report.ok, true);
   assert.deepEqual(report.banners.rest, { path: 'sprites/rest.webp', slice: [8, 9, 10, 11] });
@@ -95,7 +123,10 @@ test('a sliced banner and a character are kept; a bad character drops only that 
   assert.ok(both.refused.some((item) => item.path === 'character' && item.code === 'bad-type'));
 
   const portrait = assessTheme({
-    jsonText: JSON.stringify({ ...doc, character: { image: { src: 'sprites/char.webp', slice: [1, 2, 3, 4] }, anims: 'nope' } }),
+    jsonText: JSON.stringify({
+      ...doc,
+      character: { image: { src: 'sprites/char.webp', slice: [1, 2, 3, 4] }, anims: 'nope' },
+    }),
     files: [...files, { path: 'sprites/char.webp', size: 12, width: 8, height: 8, measured: true }],
     replace: true,
   });
@@ -104,31 +135,35 @@ test('a sliced banner and a character are kept; a bad character drops only that 
   assert.equal(portrait.character.anims, undefined);
 });
 
-test('an installed official theme.json is accepted, including sliced banners', { skip: !havePacks && 'official theme files are not installed' }, () => {
-  for (const id of IDS) {
-    const jsonText = readFileSync(installed(id), 'utf8');
-    const doc = JSON.parse(jsonText);
-    const dir = dirname(installed(id));
-    const files = [];
-    for (const rel of themePathsOf(doc)) {
-      const abs = join(dir, rel);
-      assert.equal(existsSync(abs), true, `${id} ${rel}`);
-      files.push({ path: rel, size: statSync(abs).size });
-    }
-    const report = assessTheme({ jsonText, files, replace: true });
-    assert.equal(report.ok, true, `${id} ${report.code || ''}`);
-    assert.equal(report.id, id);
-    assert.deepEqual(report.refused, [], `${id} refused ${JSON.stringify(report.refused)}`);
-    for (const [key, value] of Object.entries(doc.banners || {})) {
-      if (value && typeof value === 'object') {
-        assert.deepEqual(report.banners[key]?.slice, value.slice, `${id} ${key}`);
+test(
+  'an installed official theme.json is accepted, including sliced banners',
+  { skip: !havePacks && 'official theme files are not installed' },
+  () => {
+    for (const id of IDS) {
+      const jsonText = readFileSync(installed(id), 'utf8');
+      const doc = JSON.parse(jsonText);
+      const dir = dirname(installed(id));
+      const files = [];
+      for (const rel of themePathsOf(doc)) {
+        const abs = join(dir, rel);
+        assert.equal(existsSync(abs), true, `${id} ${rel}`);
+        files.push({ path: rel, size: statSync(abs).size });
+      }
+      const report = assessTheme({ jsonText, files, replace: true });
+      assert.equal(report.ok, true, `${id} ${report.code || ''}`);
+      assert.equal(report.id, id);
+      assert.deepEqual(report.refused, [], `${id} refused ${JSON.stringify(report.refused)}`);
+      for (const [key, value] of Object.entries(doc.banners || {})) {
+        if (value && typeof value === 'object') {
+          assert.deepEqual(report.banners[key]?.slice, value.slice, `${id} ${key}`);
+        }
+      }
+      for (const key of Object.keys(doc)) {
+        assert.equal(report.unused.keys.includes(key), false, `${id} dropped ${key}`);
       }
     }
-    for (const key of Object.keys(doc)) {
-      assert.equal(report.unused.keys.includes(key), false, `${id} dropped ${key}`);
-    }
-  }
-});
+  },
+);
 
 test('loading an official pack resolves blob pictures and keeps the spine URL', async () => {
   const group = 'themes/ac_n_initial';
@@ -163,7 +198,9 @@ test('loading an official pack resolves blob pictures and keeps the spine URL', 
     manifest.groups[group][rel] = { path: url };
   }
   const lib = createThemeLibrary({
-    openDb: async () => { throw new Error('no IndexedDB'); },
+    openDb: async () => {
+      throw new Error('no IndexedDB');
+    },
     measure: async () => ({ ok: true, width: 16, height: 16 }),
     createUrl: (blob) => `blob:test/${blob.size}`,
     revokeUrl: () => {},
@@ -183,7 +220,10 @@ test('loading an official pack resolves blob pictures and keeps the spine URL', 
     },
   });
   await lib.loadAssetManifest();
-  assert.deepEqual(lib.officialCards().map((card) => card.id), ['ac_n_initial']);
+  assert.deepEqual(
+    lib.officialCards().map((card) => card.id),
+    ['ac_n_initial'],
+  );
   assert.equal(lib.officialCards()[0].official, true);
   assert.equal(lib.officialCards()[0].thumbnailUrl, `${prefix}/thumb.webp`);
   const loaded = await lib.loadOfficial(officialThemeById('ac_n_initial'), manifest);

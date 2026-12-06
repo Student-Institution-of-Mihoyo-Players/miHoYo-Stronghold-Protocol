@@ -29,14 +29,23 @@ const C_VISI_DISC = 'bondaddon:visi:disc';
 const C_MIRA_PAID = 'bondaddon:mira:paid';
 const C_PREP_ENDED = 'bondaddon:prepEndedRound';
 /** Hooks on which owed milestones are caught up (besides the bond's own onLayers): onActiveBonds when the bond lights up. */
-const SETTLE_HOOKS = Object.freeze(['onActiveBonds', 'onRoundStart', 'onPrepStart', 'onPrepEnd', 'onBuy', 'onGain', 'onSold', 'onMerge']);
+const SETTLE_HOOKS = Object.freeze([
+  'onActiveBonds',
+  'onRoundStart',
+  'onPrepStart',
+  'onPrepEnd',
+  'onBuy',
+  'onGain',
+  'onSold',
+  'onMerge',
+]);
 
 const n = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 /** `{ ...bb, ...bbStr }` of a bond buff from the match data (ctx.data), or {}. */
 function buff(ctx, bondId, key) {
   const rec = ctx.data && ctx.data.bonds ? ctx.data.bonds[bondId] : null;
-  for (const b of (rec && Array.isArray(rec.buffs) ? rec.buffs : [])) {
+  for (const b of rec && Array.isArray(rec.buffs) ? rec.buffs : []) {
     if (b && b.key === key) return { ...(b.bb || {}), ...(b.bbStr || {}) };
   }
   return {};
@@ -46,7 +55,8 @@ function buff(ctx, bondId, key) {
 function settleCoins(ctx, bondId, counterKey, label) {
   if (!ctx.bondActive(bondId)) return 0;
   const p = buff(ctx, bondId, 'bond_layer_gain_coin');
-  const step = n(p.layer), count = n(p.count);
+  const step = n(p.layer),
+    count = n(p.count);
   if (!(step > 0) || !(count > 0)) return 0;
   const due = Math.floor(ctx.layers(bondId) / step);
   const paid = ctx.counter(counterKey);
@@ -74,7 +84,11 @@ function latchVisiDiscount(ctx) {
   if (p.mode === 'tier2') {
     // [ASSUMED] each reached tier in layer_list stacks another −discount, and only on 远见 operators.
     // layer_list is a comma-separated string in the season tables ("80,150"); n() only accepts numbers.
-    const tiers = String(p.list).split(',').map((s) => Number(String(s).trim())).filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+    const tiers = String(p.list)
+      .split(',')
+      .map((s) => Number(String(s).trim()))
+      .filter((x) => Number.isFinite(x))
+      .sort((a, b) => a - b);
     let reached = 0;
     for (const layer of tiers) if (L >= layer) reached++;
     if (reached > cur) {
@@ -92,7 +106,8 @@ function latchVisiDiscount(ctx) {
 
 function visiDiscount(ctx) {
   const tier2 = buff(ctx, 'visiShip', 'bond_goods_disc_tier2');
-  if (tier2.layer_list != null) return { mode: 'tier2', list: tier2.layer_list, discount: tier2.discount, bond: tier2.bond || 'visiShip' };
+  if (tier2.layer_list != null)
+    return { mode: 'tier2', list: tier2.layer_list, discount: tier2.discount, bond: tier2.bond || 'visiShip' };
   const modern = buff(ctx, 'visiShip', 'bond_multi_layer_char_goods_price_bond_discount');
   if (modern.layer1 != null) return modern;
   const own = buff(ctx, 'visiShip', 'bond_layer_char_goods_price_bond_discount');
@@ -104,14 +119,21 @@ function visiSettle(ctx) {
   settleCoins(ctx, 'visiShip', C_VISI_PAID, '远见');
   latchVisiDiscount(ctx);
 }
-const miraSettle = (ctx) => { settleCoins(ctx, 'miraShip', C_MIRA_PAID, '奇迹'); };
+const miraSettle = (ctx) => {
+  settleCoins(ctx, 'miraShip', C_MIRA_PAID, '奇迹');
+};
 
 /** 规程 奇迹: once layers reach bond_layer_shop_same_tier, every manual refresh forces the first unsold chess slot. */
 function forceShopTier(ctx) {
   const p = buff(ctx, 'miraShip', 'bond_layer_shop_same_tier');
   if (p.layer == null || !ctx.bondActive('miraShip')) return;
   if (ctx.layers('miraShip') < n(p.layer, Infinity)) return;
-  if (typeof ctx.rollChess !== 'function' || typeof ctx.shopSlots !== 'function' || typeof ctx.setShopSlot !== 'function') return;
+  if (
+    typeof ctx.rollChess !== 'function' ||
+    typeof ctx.shopSlots !== 'function' ||
+    typeof ctx.setShopSlot !== 'function'
+  )
+    return;
   const tier = typeof ctx.shopLevel === 'function' ? ctx.shopLevel() : null;
   if (tier == null) return;
   const slots = ctx.shopSlots();
@@ -128,14 +150,20 @@ function forceShopTier(ctx) {
 
 /** A handler object running `fn(ctx)` on every catch-up hook and on the bond's own layer gains. */
 function settler(bondId, fn) {
-  const h = { onLayers(ctx, ev) { if (ev && ev.bondId === bondId) fn(ctx); } };
+  const h = {
+    onLayers(ctx, ev) {
+      if (ev && ev.bondId === bondId) fn(ctx);
+    },
+  };
   for (const hook of SETTLE_HOOKS) h[hook] = (ctx) => fn(ctx);
   return h;
 }
 
 export function registerMeta(registry) {
   registry.global('bondaddon_prepend', {
-    onPrepEnd(ctx) { ctx.setCounter(C_PREP_ENDED, ctx.round); },
+    onPrepEnd(ctx) {
+      ctx.setCounter(C_PREP_ENDED, ctx.round);
+    },
   });
 
   registry.bond('deputShip', {
@@ -145,7 +173,9 @@ export function registerMeta(registry) {
       const p = buff(ctx, 'deputShip', 'bond_activated_add_layer');
       const add = me.tier >= 2 ? n(p.more_layer, n(p.layer)) : n(p.layer);
       if (!(add > 0)) return;
-      const active = Object.entries(ctx.bonds()).filter(([, b]) => b && b.active).map(([id]) => id);
+      const active = Object.entries(ctx.bonds())
+        .filter(([, b]) => b && b.active)
+        .map(([id]) => id);
       for (const id of active) ctx.addLayers(id, add, { requireActive: true, reason: 'bond:deputShip' });
     },
   });
@@ -196,7 +226,10 @@ export function registerMeta(registry) {
       let left = n(p.count);
       for (const [i, slot] of ctx.shopSlots().entries()) {
         if (left <= 0) break;
-        if (slot?.kind === 'item' && !slot.sold) { ctx.setShopSlot(i, { ...slot, price: n(p.price) }); left--; }
+        if (slot?.kind === 'item' && !slot.sold) {
+          ctx.setShopSlot(i, { ...slot, price: n(p.price) });
+          left--;
+        }
       }
     },
   });

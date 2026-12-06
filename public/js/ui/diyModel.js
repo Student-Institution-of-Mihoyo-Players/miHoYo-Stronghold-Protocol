@@ -17,7 +17,15 @@
 // version (`version`, only a non-default one).
 
 import { DIY_LIMITS, checkDiyPicks } from '../../../shared/protocol.js';
-import { diySlotIds, diySlot, diyPool, isPrototypePick, lockedSelection, isDiyModule, diyRecord } from '../../../shared/diy.js';
+import {
+  diySlotIds,
+  diySlot,
+  diyPool,
+  isPrototypePick,
+  lockedSelection,
+  isDiyModule,
+  diyRecord,
+} from '../../../shared/diy.js';
 import { unitForm } from '../../../shared/standIn.js';
 import { N_ } from '../../../shared/i18n.js';
 import { DEFAULT_VERSION, versionById, versionSlug } from '../../../shared/versions.js';
@@ -91,7 +99,9 @@ export function sanitizeDiyPicks(picks, data, kitted) {
  * @param {any} data
  */
 export function diySlotList(data) {
-  return diySlotIds(data).map((id) => diySlot(id, data)).filter(Boolean)
+  return diySlotIds(data)
+    .map((id) => diySlot(id, data))
+    .filter(Boolean)
     .map((s) => ({ slotId: s.baseId, goldenId: s.goldenId, tier: s.tier, shopLevel: s.shopLevel }));
 }
 
@@ -111,9 +121,22 @@ export function pickChoices(charId, slotId, data) {
   const elite = unitForm(backups, charId, slot.golden.status);
   if (!normal || !elite) return null;
   const proto = isPrototypePick(data, slot.tier, charId);
-  const skills = (normal.skills || []).filter(Boolean).map((s) => ({ index: s.index, normal: s, elite: (elite.skills || []).find((e) => e && e.index === s.index) || s }));
+  const skills = (normal.skills || []).filter(Boolean).map((s) => ({
+    index: s.index,
+    normal: s,
+    elite: (elite.skills || []).find((e) => e && e.index === s.index) || s,
+  }));
   const modules = (elite.modules || []).filter(isDiyModule).map((m) => ({ uniEquipId: m.uniEquipId, rec: m }));
-  return { tier: slot.tier, stage: slot.golden.status?.equipLevel ?? 0, proto, locked: proto ? lockedSelection(data, slot.tier, charId) : null, skills, modules, normal, elite };
+  return {
+    tier: slot.tier,
+    stage: slot.golden.status?.equipLevel ?? 0,
+    proto,
+    locked: proto ? lockedSelection(data, slot.tier, charId) : null,
+    skills,
+    modules,
+    normal,
+    elite,
+  };
 }
 
 /**
@@ -150,9 +173,18 @@ export function pickOptions(slotId, picks, data, kitted) {
     for (const [other, p] of Object.entries(roster)) {
       if (other === slot.baseId || p.charId !== charId) continue;
       // the same tier: never twice; another tier: an owned operator only once (a prototype may repeat across tiers)
-      if (tierOf(other) === slot.tier || !isPrototypePick(data, tierOf(other), charId)) { taken = other; break; }
+      if (tierOf(other) === slot.tier || !isPrototypePick(data, tierOf(other), charId)) {
+        taken = other;
+        break;
+      }
     }
-    return { charId, unit: backups.units?.[charId] ?? null, bonds: backups.diy?.operators?.[charId]?.bonds ?? [], proto, taken };
+    return {
+      charId,
+      unit: backups.units?.[charId] ?? null,
+      bonds: backups.diy?.operators?.[charId]?.bonds ?? [],
+      proto,
+      taken,
+    };
   });
 }
 
@@ -162,7 +194,11 @@ export function pickOptions(slotId, picks, data, kitted) {
  */
 export function slotRecord(slotId, pick, data, { elite = false, potential = null } = {}) {
   if (!isObj(pick)) return null;
-  try { return diyRecord(slotId, pick, { elite, data, potential }); } catch { return null; }
+  try {
+    return diyRecord(slotId, pick, { elite, data, potential });
+  } catch {
+    return null;
+  }
 }
 
 /** Set (or with null, clear) one slot. Returns a new roster (the input is not changed). */
@@ -204,11 +240,16 @@ export function parseDiyImport(input) {
     if (raw.length > DIY_IMPORT_MAX_BYTES) return { ok: false, error: N_('内容过长，无法导入') };
     const text = raw.trim();
     if (!text) return { ok: false, error: N_('没有可导入的内容') };
-    try { raw = JSON.parse(text); } catch { return { ok: false, error: N_('无法识别的内容') }; }
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return { ok: false, error: N_('无法识别的内容') };
+    }
   }
   if (!isObj(raw)) return { ok: false, error: N_('无法识别的格式') };
   const v = Number.isInteger(raw.v) ? raw.v : null;
-  if (v != null && v > DIY_VERSION) return { ok: false, error: N_('这份数据来自更新的版本（v{v}），请先更新游戏'), params: { v } };
+  if (v != null && v > DIY_VERSION)
+    return { ok: false, error: N_('这份数据来自更新的版本（v{v}），请先更新游戏'), params: { v } };
   const kind = typeof raw.kind === 'string' ? raw.kind : null;
   if (kind && kind !== DIY_EXPORT_KIND) return { ok: false, error: N_('这不是自选编队的数据') };
   if (!isObj(raw.picks)) return { ok: false, error: N_('里面没有自选编队的数据') };

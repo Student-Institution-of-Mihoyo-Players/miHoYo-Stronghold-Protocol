@@ -60,7 +60,17 @@ export const PROJECTILE_SPEED = 12;
  * BOOMERANG_RETURN_SPEED (ai.js throwBoomerang). `droneBomb` = 暴鸰's bomb (the official projectile_bombd `_speed` 5;
  * content/enemies/fly.js kitBombd).
  */
-export const PROJECTILE_SPEEDS = Object.freeze({ arrow: 14, bolt: 11, bomb: 8, lob: 8, orb: 10, drone: 16, enemy: 10, boomerang: 15, droneBomb: 5 });
+export const PROJECTILE_SPEEDS = Object.freeze({
+  arrow: 14,
+  bolt: 11,
+  bomb: 8,
+  lob: 8,
+  orb: 10,
+  drone: 16,
+  enemy: 10,
+  boomerang: 15,
+  droneBomb: 5,
+});
 /** 回环射手: speed (tiles/s) of a boomerang flying back from its hit point to its thrower (PRTS "返回时飞行速度3.75"). */
 export const BOOMERANG_RETURN_SPEED = 3.75;
 
@@ -85,17 +95,24 @@ export const ELEMENTS = Object.freeze(['burn', 'neural', 'necrosis', 'apoptosis'
  */
 export const ELEMENT = Object.freeze({
   burn: Object.freeze({
-    burstDamage: 1200, burstType: 'arts', resDown: 20, duration: 10,
+    burstDamage: 1200,
+    burstType: 'arts',
+    resDown: 20,
+    duration: 10,
     ally: Object.freeze({ damage: 1200, type: 'arts', resDown: 20, duration: 10 }),
     enemy: Object.freeze({ elemDamage: 7000, resDown: 20, duration: 10 }),
   }),
   neural: Object.freeze({
-    burstDamage: 1000, burstType: 'true', stun: 10, duration: 10,
+    burstDamage: 1000,
+    burstType: 'true',
+    stun: 10,
+    duration: 10,
     ally: Object.freeze({ damage: 1000, type: 'true', stun: 10, duration: 10 }),
     enemy: Object.freeze({ elemDamage: 6000, palsy: 3, duration: 10 }),
   }),
   apoptosis: Object.freeze({
-    dps: 100, duration: 15,
+    dps: 100,
+    duration: 15,
     ally: Object.freeze({ dps: 100, dpsType: 'arts', spLossPerSec: 1, duration: 15 }),
     enemy: Object.freeze({ elemDps: 800, weaken: 0.5, duration: 15 }),
   }),

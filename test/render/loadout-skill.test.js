@@ -18,13 +18,18 @@ describe('UnitInfo.skillIndex (sim)', () => {
   test('spawn events carry the equipped skill index: the loadout one, else the default', REAL, () => {
     const h = makeBattle({
       units: [
-        { chessId: 'chess_char_5_07_a', row: 10, col: 5, uid: 1, skillIndex: 0 },   // 史尔特尔 on S1 (default S3)
-        { chessId: 'chess_char_1_01_a', row: 11, col: 5, uid: 2 },                  // 隐现 on its default S2
+        { chessId: 'chess_char_5_07_a', row: 10, col: 5, uid: 1, skillIndex: 0 }, // 史尔特尔 on S1 (default S3)
+        { chessId: 'chess_char_1_01_a', row: 11, col: 5, uid: 2 }, // 隐现 on its default S2
       ],
-      enemies: [], autoFinish: false, timeLimit: 10,
+      enemies: [],
+      autoFinish: false,
+      timeLimit: 10,
     });
     h.step();
-    const spawns = h.eventsOf('spawn').map((e) => e[1]).filter((u) => u.side === 'ally');
+    const spawns = h
+      .eventsOf('spawn')
+      .map((e) => e[1])
+      .filter((u) => u.side === 'ally');
     const byUid = new Map(spawns.map((u) => [u.uid, u]));
     assert.equal(byUid.get(1)?.skillIndex, 0, '史尔特尔: S1');
     assert.equal(byUid.get(2)?.skillIndex, 1, '隐现: default S2');
@@ -43,20 +48,36 @@ describe('Spine actor + audio use the equipped skill', () => {
   const S1 = { begin: null, loop: 'Skill_1', end: null, index: 0, idle: null };
   const S3 = { begin: 'Skill_3_Begin', loop: 'Skill_3_Loop', end: null, index: 2, idle: 'Skill_3_Idle' };
   const entry = {
-    skel: '/s/x.skel', atlas: '/s/x.atlas', textures: ['/s/x.png'],
+    skel: '/s/x.skel',
+    atlas: '/s/x.atlas',
+    textures: ['/s/x.png'],
     anims: { idle: 'Idle', attack: { begin: null, loop: 'Attack', end: null }, skill: S3, skills: { 0: S1, 2: S3 } },
     animations: { Idle: 1, Attack: 1, Skill_1: 1, Skill_3_Begin: 0.6, Skill_3_Loop: 1, Skill_3_Idle: 1 },
     hits: { Skill_1: [0.5] }, // synthetic strike event; a lone clip without OnAttack is a cast (§34.31)
   };
   const names = Object.keys(entry.animations).map((name) => ({ name }));
   const assets = {
-    picture: () => null, image: async () => null, spineEntry: () => entry,
+    picture: () => null,
+    image: async () => null,
+    spineEntry: () => entry,
     spine: { acquire: async () => ({ animations: names }), release() {} },
   };
   async function actorFor(skillIndex) {
     const ctx = fakeViewCtx(fake.P, { assets, cam });
-    const v = new UnitView(ctx, { id: 1, side: 'ally', kind: 'op', defId: 'chess_char_5_07_a', spine: 'char_350_surtr', tier: 5, x: 5, y: 10, maxHp: 1000, skillIndex });
-    await tick(); await tick();
+    const v = new UnitView(ctx, {
+      id: 1,
+      side: 'ally',
+      kind: 'op',
+      defId: 'chess_char_5_07_a',
+      spine: 'char_350_surtr',
+      tier: 5,
+      x: 5,
+      y: 10,
+      maxHp: 1000,
+      skillIndex,
+    });
+    await tick();
+    await tick();
     assert.ok(v.actor, 'spine actor built');
     return v.actor;
   }
@@ -82,8 +103,13 @@ describe('Spine actor + audio use the equipped skill', () => {
   // skill clip mid-battle, so a multi-skill boss does not show one cast animation for every ability.
   test('an enemy cast slot swaps its skill clip mid-battle (a form in force is kept)', async () => {
     const ctx = fakeViewCtx(fake.P, { assets, cam });
-    const v = new UnitView(ctx, { id: 9, side: 'enemy', kind: 'enemy', defId: 'enemy_1521_dslily', x: 5, y: 10, maxHp: 100 }, {});
-    await tick(); await tick();
+    const v = new UnitView(
+      ctx,
+      { id: 9, side: 'enemy', kind: 'enemy', defId: 'enemy_1521_dslily', x: 5, y: 10, maxHp: 100 },
+      {},
+    );
+    await tick();
+    await tick();
     assert.ok(v.actor, 'spine actor built');
     assert.equal(v.actor.roles.skill.loop, 'Skill_3_Loop', 'the manifest primary clip to start with');
     assert.equal(v.skillIndex, null, 'no slot reported yet');
@@ -103,16 +129,25 @@ describe('Spine actor + audio use the equipped skill', () => {
   });
 
   test('audio: the equipped skill’s own ON_SKILL_START sound', () => {
-    const manifest = { audio: { sfx: { units: { char_350_surtr: { skill: '/sfx/s3.mp3', skills: { 0: '/sfx/s1.mp3', 2: '/sfx/s3.mp3' } } } } } };
+    const manifest = {
+      audio: {
+        sfx: { units: { char_350_surtr: { skill: '/sfx/s3.mp3', skills: { 0: '/sfx/s1.mp3', 2: '/sfx/s3.mp3' } } } },
+      },
+    };
     const a = new AudioManager({ win: null, getManifest: () => manifest });
     a.ctx = {};
     const played = [];
-    a._play = (url) => { played.push(url); };
+    a._play = (url) => {
+      played.push(url);
+    };
     a.setFieldUnits([
       { id: 1, side: 'ally', kind: 'op', defId: 'chess_char_5_07_a', spine: 'char_350_surtr', skillIndex: 0 },
       { id: 2, side: 'ally', kind: 'op', defId: 'chess_char_5_07_a', spine: 'char_350_surtr' },
     ]);
-    a.handleBattleEvents([['skill', 1, 1], ['skill', 2, 1]]);
+    a.handleBattleEvents([
+      ['skill', 1, 1],
+      ['skill', 2, 1],
+    ]);
     assert.deepEqual(played, ['/sfx/s1.mp3', '/sfx/s3.mp3']);
   });
 });

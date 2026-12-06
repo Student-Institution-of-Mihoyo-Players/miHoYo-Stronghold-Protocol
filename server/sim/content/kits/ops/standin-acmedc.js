@@ -4,7 +4,9 @@
 import { num, traitBb, skillRec } from '../shared/tier1.js';
 import { mapCharTalents, touchGospel } from '../../tokens.js';
 
-const S1 = 'skchr_acmedc_1', S2 = 'skchr_acmedc_2', S3 = 'skchr_acmedc_3';
+const S1 = 'skchr_acmedc_1',
+  S2 = 'skchr_acmedc_2',
+  S3 = 'skchr_acmedc_3';
 /** S2 宛如天启's "所有医疗干员攻击力+X%" on every medic operator of hers while the skill runs (one per target: 同名 buff). */
 const APOCALYPSE_KEY = 'acmedc:apocalypse';
 
@@ -33,15 +35,19 @@ export default {
   //      rule of 2026-10-05 read for a heal skill: an injured ally inside the running 3-10 / 5-2 range casts.
   char_613_acmedc: (bb, chess, def) => {
     const tb = traitBb(chess);
-    const phyScale = num(tb.heal_scale, 1), phyRatio = num(tb.hp_ratio, 0);
-    const r1 = skillRec(chess, S1), r2 = skillRec(chess, S2), r3 = skillRec(chess, S3);
+    const phyScale = num(tb.heal_scale, 1),
+      phyRatio = num(tb.hp_ratio, 0);
+    const r1 = skillRec(chess, S1),
+      r2 = skillRec(chess, S2),
+      r3 = skillRec(chess, S3);
     const gospel = r3 ? touchGospel(r3.bb ?? {}, r3) : null;
     const skills = {};
     if (r1) {
       const b1 = r1.bb ?? {};
       const p = num(b1['attack@prob'], 0);
       skills[S1] = {
-        kind: 'duration', heal: true,
+        kind: 'duration',
+        heal: true,
         mods: { atkPct: num(b1.atk) },
         onHit({ battle, unit, target, heal }) {
           if (!(p > 0) || !target || !(heal > 0) || !battle.rng.chance(p)) return;
@@ -62,13 +68,19 @@ export default {
         }
       };
       skills[S2] = {
-        kind: 'duration', heal: true,
+        kind: 'duration',
+        heal: true,
         targeting: { rangeGrid: r2.rangeGrid, maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 2))) },
-        onStart({ battle, unit }) { if (v) grant(battle, unit); },
+        onStart({ battle, unit }) {
+          if (v) grant(battle, unit);
+        },
         // medics deployed (or redeployed) while it runs get it too
-        onTick({ battle, unit }) { if (v) grant(battle, unit); },
+        onTick({ battle, unit }) {
+          if (v) grant(battle, unit);
+        },
         onEnd({ battle, unit }) {
-          for (const a of battle.allyUnits) if (a.findBuff(APOCALYPSE_KEY)?.source === unit) battle.removeBuff(a, APOCALYPSE_KEY);
+          for (const a of battle.allyUnits)
+            if (a.findBuff(APOCALYPSE_KEY)?.source === unit) battle.removeBuff(a, APOCALYPSE_KEY);
         },
       };
     }
@@ -78,10 +90,14 @@ export default {
       talents: mapCharTalents(def),
       install(battle, unit) {
         if (phyScale !== 1 && phyRatio > 0) {
-          battle.on('heal', (ctx) => {
-            if (ctx.source !== unit || !ctx.target || ctx.opts?.regen) return;
-            if (ctx.target.hpRatio < phyRatio - 1e-9) ctx.amount *= phyScale;
-          }, { owner: unit, priority: 10 });
+          battle.on(
+            'heal',
+            (ctx) => {
+              if (ctx.source !== unit || !ctx.target || ctx.opts?.regen) return;
+              if (ctx.target.hpRatio < phyRatio - 1e-9) ctx.amount *= phyScale;
+            },
+            { owner: unit, priority: 10 },
+          );
         }
         if (gospel && def?.skill?.id === S3) gospel.install(battle, unit);
       },

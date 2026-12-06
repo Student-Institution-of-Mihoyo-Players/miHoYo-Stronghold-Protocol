@@ -76,12 +76,24 @@ const traitBb = (chess) => chess?.trait?.bb ?? {};
 const skillGrid = (chess, def) => def?.skill?.rangeGrid ?? chess?.skill?.rangeGrid ?? null;
 const maxCharges = (chess, def) => num(def?.skill?.maxCharges, num(chess?.skill?.maxChargeTime, 1));
 /** Blackboard `base_attack_time` (seconds) → batPct of this chess's base attack time. */
-const batPct = (sec, chess) => { const b = num(chess?.stats?.bat, 1) || 1; const v = num(sec) / b; return v ? Math.max(-0.9, v) : 0; };
+const batPct = (sec, chess) => {
+  const b = num(chess?.stats?.bat, 1) || 1;
+  const v = num(sec) / b;
+  return v ? Math.max(-0.9, v) : 0;
+};
 /** Drop zero / non-finite entries (a zero mod is noise in the buff list). */
-const mods = (m) => { const o = {}; for (const k of Object.keys(m)) { const v = m[k]; if (typeof v === 'number' && Number.isFinite(v) && v !== 0) o[k] = v; } return o; };
+const mods = (m) => {
+  const o = {};
+  for (const k of Object.keys(m)) {
+    const v = m[k];
+    if (typeof v === 'number' && Number.isFinite(v) && v !== 0) o[k] = v;
+  }
+  return o;
+};
 const dist = (a, b) => hypot(a.x - b.x, a.y - b.y);
 const nationOf = (u) => u?.def?.raw?.nationId ?? null;
-const inFaction = (u, bond, nations) => !!u?.def && ((u.def.bonds || []).includes(bond) || nations.includes(nationOf(u)));
+const inFaction = (u, bond, nations) =>
+  !!u?.def && ((u.def.bonds || []).includes(bond) || nations.includes(nationOf(u)));
 const isAbyssal = (u) => u?.def?.raw?.groupId === 'abyssal' || abyssalOf().has(u?.def?.charId);
 const isOp = (u) => u && u.kind === 'op';
 
@@ -108,7 +120,8 @@ const skillRange = (chess, def, extra = null) => {
 function burstSpUp(battle, unit, key, sp) {
   if (!(sp > 0)) return;
   whileOn(battle, unit, AURA_IV, () => {
-    if (battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).some((e) => e.s.flags.burstLock)) battle.addBuff(unit, { key, duration: AURA_DUR, mods: { spRecoveryFlat: sp } });
+    if (battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).some((e) => e.s.flags.burstLock))
+      battle.addBuff(unit, { key, duration: AURA_DUR, mods: { spRecoveryFlat: sp } });
   });
 }
 
@@ -127,7 +140,13 @@ function elementHit(battle, src, tgt, amount, tag, element = null) {
 
 /** Periodic check while the unit is on the field. */
 function whileOn(battle, unit, sec, fn) {
-  battle.every(sec, () => { if (on(unit)) fn(); }, { owner: unit });
+  battle.every(
+    sec,
+    () => {
+      if (on(unit)) fn();
+    },
+    { owner: unit },
+  );
 }
 
 /** "同类效果取最高" SP-recovery aura: refresh `aura:spRecovery` on matching allies unless a higher one is present. */
@@ -146,10 +165,14 @@ function spAura(battle, unit, value, filter) {
 /** Module PRI-X (本源术师): damage vs enemies in an element burst ×damage_scale. */
 function burstDamageUp(battle, unit, mul) {
   if (!(mul > 1)) return;
-  battle.on('hit', (c) => {
-    if (c.source !== unit || !c.target || c.target.side !== 'enemy' || c.dmg.type === 'element') return;
-    if (c.target.s.flags.burstLock) c.dmg.mul *= mul;
-  }, { owner: unit });
+  battle.on(
+    'hit',
+    (c) => {
+      if (c.source !== unit || !c.target || c.target.side !== 'enemy' || c.dmg.type === 'element') return;
+      if (c.target.s.flags.burstLock) c.dmg.mul *= mul;
+    },
+    { owner: unit },
+  );
 }
 
 /**
@@ -158,13 +181,18 @@ function burstDamageUp(battle, unit, mul) {
  * GUA-X (set_heal_scale_by_hpratio: LT) and 录武官's PHY-X (reckpr_e_002_tr: LT).
  */
 function lowHpHealUp(battle, unit, tb, { atOrBelow = false } = {}) {
-  const mul = num(tb.heal_scale), thr = num(tb.hp_ratio);
+  const mul = num(tb.heal_scale),
+    thr = num(tb.hp_ratio);
   if (!(mul > 1) || !(thr > 0)) return;
   const low = atOrBelow ? (t) => t.hpRatio <= thr + 1e-9 : (t) => t.hpRatio < thr;
-  battle.on('heal', (c) => {
-    if (c.source !== unit || c.opts?.regen || !c.target || c.target.side !== 'ally') return;
-    if (low(c.target)) c.amount *= mul;
-  }, { owner: unit });
+  battle.on(
+    'heal',
+    (c) => {
+      if (c.source !== unit || c.opts?.regen || !c.target || c.target.side !== 'ally') return;
+      if (low(c.target)) c.amount *= mul;
+    },
+    { owner: unit },
+  );
 }
 
 /**
@@ -178,7 +206,9 @@ function moduleRangeUp(battle, unit, chess) {
   if (!chess?.isGolden || !/攻击范围扩大/.test(String(chess?.trait?.moduleDesc ?? ''))) return;
   const m = chess.module;
   const rec = m && m.active && m.id ? (chess.modules || []).find((x) => x && x.uniEquipId === m.id) : null;
-  const g = (rec?.talentChanges || []).find((t) => t && t.talentIndex === -1 && Array.isArray(t.rangeGrid) && t.rangeGrid.length)?.rangeGrid;
+  const g = (rec?.talentChanges || []).find(
+    (t) => t && t.talentIndex === -1 && Array.isArray(t.rangeGrid) && t.rangeGrid.length,
+  )?.rangeGrid;
   if (g) {
     unit.rangeGrid = g.map((p) => [p[0], p[1]]);
     battle.refreshRange(unit);
@@ -201,14 +231,47 @@ function enemiesInGrid(battle, unit, grid, n = 0, { ignoreStealth = false } = {}
   let list;
   if (ignoreStealth) {
     const set = new Set(keys);
-    list = battle.enemies.filter((e) => e.alive && !e.hidden && e.deployed && !e.s.flags.untargetable && bodyInRange(e, set));
+    list = battle.enemies.filter(
+      (e) => e.alive && !e.hidden && e.deployed && !e.s.flags.untargetable && bodyInRange(e, set),
+    );
   } else list = battle.enemiesInKeys(keys, unit, { canHitFly: true });
   sortEnemyTargets(battle, unit, list, null);
   return n > 0 && list.length > n ? list.slice(0, n) : list;
 }
 
 export {
-  HALF_HP, NEVER, AURA_IV, AURA_DUR, RING1, num, on, inRange, talent, talentRec, traitBb, skillGrid, maxCharges, batPct,
-  mods, dist, inFaction, abyssalOf, isAbyssal, isOp, selectedId, lazySkills, instantKind, skillRange, burstSpUp,
-  leaderOf, elementHit, whileOn, spAura, burstDamageUp, lowHpHealUp, moduleRangeUp, permBuff, enemiesInGrid,
+  HALF_HP,
+  NEVER,
+  AURA_IV,
+  AURA_DUR,
+  RING1,
+  num,
+  on,
+  inRange,
+  talent,
+  talentRec,
+  traitBb,
+  skillGrid,
+  maxCharges,
+  batPct,
+  mods,
+  dist,
+  inFaction,
+  abyssalOf,
+  isAbyssal,
+  isOp,
+  selectedId,
+  lazySkills,
+  instantKind,
+  skillRange,
+  burstSpUp,
+  leaderOf,
+  elementHit,
+  whileOn,
+  spAura,
+  burstDamageUp,
+  lowHpHealUp,
+  moduleRangeUp,
+  permBuff,
+  enemiesInGrid,
 };

@@ -27,7 +27,11 @@ const SKIN_OTHER = 'char_003_kalts@boc#6';
 
 class RecordingStub extends StubMatch {
   static instances = [];
-  constructor(opts) { super(opts); this.opts = opts; RecordingStub.instances.push(this); }
+  constructor(opts) {
+    super(opts);
+    this.opts = opts;
+    RecordingStub.instances.push(this);
+  }
 }
 
 function clientPool(getUrl) {
@@ -52,8 +56,17 @@ const quietLog = () => {
   const errors = [];
   return { errors, log: { info() {}, warn() {}, debug() {}, error: (...a) => errors.push(a.map(String).join(' ')) } };
 };
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-const err = async (c, msg, code) => { const r = await c.request(msg); assert.equal(r.t, 'error', JSON.stringify(r)); assert.equal(r.code, code, JSON.stringify(r)); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
+const err = async (c, msg, code) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'error', JSON.stringify(r));
+  assert.equal(r.code, code, JSON.stringify(r));
+  return r;
+};
 async function createRoom(c, mode = 'coop', difficulty = 'NORMAL') {
   await ok(c, { t: 'room.create', mode, difficulty });
   return c.waitFor('room.state', (s) => s.hostId === c.id && s.mode === mode);
@@ -64,11 +77,24 @@ describe('room.skins (lobby, stub match)', () => {
   let pool;
   const cap = quietLog();
   before(async () => {
-    srv = await startServer({ port: 0, host: '127.0.0.1', versions: CLASSIC, log: cap.log, MatchClass: RecordingStub, heavyBurst: 12, heavyPerSec: 4 });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      versions: CLASSIC,
+      log: cap.log,
+      MatchClass: RecordingStub,
+      heavyBurst: 12,
+      heavyPerSec: 4,
+    });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { RecordingStub.instances = []; await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    RecordingStub.instances = [];
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('the wire check runs first: a real skinId passes, junk is BAD_MSG and nothing is stored', async () => {
     const c = await pool.player('Wire');
@@ -104,7 +130,11 @@ describe('room.skins (lobby, stub match)', () => {
     await ok(host, { t: 'room.start' });
     await host.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
     const seat = RecordingStub.instances.at(-1).opts.seats.find((s) => s.playerId === host.id);
-    assert.deepEqual(seat.skins, { [OPERATOR]: SKIN }, 'the unknown operator is gone and the refusal did not clear the choice');
+    assert.deepEqual(
+      seat.skins,
+      { [OPERATOR]: SKIN },
+      'the unknown operator is gone and the refusal did not clear the choice',
+    );
   });
 
   test('stored per session and per seat, and handed to the Match when it starts', async () => {
@@ -121,7 +151,11 @@ describe('room.skins (lobby, stub match)', () => {
     await ok(host, { t: 'room.start' });
     await host.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
     const seats = RecordingStub.instances.at(-1).opts.seats;
-    assert.deepEqual(seats.find((s) => s.playerId === host.id).skins, { [OPERATOR]: SKIN }, 'the lobby entry reached the match');
+    assert.deepEqual(
+      seats.find((s) => s.playerId === host.id).skins,
+      { [OPERATOR]: SKIN },
+      'the lobby entry reached the match',
+    );
     assert.deepEqual(seats.find((s) => s.playerId === guest.id).skins, { [OTHER]: SKIN_OTHER });
     // during the match the stub cannot take a change (no setSkins): the generic reply is ROOM_STARTED, and the lobby
     // HAS stored it for the next one (see the seat's copy below)
@@ -135,11 +169,14 @@ describe('room.skins (lobby, stub match)', () => {
     await ok(host, { t: 'room.start' });
     await host.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
     assert.equal(RecordingStub.instances.length, 2);
-    assert.deepEqual(RecordingStub.instances.at(-1).opts.seats.find((s) => s.playerId === host.id).skins, { [OPERATOR]: SKIN_OTHER },
-      'the change made mid-match is what the next match takes');
+    assert.deepEqual(
+      RecordingStub.instances.at(-1).opts.seats.find((s) => s.playerId === host.id).skins,
+      { [OPERATOR]: SKIN_OTHER },
+      'the change made mid-match is what the next match takes',
+    );
   });
 
-  test('the room sees a seat\'s map as room.state seats[].skins (the waiting room\'s seat cards wear it): a change is broadcast while the room waits, a resend is not', async () => {
+  test("the room sees a seat's map as room.state seats[].skins (the waiting room's seat cards wear it): a change is broadcast while the room waits, a resend is not", async () => {
     const seatOf = (st, id) => st.seats.find((x) => x && x.playerId === id);
     const host = await pool.player('Host');
     await ok(host, { t: 'room.skins', skins: { [OPERATOR]: SKIN } });
@@ -172,7 +209,7 @@ describe('room.skins (lobby, stub match)', () => {
     await ok(host, { t: 'g.infoReady' });
     await ok(guest, { t: 'g.infoReady' });
     const after = await host.waitFor('room.state', (s) => !s.inMatch, 5000);
-    assert.deepEqual(seatOf(after, guest.id).skins, { [OTHER]: SKIN }, 'the room.state at the match\'s end');
+    assert.deepEqual(seatOf(after, guest.id).skins, { [OTHER]: SKIN }, "the room.state at the match's end");
   });
 
   test('a bot holds no skins', async () => {

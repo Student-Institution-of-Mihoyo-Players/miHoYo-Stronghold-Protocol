@@ -17,7 +17,17 @@ const STEP_TICK = 1 / 30;
  * official value is not missed; that only loosens a cap. [ASSUMED]
  */
 export const BOUND_TABLES = Object.freeze([
-  'chess', 'backups', 'enemies', 'bands', 'bonds', 'effects', 'items', 'waves', 'choices', 'garrisons', 'tokens',
+  'chess',
+  'backups',
+  'enemies',
+  'bands',
+  'bonds',
+  'effects',
+  'items',
+  'waves',
+  'choices',
+  'garrisons',
+  'tokens',
 ]);
 
 /** Skill fields that schedule charges or repeats. Durations and cooldowns are not in this list. */
@@ -80,13 +90,15 @@ function visit(node, table, path, fn) {
   if (isSkill(node)) {
     for (const k of SKILL_FIELDS) {
       const v = node[k];
-      if (typeof v === 'number' && Number.isFinite(v)) fn({ kind: 'field', field: `skill.${k}`, value: v, path: `${path}.${k}` });
+      if (typeof v === 'number' && Number.isFinite(v))
+        fn({ kind: 'field', field: `skill.${k}`, value: v, path: `${path}.${k}` });
     }
   }
   if (isEnemySp(node, table)) {
     for (const k of ENEMY_SP_FIELDS) {
       const v = node.sp[k];
-      if (typeof v === 'number' && Number.isFinite(v)) fn({ kind: 'field', field: `enemy.sp.${k}`, value: v, path: `${path}.sp.${k}` });
+      if (typeof v === 'number' && Number.isFinite(v))
+        fn({ kind: 'field', field: `enemy.sp.${k}`, value: v, path: `${path}.sp.${k}` });
     }
   }
   for (const [k, v] of Object.entries(node)) {
@@ -98,7 +110,7 @@ function visit(node, table, path, fn) {
 function scanText(data) {
   const text = new Map();
   // Each scan has a fixed phrase table; reuse its private patterns for all description strings.
-  const readers = TEXT_COUNT_PATTERNS.map(p => ({ id: p.id, read: createTextFiniteReader(p.re) }));
+  const readers = TEXT_COUNT_PATTERNS.map((p) => ({ id: p.id, read: createTextFiniteReader(p.re) }));
   const walk = (node) => {
     if (typeof node === 'string') {
       for (const p of readers) {
@@ -286,16 +298,21 @@ function boundMessage(label, key, value, cap, known, officialMax) {
 /** Editor and admission bounds for one blackboard key, from the same official snapshot. */
 export function officialBbRange(key) {
   const max = officialBbMax(key);
-  return { max: dataBound(max), min: -dataBound(max), officialMax: max ?? 0,
-    positiveMin: isStepKey(key) ? minimumStep(officialPositiveMin(key)) : 0 };
+  return {
+    max: dataBound(max),
+    min: -dataBound(max),
+    officialMax: max ?? 0,
+    positiveMin: isStepKey(key) ? minimumStep(officialPositiveMin(key)) : 0,
+  };
 }
-const minimumStep = officialMin => officialMin > 0 ? officialMin / 10 : STEP_TICK / 10;
+const minimumStep = (officialMin) => (officialMin > 0 ? officialMin / 10 : STEP_TICK / 10);
 
 function exceed(bad, ev, map, minMap, label, key) {
   const known = map.has(key);
   const officialMax = known ? map.get(key) : null;
   const cap = dataBound(known ? officialMax : null);
-  if (Math.abs(ev.value) > cap) bad(ev.path, boundMessage(label, key, ev.value, cap, known, officialMax), 'PLUGIN_DATA_BOUND');
+  if (Math.abs(ev.value) > cap)
+    bad(ev.path, boundMessage(label, key, ev.value, cap, known, officialMax), 'PLUGIN_DATA_BOUND');
   if (!(ev.value > 0) || !isStepKey(key)) return;
   const officialMin = minMap && minMap.has(key) ? minMap.get(key) : 0;
   const tenth = minimumStep(officialMin);
@@ -334,7 +351,11 @@ function appendConfigBounds(data, bad) {
   if (!isPlain(offer) || offer.count === undefined) return;
   const v = offer.count;
   if (!Number.isInteger(v) || v < 1 || v > PLUGIN_OFFER_SLOTS) {
-    bad('config.economy.rewardOffer.count', `字段 config.economy.rewardOffer.count 的值 ${v} 不是 1 到 ${PLUGIN_OFFER_SLOTS} 的整数（一次招募最多显示 ${PLUGIN_OFFER_SLOTS} 个）`, 'PLUGIN_DATA_BOUND');
+    bad(
+      'config.economy.rewardOffer.count',
+      `字段 config.economy.rewardOffer.count 的值 ${v} 不是 1 到 ${PLUGIN_OFFER_SLOTS} 的整数（一次招募最多显示 ${PLUGIN_OFFER_SLOTS} 个）`,
+      'PLUGIN_DATA_BOUND',
+    );
   }
 }
 
@@ -358,14 +379,16 @@ function appendFactionBounds(data, vanilla, bad) {
   const check = (path, key, value, official, hard = Infinity) => {
     if (typeof value !== 'number') return;
     const cap = Math.min(dataBound(official), hard);
-    if (!Number.isFinite(value) || Math.abs(value) > cap) bad(path, boundMessage('字段', key, value, cap, official != null, official), 'PLUGIN_DATA_BOUND');
+    if (!Number.isFinite(value) || Math.abs(value) > cap)
+      bad(path, boundMessage('字段', key, value, cap, official != null, official), 'PLUGIN_DATA_BOUND');
   };
   const g = isPlain(f.generation) ? f.generation : {};
   const vg = isPlain(v.generation) ? v.generation : {};
   for (const [k, val] of Object.entries(g)) {
     if (isPlain(val)) {
       const official = maxOf(Object.values(isPlain(vg[k]) ? vg[k] : {}));
-      for (const [sub, n] of Object.entries(val)) check(`factions.generation.${k}.${sub}`, `factions.generation.${k}`, n, official);
+      for (const [sub, n] of Object.entries(val))
+        check(`factions.generation.${k}.${sub}`, `factions.generation.${k}`, n, official);
       continue;
     }
     const hard = k === 'minReplacedEnemyCount' || k === 'maxReplacedEnemyCount' ? PLUGIN_ACTION_UNITS : Infinity;
@@ -375,8 +398,10 @@ function appendFactionBounds(data, vanilla, bad) {
   const vEntries = Object.values(isPlain(v.entries) ? v.entries : {}).filter(isPlain);
   for (const field of ['count', 'weight']) {
     const official = maxOf(vTypes.map((t) => t[field]));
-    for (const [id, t] of Object.entries(isPlain(f.types) ? f.types : {})) if (isPlain(t)) check(`factions.types.${id}.${field}`, `factions.types.${field}`, t[field], official);
+    for (const [id, t] of Object.entries(isPlain(f.types) ? f.types : {}))
+      if (isPlain(t)) check(`factions.types.${id}.${field}`, `factions.types.${field}`, t[field], official);
   }
   const officialWeight = maxOf(vEntries.map((e) => e.weight));
-  for (const [id, e] of Object.entries(isPlain(f.entries) ? f.entries : {})) if (isPlain(e)) check(`factions.entries.${id}.weight`, 'factions.entries.weight', e.weight, officialWeight);
+  for (const [id, e] of Object.entries(isPlain(f.entries) ? f.entries : {}))
+    if (isPlain(e)) check(`factions.entries.${id}.weight`, 'factions.entries.weight', e.weight, officialWeight);
 }

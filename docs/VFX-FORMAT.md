@@ -4,7 +4,7 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
 
 **Changelog** (for runtimes reading the files; newest first)
 
-* **2026-10-16 — lingering areas: readings from the client's data and code, no format change (0.3.1, the maintainer's
+- **2026-10-16 — lingering areas: readings from the client's data and code, no format change (0.3.1, the maintainer's
   report of 2026-10-16; history 0.3.1 §34.5)**. (1) A ground-placed effect's root (`ParticleEffect._spawnLocation` 5,
   7, 17, 26, 35) sits on its point: the client's Effect._InitLocationFromEntity sets the root's localPosition to the
   spawn location, so its authored `pos` is no offset (§33.4; the next entry extends this to every root) — 萨卡兹枯朽战士's `enemy_nhpbr_attack_range` is saved with
@@ -14,7 +14,7 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   whose root ability is an attack is that one attack: its kit fx drawn, its window's later attacks are the enemy's own
   (§33.16 Enemy skills). (4) A talent loop created by a buff at its
   tick in a mode (水遁忍者's RotateEffect) plays while that mode lasts (§33.16).
-* **2026-10-16 (2) — where an effect stands and how big its particles are, from the client's code and data, no format
+- **2026-10-16 (2) — where an effect stands and how big its particles are, from the client's code and data, no format
   change (0.3.1: the maintainer's report of 2026-10-16, history §34.6)**. (1) A prefab root's own transform is no part
   of the effect: the client sets the root's position where it plays it, and a projectile's flying effect sits on the
   projectile's body (§33.4); 203 prefabs have an authored root position — 安洁莉娜 S2's orbs were drawn 0.94 tile above
@@ -29,7 +29,7 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   of 1 on the Paracurve / NarantS3 come-back projectiles is a flag; the wait is `delayTime` 0.01 s, under one sim tick,
   and the visual turns back on the hit with the sim.
 
-* **2026-10-16 — readings corrected from the client's data and code, no format change (0.3.1: the 0.3.0 effects audit's
+- **2026-10-16 — readings corrected from the client's data and code, no format change (0.3.1: the 0.3.0 effects audit's
   R18–R21 and its low-confidence observations; history 0.3.1)**. (1) A prefab's root node is active when the effect
   plays, whatever its `active` (§33.4): 35 prefabs of the used set are saved with an inactive root. (2) A stretched
   billboard runs the particle's Y size along its velocity and its X size across (§33.6). (3) An effect whose root
@@ -39,24 +39,24 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   `_overrideStartEffect` use is its unit's deploy effect (§33.12 roles, §33.16). (7) A CreateEffect action of an
   ability (`…_actions CreateEffect` uses) may target the ability's target, which index v3 does not write (§33.16).
 
-* **2026-10-15 — the skin points' rotation (index.json `skins`, §33.12 Skin)**; no version change, fields added only:
+- **2026-10-15 — the skin points' rotation (index.json `skins`, §33.12 Skin)**; no version change, fields added only:
   every point has `rot` (its local rotation, quaternion x y z w) and every point with a `bone` has `followRot` (its
   BoneFollower's `followBoneRotation`). 54 of the used set's 1,118 bone-followed points do not take their bone's
   rotation and keep `rot`: 洛洛's SpecialPoint1 and 令's SpecialPoint2 (30° about x, cancelling the Graphic's −30°) and
   50 with the identity or a small turn about z (烛煌, 塑心, 焰尾 … and 19 enemies' and 2 tokens' points). A reader of an
   earlier index (no `rot` / `followRot`) takes the bone's angle for every bone-followed point and no turn for the others.
-* **2026-10-15 — corrections after the maintainer's play (history §32.14.38)**; no version changes — the files now
+- **2026-10-15 — corrections after the maintainer's play (history §32.14.38)**; no version changes — the files now
   match what this text already said, and a reader of the earlier files keeps working. (1) Meshes (§33.9): a skinned
   mesh has four bone influences per vertex. A Unity 2019+ mesh stores 1–4 (its BlendIndices / BlendWeight channels'
   dimension) and no BlendWeight when every vertex follows one bone; earlier runs wrote those rows as they came — 2 per
   vertex for 21 skinned renderers of the used set (铃兰 S3's ninth tail, 琴柳's flags …), no bone data at all for 41
   (伊芙利特 S3's flame tongues, eight of 铃兰's tails …) —, so a reader can infer the count from `boneIndices.length /
-  vertexCount` and must extract again for the second kind. (2) index.json projectiles (§33.12): `main` and `lifeTime`
+vertexCount` and must extract again for the second kind. (2) index.json projectiles (§33.12): `main` and `lifeTime`
   are the projectile class's own (SimpleProjectile, HarpoonProjectile, …); earlier runs took the last behaviour's
   `_mainEffect` — 30 projectiles named their chain or rope line and lost the flying effect and the life (their
   `behaviours` give both) —; the new `link` names that line (a ChainLightningEffectBehaviour's or a HarpoonRenderer's:
   `behaviours` say which, and how it is drawn — §33.12 Projectile).
-* **2026-10-15 — readings corrected from the client's code, no format change** (DESIGN §32.14.36). (1) A skin point
+- **2026-10-15 — readings corrected from the client's code, no format change** (DESIGN §32.14.36). (1) A skin point
   with a `bone` (§33.12 Skin) has as `pos` that bone in the prefab's edit-time pose (the 0-length `Default` clip), not
   where the client reads it in battle — the live transform (`MountPoint.get_mapPositionV3`): read the bone from the
   unit's skeleton. (2) Which spawn locations also take the mount point's rotation, and what FollowMountPoint copies
@@ -65,7 +65,7 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   a chain-lightning or harpoon projectile (32 of the full set) a line renderer's effect; the flying effect is its
   projectile behaviour's own, and a harpoon's rope runs from the shooter to the head while a chain's lightning joins
   the chain's targets as the shot reaches them (`behaviours`, §33.12 Projectile; the extractor's fix: the entry above).
-* **2026-10-15 — Phase 1d: `index.json` version 3** (§33.17; the descriptors, `textures.json` and the meshes keep their
+- **2026-10-15 — Phase 1d: `index.json` version 3** (§33.17; the descriptors, `textures.json` and the meshes keep their
   versions, the file list's `fx.index.version` is 3; no field was removed or renamed, and only two mode attacks change
   besides the additions — (6) —: a version-2 reader keeps working). (1) `units[id].talents` — the unit's talents by
   prefab key (`Talents/<key>`: `1`, `2`, `-1`, `Reborn`, …), each with its nodes (Talent class, ability, mode, `when`:
@@ -87,14 +87,14 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   (AbilityRandomGroup's SelectMethod Random / Loop and weights, AbilitySelectableGroup's configs in order, Parallel,
   FirstSucceed, Sequence; `main` / `burst`); an AbilitySelectableGroup's sub-abilities now follow its `_abilityConfigs`
   (and a BurstAttackGroup's burst attack comes last — 号角 S2's order changes), a funnel attack takes the funnels beside it
-  (耶拉 S2 gains its two). (7) Corrected: UberAnimationEffectEmitter's `loopType` is *metadata* LoopType 0 LOOP (the
+  (耶拉 S2 gains its two). (7) Corrected: UberAnimationEffectEmitter's `loopType` is _metadata_ LoopType 0 LOOP (the
   animations in turn), 1 RANDOM — §33.12 assumed 1 meant "in turn"; emitters carry `loopTypeName`, replace-group uses
   `loopType`. (8) Corrected carriers (`on`): an attachment's `_additiveActiveBuffs`, a blocker's `_buffsToBlockee`,
   `_projectileBuffs`, the tile listeners' and LockTargetAbility's buffs are the targets', `_buffsToExistToken` a summon's
   (one skill use changes: `SpawnTokenOnTileByIDAbility._buffsToExistToken`, unknown → token). (9) New effect fields:
   a funnel's `_idleEffect` / `_idleBackEffect` / `_overloadIdleEffect` (loop), `_appearEffect` (start), `_disappearEffect`
   (end); a reborn talent's `_effects` (start); `ExtraAbilityPreloads._effects` is no use (preloads only). Numbers: §33.17.
-* **2026-10-15 — Phase 1c: `index.json` version 2, meshes version 2** (§33.12, §33.9; the descriptors and
+- **2026-10-15 — Phase 1c: `index.json` version 2, meshes version 2** (§33.12, §33.9; the descriptors and
   `textures.json` stay version 1, the file list's `fx.index.version` is 2; no field was removed or renamed — a version-1
   reader keeps working and simply does not see the additions, except the two corrections (9) and (10)). (1) A mode's
   `attack` takes the rows of every effect emitter on its node, not only an exact `UberEffectEmitter`: its subclasses
@@ -121,7 +121,7 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   Corrected: a mesh's `colors` are 0…1 as §33.9 says (version 1 wrote the client's bytes, 0…255; a reader that divides
   values above 1 by 255 reads both); the mesh files are version 2, and their keys (a hash of the file) all change.
   Numbers: §33.15.
-* **2026-10-15 — Phase 1b, the full set.** (1) The file list left `data/local-assets.json`: it is `data/local-fx.json`
+- **2026-10-15 — Phase 1b, the full set.** (1) The file list left `data/local-assets.json`: it is `data/local-fx.json`
   (§33.1), served at `/data/local-fx.json` with hashed URLs; its groups (`fx`, `fx/prefabs`, `fx/tex`, `fx/mesh`) and
   entries are the ones `data/local-assets.json` had, which now has no fx group. A worktree that links
   `data/local-assets.json` from another checkout links `data/local-fx.json` too (it is written next to the
@@ -137,7 +137,7 @@ The extractor lives in [tools/local-extract/fx.py](https://github.com/Student-In
   `buff_stun` example was wrong), the texture-sheet frame from the data's `0.9999` ends (§33.5); still assumed —
   the billboard roll's sign, the Limit Velocity dampen step (§33.5), `FxUVRotation`'s matrix sign. No descriptor field
   changed.
-* **2026-10-14 — Phase 1a**: the format and the sample.
+- **2026-10-14 — Phase 1a**: the format and the sample.
 
 ## 33. Official battle effects — the extracted format (0.3.0, Phase 1a–1d)
 
@@ -161,7 +161,7 @@ and 3; what the runtime does not read yet: §33.17's list), and the 驭械术士
 FunnelEffectEmitters and their projectiles (§33.18). Where the client's own
 behaviour cannot be read from its data, the text says **assumed** (Unity behaviour the data cannot confirm);
 **resolved** marks what Phase 1b checked against the client (its shader source, il2cpp metadata, prefab data). Enum and
-field names marked *metadata* come from the client's il2cpp metadata
+field names marked _metadata_ come from the client's il2cpp metadata
 (`Arknights_Data/il2cpp_data/Metadata/global-metadata.dat`, version 29, not encrypted: type and field names, nested
 types, the enum constants with their values; method bodies are native code and not read).
 
@@ -186,13 +186,13 @@ fetched them (our data's talent indexes → the prefabs' talent nodes, §33.17 `
 left out), caches the bundles' prefab lists under `.cache/fx/` (per bundle size + mtime) and writes, under
 `public/assets/local/fx/`:
 
-| file | content |
-|---|---|
-| `index.json` | §33.12: per unit (operator / enemy / token) the attack modes, skills, talents and common / general abilities (§33.17), projectiles and mount points; the projectiles; the generic keys; one summary per exported prefab |
-| `textures.json` | §33.8: texture key → size, wrap, filter, alpha, files |
-| `prefabs/<file>.json` | §33.4: one descriptor per effect prefab (effect key → file: `fx_file(key)` — the key itself when it is URL-safe (`[A-Za-z0-9_.-]`), else the safe form + `-` + the key's CRC32 in hex, e.g. `buff_ fragile_01` → `buff__fragile_01-9c1f…`) |
-| `tex/<key>.webp`, `tex/half/<key>.webp` (or `.png`) | §33.8: every texture (WebP q90 by default; optional lossless PNG), and a half-size copy for the light tier (both sides ≥ 64 px) |
-| `mesh/<key>.json` | §33.9: meshes of mesh particles, MeshRenderers, skinned meshes and mesh-shaped emitters |
+| file                                                | content                                                                                                                                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index.json`                                        | §33.12: per unit (operator / enemy / token) the attack modes, skills, talents and common / general abilities (§33.17), projectiles and mount points; the projectiles; the generic keys; one summary per exported prefab                    |
+| `textures.json`                                     | §33.8: texture key → size, wrap, filter, alpha, files                                                                                                                                                                                      |
+| `prefabs/<file>.json`                               | §33.4: one descriptor per effect prefab (effect key → file: `fx_file(key)` — the key itself when it is URL-safe (`[A-Za-z0-9_.-]`), else the safe form + `-` + the key's CRC32 in hex, e.g. `buff_ fragile_01` → `buff__fragile_01-9c1f…`) |
+| `tex/<key>.webp`, `tex/half/<key>.webp` (or `.png`) | §33.8: every texture (WebP q90 by default; optional lossless PNG), and a half-size copy for the light tier (both sides ≥ 64 px)                                                                                                            |
+| `mesh/<key>.json`                                   | §33.9: meshes of mesh particles, MeshRenderers, skinned meshes and mesh-shaped emitters                                                                                                                                                    |
 
 **The file list: `data/local-fx.json`** (written next to `data/local-assets.json`, `--manifest`; gitignored like it).
 It names every file, so the server's asset index hashes its URL: the server hands it out at `GET /data/local-fx.json` as
@@ -208,12 +208,12 @@ effects out while `tools/package.mjs FULL_ZIP_FX` is off. The runtime takes URLs
   count (entries), groups: { fx, fx/prefabs, fx/tex, fx/mesh } }
 ```
 
-| group | entries |
-|---|---|
-| `fx` | `index` `{ path, kind: 'FxIndex', version, set, prefabs }`, `textures` `{ path, kind: 'FxTextures', count }` |
-| `fx/prefabs` | effect key → `{ path, kind: 'FxPrefab' }` |
-| `fx/tex` | texture key → `{ path, w, h, kind: 'Texture2D', encoding?: 'png' \| 'webp', half? }` (`half`: the half-size copy's URL; default WebP entries omit `encoding`) |
-| `fx/mesh` | mesh key → `{ path, kind: 'FxMesh', verts }` |
+| group        | entries                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fx`         | `index` `{ path, kind: 'FxIndex', version, set, prefabs }`, `textures` `{ path, kind: 'FxTextures', count }`                                                  |
+| `fx/prefabs` | effect key → `{ path, kind: 'FxPrefab' }`                                                                                                                     |
+| `fx/tex`     | texture key → `{ path, w, h, kind: 'Texture2D', encoding?: 'png' \| 'webp', half? }` (`half`: the half-size copy's URL; default WebP entries omit `encoding`) |
+| `fx/mesh`    | mesh key → `{ path, kind: 'FxMesh', verts }`                                                                                                                  |
 
 Each JSON file starts with `format` (`fx-index`, `fx-textures`, `fx-prefab`, `fx-mesh`) and `version` (1; since Phase
 1c `index.json` 2 and the meshes 2, since Phase 1d `index.json` 3 — the changelog says what changed). A full run
@@ -285,12 +285,12 @@ Outside the keys, clamp to the first / last value (particle curves are evaluated
 
 **MinMaxCurve** (Unity's `minMaxState` modes):
 
-| encoding | mode | value |
-|---|---|---|
-| a number | Constant (0) | that number |
-| `{ min, max }` | TwoConstants (3) | lerp(min, max, r) |
-| `{ scalar, curve }` | Curve (1) | curve(t) × scalar |
-| `{ scalar, minCurve, maxCurve }` | TwoCurves (2) | lerp(minCurve(t), maxCurve(t), r) × scalar |
+| encoding                         | mode             | value                                      |
+| -------------------------------- | ---------------- | ------------------------------------------ |
+| a number                         | Constant (0)     | that number                                |
+| `{ min, max }`                   | TwoConstants (3) | lerp(min, max, r)                          |
+| `{ scalar, curve }`              | Curve (1)        | curve(t) × scalar                          |
+| `{ scalar, minCurve, maxCurve }` | TwoCurves (2)    | lerp(minCurve(t), maxCurve(t), r) × scalar |
 
 `t` is the normalized time the field is defined over: the system's time / `lengthInSec` for the start values and the
 emission rate (InitialModule `start*`, `rateOverTime`, burst counts), the particle's age / lifetime for the
@@ -304,13 +304,13 @@ after t (Unity's fixed mode: the first key whose time ≥ t).
 
 **MinMaxGradient**:
 
-| encoding | mode | value |
-|---|---|---|
-| `[r, g, b, a]` | Color (0) | that colour |
-| `{ min, max }` (colours) | TwoColors (2) | lerp(min, max, r) per component |
-| `{ gradient }` | Gradient (1) | gradient(t) |
-| `{ minGradient, maxGradient }` | TwoGradients (3) | lerp(min(t), max(t), r) |
-| `{ random }` | RandomColor (4) | random(gradient) — one random point of the gradient, per particle |
+| encoding                       | mode             | value                                                             |
+| ------------------------------ | ---------------- | ----------------------------------------------------------------- |
+| `[r, g, b, a]`                 | Color (0)        | that colour                                                       |
+| `{ min, max }` (colours)       | TwoColors (2)    | lerp(min, max, r) per component                                   |
+| `{ gradient }`                 | Gradient (1)     | gradient(t)                                                       |
+| `{ minGradient, maxGradient }` | TwoGradients (3) | lerp(min(t), max(t), r)                                           |
+| `{ random }`                   | RandomColor (4)  | random(gradient) — one random point of the gradient, per particle |
 
 **Vectors and colours**: `[x, y, z(, w)]`, `[r, g, b, a]`. A Unity `MultiModeParameter` (ShapeModule `radius`, `arc`,
 `m_MeshSpawn`) is `{ value, mode, spread, speed }` (mode: 0 Random, 1 Loop, 2 PingPong, 3 BurstSpread; `speed` a
@@ -318,17 +318,17 @@ MinMaxCurve).
 
 **References** (Unity PPtrs) are resolved:
 
-| encoding | meaning |
-|---|---|
-| `{ node }` | a GameObject of this prefab (§33.4 node id) |
-| `{ node, component }` | a component on that node (`'Transform'`, `'ParticleSystem'`, …) |
-| `{ material: i }` | `materials[i]` of this descriptor |
-| `{ mesh: key }` | a mesh file (§33.9); `'builtin:Quad'` etc. for Unity's built-in meshes |
-| `{ texture: key }` | a texture (§33.8) |
-| `{ clip: i }` | `clips[i]` of this descriptor |
-| `{ builtin: x }` | an asset of Unity's built-in resources (`x`: a built-in mesh name or its path id) |
-| `{ asset, name }` | any other asset (type, name) — informational |
-| `null` | no reference (Unity's null), or a reference the extractor could not resolve |
+| encoding              | meaning                                                                           |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `{ node }`            | a GameObject of this prefab (§33.4 node id)                                       |
+| `{ node, component }` | a component on that node (`'Transform'`, `'ParticleSystem'`, …)                   |
+| `{ material: i }`     | `materials[i]` of this descriptor                                                 |
+| `{ mesh: key }`       | a mesh file (§33.9); `'builtin:Quad'` etc. for Unity's built-in meshes            |
+| `{ texture: key }`    | a texture (§33.8)                                                                 |
+| `{ clip: i }`         | `clips[i]` of this descriptor                                                     |
+| `{ builtin: x }`      | an asset of Unity's built-in resources (`x`: a built-in mesh name or its path id) |
+| `{ asset, name }`     | any other asset (type, name) — informational                                      |
+| `null`                | no reference (Unity's null), or a reference the extractor could not resolve       |
 
 ### 33.4 The prefab descriptor (`prefabs/<file>.json`)
 
@@ -421,21 +421,22 @@ unit the emitter moves — projectile trails), `m_Bursts`: `[{ time, countCurve,
 repeatInterval, probability }]` (`m_BurstCount` is their number).
 
 **Over-lifetime modules** (t = age / lifetime):
-* `SizeModule`: `curve` (multiplies startSize); with `separateAxes` `curve` = X, `y`, `z`.
-* `RotationModule`: angular velocity `curve` (rad/s, Z); with `separateAxes` `x`, `y`, `curve` (Z).
-* `ColorModule`: `gradient` (MinMaxGradient, multiplies startColor).
-* `VelocityModule`: `x`, `y`, `z` (added velocity), `orbitalX` / `orbitalY` / `orbitalZ` (rad/s around the system
+
+- `SizeModule`: `curve` (multiplies startSize); with `separateAxes` `curve` = X, `y`, `z`.
+- `RotationModule`: angular velocity `curve` (rad/s, Z); with `separateAxes` `x`, `y`, `curve` (Z).
+- `ColorModule`: `gradient` (MinMaxGradient, multiplies startColor).
+- `VelocityModule`: `x`, `y`, `z` (added velocity), `orbitalX` / `orbitalY` / `orbitalZ` (rad/s around the system
   centre), `orbitalOffsetX/Y/Z`, `radial` (along centre → particle), `speedModifier` (multiplies the velocity),
   `inWorldSpace` (0 local, 1 world).
-* `ClampVelocityModule` (Limit Velocity): `magnitude` (or `x` / `y` / `z` with `separateAxis`), `dampen` (the share of
+- `ClampVelocityModule` (Limit Velocity): `magnitude` (or `x` / `y` / `z` with `separateAxis`), `dampen` (the share of
   the excess speed removed per step), `drag` (MinMaxCurve) with `multiplyDragByParticleSize` /
   `multiplyDragByParticleVelocity`, `inWorldSpace`. **Assumed**: Unity applies dampen once per simulation step
   (sub-steps of ≤ 1/30 s, §33.2); the client's data cannot show the step (engine code).
-* `ForceModule`: `x`, `y`, `z` (acceleration), `inWorldSpace`, `randomizePerFrame`.
-* `InheritVelocityModule`: `m_Mode` (0 Initial, 1 Current), `m_Curve`.
-* `LifetimeByEmitterSpeedModule`, `SizeBySpeedModule`, `RotationBySpeedModule`, `ColorBySpeedModule` (`range` = the
+- `ForceModule`: `x`, `y`, `z` (acceleration), `inWorldSpace`, `randomizePerFrame`.
+- `InheritVelocityModule`: `m_Mode` (0 Initial, 1 Current), `m_Curve`.
+- `LifetimeByEmitterSpeedModule`, `SizeBySpeedModule`, `RotationBySpeedModule`, `ColorBySpeedModule` (`range` = the
   speed interval mapped to 0…1).
-* `NoiseModule`: `strength` (with `separateAxes` `strength` / `strengthY` / `strengthZ`), `frequency`, `scrollSpeed`,
+- `NoiseModule`: `strength` (with `separateAxes` `strength` / `strengthY` / `strengthZ`), `frequency`, `scrollSpeed`,
   `damping` (strength proportional to frequency), `octaves`, `octaveMultiplier`, `octaveScale`, `quality` (0 1D, 1 2D,
   2 3D), `remap` / `remapY` / `remapZ` / `remapEnabled`, `positionAmount`, `rotationAmount`, `sizeAmount`. Unity's
   noise is curl noise; any smooth 3D noise of the same frequency and strength reads alike.
@@ -661,16 +662,16 @@ A curve drives one float of one component of node `node` (`path`: its path from 
 `node: null` + `pathHash` when the clip names an object the prefab does not have — Unity ignores those). Evaluate the
 keys at the clip time (§33.3; looping clips wrap at `length`, others hold their end values). `type` and `property`:
 
-| type | property | meaning |
-|---|---|---|
-| `Transform` | `localPosition.x/y/z`, `localScale.x/y/z` | the node's local position / scale |
-| `Transform` | `localRotation.x/y/z/w` | quaternion (normalize after evaluating) |
-| `Transform` | `localEulerAnglesRaw.x/y/z` | Euler degrees (Z, X, Y order, §33.2; e.g. `buff_stun`'s spin: z 0 → −720 over 10.03 s) |
-| `GameObject` | `m_IsActive` | > 0.5 = active |
-| `MeshRenderer`, `ParticleSystemRenderer`, `TrailRenderer`, `LineRenderer`, `SkinnedMeshRenderer` | `material.<prop>[.<c>]` (customType 22) | overrides a material property of that renderer only: c = `r g b a` (colours), `x y z w` (vectors — for `_MainTex_ST`: x, y scale, z, w offset), none (floats). Seen: `_TintColor`, `_MainColor`, `_MainTex_ST`, `_Amount`, `_Amount_02`, `_BorderWidth`, `_DissolveTex_ST`, `_DisturTex_ST` |
-| `TrailRenderer` / `LineRenderer` | `m_Parameters.widthMultiplier`, `m_Time`, … (customType 30 / 29) | the renderer field of that path |
-| `ParticleSystem` | dotted module path, e.g. `EmissionModule.rateOverTime.scalar`, `InitialModule.startColor.maxColor.a` (customType 27) | that serialized field of the system |
-| `MonoBehaviour` | the script's field | (16 bindings in the used set) |
+| type                                                                                             | property                                                                                                             | meaning                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Transform`                                                                                      | `localPosition.x/y/z`, `localScale.x/y/z`                                                                            | the node's local position / scale                                                                                                                                                                                                                                                           |
+| `Transform`                                                                                      | `localRotation.x/y/z/w`                                                                                              | quaternion (normalize after evaluating)                                                                                                                                                                                                                                                     |
+| `Transform`                                                                                      | `localEulerAnglesRaw.x/y/z`                                                                                          | Euler degrees (Z, X, Y order, §33.2; e.g. `buff_stun`'s spin: z 0 → −720 over 10.03 s)                                                                                                                                                                                                      |
+| `GameObject`                                                                                     | `m_IsActive`                                                                                                         | > 0.5 = active                                                                                                                                                                                                                                                                              |
+| `MeshRenderer`, `ParticleSystemRenderer`, `TrailRenderer`, `LineRenderer`, `SkinnedMeshRenderer` | `material.<prop>[.<c>]` (customType 22)                                                                              | overrides a material property of that renderer only: c = `r g b a` (colours), `x y z w` (vectors — for `_MainTex_ST`: x, y scale, z, w offset), none (floats). Seen: `_TintColor`, `_MainColor`, `_MainTex_ST`, `_Amount`, `_Amount_02`, `_BorderWidth`, `_DissolveTex_ST`, `_DisturTex_ST` |
+| `TrailRenderer` / `LineRenderer`                                                                 | `m_Parameters.widthMultiplier`, `m_Time`, … (customType 30 / 29)                                                     | the renderer field of that path                                                                                                                                                                                                                                                             |
+| `ParticleSystem`                                                                                 | dotted module path, e.g. `EmissionModule.rateOverTime.scalar`, `InitialModule.startColor.maxColor.a` (customType 27) | that serialized field of the system                                                                                                                                                                                                                                                         |
+| `MonoBehaviour`                                                                                  | the script's field                                                                                                   | (16 bindings in the used set)                                                                                                                                                                                                                                                               |
 
 Unresolvable properties would read `crc:<n>` (none in the sample). Clips are decoded from Unity's streamed (Hermite
 segments), dense (sampled; written as linear keys) and constant tracks; legacy clips from their explicit curves.
@@ -679,11 +680,12 @@ segments), dense (sampled; written as linear keys) and constant tracks; legacy c
 
 `{ class, namespace, enabled, fields }` — every MonoBehaviour with its serialized fields (Unity names, references
 resolved per §33.3; `_bodyTransofrm` is the client's spelling). Disabled behaviours (`enabled: false`) do nothing.
-Semantics below are read from the field names, the data and the client's type, field and enum names (*metadata*);
+Semantics below are read from the field names, the data and the client's type, field and enum names (_metadata_);
 **resolved** marks what was checked against the client's shader source or metadata, **assumed** what still is not.
 
 **`ParticleEffect`** (Torappu.Battle.Effects — the root of most effects; 3,630 in the used set):
-* `_spawnLocation` — where the game places the effect on its owner (*metadata* SpawnLocation): 0 NONE, 1 FOOT_POINT,
+
+- `_spawnLocation` — where the game places the effect on its owner (_metadata_ SpawnLocation): 0 NONE, 1 FOOT_POINT,
   2 HIT_POINT, 3 MUZZLE_POINT, 4 HEAD_POINT, 5 GROUND_CENTER, 6 MUZZLE_POINT_WITHOUT_ROTATION, 7 GROUND_CENTER_WITH_ZERO_HEIGHT,
   8 MP_SPECIAL_0, 9 MP_SPECIAL_1, 10 MP_SPECIAL_2, 11 MP_SPECIAL_3, 12 CAMERA, 13–16 MP_SPECIAL_4–7, 17 TILE_CENTER,
   18–25 MP_SPECIAL_8–15, 26 GROUND_CENTER_WITH_TILE_HEIGHT, 27–34 MP_SPECIAL_16–23, 35 GROUND_CENTER_WITH_HIGHLAND_HEIGHT.
@@ -701,11 +703,11 @@ Semantics below are read from the field names, the data and the client's type, f
   X), the FaceSwitcher's turn for a unit facing left (180° about the skeleton plane's up axis: the client tweens that
   node's rotation to turn a unit) and, for a point a BoneFollower keeps on a bone, the bone's angle — such prefabs are
   authored along the point, unturned about X (灰毫's `ashlok_attack_01_start`).
-* `_rotateType` (*metadata* RotateType): 0 NONE, 1 FLIP_TWO_SIDE (mirror for a left-facing owner), 2 FOUR_DIRECTION,
+- `_rotateType` (_metadata_ RotateType): 0 NONE, 1 FLIP_TWO_SIDE (mirror for a left-facing owner), 2 FOUR_DIRECTION,
   3 FIXED_DIRECTION, 4 ANY_DIR; `_leftIsDefault` (the art faces left), `_mainDir`, `_useBodyRotation`, `_rotationY` /
   `_rotationZ` / `_flipZ` (`{node}`: the helper nodes the direction turns / flips — e.g. `inside_attack_01_hit`'s
   `rotation_y`).
-* `_delayToPlay` (s before the systems start), `_delayToFinish` (s the effect lingers after it is finished, then it is
+- `_delayToPlay` (s before the systems start), `_delayToFinish` (s the effect lingers after it is finished, then it is
   recycled), `_maxLifetime` (s, −1 none), `_randomPlayDelay`, `_isLoop`, `_inactiveOnFinish` (`[{node}]` hidden when it
   finishes: when the game stops it or its content has ended, through the linger), `_subFXDelayConfigs`, `_holdByOwner`
   (its owner holds it: the effect moves with the unit — §33.16 Placement; **assumed** from the client's names
@@ -713,7 +715,7 @@ Semantics below are read from the field names, the data and the client's type, f
   starts, buffs and statuses, 0 on the hits and ground ranges), `_overwriteHeight` / `_heightOffset` (place at this height),
   `_usePlaybackSpeed` / `_limitedPlaybackSpeed` (follow the owner's attack speed, capped), `_preloadCnt` (pool size
   hint), `_allowAutoReuse`, `_disableBattleEffectShrink`, `_ignoredByParticleEffectManager`, `_toggleMeshRendererWhenPause`.
-* An effect is finished when every non-looping system has ended and has no live particle (and its clips have ended);
+- An effect is finished when every non-looping system has ended and has no live particle (and its clips have ended);
   looping effects run until the game stops them (a status ends, a skill ends, a projectile arrives).
 
 **`ProjectileEffect`** (the flying part of a projectile, §33.12): `_mainDir`, `_resetMainDir`, `_rotate180Y`,
@@ -740,7 +742,7 @@ texture slot, `<propertyName>0…3` = `_Rotation0` (texture 1, `_MainTex`), `_Ro
 behaviour sets them at run time. **Assumed**: R = (cos θ, sin θ, −sin θ, cos θ) for its angle θ (the standard 2D
 rotation, so u′ = cos θ·u − sin θ·v), and `_HG_UV_ROTATION` = 1 while it runs.
 
-**`FollowMountPoint`**: keeps the effect on a mount point of its owner (*metadata* MountPointType): 0 FOOT, 1 HIT,
+**`FollowMountPoint`**: keeps the effect on a mount point of its owner (_metadata_ MountPointType): 0 FOOT, 1 HIT,
 2 MUZZLE, 3 HEAD, 4 UI, 5 SPECIAL_0, 6 SPECIAL_1, 7 GROUND, 8 SPECIAL_2, 9 SPECIAL_3, 10 SPECIAL_4, 11–29
 SPECIAL_5–SPECIAL_23 — sample: `buff_frozen` 0, `common_root_01` 1, `enemy_tidmag_attack_01_start_01` 2, `buff_stun` /
 `buff_cold` 3, `greyy_attack_01_start` 5; `_followScale` / `_followScaleSign` / `_scaleMultiplier`,
@@ -786,9 +788,9 @@ S3, 琳琅诗怀雅's trait). [ASSUMED]: the client's pause hides the effect (Un
 `_pauseWhenAbnormalFlag(s)`, `_checkAbnormalImmune` + `_pauseWhenAbnormalImmune`, `_checkNotInAbnormalFlag` +
 `_pauseWhenNotInAbnormalFlag`, `_checkAbnormalCombo` + `_pauseWhenAbnormalCombo`, `_checkContainBuff` + keys,
 `_checkFaceToBack` / `_checkFaceToRight`, `_checkDisappear`, `_checkUnitModeIndex`, `_checkState`, `_checkOnPlay`,
-`_requireAllConditions`, `_disableMeshRendererWhenPause`. Each `_check…` is a *metadata* PauseEffectIf.CheckType:
+`_requireAllConditions`, `_disableMeshRendererWhenPause`. Each `_check…` is a _metadata_ PauseEffectIf.CheckType:
 0 NOT_CHECK, 1 CHECK_YES (pause while the condition holds), 2 CHECK_NO (pause while it does not) — not a boolean; the
-`_pauseWhen…` value it tests is read only when the check is 1 or 2 (a 0 there is a value, not "off"). Flags (*metadata*
+`_pauseWhen…` value it tests is read only when the check is 1 or 2 (a 0 there is a value, not "off"). Flags (_metadata_
 AbnormalFlag): 0 STUNNED, 5 INVINCIBLE, 9 INVISIBLE, 11 DISARMED, 12 SILENCED, 13 UNMOVABLE, 16 FROZEN, 17 CAMOUFLAGE,
 23 COLD, 25 LEVITATE, 33 FEARED, 39 PALSY, 43 DOZE, 45 GROUND_BOUND, …; combos (AbnormalCombo): 0 SLEEPING,
 1 SHELTERING, 2 ISOLATE. **Resolved** examples: `buff_stun` pauses while its owner is immune to STUNNED (immune check 1,
@@ -813,8 +815,8 @@ a sound — the runtime's audio may play it), and the long tail (55 classes in t
 ```
 
 `version` is 2 since Phase 1c and 3 since Phase 1d (the changelog lists what each added; an older reader finds every
-field it reads where it was). **Unit** (`char_*` from charpack/, `enemy_*` from battle/enm_pfb_*, tokens from
-pkgrps/btl_pfb_tokens_*):
+field it reads where it was). **Unit** (`char_*` from charpack/, `enemy_*` from battle/enm_pfb__, tokens from
+pkgrps/btl_pfb_tokens__):
 
 ```
 { kind: 'char' | 'enemy' | 'token', prefab (bundle), rootClass ('Character' | 'Enemy' | …),
@@ -848,7 +850,7 @@ Emit = { effects: [key…], slots?: [key | null…], directionType, oneshot, sta
 `modes[0]` (`Default`) is the normal attack; the others are the modes a skill switches to (`S1` = skill 1's attack,
 named by the client; a skill's `mode` names it, below). An attack's `cast` effects play on the attacker, its `hit`
 effects on each target hit (melee and direct attacks), and a projectile's own `onHit` effects where the projectile
-arrives. **Resolved** (*metadata*): an Emit row is a `Torappu.Battle.Abilities.UberEffectEmitter` option —
+arrives. **Resolved** (_metadata_): an Emit row is a `Torappu.Battle.Abilities.UberEffectEmitter` option —
 `CastEffectOptions` (`cast`, `inputTarget`, `castTarget`: `_oneshot`, `_startEvent`, `_endEvent`, …),
 `HitEffectOptions` (`hit`: `_oneshot`, `_endEvent` — it starts at each hit on a target, the emitter's OnCastOnTarget),
 `AttachEffectOptions` (`attach`: from the ability's attach to its detach, no events); `startEvent` / `endEvent` are
@@ -857,11 +859,11 @@ arrives. **Resolved** (*metadata*): an Emit row is a `Torappu.Battle.Abilities.U
 effect plays from its start event (a one-shot just plays there) and a looping one stops at its end event. In the used
 set the units' cast rows start at 2 (662) or 4 (79, the spell — the moment the attack fires) and end at 3 (719) or 6
 (21). `directionType`
-(*metadata* UberEffectEmitter.EffectOptions.DirectionType): 0 NONE, 1 L_OR_R, 2 U_OR_D, 3 FOUR_DIR, 4 UD_OR_LR,
+(_metadata_ UberEffectEmitter.EffectOptions.DirectionType): 0 NONE, 1 L_OR_R, 2 U_OR_D, 3 FOUR_DIR, 4 UD_OR_LR,
 5 FOUR_DIR_FIXED. `effects` are the keys a row plays: for 0 the first slot only (the client fills the other slots of
 some NONE rows with leftovers — 5 rows of the used set, one naming a key the client lacks — which the game does not
 play; the variants by facing then come from the effect's own `SwitchableEffectByFaceDirection`, §33.11), else every
-distinct key, and `slots` holds the effect per facing as *metadata* `Torappu.SharedConsts.Direction` indexes it:
+distinct key, and `slots` holds the effect per facing as _metadata_ `Torappu.SharedConsts.Direction` indexes it:
 0 UP (the back view), 1 RIGHT, 2 DOWN (the front view), 3 LEFT (null: nothing; L_OR_R rows use 1 / 3, U_OR_D rows
 0 / 2). `hookEffectAfterFirstAttack` (a key or '') replaces the row's effect from the second attack on; a row may have
 only that. Keys the client does not have are dropped (the extractor logs them).
@@ -879,20 +881,20 @@ component order — `{ class, …settings }`, the settings being the fields the 
 underscore; PPtrs dropped; effect / projectile keys lower case) — and every row says whose it is (`emitter`: an index
 into `emitters`). The rows a subclass keeps in groups join the lists with the group's index:
 
-* `MultiHitUberEffectEmitter._hitGroups` (`hit` rows; `_castGroups` / `_timesBasedHitEffects` the same, empty in this
+- `MultiHitUberEffectEmitter._hitGroups` (`hit` rows; `_castGroups` / `_timesBasedHitEffects` the same, empty in this
   client): `group` = the group, played on one hit of the attack — **assumed** (engine code): hit k of a cast plays group
   min(k, last); with the emitter's `useLoopHitEffect` 1 group k mod n, with `useRandomHitEffect` 1 a random one;
   `keepBaseHitEffect` 1 also plays its rows without a group (no MultiHit emitter of this client has both);
   `oncePerTarget` 1: once per target per cast. The emitter's `groups` gives each group list's length (a group without
   rows still counts: the 2nd of 3 groups may play nothing).
-* `UberAnimationEffectEmitter._replaceGroup` (`effectOptions` → `cast`, `hitEffectOptions` → `hit`): `group` and
+- `UberAnimationEffectEmitter._replaceGroup` (`effectOptions` → `cast`, `hitEffectOptions` → `hit`): `group` and
   `anim`, the animation the group belongs to; the emitter's `sourceAnimKey` (the attack animation it replaces),
-  `loopType` and `replaceAnims` (the group animations in order). **Resolved** (v3, *metadata*
+  `loopType` and `replaceAnims` (the group animations in order). **Resolved** (v3, _metadata_
   UberAnimationEffectEmitter.LoopType, written as `loopTypeName`): 0 LOOP — the attack plays the group animations in
   turn instead of `sourceAnimKey` —, 1 RANDOM — a random one per attack (version 2 of this text assumed 1 meant in
   turn); **assumed**: a row with `anim` plays when the attack plays that animation, the rows without `anim` on every
   attack.
-* another list of rows keeps its field name (`field`, e.g. `VigilWolfEffectEmitter._vigilWolfCastEffects`, whose rows
+- another list of rows keeps its field name (`field`, e.g. `VigilWolfEffectEmitter._vigilWolfCastEffects`, whose rows
   carry the `buffKey` the owner must have).
 
 A row with `group` or `anim` is conditional: a version-1 reader that plays every row of `hit` plays every group on
@@ -968,7 +970,7 @@ Use = { role, keys: [key…], from ('UberEffectEmitter._castEffects', 'ActiveBuf
         projectileKey?, extraProjectileKeys?, life?, loopType? }        (v3, §33.17)
 ```
 
-`rootClass` (v2) is the class of the skill root deriving from *metadata* `Torappu.Battle.Skill` — `CastSkill` (900 of
+`rootClass` (v2) is the class of the skill root deriving from _metadata_ `Torappu.Battle.Skill` — `CastSkill` (900 of
 the client's 1,549 skill prefabs), `PassiveSkill`, `AppearSkill` (a summon's or a deploy skill), `ReplacementSkill` /
 `ReplacementSkillFixed` (one cast that replaces the next attack), `AttachOrDetachSkill`, `CastSkillWithLimitTimes`,
 `CastTokenSkill`, `ToggleSkill`, `BurstCastSkill`, … (helpers on the same node — `BuffDuringSkill`, `BuffAfterSkill`,
@@ -993,21 +995,21 @@ below). A summon's skills (`sktok_*`, `skcom_*`: every `skill` object of its dat
 `[n]` suffix dropped) are `[uc]skills.ab` prefabs like the operators': in `units[token].skills` and `index.skills`.
 
 The extractor reads every behaviour of the skill prefab (its emitters, abilities, buffs, the Odin action graphs some
-abilities carry) and the client's buff templates (`config/buff_template_holder.ab`, *metadata*
-`Torappu.Battle.BuffTemplate`: `templateKey`, `effectKey`, `eventToActions` keyed by *metadata* `Torappu.Battle.Buff/Event`),
+abilities carry) and the client's buff templates (`config/buff_template_holder.ab`, _metadata_
+`Torappu.Battle.BuffTemplate`: `templateKey`, `effectKey`, `eventToActions` keyed by _metadata_ `Torappu.Battle.Buff/Event`),
 and gives every effect a role — when the runtime plays it on the sim's skill timeline:
 
-| role | when | from |
-|---|---|---|
-| `start` | once when the skill starts (for a one-cast skill — `ReplacementSkill` — its cast) | one-shot cast rows (start event 2 / 4 / 0), `_beginEffect`, `_overrideStartEffect` (an AppearSkill's: the unit's deploy effect while it fights with that skill — Character.GetStartEffect returns it before the mode's `overrideStartEffect` and the unit's `_startEffect`; 0.3.1), `_startEffect`, `_chantSuccessEffects`, a buff template's action at ON_BUFF_START / ON_SKILL_START |
-| `loop` | while the skill lasts (or the buff carrying it: `on` says on whom) | looping cast rows (start → end event), attach rows, a buff's effect (`overrideEffectKey`, else its template's `effectKey`), aura `_effects`, channel emitters, buffs a template creates |
-| `range` | the skill's area marker (loop or one-shot by `oneshot`) | a cast row or a field named `*_range*`, `RangeEffectEmitter`, `_tileEffectKey` |
-| `cast` | each ability use while a buff lasts | a template's action at ON_ABILITY_START / ON_ABILITY_SPELL_ON / ON_BEFORE_ATTACK |
-| `hit` | each target hit (on the target) | hit / castTarget / inputTarget rows (and `MultiHitUberEffectEmitter` groups), `_hitEffect(Key)`, a template's action at ON_OUTPUT_DAMAGE / ON_AFTER_ATTACK / …, a target buff's start action |
-| `end` | when the skill (or the buff) ends | cast rows starting at 1 / 3 / 5 / 6 or named `*_end`, `_endEffect`, `_beforeEndEffects`, ON_BUFF_FINISH / ON_SKILL_FINISH actions |
-| `ready` | while the skill is ready to cast | `ReadySkillEffect`, an enemy's `ReadyEnemySkillEffect` (v2) |
-| `trigger` | a buff's other events (periodic ON_BUFF_TRIGGER, reactive ON_TAKE_DAMAGE, …; `event` names it) | template actions |
-| `other` | not placed | (none in the used set) |
+| role      | when                                                                                           | from                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`   | once when the skill starts (for a one-cast skill — `ReplacementSkill` — its cast)              | one-shot cast rows (start event 2 / 4 / 0), `_beginEffect`, `_overrideStartEffect` (an AppearSkill's: the unit's deploy effect while it fights with that skill — Character.GetStartEffect returns it before the mode's `overrideStartEffect` and the unit's `_startEffect`; 0.3.1), `_startEffect`, `_chantSuccessEffects`, a buff template's action at ON_BUFF_START / ON_SKILL_START |
+| `loop`    | while the skill lasts (or the buff carrying it: `on` says on whom)                             | looping cast rows (start → end event), attach rows, a buff's effect (`overrideEffectKey`, else its template's `effectKey`), aura `_effects`, channel emitters, buffs a template creates                                                                                                                                                                                                |
+| `range`   | the skill's area marker (loop or one-shot by `oneshot`)                                        | a cast row or a field named `*_range*`, `RangeEffectEmitter`, `_tileEffectKey`                                                                                                                                                                                                                                                                                                         |
+| `cast`    | each ability use while a buff lasts                                                            | a template's action at ON_ABILITY_START / ON_ABILITY_SPELL_ON / ON_BEFORE_ATTACK                                                                                                                                                                                                                                                                                                       |
+| `hit`     | each target hit (on the target)                                                                | hit / castTarget / inputTarget rows (and `MultiHitUberEffectEmitter` groups), `_hitEffect(Key)`, a template's action at ON_OUTPUT_DAMAGE / ON_AFTER_ATTACK / …, a target buff's start action                                                                                                                                                                                           |
+| `end`     | when the skill (or the buff) ends                                                              | cast rows starting at 1 / 3 / 5 / 6 or named `*_end`, `_endEffect`, `_beforeEndEffects`, ON_BUFF_FINISH / ON_SKILL_FINISH actions                                                                                                                                                                                                                                                      |
+| `ready`   | while the skill is ready to cast                                                               | `ReadySkillEffect`, an enemy's `ReadyEnemySkillEffect` (v2)                                                                                                                                                                                                                                                                                                                            |
+| `trigger` | a buff's other events (periodic ON_BUFF_TRIGGER, reactive ON_TAKE_DAMAGE, …; `event` names it) | template actions                                                                                                                                                                                                                                                                                                                                                                       |
+| `other`   | not placed                                                                                     | (none in the used set)                                                                                                                                                                                                                                                                                                                                                                 |
 
 An emitter row's role is relative to the cast of the ability it serves (`ability`): for an `ActiveBuffAbility` or a
 `ReplacementSkill`'s single attack that cast is the skill's start, so `start` / `end` / `loop` follow the skill; when the
@@ -1057,7 +1059,7 @@ extractor writes the projectile class's own and names the line `link`. A reader 
 the target and on its tile when the projectile starts — 溯光星源 S3's lightning, whose projectile has no flying effect
 (a SimpleProjectile with a 0.517 s LIMITED life: a timer whose hit comes at its end); `onHit` at each target hit.
 
-`movement.class` is `AdvancedMovement` (fields `speed` in tiles/s, `moveType` — *metadata* MoveType: 0 NONE,
+`movement.class` is `AdvancedMovement` (fields `speed` in tiles/s, `moveType` — _metadata_ MoveType: 0 NONE,
 1 TRACE_TARGET_WITH_SPEED, 2 TRACE_TARGET_WITHIN_TIME, 3 TWO_POINTS, 4 FIXED_DIRECTION, 5 FIXED_DISTANCE,
 6 FUNC_ANGLE_AND_TIME, 7 FUNC_INIT_SPEED_AND_ACC, 8 FUNC_CURVE_AND_X_LENGTH, 9 FUNC_TURN_AND_WAVE_TO_TARGET —
 `rotateToTarget`, `comeBack`, `delayToStart`, …) or `ParacurveMovement` (`speed`, `raiseHeight`,
@@ -1065,26 +1067,27 @@ the target and on its tile when the projectile starts — 溯光星源 S3's ligh
 ParacurveMovement OnInit / OnTick / _CalculateNextPosition): the projectile starts at the shooter's mount point and
 crosses the ground at `speed` homing on the target's point; its raise h is `raiseHeight` (`useRandomHeight`: a value
 in `randomHeightRange`), 0 when the ground distance is not above `noRaiseHeightThreshold`; with H = max(0, start height
-+ h − end height) and T = distance / speed it climbs at √(2gh) under g = 2(√h + √H)²/T² — it tops out h above its
-start — and after the top g is re-solved each tick to land on the target's current height; `inverseParacurve`
-(`randomInverseParacurve`: a coin) flies the mirror image. As a function of the flight fraction k the height is
-start + 2√h·s·k − s²·k² (s = √h + √H) whatever T is. **Resolved** (0.3.1, history §34.6: their Comeback state): a
-movement with `comeBack` turns, after the hit, into a leg back to the source's HitPoint at `speed` ×
-`comeBackSpeedScale` (跃跃's `projectile_chr_caper` 15 × 0.25 = 3.75 tiles/s, the sim's BOOMERANG_RETURN_SPEED), stepping
-at that speed toward the HitPoint as it is now — a duration locked at the turn would cover a thrower who moves in the
-original time, faster than 3.75 —, a ParacurveMovement along an arc rebuilt only when its start height, end height or
-ground distance changes; the projectile keeps its main effect until it is back and then
-clears it, and a source gone takes nothing back — 10 projectiles (跃跃's, 娜仁图亚's). The pause before that leg is not
-1 s: on a ParacurveMovement / NarantS3Movement `delayAfterReached` is 0 or 1 (a flag) and `delayTime` is the seconds
-(0.01 on `projectile_chr_caper_s2` / `_s2_1` and `projectile_chr_narant_s3` / `_s3_1` / `_s3_2`); on an AdvancedMovement
-`delayAfterReached` itself is the seconds (0.01, or 0 on `narant_s2`). 0.01 s is under one sim tick, the return
-projectile already waits for the next tick, and the visual turns back on the hit so it stays on the sim's catch
-[ASSUMED: the raw float pmUpdateAfterReach waits at +0xec is `delayTime`]. `AmiyaS2Movement` (安洁莉娜 S2): straight and homing in `time` s
-after a start phase of `startDuration` towards `startDistance` in a random direction, its body at
-(0, sin φ · `yAnimateOffset`, 0) across the flight, φ advancing 2π · `yAnimateSpeed` per second from a random start. The
-sim keeps its own projectile speeds; the visual flies its flying effect along the sim's flight and plays `onHit` at the
-target's HitPoint (`onReached` where it lands). Graphic / logic pairs (`projectile_amgoat_s3_graphic` / `_logic`) are
-listed as nested projectiles.
+
+- h − end height) and T = distance / speed it climbs at √(2gh) under g = 2(√h + √H)²/T² — it tops out h above its
+  start — and after the top g is re-solved each tick to land on the target's current height; `inverseParacurve`
+  (`randomInverseParacurve`: a coin) flies the mirror image. As a function of the flight fraction k the height is
+  start + 2√h·s·k − s²·k² (s = √h + √H) whatever T is. **Resolved** (0.3.1, history §34.6: their Comeback state): a
+  movement with `comeBack` turns, after the hit, into a leg back to the source's HitPoint at `speed` ×
+  `comeBackSpeedScale` (跃跃's `projectile_chr_caper` 15 × 0.25 = 3.75 tiles/s, the sim's BOOMERANG_RETURN_SPEED), stepping
+  at that speed toward the HitPoint as it is now — a duration locked at the turn would cover a thrower who moves in the
+  original time, faster than 3.75 —, a ParacurveMovement along an arc rebuilt only when its start height, end height or
+  ground distance changes; the projectile keeps its main effect until it is back and then
+  clears it, and a source gone takes nothing back — 10 projectiles (跃跃's, 娜仁图亚's). The pause before that leg is not
+  1 s: on a ParacurveMovement / NarantS3Movement `delayAfterReached` is 0 or 1 (a flag) and `delayTime` is the seconds
+  (0.01 on `projectile_chr_caper_s2` / `_s2_1` and `projectile_chr_narant_s3` / `_s3_1` / `_s3_2`); on an AdvancedMovement
+  `delayAfterReached` itself is the seconds (0.01, or 0 on `narant_s2`). 0.01 s is under one sim tick, the return
+  projectile already waits for the next tick, and the visual turns back on the hit so it stays on the sim's catch
+  [ASSUMED: the raw float pmUpdateAfterReach waits at +0xec is `delayTime`]. `AmiyaS2Movement` (安洁莉娜 S2): straight and homing in `time` s
+  after a start phase of `startDuration` towards `startDistance` in a random direction, its body at
+  (0, sin φ · `yAnimateOffset`, 0) across the flight, φ advancing 2π · `yAnimateSpeed` per second from a random start. The
+  sim keeps its own projectile speeds; the visual flies its flying effect along the sim's flight and plays `onHit` at the
+  target's HitPoint (`onReached` where it lands). Graphic / logic pairs (`projectile_amgoat_s3_graphic` / `_logic`) are
+  listed as nested projectiles.
 
 **Skin** (mount points): `{ source, graphic, points: { name: { facing: { pos, bone, path, rot, followRot? } } } }`
 (`rot` / `followRot` since 2026-10-15, below). `pos` is the point in
@@ -1129,14 +1132,14 @@ sits on its owner without loading the descriptor).
 a half-size copy), 43 meshes, 9 units, 11 projectiles, 12 skills — 6.8 MB (descriptors 2.2 MB, textures 3.9 MB, meshes
 0.4 MB, index 0.1 MB):
 
-* the keys of the brief (`FX_SAMPLE_KEYS`): `common_hit_01`, `common_firemagic_hit_01`, `common_enemy_hit_01`,
+- the keys of the brief (`FX_SAMPLE_KEYS`): `common_hit_01`, `common_firemagic_hit_01`, `common_enemy_hit_01`,
   `common_char_die_01`, `common_enemy_die_01`, `common_char_birth_01`, `buff_stun`, `buff_frozen`,
   `buff_autochess_frozen`, `buff_sleep`, `buff_burn`, `buff_cold`, the 隐现 (`inside_attack_01_*`), 格雷伊 (`greyy_*`),
   赫默 (`silent_attack_01_trail` + `myrrh_attack_01_hit`), 伊芙利特 (`ifrit_attack_01_start`, `ifrit_skill_03_*`),
   艾雅法拉 (`amgoat_skill_03_*`), 法术大师 (`lazerd_attack_01_*`) sets and `enemy_tidmag_attack_01_hit`;
-* every effect the sample units reference (`FX_SAMPLE_UNITS`: `char_498_inside`, `char_253_greyy`, `char_108_silent`,
+- every effect the sample units reference (`FX_SAMPLE_UNITS`: `char_498_inside`, `char_253_greyy`, `char_108_silent`,
   `char_134_ifrit`, `char_180_amgoat`, `enemy_1041_lazerd(_2)`, `enemy_1161_tidmag(_2)`) and the generic keys;
-* one prefab per rarer feature (`FX_COVERAGE_KEYS`): mesh-shaped emitter `swire2_skill_02_range`, ribbon trail
+- one prefab per rarer feature (`FX_COVERAGE_KEYS`): mesh-shaped emitter `swire2_skill_02_range`, ribbon trail
   `kroos2_attack_trail_01`, particle trails `bldsk_attack_01_start`, rate over distance `vendla_attack_trail_01`, orbital
   velocity `akkord_skill_02_buff_01`, velocity alignment `jesca2_skill_01_trail_01`, horizontal billboards
   `chen2_skill_02_range_01`, custom-data shaders `enemy_tgshd_attack_start_01`, clips on GameObject.active
@@ -1146,7 +1149,7 @@ a half-size copy), 43 meshes, 9 units, 11 projectiles, 12 skills — 6.8 MB (des
   (`chen2_skill_01_buff_02`, `indigo_skill_01_buff_02`, `angel2_attack_loop_start_01`, `sbell2_ground_01`,
   `lumen_skill_02_hit`, `glady_skill_01_line`, `phatm2_skill_03_buff_02`, `etlchi_innate_hit_01`, `enemy_crstf_buff_01`,
   `yu_skill1_attack_01`, `aglna2_skill_02_buff_weapon_02`);
-* the keys those prefabs' behaviours name (a second pass): `amgoat_skill_03_buff_end`, `angel2_attack_up_loop_start_01`,
+- the keys those prefabs' behaviours name (a second pass): `amgoat_skill_03_buff_end`, `angel2_attack_up_loop_start_01`,
   `angel2_attack_down_loop_start_01`, `chen2_skill_01_buff_02_b`, `common_disarm_icon`, `indigo_skill_01_buff`.
 
 Checked on the output: clip decoding against known values (`buff_stun` z 0 → −720 over 10.03 s; the gate pulse's
@@ -1186,22 +1189,22 @@ every HitPoint of the set is now within 0.33 of the feet across and 1.15 up. The
 (`SP_FX_ROOT`, §33.1), now over every attack, combat, sub-ability, charge group and enemy skill, the skins' hit points
 and the meshes' colours as well.
 
-* **Mode attacks.** The subclass emitters (§33.12): 15 MultiCharge attacks of 深靛, 黑键 and 维伊 (维伊's six are the
+- **Mode attacks.** The subclass emitters (§33.12): 15 MultiCharge attacks of 深靛, 黑键 and 维伊 (维伊's six are the
   sub-abilities of an AbilitySelectableGroup), 19 MultiHit attacks with 46 hit groups (8 operators and
   `enemy_1535_wlfmster`), 16 UberAnimation emitters of 10 operators (22 rows with `anim`; 圣聆初雪's and 谬因's name none:
   empty replace groups next to a plain emitter). Operators with attack rows: 202 of 210 (189 in version 1); enemies 197
   of 243 (75): `combat` is in 220 enemy modes, the only attack in 169; summons 21 of 57 (19). Sub-abilities: 66 operator
   attacks and 2 combats, 8 enemy, 2 summon; `attack.emitters` on 39 operator attacks.
-* **Charge.** 深靛: an AbilityChargeableGroup of 3 energies, its node's emitter with 4 per-energy loop groups, 3 store
+- **Charge.** 深靛: an AbilityChargeableGroup of 3 energies, its node's emitter with 4 per-energy loop groups, 3 store
   abilities (Default, S1, S2 — each with its projectile, mounts SPECIAL_1, SPECIAL_2, SPECIAL_3, SPECIAL_0 and a 4-group
   one-shot emitter). 黑键: an AbilityExChargeGroup of 3 ExCharge abilities (Default, S1: a normal emitter with 4 + 4
   groups and an elite one, `isExEffectEmitter`, with 1 + 1, mounts SPECIAL_0–3 and elite SPECIAL_4; S3: elite only,
   5 + 5, `forceExCharge`). 维伊: an AbilityChargeableGroup of 9 energies, `mergeSize` 3, its node's emitter with 5 + 5
   energy and 4 + 4 merged groups, 3 store abilities (Default, also released in S1; S2; S3).
-* **Skills.** `rootClass`: CastSkill 369, ReplacementSkill 38, ReplacementSkillFixed 37, PassiveSkill 34,
+- **Skills.** `rootClass`: CastSkill 369, ReplacementSkill 38, ReplacementSkillFixed 37, PassiveSkill 34,
   CastSkillWithLimitTimes 27, AppearSkill 26, AttachOrDetachSkill 20, CastSkillWithSuspendable 15, MultiAppearSkill 9,
   CastTokenSkill 7, … The 10 skills with MultiHit groups (§33.12) carry `group`.
-* **Enemies' and summons' skills**, against the game's roster (tools/vfx-skill-coverage.mjs's (unit, skill) pairs: 126
+- **Enemies' and summons' skills**, against the game's roster (tools/vfx-skill-coverage.mjs's (unit, skill) pairs: 126
   of enemies, 78 of summons): 123 enemy pairs have an entry (120 skill entries on 78 enemies, 91 with uses; the copies
   of 4 bosses' skills differ by mode) and 71 summon pairs (66 summon skills, 22 with uses). Without one:
   `enemy_1174_duholy(_2)` `Flame` (the prefab has no such node: an attack and talents only), `enemy_9023_acdums`
@@ -1221,20 +1224,20 @@ role, its ability, its events and its carrier — the module header; `render/vfx
 "Official battle effects", Skills) and a unit's attacks from its modes (`render/vfx/wiring.js`). What it reads of
 index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) — and what it does with them:
 
-* **A unit's skill**: the unit by FxWiring's candidates (a stand-in's or a 自选 pick's operator, the chess' operator,
+- **A unit's skill**: the unit by FxWiring's candidates (a stand-in's or a 自选 pick's operator, the chess' operator,
   the spine, the def id), its skill from our data record's `skills[]` by the loadout's index (`prefabId`, else
   `skillId`), looked up in the unit's `skills`, then in `skills`; without a record, `skchr_<code>_<index + 1>`; a summon
   without a record of its skill, the only one its unit has [ASSUMED] (version 2 lists the summons' skills).
-* **Modes**: `skills[id].mode` names the attack mode while the skill is on (`modes[mode].name`). A mode whose name
+- **Modes**: `skills[id].mode` names the attack mode while the skill is on (`modes[mode].name`). A mode whose name
   ends in `[Down]` / `[D]` / `[DOWN]` / `(D)`, `(U)` or `(LR)` is a facing variant: the unit facing that way attacks in
   it, else in the plain mode (DESIGN §32.14.36; before, a variant was never chosen) [ASSUMED: by the names]; a skill
   that names no mode while its unit has only variants of `S<n>` (灰毫 S2: `S2(U)` / `S2(D)` / `S2(LR)`) switches to
   the variant. A unit without a resolved skill keeps `S<n>`. An enemy in a form
   whose name is one of its modes' (case aside; `form2` → `Reborn`) attacks in that mode, and its skills play that
   mode's copies.
-* **Events**: a use's `startEvent` / `endEvent` are AbilityStandard/Event names (`ON_CAST_START` …), a unit's Emit row's
+- **Events**: a use's `startEvent` / `endEvent` are AbilityStandard/Event names (`ON_CAST_START` …), a unit's Emit row's
   numbers; ON_ATTACHED / ON_CAST_START rows start with the cast (the attack's wind-up), the others at the strike.
-* **Mode attacks (v2)**: an 'atk' plays the mode's `combat` for a melee blow of a unit that is blocked or blocks
+- **Mode attacks (v2)**: an 'atk' plays the mode's `combat` for a melee blow of a unit that is blocked or blocks
   (UF.BLOCKED) and when `attack` is null, else `attack`; a ranged-kind 'atk' of an operator on an enemy while both show
   UF.BLOCKED and the enemy stands within the sim's block radius of its centre (0.75 / 0.95 tiles, ground / air) is such
   a blow when its mode has both (the 领主s and 伊内丝: the sim names their every attack by the ranged kind; round 46, history
@@ -1261,26 +1264,26 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   `burst` attack left out [ASSUMED]; the ability firing the projectile gives the shot's `mount` (else the muzzle), a
   `mountGroup`'s points in turn (LOOP) or at random, and `additionalTimes` follow-up shots every `triggerDelta` s flying
   `additionalProjectile(s)` (else its own) — drawn only, the sim deals the attack's hits with the attack.
-* **Hit groups**: a MultiHit emitter's grouped rows are the hit groups — every group kept, an empty one too (that hit
+- **Hit groups**: a MultiHit emitter's grouped rows are the hit groups — every group kept, an empty one too (that hit
   plays nothing); hit k of a blow (its k-th HP 'dmg' or 'heal' on the target in the blow's frame) plays group min(k,
   last), k mod n with `useLoopHitEffect`, a seeded group with `useRandomHitEffect`, only the first with `oncePerTarget`;
   the attack's rows without a group play on every hit (a MultiHit emitter's own only with `keepBaseHitEffect`, as §33.12
   says; no emitter of this client has both). A skill's uses carry `group` / `groups` and the emitter's flags the same
   way (`skills.js hitGroups`, `hitOptsOf`); a version 1 index's flattened rows keep the `_range` rule of §33.12's
   skills.js reading.
-* **Attack abilities of a skill** (`ability` matching /Attack|Heal/, not Channeling*): their rows replace the attack
+- **Attack abilities of a skill** (`ability` matching /Attack|Heal/, not Channeling*): their rows replace the attack
   mode's while the skill is on; a ranged one flies its ability's projectile — index v3: `skills[id].abilities[]`
   (`projectileKey` by node and class, also an ability with no rows of its own) or a use's `projectileKey` — else one of
   the skill's `projectiles` by the naming rule (the only one, else the shortest named `_s<n>` / `_sk<n>` after the
   skill's number, else the first), with the ability's mount and follow-up shots.
-* **A skill's own casts and its kit's hits** (history §32.14.43): attack abilities of a skill that are no normal
+- **A skill's own casts and its kit's hits** (history §32.14.43): attack abilities of a skill that are no normal
   attack carry `when` on the plan — `'end'` for a final attack (the node `FinalAttack` / `EndAttack` …, or every cast row
   `end`: 灵知 S3, 薄荷 S2, 歌蕾蒂娅 S3, 锏 S3 [ASSUMED: by the names]), `'start'` for the attacks of a lasting or passive
   skill whose root ability is an AbilitySequenceGroup (the skill runs it once as it starts: 缄默德克萨斯 S2 / S3's appear
   strike, 仇白 S2's sword split, 余 S2's teleport, 焰影苇草 S2's fire balls; our record decides the kind) — and never stand
   for a normal attack (the mode's rows do): their cast and range rows play on the owner at the skill's start (a
   passive's: its deploy) or at its 0. Their hits, and those of an instant activation with no 'atk' between its 1 and 0,
-  are the frame's *kit hits*: 'dmg' names no source, so an HP 'dmg' on the owner's enemies (a heal ability: a 'heal' on
+  are the frame's _kit hits_: 'dmg' names no source, so an HP 'dmg' on the owner's enemies (a heal ability: a 'heal' on
   its side) that no attack owns — no waiting blow, no melee attacker, no floating unit's hit — in that frame after the
   activation, the start or a bound kit fx is a hit of that attack (hit k of a target its group, the first its aims and
   the attack's buffs) and stands for the procedural spark / generic heal; a final attack's hits are the damage of the
@@ -1289,17 +1292,17 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   a heal), and a ReplacementSkill's replaced attack may follow its 0 in that frame (华法琳 S1): the no-attack fallback
   waits for the frame's end. A kit fx may stand for a plan attack (`FX_BINDINGS` `attack`: 锏 S3's 'slash' is her
   Damage ability).
-* **Facing variants of a buff template** (history §32.14.43): the uses of one template action (same `from`, event,
+- **Facing variants of a buff template** (history §32.14.43): the uses of one template action (same `from`, event,
   action, buff, node, carrier, role) whose keys are one effect's variants by name — `<base>_up` / `_down` / `_left` /
   `_right`, `_back` (facing up), `_front`, the plain `<base>` — are one entry with `slots` picked by the owner's deploy
   direction (`skills.js dirFamilies`; a facing without a variant of its own plays the plain key, else `_front`): the
   client's CheckCharacterDefaultDirection branches (仇白 S2's sword wind: UP `_up`, DOWN `_down`, RIGHT the plain key,
   else `_left`), which index.json writes as a use each without the condition. Before, every variant looped at once.
-* **Buffs on targets** (`on: 'targets'`) from an attack ability's `_activeBuffs` loop on that attack's targets by the
+- **Buffs on targets** (`on: 'targets'`) from an attack ability's `_activeBuffs` loop on that attack's targets by the
   buff's `life` (index v3): LIMITED for its `time` or our record's blackboard value of its `key`, INFINITY while the
   skill lasts, IMMEDIATELY once (`skills.js lifeOf`); without one (or a LIMITED one no blackboard gives) for our
   record's blackboard duration (`duration`, `…_duration`, `….duration`), else while the skill lasts.
-* **Charges**: a unit's `charge` (v2: the chargeable groups) makes the charge plan (`skills.js chargeFromIndex`): the
+- **Charges**: a unit's `charge` (v2: the chargeable groups) makes the charge plan (`skills.js chargeFromIndex`): the
   reference store ability is the one whose `modes` hold `Default`; its slots are the group node's emitters' and the
   reference's non-ex emitters' groups (`chargeEffectGroups` at ON_SPELL_ON: the stored energy's loops; the others: the
   one-shots of the store), each at the reference's `mountPointForProjectiles` point (else its effects' `follow`); the
@@ -1307,9 +1310,9 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   merged slots `mergeSize`'s; the cap `maxChargeTimes`; the projectiles each ability's (`projectileKey`,
   `exProjectileKey`, `mergeProjectileKey`) for its `modes`. For 深靛, 黑键 and 维伊 this gives the transcribed table
   (`CHARGE_EMITTERS`), which stays for a version 1 index.
-* **Root class**: a skill's `rootClass` is kept on the plan (`plan.rootClass`); a ReplacementSkill* is one cast (the
+- **Root class**: a skill's `rootClass` is kept on the plan (`plan.rootClass`); a ReplacementSkill* is one cast (the
   plan's kind `instant`: its single attack is the skill), a PassiveSkill without our record a passive.
-* **A token's skill record** (0.3.1, audit R18; `skills.js skillRecordOf` / `tokenSkillRecord`): data/tokens.json
+- **A token's skill record** (0.3.1, audit R18; `skills.js skillRecordOf` / `tokenSkillRecord`): data/tokens.json
   writes only `{ skillId, bb }` at a token's top; the full records (skillType, duration, prefabId) sit in its owners'
   `variants` — `skill` and `bySkill[i].skill`, one per index of the owner's skill choice, the def the sim merges for
   the token, whose UnitInfo `skillIndex` is that record's `index`. The plan takes the variant record with the unit's
@@ -1322,7 +1325,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   the first owner's (the base piece `_a`; UnitInfo names no summoner): an elite `_b` owner's record of the same index
   differs only in level, text, blackboard values and (蜜蜡's 沙之碑) SP cost — the base piece's values, as the top
   record had.
-* **An AppearSkill's start effect** (0.3.1, audit R21; plan entries with `birth`, `SkillFx.birthOf`): the
+- **An AppearSkill's start effect** (0.3.1, audit R21; plan entries with `birth`, `SkillFx.birthOf`): the
   `_overrideStartEffect` use of an AppearSkill / MultiAppearSkill is the unit's deploy effect while it fights with that
   skill — the client's Character.GetStartEffect returns it before the mode's `overrideStartEffect` and the unit's own
   `_startEffect` (else the generic deploy) —, so `FxWiring.deploy` plays no other one: 缄默德克萨斯 S1 shows
@@ -1330,7 +1333,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   looping `skadi_skill_02_start` without the generic pillar (弑君者 S2 / S3 alike). A passive plays it with its start
   one-shots (a looping one held while the unit stands); for another kind the deploy plays it and the skill's start
   leaves it out.
-* **Enemy skills (v2)**: `units[enemy].skills` by the lower-case `prefabKey` of the enemy's data record's `skills[]`
+- **Enemy skills (v2)**: `units[enemy].skills` by the lower-case `prefabKey` of the enemy's data record's `skills[]`
   (the slot order). A skill's window opens on ['cast', id, slot, dur?] — since Phase 3d the sim sends it (SIM.md,
   `content/enemies/helpers.js castSlot`: a cooldown cast, an SP skill's attack before its 'atk', a kit's own moment) —
   or, for an enemy whose record has a single skill, when the snapshot's anim turns SKILL (the sim holds it 0.5 s after
@@ -1345,7 +1348,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   debuff's 15 s, and every attack of the boss in it played the sandstorm `mousek_skill_02_range` on its target; a skill
   whose attack is a later 'atk' — 暴鸰's bomb, 0.27 s after its 'cast' — keeps the window's rows for it) [ASSUMED: the
   window's `dur` is then the skill's effect's, not a time the attacks change].
-* **Enemies' areas** (0.3.1, the maintainer's report of 2026-10-16, history §34.5; `skills.js ENEMY_FX_BINDINGS`,
+- **Enemies' areas** (0.3.1, the maintainer's report of 2026-10-16, history §34.5; `skills.js ENEMY_FX_BINDINGS`,
   `skillfx.js _enemyFx`): a zone names no source (`content/enemies/helpers.js zone`: ['fx', 'zone', x, y,
   { r, dur, kind }]) except 【污染秽蚀】, whose fx carries `pollution`'s src (display only). A binding by the enemy's unit
   key says how its fx finds the enemy — `id`; `died`: one of that key that died in the fx's frame within OWNER_NEAR (1)
@@ -1371,8 +1374,8 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   record's `EndRotate.rotate_duration`, until 失衡's 'phase' spinStop or its death [ASSUMED: the loop lasts the sim's
   spin]. The bound prefabs preload with the battle's units (SkillFx.keys). Layer off, or the prefabs not installed: the
   procedural fx.
-* **Summons' skills** (v2) play like an operator's.
-* **Talents and abilities (v3, Phase 3d)**: `render/vfx/talents.js` plans every talent node and ability of a unit with
+- **Summons' skills** (v2) play like an operator's.
+- **Talents and abilities (v3, Phase 3d)**: `render/vfx/talents.js` plans every talent node and ability of a unit with
   the skills' planner and binds it by `when`; `render/vfx/talentfx.js` plays it. In force: an operator's or a summon's
   talents by its record (`talents[].index` → `talentKeys.base`, a `fromModule` one → `modules[record.module.id]`, the
   `trait` always), a node with `skills` only with one of those equipped; an enemy's all. A talent's uses find their node
@@ -1411,7 +1414,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   client signal shows (template casts at
   events the client never sees, filter / range / profession checkers, a talent attack no kit fx marks, the buffs on
   others, `spineEffects`).
-* **Placement (v2)**: `prefabs[key].spawn` / `follow` give a plan entry its `point` / `follow` without loading the
+- **Placement (v2)**: `prefabs[key].spawn` / `follow` give a plan entry its `point` / `follow` without loading the
   descriptor (a charge slot without a `mountPointForProjectiles` point leaves from its loop's `follow`; a descriptor
   read with `opts.describe` still wins, and at play time the loaded descriptor places the effect as before; an effect
   played before its descriptor arrived — a loop started in the battle's first frames — is placed by its summary: on
@@ -1444,7 +1447,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   FollowMountPoint without `_keepOriginRotation` takes its point's, on FOOT the skeleton root's (the tilt and the facing
   turn), and with it keeps the spawn location's; a chained effect (OnPlayEmitter) takes its own spawn location's; an
   effect played before its descriptor arrived takes up its rotation once loaded, as above.
-* **Projectile reached effects**: a skill projectile's `onReached` (else `onHit`) is what `skills.js FX_BINDINGS` plays
+- **Projectile reached effects**: a skill projectile's `onReached` (else `onHit`) is what `skills.js FX_BINDINGS` plays
   where a kit's fx stands for that projectile (克莱门莎 S3's `projectile_chr_clemnt_s3`). A binding may name its own
   `keys` instead, played once `at: 'target'` on the unit the fx names (round 46: 泡泡 S2's 'counter' →
   `bubble_skill_02_hit` on the attacker, the client's `bubble_s_2` CreateEffect on MODIFIER_SOURCE at ON_TAKE_DAMAGE;
@@ -1456,7 +1459,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   TARGET, at her skill start; the kit's 'strike' names the target) and 真言 S1 (a 自选 pick: `mantra_skill_01_hit_01`
   / `mantra_bounce_hit_01` on PROJECTILE_TRACETARGET, the shot's target): the extractor should write each action's
   `_targetType` (open).
-* **`[eff_cond]` state loops** (round 46, history §32.14.42; `skills.js COND_BUFFS`, `condState`, plan `cond`;
+- **`[eff_cond]` state loops** (round 46, history §32.14.42; `skills.js COND_BUFFS`, `condState`, plan `cond`;
   `skillfx.js _cond`): the buffs a skill's `[eff_cond]` template creates at its ON_BUFF_TRIGGER (every 0.1 s) show a
   condition's state, and index.json lists only their keys. For the templates whose client graph COND_BUFFS transcribes
   (卡涅利安's `billro_s_1/2/3[eff_cond]`, read from config/buff_template_holder.ab) the state's buffs loop on the owner:
@@ -1464,7 +1467,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   the half one (S3: its two halves); off with 2 charges stored → full + half; with 1 → the idle half (`_buff_01`); none
   below. The stored charges come from b.snap `charges` (sim `snapshot.js chargeView`, display only). Other
   `[eff_cond]` templates stay unmapped 'conditional'.
-* **The procedural looks the official layer stands for** (round 46, the official-effects audit's R10 / R11; history
+- **The procedural looks the official layer stands for** (round 46, the official-effects audit's R10 / R11; history
   §32.14.44). With 官方特效 on and the effects installed — never with the layer off or a lite install without them:
   - A skill whose official plan has no cast rows (no start, loop or range row, no attack cast / range row: 赫默 S2,
     巫恋 S2, 古米 S1, 银灰 S1, 塞雷娅 S1, 瑰盐 S1, 流星 S1 / S2, 华法琳 S2, 塑心 S3, 魔王 S2) shows no procedural
@@ -1530,8 +1533,8 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
     of its own found), 霍尔海雅 S3's and 斩业星熊 S2's moving areas (projectiles that fly or orbit), 集团军重型火炮's
     burning zone (its prefab is not in the extracted set — and it is no enemy of the four modes), 炎佑's flame (a lasso
     line to its target).
-* **A projectile's parts** (2026-10-15, history §32.14.36 and §32.14.38; `flight.js projectileParts`, `wiring.js
-  _fly`): the flying effect is the projectile class's own `_mainEffect` and its life that class's LIMITED `_lifeTime`,
+- **A projectile's parts** (2026-10-15, history §32.14.36 and §32.14.38; `flight.js projectileParts`, `wiring.js
+_fly`): the flying effect is the projectile class's own `_mainEffect` and its life that class's LIMITED `_lifeTime`,
   read from `behaviours` (an index written before the correction named a chain's or a rope's line `main` for 30
   projectiles); it flies from the shot's mount point (Placement above), its root's transform the flight's (0.3.1). A
   projectile whose movement has `comeBack` (§33.12 Projectile) plays its hit at the target and flies back to the
@@ -1554,7 +1557,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   while it lives) and `toTileOnStart` on the target's tile; a projectile without a flying effect holds its `onHit` for
   its life when that is longer than the sim's flight (up to 1.5 s, `TIMER_HIT_MAX`), the target's damage meanwhile
   drawing no procedural spark [ASSUMED: the sim's damage keeps its own time].
-* **Hits against the sim's timing** (round 46, history §32.14.41; `wiring.js`): the sim moves a shot in its firing tick
+- **Hits against the sim's timing** (round 46, history §32.14.41; `wiring.js`): the sim moves a shot in its firing tick
   and lands it about a tick before the drawn flight (distance ÷ speed) ends, and heals at the 'atk': the HP 'dmg' or
   'heal' on a target with an official hit on its way is that hit's — in the attack's frame, or from 0.2 s before the
   drawn hit (`CLAIM_LEAD`) until 0.35 s after; one entry per target and frame, taken by the first frame's events
@@ -1566,11 +1569,11 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   0.35 s), else — or when its ability names a projectile the index lacks — by the procedural shot. An attack the sim makes melee whose official ability is a ranged one with a
   projectile (蒂比: RangedAttack, the sim's 天空行者 melee) flies that projectile for show at its own `movement.speed`, its
   damage covered until the hit [ASSUMED: display only; the enemies' attacks keep the melee path].
-* **A skill's mode attach rows** (`skills.js attachUses`): the `attach` rows of the mode a skill switches to
+- **A skill's mode attach rows** (`skills.js attachUses`): the `attach` rows of the mode a skill switches to
   (AttachEffectOptions: attached with the mode) join the plan, held for the skill — `range` for a `*_range*` key, else
   `loop`; a row `onlyAttachOnDummy` (the client's preview dummy) is left out. The enemies' rows in their Default /
   combat modes are not played.
-* **Sorting against the units**: a renderer that sorts before the units (§33.6: a lower sorting layer, or the Default
+- **Sorting against the units**: a renderer that sorts before the units (§33.6: a lower sorting layer, or the Default
   layer with a negative order) draws in the pass under them (`effect.js behindUnits`), with those lying flat on the
   ground; skinned meshes read the influences per vertex their file stores (`geom.js skinStride`, §33.9).
 
@@ -1599,7 +1602,7 @@ maintainer's Mac) exports what the units do outside their attacks and skills: ev
 general ability and trait of the roster's units (the chess operators, the 补位 / 自选 forms, the enemies, the summons)
 that names an effect or fires a projectile — read with the skills' reader (§33.12: the same `uses`, roles, events,
 carriers), so a runtime can feed them to the same planner — and what the data says about when they act. Where a field
-below says *metadata*, the names come from the client's il2cpp metadata (§33).
+below says _metadata_, the names come from the client's il2cpp metadata (§33).
 
 **Talent** (`units[id].talents[key]`: one entry per prefab key — the name of a `Talents/<key>` node, wherever it sits:
 under the root, `Others/Direction/Talents`, a mode, an attack; a node is a talent when it carries a Torappu.Battle.Talent
@@ -1631,7 +1634,7 @@ Ability = { kind ('common' | 'general' | 'trait'), name (its GameObject's name, 
             effects, projectiles, uses, roles, unclassified, abilities }
 ```
 
-* **`when`** — what the classes say about the moment: `deploy` (AppearTalent, AppearSyncedTalent: cast as the unit
+- **`when`** — what the classes say about the moment: `deploy` (AppearTalent, AppearSyncedTalent: cast as the unit
   appears — 16 talent nodes, e.g. 耀骑士临光's `nearl2_birth_01_start`), `reborn` (RebornTalent and its kin, and the
   ability that handles the 重生 — 15), `attack` (ProbReplaceNextAtkTalent / ProbAdditionNextAtkTalent: an attack the
   talent replaces or adds to, with the blackboard probability its `_probKey` names — 8), `toggle` (a ToggleablePassive*
@@ -1639,25 +1642,25 @@ Ability = { kind ('common' | 'general' | 'trait'), name (its GameObject's name, 
   passive or aura ability: attached for as long as its holder is — a talent from the deploy, one in a mode while that
   mode is on, a general ability while its mode is on — 297 talent nodes, 133 abilities), null (cast by something else:
   `triggers`, a reborn talent's handler, a sequence's step — 54 talent nodes, 37 abilities).
-* **`triggers`** / **`stops`** — the buff template actions that cast (`TriggerAbility`, `TriggerAbilityMergeBB`,
+- **`triggers`** / **`stops`** — the buff template actions that cast (`TriggerAbility`, `TriggerAbilityMergeBB`,
   `TriggerAbilityUseSelector…`) or stop (`InterruptAbility`, `PauseAbility`) the node by its name or alias: `{ template,
-  event (the Buff/Event that runs the action), action, name, buff? }`, from the templates the unit reaches (its prefab's
+event (the Buff/Event that runs the action), action, name, buff? }`, from the templates the unit reaches (its prefab's
   and its skills' buffs, the buffs their templates create) or named after its code (`kazema_…`, `enemy_reid…`). A
   template whose TriggerAbility names no ability casts the one its buff's blackboard `ability_name` names (`buff`:
-  that buff; *assumed* from the data — the generic templates `triggerability_tick_trigger`, `trigger_ability[onstart]`
+  that buff; _assumed_ from the data — the generic templates `triggerability_tick_trigger`, `trigger_ability[onstart]`
   have an empty name, their buffs carry the key). E.g. 风丸's `kazema[switch2stand]`: `kazema_tr` at
   ON_BEFORE_TRY_SET_HP_ZERO (the fatal blow), `kazema[switch2normal]`: `kazema_standin[switch]` at ON_BUFF_FINISH;
   灵知's talent 2: `triggerability_tick_trigger` through the buff `gnosis_t_2`.
-* **`switchMode`** — `[{ mode (the unit's mode name, or null), restore, event, buff }]`: the SwitchMode actions of the
+- **`switchMode`** — `[{ mode (the unit's mode name, or null), restore, event, buff }]`: the SwitchMode actions of the
   templates of the node's buffs (the mode read from the buff's blackboard `mode` when the action says so) — the form the
   ability puts the unit in (风丸's stand switch → `Stand`, 烛煌's `blaze2[to_default_state]` → `Default`).
-* **`reborn`** (a reborn talent's node) — `{ mode (the mode it revives into, `_modeIndex`), maxCount, hpRatio, handler
-  (the `_abilityName` of the ability that plays the 重生, `_useAbilityToHandle`), handlerNode (that ability's node) }`;
+- **`reborn`** (a reborn talent's node) — `{ mode (the mode it revives into, `_modeIndex`), maxCount, hpRatio, handler
+(the `_abilityName`of the ability that plays the 重生,`_useAbilityToHandle`), handlerNode (that ability's node) }`;
   the handler's emitter rows run from the 重生's start (ON_CAST_START) to its end (ON_CAST_END), the talent's `_buffs`
   (the 无敌 loop, `life.key` `invincible` — data/enemies.json `Reborn.invincible`) after it, its `_effects` at the start.
   E.g. “复仇者” (`enemy_1539_reid`): handler `Revive`, `enemy_reid_revive_01` looping until `enemy_reid_revive_02`, then
   mode `Reborn`.
-* **`toggle`** — the node's toggle checkers with their settings: `HpRatioToggleChecker` (`minHpRatio`, `maxHpRatio`: on
+- **`toggle`** — the node's toggle checkers with their settings: `HpRatioToggleChecker` (`minHpRatio`, `maxHpRatio`: on
   while the HP ratio lies between — “复仇者”'s AtkUp at ≤ 0.5), `AdvancedCompoundToggleChecker` (`disableWhenBlocked`,
   `restoreDelay`, …: the enemies' 隐匿, `common_invisible`, off while blocked and 3 s after), `BlockedToggleChecker`,
   `RangeTileToggleChecker`, `FilterBuffToggleChecker`.
@@ -1671,7 +1674,7 @@ trait?: [prefab keys], modules?: { uniEquipId: { talent index: [prefab keys] } }
 `base`) and of its trait. An enemy's talents are all on; `bb` links them to its record's blackboard.
 
 **`units[id].spineEffects`** — a SpineEffectEmitter's presets (on the unit's Graphic: `扎罗，“狼之主”`'s two skill
-loops), Emit rows with `node`, `preset` (the index a Spine event names — *assumed* from the class; the events are in the
+loops), Emit rows with `node`, `preset` (the index a Spine event names — _assumed_ from the class; the events are in the
 skeleton, not the prefab) and `createAtWorldPos`.
 
 **Which projectile an ability fires.** `skills[id].abilities` lists every attack ability of the skill prefab — `{ node,
@@ -1681,20 +1684,20 @@ projectile of its own (`SimpleProjectileEmitter`: 赤刃明霄陈 S3, `ChantWith
 `{ node, class, projectileKey }`); an emitter use of a projectile-firing ability carries its `projectileKey` (and
 `extraProjectileKeys`). Talents and abilities have the same `abilities`; the mode attacks and their sub-abilities gain
 `mount` (the MountPointType name of `_mountPointType`: where the shot leaves), `mountGroup` (`{ loop, mounts }`: points
-taken in turn — *metadata* MountPointGroup.LoopType RANDOM / LOOP), `additionalTimes` / `triggerDelta` (a multi attack's
+taken in turn — _metadata_ MountPointGroup.LoopType RANDOM / LOOP), `additionalTimes` / `triggerDelta` (a multi attack's
 hits after the first and their spacing) and `additionalProjectile(s)` (the projectile of those shots: 阿's S2 and S3).
 
-**Buff lives.** Every use a buff carries has `life` = `{ type, time?, key?, db?, tick? }`: `type` *metadata*
+**Buff lives.** Every use a buff carries has `life` = `{ type, time?, key?, db?, tick? }`: `type` _metadata_
 Torappu.LifeType of the BuffData's `lifeTimeType` (the templates' own Odin data write the same field by name):
 IMMEDIATELY (applied and gone — its effect plays once), LIMITED (for a time: `time` = `lifeTime` s when set, else the
 blackboard `key` (`durationKey`) — our data's records carry the values, e.g. `duration`; a LIMITED buff with neither
-lasts what its ability gives it, *assumed*: the skill), INFINITY (until removed: its ability ends, the target leaves the
+lasts what its ability gives it, _assumed_: the skill), INFINITY (until removed: its ability ends, the target leaves the
 aura, the skill ends), CUSTOM; `db` = `loadFromDB` (the client's buff table may replace these; 2 uses); `tick` =
 `triggerInterval` (the period of its ON_BUFF_TRIGGER actions — the ticks no client event reports). The templates have
 no life of their own (Torappu.Battle.BuffTemplate: `templateKey`, `effectKey`, `eventToActions`, `onEventPriority`).
 
 **Group choice.** `select` on a group ability (mode attacks, sub-abilities, skills' and talents' abilities): `{ method,
-probKeys?, diffFromLast?, allAtLeastOnce?, loop?, main?, burst? }` — `random` / `loop` (*metadata*
+probKeys?, diffFromLast?, allAtLeastOnce?, loop?, main?, burst? }` — `random` / `loop` (_metadata_
 AbilityRandomGroup.SelectMethod Random / Loop; `probKeys`: the blackboard keys of the weights when configurable),
 `trigger` (AbilitySelectableGroup, BurstAttackGroup: the first config whose own trigger finds its target; `sequential`
 with `_selectAbilitySequentially`), `firstSucceed`, `parallel` (`main`: the index of `_mainAbility`), `sequence`
@@ -1757,7 +1760,7 @@ projectile of `[uc]projectiles.ab` (round 46: the four operators' prefabs, their
 UnityPy). index.json version 3 carries all of it; nothing was added to the format, and the full set (§33.14) holds every
 prefab (98 keys for the four, 5.4 MB of their textures).
 
-* **Mode attacks with units.** A mode attack of class MultiFunnelsNormalAttack or MultiFunnelRemoteAttack lists its
+- **Mode attacks with units.** A mode attack of class MultiFunnelsNormalAttack or MultiFunnelRemoteAttack lists its
   units in `attack.abilities` (its `_funnelActions`, v2; `_useExtraActiveCntAbility`: a talent or a skill's passive adds
   active units). Each unit's node carries a FunnelEffectEmitter (`emitters[]`, v3): `idleEffect` — the loop while the
   unit is home —, `idleBackEffect` with `useIdleBackEffect` (the owner facing back), `overloadIdleEffect` with
@@ -1769,14 +1772,14 @@ prefab (98 keys for the four, 5.4 MB of their textures).
   lunges through the target in 0.17 s and fades by 0.83 s (`whitw2_token_hit_0X`), a drone or token that appears beside
   the target, fires and is gone after 0.5–0.6 s (`rockr_token_skill_02_hit_L_01` / `_R_01`, `kjera_token_skill_02_hit_F_L_01`;
   their FunnelHitEffect moves them by up to ±0.2 × ±0.05).
-* **The funnel shot.** A general ability of class MultiFunnelNormalAttack (`abilities[]`, kind `general`, its `modes`;
+- **The funnel shot.** A general ability of class MultiFunnelNormalAttack (`abilities[]`, kind `general`, its `modes`;
   a buff template triggers it at the owner's ON_ABILITY_CAST_ON_TARGET) is the unit's shot with the operator's own
   normal attack: its sub-ability's `projectileKey` flies from its `mount` (the unit's Special point), with its cast rows
   (`uses` from `_castEffects`: 耶拉's `kjera_token_attack_start_01` on her token). The unit's look in those modes is the
   PassiveBuffAbility general ability of the same modes (`Effect`), a prefab that follows a mount point
   (`prefabs[key].follow`). A skill's own MultiFunnelNormalAttack (`skills[id].abilities[]`) replaces it for the skill's
   attacks (至简 S2's `Funnel_s2` at SPECIAL_2).
-* **Dispersed units.** 荒芜拉普兰德 S3's general ability `WolvesDispersed` (Whitw2Skill3FunnelRangedAttack; its sub-abilities fire
+- **Dispersed units.** 荒芜拉普兰德 S3's general ability `WolvesDispersed` (Whitw2Skill3FunnelRangedAttack; its sub-abilities fire
   nothing of their own) lists the units in `projectiles`: the flights `projectile_chr_whitw2_funnel_s3_1…4` — `main` the
   flying wolf (`whitw2_skill_03_token_trail_01`), a GroupedMovement of HoveringInPlaceMovement (radius 1.25, speed 1),
   AttachToTarget (`_followTarget`), an AdvancedMovement chase (2 → 4 at 1 per s) and an AdvancedMovement spread (away
@@ -1784,7 +1787,7 @@ prefab (98 keys for the four, 5.4 MB of their textures).
   effect `whitw2_skill_03_mark_01` over the chased enemy; the reappearance square ±0.75) — and their `_attach`
   projectiles (the hits while latched, SequenceEffect `whitw2_token_hit_0X`; the extra buff's override effect
   `whitw2_skill_03_mark_02` on the latched enemy); its BuffToOwner use `whitw2_skill_03_buff_start` (LIMITED, 3 s).
-* **Where they float.** The idle prefabs follow SPECIAL_0 / _1 / _2 (their FollowMountPoint, `prefabs[key].follow`), and
+- **Where they float.** The idle prefabs follow SPECIAL_0 / _1 / _2 (their FollowMountPoint, `prefabs[key].follow`), and
   the skin's point names its bone (`skins[…].points.SpecialPointN.front` / `.back` `.bone`): 荒芜拉普兰德
   F_Funnel_Muzzle_1–3, 洛洛 F_UVA_01, 至简 F_Fly, 耶拉 F_Rock_1 / F_Rock_2, 澄闪 F_DroneA. A skin's point is its bone in the
   prefab's edit-time pose (§33.12 Skin; for these points the Idle clip's first frame, to within the idle bob): x = the
@@ -1793,19 +1796,19 @@ prefab (98 keys for the four, 5.4 MB of their textures).
   BoneFollower moves the point with the clips: 洛洛's, 至简's and 耶拉's units bob with the Idle clip, 荒芜拉普兰德's
   wolves stay put in Idle and move in `Skill_1_Loop`.
 
-| operator | at home | with her normal attack | skills |
-|---|---|---|---|
-| 荒芜拉普兰德 `char_1038_whitw2` | Default / S1: `whitw2_token_01`–`_03` (1, + S1's passive 浮游单元+1, + the 头狼 talent's third stage) at SPECIAL_0 / _1 / _2 | her shot `projectile_chr_whitw2`; each unit: `whitw2_token_end_0X`, the lunge `whitw2_token_hit_0X` on the target, back with `whitw2_token_end_0X` | S1 (toggle): the same units, AttachToTarget at once and following the target; S2: `S2Funnel1`–`6` with no emitter (nothing at home), one per lock, `whitw2_token_hit_0X` every attack; S3: the dispersed wolves |
-| 洛洛 `char_4040_rockr` | Default: `rockr_token_01` at SPECIAL_1 | her shot; the drone's `projectile_chr_rockr_funnel` (`rockr_token_trail_01`, hit `rockr_token_hit_01`) from SPECIAL_1 | S2: one unit (idle `rockr_token_01`, `rockr_token_show_01` / `hide_01`, overload `rockr_token_overload_01`) beside the target, left then right (`rockr_token_skill_02_hit_L_01` / `_R_01`; overload `_L_overload_01` / `_R_overload_02`) |
-| 至简 `char_4054_malist` | Default: `malist_drone` at SPECIAL_0 | her shot; `projectile_chr_malist_funnel` (`malist_drone_trail`) from SPECIAL_0 | S2 (a ReplacementSkillFixed, no mode switch): `projectile_chr_malist_funnel_2` from SPECIAL_2 |
-| 耶拉 `char_4013_kjera` | Default: `kjera_token_default` (back `kjera_token_B_01`) at SPECIAL_0 | her shot; `kjera_token_attack_start_01` on the token and `projectile_chr_kjera_funnel` (`kjera_token_attack_trail_01`, hit `kjera_token_hit_01`) from SPECIAL_0 | S2: two units (idle `kjera_token_F_01` / `_F_02` at SPECIAL_0 / _1, back `_B_01` / `_B_02`, `show_01` / `_02`, `hide_01` / `_02`): `kjera_token_skill_02_hit_F_L_01` / `_02` and `_F_R_01` / `_02` |
-| 澄闪 `char_377_gdglow` (自选) | Default: `gdglow_token_01` at SPECIAL_1 | `projectile_chr_gdglow_funnel` (`gdglow_token_attack_trail_01`) from SPECIAL_1 | S1 / S2: two units, S3 three (idle `gdglow_token_skill_0X`, `gdglow_token_hide_0X` both ways): `gdglow_token_hit_L_01` / `_L_02` / `_R_01` / `_R_02` in turn |
+| operator                        | at home                                                                                                                      | with her normal attack                                                                                                                                          | skills                                                                                                                                                                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 荒芜拉普兰德 `char_1038_whitw2` | Default / S1: `whitw2_token_01`–`_03` (1, + S1's passive 浮游单元+1, + the 头狼 talent's third stage) at SPECIAL_0 / _1 / _2 | her shot `projectile_chr_whitw2`; each unit: `whitw2_token_end_0X`, the lunge `whitw2_token_hit_0X` on the target, back with `whitw2_token_end_0X`              | S1 (toggle): the same units, AttachToTarget at once and following the target; S2: `S2Funnel1`–`6` with no emitter (nothing at home), one per lock, `whitw2_token_hit_0X` every attack; S3: the dispersed wolves                          |
+| 洛洛 `char_4040_rockr`          | Default: `rockr_token_01` at SPECIAL_1                                                                                       | her shot; the drone's `projectile_chr_rockr_funnel` (`rockr_token_trail_01`, hit `rockr_token_hit_01`) from SPECIAL_1                                           | S2: one unit (idle `rockr_token_01`, `rockr_token_show_01` / `hide_01`, overload `rockr_token_overload_01`) beside the target, left then right (`rockr_token_skill_02_hit_L_01` / `_R_01`; overload `_L_overload_01` / `_R_overload_02`) |
+| 至简 `char_4054_malist`         | Default: `malist_drone` at SPECIAL_0                                                                                         | her shot; `projectile_chr_malist_funnel` (`malist_drone_trail`) from SPECIAL_0                                                                                  | S2 (a ReplacementSkillFixed, no mode switch): `projectile_chr_malist_funnel_2` from SPECIAL_2                                                                                                                                            |
+| 耶拉 `char_4013_kjera`          | Default: `kjera_token_default` (back `kjera_token_B_01`) at SPECIAL_0                                                        | her shot; `kjera_token_attack_start_01` on the token and `projectile_chr_kjera_funnel` (`kjera_token_attack_trail_01`, hit `kjera_token_hit_01`) from SPECIAL_0 | S2: two units (idle `kjera_token_F_01` / `_F_02` at SPECIAL_0 / _1, back `_B_01` / `_B_02`, `show_01` / `_02`, `hide_01` / `_02`): `kjera_token_skill_02_hit_F_L_01` / `_02` and `_F_R_01` / `_02`                                       |
+| 澄闪 `char_377_gdglow` (自选)   | Default: `gdglow_token_01` at SPECIAL_1                                                                                      | `projectile_chr_gdglow_funnel` (`gdglow_token_attack_trail_01`) from SPECIAL_1                                                                                  | S1 / S2: two units, S3 three (idle `gdglow_token_skill_0X`, `gdglow_token_hide_0X` both ways): `gdglow_token_hit_L_01` / `_L_02` / `_R_01` / `_R_02` in turn                                                                             |
 
 **The runtime** (`render/vfx/funnels.js` plans a unit, `render/vfx/funnelfx.js` plays it — owned by the wiring like
 SkillFx and TalentFx —, the wiring follows the bone as it follows every FollowMountPoint: §33.16 Placement; DESIGN §9
 "Official battle effects"; client only):
 
-* **Home.** The loops of the units that are home follow their prefab's point — its FollowMountPoint, with the point's
+- **Home.** The loops of the units that are home follow their prefab's point — its FollowMountPoint, with the point's
   rotation — where the unit's model draws the point's bone (§33.16 Placement: `UnitView.boneOffset`, the facing applied,
   up the plane the camera faces; no model or bone: the skin's point). In a mode whose attack holds units, the first n
   with an idle loop: with the skill on, the units it releases (the kit's 'drones' count, else 1 + the skill record's
@@ -1815,7 +1818,7 @@ SkillFx and TalentFx —, the wiring follows the bone as it follows every Follow
   leaves those bindings to FunnelFx (`funnelfx.js owns`). One key on one point plays once, so a mode switch to the same
   loop (洛洛's Default → S2, 荒芜拉普兰德's Default → S1) keeps it running; a unit shown where none of its own floated
   (a skill's added unit, the units back from a hunt) plays its `appearEffect`.
-* **Attached units (the owner's 'atk').** 荒芜拉普兰德's Default, S1 and S2 (the sim deals the units' hits with her attack):
+- **Attached units (the owner's 'atk').** 荒芜拉普兰德's Default, S1 and S2 (the sim deals the units' hits with her attack):
   the k-th HP 'dmg' on the target after the body hit is unit k's (a 'dmg' names no source: those of her damage type in
   the tick of the first — her data record's arts, any HP hit when a record names none; the sim deals them in one call;
   and so is the count from then on); several targets of
@@ -1824,15 +1827,15 @@ SkillFx and TalentFx —, the wiring follows the bone as it follows every Follow
   (`disappearEffect`, the loop gone at once — `setActiveFalseWhenPause`), a skill mode's with their own hit. The body
   shot flies at the attack's first target only. A mode whose units a kit's 'drone' fx shows to hit on their own (洛洛 S2,
   耶拉 S2) takes the owner's attacks for her own shot only.
-* **The funnel shot** flies its projectile from its mount in the sim's flight time with its hit on arrival; its
+- **The funnel shot** flies its projectile from its mount in the sim's flight time with its hit on arrival; its
   ON_CAST_START casts start with the owner's wind-up (`castStart`), at the strike without one.
-* **Remote units (the kit's 'drone').** 洛洛 S2, 耶拉 S2 and 澄闪's skills (the sim's drones hit on their own clock, one
+- **Remote units (the kit's 'drone').** 洛洛 S2, 耶拉 S2 and 澄闪's skills (the sim's drones hit on their own clock, one
   'drone' fx per hit at the lock): the k-th of the owner's fx in a frame is unit k; it leaves home at its first hit and
   plays its hit groups in turn on the enemy there (the nearest within 0.6 tiles; the prefab follows its HitPoint and
   the FunnelHitEffect offset), the previous hit stopping; units in step with the same groups (澄闪's) start one group
   apart; it comes back 2 s after its last hit or at the skill's end (`appearEffect` where the mode then shows a unit on
   that point).
-* **Dispersed units.** 'drones' releases n flights from her, evenly spread with one along her facing — the kit's speeds
+- **Dispersed units.** 'drones' releases n flights from her, evenly spread with one along her facing — the kit's speeds
   (the client's spread and chase above) for `attack@times` s —; 'droneLock' sends the free flight nearest to the named
   enemy after it (the trace mark over it); it latches on reaching it (the latched mark) and lunges at each 'drone' at
   that enemy (a chasing flight there latches at once); a lost target puts it at a seeded point of the ±0.75 square
@@ -1840,7 +1843,7 @@ SkillFx and TalentFx —, the wiring follows the bone as it follows every Follow
   (a free unit's place, once a second) pulls the nearest free flight halfway there; the skill's end stops them and the
   home units come back. A view that saw no 'drones' (built mid-skill, a late fx dropped) releases 1 + `attack@cnt` after
   0.4 s; her `whitw2_skill_03_buff_start` plays with the release.
-* **The kit fx they stand for** are not drawn procedurally: 'drone' / 'drones' (the light pillar), 'droneLock' (the
+- **The kit fx they stand for** are not drawn procedurally: 'drone' / 'drones' (the light pillar), 'droneLock' (the
   reticle) and 'overload' (the chevrons) of a funnel unit return true from `FxWiring.simFx` when its effects are there.
   Without the layer (设置「官方特效」 关, the 2D board, no extracted effects — a lite install) or without the unit's
   prefabs, the field view keeps its procedural look, the pillar included.
@@ -1854,7 +1857,6 @@ Placement: 荒芜拉普兰德's wolves face forward on the bones' 87°; 洛洛's
 BoneFollower does not follow F_UVA_01's rotation — and lies flat). Not drawn: 澄闪's self-destruct (`projectile_chr_gdglow_funnel_s12_3` … — the kit's 'explode' keeps the
 procedural blast), a unit hidden while its owner is stunned (`setActiveFalseWhenPause`: no signal ties a unit's pause
 to a status).
-
 
 ### Reported effects after 0.3.0 (§34.31, 2026-10-17)
 

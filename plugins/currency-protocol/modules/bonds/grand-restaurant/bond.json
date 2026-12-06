@@ -7,11 +7,7 @@
       "value": {
         "name": "黄金大饭店",
         "desc": "阵营羁绊，按在场成员人数计数。",
-        "thresholds": [
-          2,
-          3,
-          4
-        ],
+        "thresholds": [2, 3, 4],
         "countMode": "BOARD",
         "isCore": true,
         "weight": 0

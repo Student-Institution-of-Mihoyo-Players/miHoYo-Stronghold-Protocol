@@ -61,140 +61,183 @@ function buildStoredZip(files) {
   ev.setUint32(16, offset, true);
   const out = new Uint8Array(offset + cdSize + 22);
   let p = 0;
-  for (const part of [...locals, ...cds, eocd]) { out.set(part, p); p += part.length; }
+  for (const part of [...locals, ...cds, eocd]) {
+    out.set(part, p);
+    p += part.length;
+  }
   return out;
 }
 
-test('import has its own dialog that requests nothing on opening; imported art is not fetched again; plain HTTP explains why import is off', {
-  skip: process.env.SP_E2E !== '1' || !hasChrome(), timeout: 90000,
-}, async (t) => {
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
-  const folderPng = Buffer.from('folder-png-bytes');
-  const packPng = Buffer.from('pack-png-bytes');
-  const zipUrl = `/assets/~${hash16(png)}/import-zip.png`;
-  const folderUrl = `/assets/~${hash16(folderPng)}/import-folder.png`;
-  const packUrl = `/assets/~${hash16(packPng)}/import-pack.png`;
-  const missing = '/assets/import-missing.png';
-  const counts = new Map();
-  const requests = [];
-  let probes = 0;
-  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, assetIndex: false });
-  const serve = srv.server.listeners('request')[0];
-  srv.server.removeAllListeners('request');
-  srv.server.on('request', (req, res) => {
-    const url = req.url.split('?')[0];
-    requests.push(url);
-    if (req.url.startsWith('/healthz')) probes++;
-    // (local-fx.json: the host's official battle effects, DESIGN §33 — none in this fixture)
-    if (url === '/data/assets.json' || url === '/data/local-assets.json' || url === '/data/local-fx.json') {
-      res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Cache-Control', 'no-store');
-      res.end(JSON.stringify(url === '/data/assets.json'
-        ? { files: [zipUrl, folderUrl, packUrl, missing] }
-        : { groups: {} }));
-      return;
-    }
-    if (url === zipUrl || url === folderUrl || url === packUrl || url === missing) {
-      counts.set(url, (counts.get(url) || 0) + 1);
-      res.writeHead(url === missing ? 404 : 200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
-      res.end(url === folderUrl ? folderPng : url === packUrl ? packPng : png);
-      return;
-    }
-    serve.call(srv.server, req, res);
-  });
-  t.after(() => srv.close());
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-asset-import-'));
-  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  const { default: puppeteer } = await import('puppeteer-core');
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
-  t.after(() => browser.close());
-  const page = await browser.newPage();
-  await seedReleaseRead(page); // the title's own controls: no release notes nor entry film over them
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(srv.url);
-  await page.waitForFunction(() => navigator.serviceWorker.controller != null, { timeout: 20000 });
-  await page.waitForSelector('[data-testid="resource-manager-open"]');
-  // a first gesture unlocks audio (public/js/audio.js): make it elsewhere, so what follows is the dialog's own traffic
-  await page.click('.title-tag');
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  const quiet = requests.length;
-  await page.click('[data-testid="resource-manager-open"]');
-  await page.click('[data-testid="resource-import"]');
-  await page.waitForSelector('.asset-import-dialog [data-testid="asset-import-zip"]');
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  const opening = requests.slice(quiet);
-  assert.deepEqual(opening.filter((url) => /^\/(?:assets|media|fonts)\//.test(url)), [],
-    'opening the manager and selecting import requests no art; the default voice section may read manifests');
-  assert.equal(await page.$('.asset-download'), null, 'the download dialog stays closed');
-  assert.deepEqual(await page.evaluate(async () => ({
-    download: (await import('/js/assetDownload.js')).assetDownload.get().phase,
-    import: (await import('/js/assetPack.js')).assetImport.get().phase,
-  })), { download: 'idle', import: 'idle' });
-  assert.ok(await page.$eval('.resource-manager', (box) => box.contains(document.activeElement)), 'the dialog holds the focus');
-
-  // a pack laid out like `node tools/package.mjs --assets`, through the dialog's zip picker
-  const packZip = path.join(tmp, 'Stronghold-Protocol-v9.9.9-assets.zip');
-  fs.writeFileSync(packZip, buildStoredZip([
-    { name: 'Stronghold-Protocol-v9.9.9-assets/README.txt', raw: new TextEncoder().encode('asset pack\n') },
-    { name: 'Stronghold-Protocol-v9.9.9-assets/public/assets/import-pack.png', raw: packPng },
-  ]));
-  const picker = await page.$('[data-testid="asset-import-zip-input"]');
-  await picker.uploadFile(packZip);
-  await page.waitForFunction(() => document.querySelector('[data-testid="asset-import-status"]')?.textContent.includes('导入完成'));
-  assert.match(await page.$eval('[data-testid="asset-import-counts"]', (el) => el.textContent), /已导入 1 个，校验不符 0 个，跳过 1 个，无法读取 0 个/);
-  assert.equal(counts.get(packUrl) || 0, 0);
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('.asset-import-dialog'));
-
-  const zip = buildStoredZip([{ name: 'Stronghold-Protocol/public/assets/import-zip.png', raw: png }]);
-  const imported = await page.evaluate(async (zipB64, folderB64) => {
-    const decode = (b64) => Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-    const { createAssetImport } = await import('/js/assetPack.js');
-    const imp = createAssetImport();
-    await imp.start({ type: 'zip', data: decode(zipB64) });
-    const zipState = imp.get();
-    await imp.start({
-      type: 'files',
-      files: [{ path: 'public/assets/import-folder.png', read: async () => decode(folderB64) }],
+test(
+  'import has its own dialog that requests nothing on opening; imported art is not fetched again; plain HTTP explains why import is off',
+  {
+    skip: process.env.SP_E2E !== '1' || !hasChrome(),
+    timeout: 90000,
+  },
+  async (t) => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+      'base64',
+    );
+    const folderPng = Buffer.from('folder-png-bytes');
+    const packPng = Buffer.from('pack-png-bytes');
+    const zipUrl = `/assets/~${hash16(png)}/import-zip.png`;
+    const folderUrl = `/assets/~${hash16(folderPng)}/import-folder.png`;
+    const packUrl = `/assets/~${hash16(packPng)}/import-pack.png`;
+    const missing = '/assets/import-missing.png';
+    const counts = new Map();
+    const requests = [];
+    let probes = 0;
+    const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, assetIndex: false });
+    const serve = srv.server.listeners('request')[0];
+    srv.server.removeAllListeners('request');
+    srv.server.on('request', (req, res) => {
+      const url = req.url.split('?')[0];
+      requests.push(url);
+      if (req.url.startsWith('/healthz')) probes++;
+      // (local-fx.json: the host's official battle effects, DESIGN §33 — none in this fixture)
+      if (url === '/data/assets.json' || url === '/data/local-assets.json' || url === '/data/local-fx.json') {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(
+          JSON.stringify(
+            url === '/data/assets.json' ? { files: [zipUrl, folderUrl, packUrl, missing] } : { groups: {} },
+          ),
+        );
+        return;
+      }
+      if (url === zipUrl || url === folderUrl || url === packUrl || url === missing) {
+        counts.set(url, (counts.get(url) || 0) + 1);
+        res.writeHead(url === missing ? 404 : 200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+        res.end(url === folderUrl ? folderPng : url === packUrl ? packPng : png);
+        return;
+      }
+      serve.call(srv.server, req, res);
     });
-    return { zip: zipState, folder: imp.get() };
-  }, Buffer.from(zip).toString('base64'), Buffer.from(folderPng).toString('base64'));
-  assert.equal(imported.zip.phase, 'complete');
-  assert.equal(imported.zip.accepted, 1);
-  assert.equal(imported.folder.phase, 'complete');
-  assert.equal(imported.folder.accepted, 1);
-  const statuses = await page.evaluate(async (urls) => Promise.all(urls.map(async (url) => (await fetch(url)).status)), [zipUrl, folderUrl, packUrl]);
-  assert.deepEqual(statuses, [200, 200, 200]);
-  assert.equal(counts.get(zipUrl) || 0, 0);
-  assert.equal(counts.get(folderUrl) || 0, 0);
-  assert.equal(counts.get(packUrl) || 0, 0);
-  const beforeProbe = probes;
-  await page.evaluate(() => fetch('/healthz?import-probe=1'));
-  assert.ok(probes > beforeProbe, 'a non-asset URL still reaches the server');
+    t.after(() => srv.close());
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-asset-import-'));
+    t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+    const { default: puppeteer } = await import('puppeteer-core');
+    const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await seedReleaseRead(page); // the title's own controls: no release notes nor entry film over them
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(srv.url);
+    await page.waitForFunction(() => navigator.serviceWorker.controller != null, { timeout: 20000 });
+    await page.waitForSelector('[data-testid="resource-manager-open"]');
+    // a first gesture unlocks audio (public/js/audio.js): make it elsewhere, so what follows is the dialog's own traffic
+    await page.click('.title-tag');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const quiet = requests.length;
+    await page.click('[data-testid="resource-manager-open"]');
+    await page.click('[data-testid="resource-import"]');
+    await page.waitForSelector('.asset-import-dialog [data-testid="asset-import-zip"]');
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    const opening = requests.slice(quiet);
+    assert.deepEqual(
+      opening.filter((url) => /^\/(?:assets|media|fonts)\//.test(url)),
+      [],
+      'opening the manager and selecting import requests no art; the default voice section may read manifests',
+    );
+    assert.equal(await page.$('.asset-download'), null, 'the download dialog stays closed');
+    assert.deepEqual(
+      await page.evaluate(async () => ({
+        download: (await import('/js/assetDownload.js')).assetDownload.get().phase,
+        import: (await import('/js/assetPack.js')).assetImport.get().phase,
+      })),
+      { download: 'idle', import: 'idle' },
+    );
+    assert.ok(
+      await page.$eval('.resource-manager', (box) => box.contains(document.activeElement)),
+      'the dialog holds the focus',
+    );
 
-  await page.click('[data-testid="resource-manager-open"]');
-  await page.click('[data-testid="resource-download"]');
-  await page.click('[data-testid="asset-download-resume"]');
-  await page.waitForFunction(() => document.querySelector('[data-testid="asset-download-status"]')?.textContent.includes('1 个素材下载失败'));
-  assert.equal(counts.get(zipUrl) || 0, 0, 'download skips the imported zip file');
-  assert.equal(counts.get(folderUrl) || 0, 0, 'download skips the imported folder file');
-  assert.equal(counts.get(packUrl) || 0, 0, 'download skips the file of the pack');
-  assert.equal(counts.get(missing), 1);
-  assert.equal(await page.$('.asset-download .asset-import__row'), null, 'the download dialog has no import controls');
+    // a pack laid out like `node tools/package.mjs --assets`, through the dialog's zip picker
+    const packZip = path.join(tmp, 'Stronghold-Protocol-v9.9.9-assets.zip');
+    fs.writeFileSync(
+      packZip,
+      buildStoredZip([
+        { name: 'Stronghold-Protocol-v9.9.9-assets/README.txt', raw: new TextEncoder().encode('asset pack\n') },
+        { name: 'Stronghold-Protocol-v9.9.9-assets/public/assets/import-pack.png', raw: packPng },
+      ]),
+    );
+    const picker = await page.$('[data-testid="asset-import-zip-input"]');
+    await picker.uploadFile(packZip);
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="asset-import-status"]')?.textContent.includes('导入完成'),
+    );
+    assert.match(
+      await page.$eval('[data-testid="asset-import-counts"]', (el) => el.textContent),
+      /已导入 1 个，校验不符 0 个，跳过 1 个，无法读取 0 个/,
+    );
+    assert.equal(counts.get(packUrl) || 0, 0);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.asset-import-dialog'));
 
-  const insecure = await browser.newPage();
-  await seedReleaseRead(insecure);
-  await insecure.evaluateOnNewDocument(() => {
-    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });
-  });
-  await insecure.goto(srv.url);
-  await insecure.waitForSelector('[data-testid="resource-manager-open"]');
-  await insecure.click('[data-testid="resource-manager-open"]');
-  await insecure.click('[data-testid="resource-import"]');
-  await insecure.waitForSelector('[data-testid="asset-import-unavailable"]');
-  const reason = await insecure.$eval('[data-testid="asset-import-unavailable"]', (el) => el.textContent);
-  assert.match(reason, /HTTPS/);
-  assert.equal(await insecure.$('[data-testid="asset-import-folder"]'), null);
-  assert.deepEqual(errors, []);
-});
+    const zip = buildStoredZip([{ name: 'Stronghold-Protocol/public/assets/import-zip.png', raw: png }]);
+    const imported = await page.evaluate(
+      async (zipB64, folderB64) => {
+        const decode = (b64) => Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+        const { createAssetImport } = await import('/js/assetPack.js');
+        const imp = createAssetImport();
+        await imp.start({ type: 'zip', data: decode(zipB64) });
+        const zipState = imp.get();
+        await imp.start({
+          type: 'files',
+          files: [{ path: 'public/assets/import-folder.png', read: async () => decode(folderB64) }],
+        });
+        return { zip: zipState, folder: imp.get() };
+      },
+      Buffer.from(zip).toString('base64'),
+      Buffer.from(folderPng).toString('base64'),
+    );
+    assert.equal(imported.zip.phase, 'complete');
+    assert.equal(imported.zip.accepted, 1);
+    assert.equal(imported.folder.phase, 'complete');
+    assert.equal(imported.folder.accepted, 1);
+    const statuses = await page.evaluate(
+      async (urls) => Promise.all(urls.map(async (url) => (await fetch(url)).status)),
+      [zipUrl, folderUrl, packUrl],
+    );
+    assert.deepEqual(statuses, [200, 200, 200]);
+    assert.equal(counts.get(zipUrl) || 0, 0);
+    assert.equal(counts.get(folderUrl) || 0, 0);
+    assert.equal(counts.get(packUrl) || 0, 0);
+    const beforeProbe = probes;
+    await page.evaluate(() => fetch('/healthz?import-probe=1'));
+    assert.ok(probes > beforeProbe, 'a non-asset URL still reaches the server');
+
+    await page.click('[data-testid="resource-manager-open"]');
+    await page.click('[data-testid="resource-download"]');
+    await page.click('[data-testid="asset-download-resume"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="asset-download-status"]')?.textContent.includes('1 个素材下载失败'),
+    );
+    assert.equal(counts.get(zipUrl) || 0, 0, 'download skips the imported zip file');
+    assert.equal(counts.get(folderUrl) || 0, 0, 'download skips the imported folder file');
+    assert.equal(counts.get(packUrl) || 0, 0, 'download skips the file of the pack');
+    assert.equal(counts.get(missing), 1);
+    assert.equal(
+      await page.$('.asset-download .asset-import__row'),
+      null,
+      'the download dialog has no import controls',
+    );
+
+    const insecure = await browser.newPage();
+    await seedReleaseRead(insecure);
+    await insecure.evaluateOnNewDocument(() => {
+      Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });
+    });
+    await insecure.goto(srv.url);
+    await insecure.waitForSelector('[data-testid="resource-manager-open"]');
+    await insecure.click('[data-testid="resource-manager-open"]');
+    await insecure.click('[data-testid="resource-import"]');
+    await insecure.waitForSelector('[data-testid="asset-import-unavailable"]');
+    const reason = await insecure.$eval('[data-testid="asset-import-unavailable"]', (el) => el.textContent);
+    assert.match(reason, /HTTPS/);
+    assert.equal(await insecure.$('[data-testid="asset-import-folder"]'), null);
+    assert.deepEqual(errors, []);
+  },
+);

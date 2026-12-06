@@ -22,5 +22,9 @@ test('折射: the card line greys only while silenced; the icon key exists and i
   const both = new Set(['ab:refraction', 'silence']);
   assert.equal(statusIconSuppressed('ab:refraction', both), true, 'drop the icon while silenced');
   assert.equal(statusIconSuppressed('silence', both), false, 'the silence icon itself stays');
-  assert.equal(statusIconSuppressed('ab:refraction', new Set(['ab:refraction'])), false, 'the icon shows while 折射 is on');
+  assert.equal(
+    statusIconSuppressed('ab:refraction', new Set(['ab:refraction'])),
+    false,
+    'the icon shows while 折射 is on',
+  );
 });

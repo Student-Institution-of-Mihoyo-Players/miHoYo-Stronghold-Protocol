@@ -16,7 +16,16 @@ export const STUDIO_API = '/studio/api/';
  */
 export function isStudioPath(rawPath) {
   let p;
-  try { p = decodeURIComponent(String(rawPath)); } catch { return false; }
-  p = p.replace(/\\/g, '/').replace(/\/{2,}/g, '/').normalize('NFKC').toUpperCase().toLowerCase();
+  try {
+    p = decodeURIComponent(String(rawPath));
+  } catch {
+    return false;
+  }
+  p = p
+    .replace(/\\/g, '/')
+    .replace(/\/{2,}/g, '/')
+    .normalize('NFKC')
+    .toUpperCase()
+    .toLowerCase();
   return p === '/studio' || p.startsWith('/studio/');
 }

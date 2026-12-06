@@ -65,25 +65,37 @@ const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length :
 
 if (opt.compare) {
   const files = [opt.compare, ...argv.filter((a) => !a.startsWith('--') && a !== opt.compare)];
-  compare(files.map((f) => JSON.parse(readFileSync(f, 'utf8'))), files.map((f) => f.replace(/^.*\//, '').replace(/\.json$/, '')));
+  compare(
+    files.map((f) => JSON.parse(readFileSync(f, 'utf8'))),
+    files.map((f) => f.replace(/^.*\//, '').replace(/\.json$/, '')),
+  );
   process.exit(0);
 }
 
 const data = getData({ log: { warn() {}, error() {}, info() {} } });
-const configs = String(opt.configs || 'solo:FUNNY,solo:HARD,coop4:FUNNY,coop4:HARD').split(',').map((s) => {
-  const [m, d] = s.split(':');
-  const solo = m === 'solo';
-  // the difficulty, or an official mode id of the version (规程's solo ladder: solo:mode_single_12)
-  return { name: s, mode: solo ? 'solo' : 'coop', players: solo ? 1 : Math.max(1, Math.min(4, Number(m.replace('coop', '')) || 4)), difficulty: /^mode_/.test(String(d)) ? String(d) : String(d || 'NORMAL').toUpperCase() };
-});
+const configs = String(opt.configs || 'solo:FUNNY,solo:HARD,coop4:FUNNY,coop4:HARD')
+  .split(',')
+  .map((s) => {
+    const [m, d] = s.split(':');
+    const solo = m === 'solo';
+    // the difficulty, or an official mode id of the version (规程's solo ladder: solo:mode_single_12)
+    return {
+      name: s,
+      mode: solo ? 'solo' : 'coop',
+      players: solo ? 1 : Math.max(1, Math.min(4, Number(m.replace('coop', '')) || 4)),
+      difficulty: /^mode_/.test(String(d)) ? String(d) : String(d || 'NORMAL').toUpperCase(),
+    };
+  });
 const seeds = Math.max(1, Number(opt.seeds) || 10);
 const seed0 = Number(opt.seed) || 1;
-const rehearsal = opt.rehearsal != null && opt.rehearsal !== true ? Math.max(0, Math.floor(Number(opt.rehearsal) || 0)) : undefined;
+const rehearsal =
+  opt.rehearsal != null && opt.rehearsal !== true ? Math.max(0, Math.floor(Number(opt.rehearsal) || 0)) : undefined;
 
 async function runOne(cfg, seed) {
   const sched = new VirtualScheduler();
   const seats = [];
-  for (let i = 0; i < cfg.players; i++) seats.push({ seat: i, playerId: `ai_${i}`, name: `AI-${i + 1}`, isBot: true, connected: true });
+  for (let i = 0; i < cfg.players; i++)
+    seats.push({ seat: i, playerId: `ai_${i}`, name: `AI-${i + 1}`, isBot: true, connected: true });
   let summary = null;
   const errors = [];
   const log = { info() {}, debug() {}, warn() {}, error: (...a) => errors.push(a.map(String).join(' ')) };
@@ -92,13 +104,39 @@ async function runOne(cfg, seed) {
   if (!modeId) throw new RangeError(`${cfg.name}: no ${cfg.mode} mode ${cfg.difficulty} in ${toolVersion}`);
   const difficulty = data.config.modes[modeId].difficulty;
   const m = new Match({
-    roomCode: 'BENCH', mode: cfg.mode, difficulty, modeId, seats, seed, data, log, scheduler: sched, botRehearsal: rehearsal,
-    botStrategy: opt.bot || 'legacy', botStrategySeats: {},
-    send: () => true, broadcast: () => {}, onEnd: (s) => { summary = s; },
+    roomCode: 'BENCH',
+    mode: cfg.mode,
+    difficulty,
+    modeId,
+    seats,
+    seed,
+    data,
+    log,
+    scheduler: sched,
+    botRehearsal: rehearsal,
+    botStrategy: opt.bot || 'legacy',
+    botStrategySeats: {},
+    send: () => true,
+    broadcast: () => {},
+    onEnd: (s) => {
+      summary = s;
+    },
   });
   // Test-only band forcing overrides the selected picker, preserving real band metadata for custom strategies.
-  if (opt.band && cfg.mode === 'solo') m.bot = defineBotStrategy({ id: m.bot.id, base: m.bot, pickBand: () => String(opt.band) });
-  const rec = { config: cfg.name, botStrategy: m.bot.id, seed, stageId: m.stageId, bossId: m.bossId, preps: [], economy: [], picks: [], rounds: [], bounties: [] };
+  if (opt.band && cfg.mode === 'solo')
+    m.bot = defineBotStrategy({ id: m.bot.id, base: m.bot, pickBand: () => String(opt.band) });
+  const rec = {
+    config: cfg.name,
+    botStrategy: m.bot.id,
+    seed,
+    stageId: m.stageId,
+    bossId: m.bossId,
+    preps: [],
+    economy: [],
+    picks: [],
+    rounds: [],
+    bounties: [],
+  };
   if (toolVersion !== DEFAULT_VERSION) rec.version = toolVersion;
   const traceSnapshot = opt.layers ? traceLayers(m, rec) : null;
   // rehearsal stepping time (Battle.step of the rehearsal fields)
@@ -108,34 +146,50 @@ async function runOne(cfg, seed) {
     const b = newBattle(o);
     if (o && typeof o.fieldId === 'string' && o.fieldId.startsWith('r:') && typeof b.step === 'function') {
       const step = b.step.bind(b);
-      b.step = () => { const t0 = performance.now(); try { return step(); } finally { rehMs += performance.now() - t0; } };
+      b.step = () => {
+        const t0 = performance.now();
+        try {
+          return step();
+        } finally {
+          rehMs += performance.now() - t0;
+        }
+      };
     }
     return b;
   };
   // every scheduler callback timed; a callback during which a bot became ready in PREP was that bot's prep
   const later = m.later.bind(m);
   let calMs = 0; // the tool's own calibration work inside a callback (subtracted)
-  m.later = (ms, fn) => later(ms, () => {
-    const before = new Map([...m.players.values()].map((p) => [p.playerId, p.ready]));
-    const picked = m.sp ? Object.keys(m.sp.picks).length : 0;
-    const phase = m.phase;
-    const round = m.round;
-    const r0 = rehMs;
-    const c0 = calMs;
-    const u0 = process.cpuUsage();
-    const t0 = performance.now();
-    fn();
-    const wall = performance.now() - t0;
-    const u = process.cpuUsage(u0);
-    const dt = wall - (calMs - c0);
-    // CPU time of the callback (less sensitive to the host load than wall clock; the rehearsal's share by wall ratio)
-    const cpu = Math.max(0, (u.user + u.system) / 1000 - (calMs - c0));
-    if (phase === 'SP_DRAFT' && m.sp && Object.keys(m.sp.picks).length > picked) rec.picks.push({ round, ms: dt });
-    if (phase !== 'PREP') return;
-    for (const p of m.players.values()) {
-      if (p.isBot && before.get(p.playerId) === false && p.ready) rec.preps.push({ round, pid: p.playerId, ms: dt, rehMs: rehMs - r0, cpu, rehCpu: dt > 0 ? cpu * ((rehMs - r0) / dt) : 0 });
-    }
-  });
+  m.later = (ms, fn) =>
+    later(ms, () => {
+      const before = new Map([...m.players.values()].map((p) => [p.playerId, p.ready]));
+      const picked = m.sp ? Object.keys(m.sp.picks).length : 0;
+      const phase = m.phase;
+      const round = m.round;
+      const r0 = rehMs;
+      const c0 = calMs;
+      const u0 = process.cpuUsage();
+      const t0 = performance.now();
+      fn();
+      const wall = performance.now() - t0;
+      const u = process.cpuUsage(u0);
+      const dt = wall - (calMs - c0);
+      // CPU time of the callback (less sensitive to the host load than wall clock; the rehearsal's share by wall ratio)
+      const cpu = Math.max(0, (u.user + u.system) / 1000 - (calMs - c0));
+      if (phase === 'SP_DRAFT' && m.sp && Object.keys(m.sp.picks).length > picked) rec.picks.push({ round, ms: dt });
+      if (phase !== 'PREP') return;
+      for (const p of m.players.values()) {
+        if (p.isBot && before.get(p.playerId) === false && p.ready)
+          rec.preps.push({
+            round,
+            pid: p.playerId,
+            ms: dt,
+            rehMs: rehMs - r0,
+            cpu,
+            rehCpu: dt > 0 ? cpu * ((rehMs - r0) / dt) : 0,
+          });
+      }
+    });
   // 机变 picks (cheap, timed per call) and bounties taken
   const apply = m._applyCard.bind(m);
   m._applyCard = (ps, idx) => {
@@ -145,9 +199,27 @@ async function runOne(cfg, seed) {
       const c0 = performance.now();
       const p = m.bot.bountyKillChance(m, ps, card);
       // the best estimate among the draft's bounty cards still untaken (was a likelier one on offer?)
-      const best = p == null ? null : Math.max(p, ...m.sp.cards.filter((c) => c && c.kind === 'bounty' && m.sp.taken[c.idx] == null).map((c) => m.bot.bountyKillChance(m, ps, c)));
+      const best =
+        p == null
+          ? null
+          : Math.max(
+              p,
+              ...m.sp.cards
+                .filter((c) => c && c.kind === 'bounty' && m.sp.taken[c.idx] == null)
+                .map((c) => m.bot.bountyKillChance(m, ps, c)),
+            );
       calMs += performance.now() - c0;
-      rec.bounties.push({ round: m.round, pid: ps.playerId, enemyKey: card.enemyKey, count: card.count, tier: card.tier, payout: card.payout, battles: card.rounds, p, best });
+      rec.bounties.push({
+        round: m.round,
+        pid: ps.playerId,
+        enemyKey: card.enemyKey,
+        count: card.count,
+        tier: card.tier,
+        payout: card.payout,
+        battles: card.rounds,
+        p,
+        best,
+      });
     }
     return apply(ps, idx);
   };
@@ -158,49 +230,71 @@ async function runOne(cfg, seed) {
     ps.endPrep = () => {
       const expired = m.gd.leftoverKeptBands.includes(ps.bandId) ? 0 : ps.funds;
       (lost[m.round] ||= {})[ps.playerId] = expired;
-      rec.economy.push({ round: m.round, pid: ps.playerId, bandId: ps.bandId, level: ps.shop.level,
-        lost: expired, refreshes: ps.round.refreshes });
+      rec.economy.push({
+        round: m.round,
+        pid: ps.playerId,
+        bandId: ps.bandId,
+        level: ps.shop.level,
+        lost: expired,
+        refreshes: ps.round.refreshes,
+      });
       return endPrep();
     };
   }
   let last = '';
   const t0 = performance.now();
   m.start();
-  await runMatch(m, () => {
-    const key = `${m.phase}:${m.round}`;
-    if (key !== last) {
-      last = key;
-      if (['SETTLE', 'RESULT'].includes(m.phase)) traceSnapshot?.();
-      if (m.phase === 'SETTLE' || (m.phase === 'RESULT' && (m.round === m.gd.bossRound || m.round === m.gd.hiddenRound))) {
-        const row = { round: m.round, players: {} };
-        for (const ps of m.order) {
-          const r = m.lastResults.get(ps.playerId);
-          let value = 0;
-          let elites = 0;
-          for (const p of ps.board.values()) {
-            if (p.kind !== 'chess') continue;
-            const golden = m.gd.isGolden(p.id);
-            if (golden) elites++;
-            value += m.gd.chessPrice(m.gd.baseIdOf(p.id)) * (golden ? m.gd.goldenCopies : 1);
+  await runMatch(
+    m,
+    () => {
+      const key = `${m.phase}:${m.round}`;
+      if (key !== last) {
+        last = key;
+        if (['SETTLE', 'RESULT'].includes(m.phase)) traceSnapshot?.();
+        if (
+          m.phase === 'SETTLE' ||
+          (m.phase === 'RESULT' && (m.round === m.gd.bossRound || m.round === m.gd.hiddenRound))
+        ) {
+          const row = { round: m.round, players: {} };
+          for (const ps of m.order) {
+            const r = m.lastResults.get(ps.playerId);
+            let value = 0;
+            let elites = 0;
+            for (const p of ps.board.values()) {
+              if (p.kind !== 'chess') continue;
+              const golden = m.gd.isGolden(p.id);
+              if (golden) elites++;
+              value += m.gd.chessPrice(m.gd.baseIdOf(p.id)) * (golden ? m.gd.goldenCopies : 1);
+            }
+            const active = Object.values(ps.bonds).filter((b) => b.active);
+            const leaked = r ? (r.leaked || []).filter((l) => l.counted !== false) : [];
+            row.players[ps.playerId] = {
+              lp: ps.lp,
+              alive: ps.alive,
+              level: ps.shop.level,
+              units: ps.deployCount,
+              bonds: active.length,
+              tiers: active.reduce((s, b) => s + (b.tier || 0), 0),
+              layers: ps.activatedLayers(),
+              value,
+              elites,
+              items: [...ps.board.values()].reduce((s, p) => s + (p.kind === 'chess' ? (p.items || []).length : 0), 0),
+              lost: lost[m.round] ? (lost[m.round][ps.playerId] ?? null) : null,
+              killed: r ? r.killed : null,
+              total: r ? r.total : null,
+              leaks: leaked.length,
+              bountyLeaks: leaked.filter((l) => l.tag === 'bounty').length,
+              bountyKeys: leaked.filter((l) => l.tag === 'bounty').map((l) => l.enemyKey),
+            };
           }
-          const active = Object.values(ps.bonds).filter((b) => b.active);
-          const leaked = r ? (r.leaked || []).filter((l) => l.counted !== false) : [];
-          row.players[ps.playerId] = {
-            lp: ps.lp, alive: ps.alive, level: ps.shop.level, units: ps.deployCount, bonds: active.length,
-            tiers: active.reduce((s, b) => s + (b.tier || 0), 0), layers: ps.activatedLayers(), value, elites,
-            items: [...ps.board.values()].reduce((s, p) => s + (p.kind === 'chess' ? (p.items || []).length : 0), 0),
-            lost: lost[m.round] ? lost[m.round][ps.playerId] ?? null : null,
-            killed: r ? r.killed : null, total: r ? r.total : null,
-            leaks: leaked.length, bountyLeaks: leaked.filter((l) => l.tag === 'bounty').length,
-            bountyKeys: leaked.filter((l) => l.tag === 'bounty').map((l) => l.enemyKey),
-          };
+          if (m.teamLp != null) row.teamLp = m.teamLp;
+          rec.rounds.push(row);
         }
-        if (m.teamLp != null) row.teamLp = m.teamLp;
-        rec.rounds.push(row);
       }
-    }
-    return summary != null;
-  }, { maxSteps: 5e6 });
+      return summary != null;
+    },
+    { maxSteps: 5e6 },
+  );
   if (!summary) errors.push('match did not end');
   rec.strategyMetrics = strategyMetrics(m, summary);
   rec.external = m.externalAI?.metrics;
@@ -214,8 +308,15 @@ async function runOne(cfg, seed) {
   rec.hidden = !!(summary && summary.hiddenReached);
   rec.bossRound = m.gd.bossRound;
   const alive = m.order.filter((p) => p.alive);
-  rec.lpLeft = rec.victory && m.teamLp != null ? m.teamLp : alive.reduce((s, p) => s + Math.max(0, p.lpAtFinal ?? p.lp), 0);
-  rec.players = (summary && summary.players ? summary.players : []).map((p) => ({ pid: p.playerId, band: p.bandId, rounds: p.roundsPassed, merges: p.stats.merges, spent: p.stats.gold }));
+  rec.lpLeft =
+    rec.victory && m.teamLp != null ? m.teamLp : alive.reduce((s, p) => s + Math.max(0, p.lpAtFinal ?? p.lp), 0);
+  rec.players = (summary && summary.players ? summary.players : []).map((p) => ({
+    pid: p.playerId,
+    band: p.bandId,
+    rounds: p.roundsPassed,
+    merges: p.stats.merges,
+    spent: p.stats.gold,
+  }));
   m.dispose();
   return rec;
 }
@@ -227,23 +328,42 @@ if (!isMainThread) {
   for (const i of workerData.indexes) parentPort.postMessage({ i, rec: await runOne(...tasks[i]) });
 } else {
   const all = new Array(tasks.length);
-  const note = (r) => { if (!opt.quiet) process.stderr.write(`${r.config} seed ${r.seed}: ${r.victory ? 'WIN ' : 'loss'} rounds ${r.roundsPassed} lp ${r.lpLeft} · ${Math.round(r.ms)} ms\n`); };
+  const note = (r) => {
+    if (!opt.quiet)
+      process.stderr.write(
+        `${r.config} seed ${r.seed}: ${r.victory ? 'WIN ' : 'loss'} rounds ${r.roundsPassed} lp ${r.lpLeft} · ${Math.round(r.ms)} ms\n`,
+      );
+  };
   if (jobs === 1) {
-    for (let i = 0; i < tasks.length; i++) { all[i] = await runOne(...tasks[i]); note(all[i]); }
+    for (let i = 0; i < tasks.length; i++) {
+      all[i] = await runOne(...tasks[i]);
+      note(all[i]);
+    }
   } else {
-    await Promise.all(Array.from({ length: jobs }, (_, j) => new Promise((resolve, reject) => {
-      const indexes = tasks.map((_, i) => i).filter((i) => i % jobs === j);
-      const w = new Worker(new URL(import.meta.url), { workerData: { argv, indexes } });
-      w.on('message', ({ i, rec }) => { all[i] = rec; note(rec); });
-      w.on('error', reject);
-      w.on('exit', resolve);
-    })));
+    await Promise.all(
+      Array.from(
+        { length: jobs },
+        (_, j) =>
+          new Promise((resolve, reject) => {
+            const indexes = tasks.map((_, i) => i).filter((i) => i % jobs === j);
+            const w = new Worker(new URL(import.meta.url), { workerData: { argv, indexes } });
+            w.on('message', ({ i, rec }) => {
+              all[i] = rec;
+              note(rec);
+            });
+            w.on('error', reject);
+            w.on('exit', resolve);
+          }),
+      ),
+    );
   }
-  if (opt.json === '-') { console.log(JSON.stringify(all)); process.exitCode = all.some(r => r.errors) ? 1 : 0; }
-  else {
+  if (opt.json === '-') {
+    console.log(JSON.stringify(all));
+    process.exitCode = all.some((r) => r.errors) ? 1 : 0;
+  } else {
     if (opt.json) writeFileSync(opt.json, JSON.stringify(all));
     compare([all], ['run']);
-    if (all.some(r => r.errors)) process.exitCode = 1;
+    if (all.some((r) => r.errors)) process.exitCode = 1;
   }
 }
 
@@ -251,13 +371,29 @@ if (!isMainThread) {
 function stats(records) {
   const preps = records.flatMap((r) => r.preps);
   const heur = preps.map((p) => p.ms - p.rehMs);
-  const rounds = records.flatMap((r) => r.rounds.flatMap((row) => Object.values(row.players).filter((p) => p.alive || p.leaks != null).map((p) => ({ ...p, round: row.round }))));
+  const rounds = records.flatMap((r) =>
+    r.rounds.flatMap((row) =>
+      Object.values(row.players)
+        .filter((p) => p.alive || p.leaks != null)
+        .map((p) => ({ ...p, round: row.round })),
+    ),
+  );
   const at = (rd, f) => avg(rounds.filter((p) => p.round === rd && p.alive).map(f));
-  const economy = records.flatMap(r => r.economy || []);
-  const lostPerPrep = economy.length ? economy.map(p => p.lost) : rounds.filter((p) => p.lost != null).map((p) => p.lost);
+  const economy = records.flatMap((r) => r.economy || []);
+  const lostPerPrep = economy.length
+    ? economy.map((p) => p.lost)
+    : rounds.filter((p) => p.lost != null).map((p) => p.lost);
   const merges = records.flatMap((r) => r.players.map((p) => p.merges));
-  const bountyLeaks = records.reduce((s, r) => s + r.rounds.reduce((t, row) => t + Object.values(row.players).reduce((u, p) => u + (p.bountyLeaks || 0), 0), 0), 0);
-  const leaksAll = records.reduce((s, r) => s + r.rounds.reduce((t, row) => t + Object.values(row.players).reduce((u, p) => u + (p.leaks || 0), 0), 0), 0);
+  const bountyLeaks = records.reduce(
+    (s, r) =>
+      s + r.rounds.reduce((t, row) => t + Object.values(row.players).reduce((u, p) => u + (p.bountyLeaks || 0), 0), 0),
+    0,
+  );
+  const leaksAll = records.reduce(
+    (s, r) =>
+      s + r.rounds.reduce((t, row) => t + Object.values(row.players).reduce((u, p) => u + (p.leaks || 0), 0), 0),
+    0,
+  );
   return {
     n: records.length,
     wins: records.filter((r) => r.victory).length,
@@ -267,7 +403,7 @@ function stats(records) {
     reachedBoss: records.filter((r) => r.roundsPassed >= r.bossRound - 1).length,
     hidden: records.filter((r) => r.hidden).length,
     lost: avg(lostPerPrep),
-    refreshes: economy.length ? avg(economy.map(p => p.refreshes)) : null,
+    refreshes: economy.length ? avg(economy.map((p) => p.refreshes)) : null,
     merges: avg(merges),
     leaks: leaksAll / Math.max(1, records.length),
     bounties: records.reduce((s, r) => s + r.bounties.length, 0),
@@ -279,90 +415,208 @@ function stats(records) {
     elites: [4, 7, 10, 13].map((rd) => at(rd, (p) => p.elites)),
     level: [4, 7, 10, 13].map((rd) => at(rd, (p) => p.level)),
     prepN: preps.length,
-    prepP50: pct(preps.map((p) => p.ms), 50), prepP95: pct(preps.map((p) => p.ms), 95),
+    prepP50: pct(
+      preps.map((p) => p.ms),
+      50,
+    ),
+    prepP95: pct(
+      preps.map((p) => p.ms),
+      95,
+    ),
     // the same rounds for both bots: R1–R10 (a stronger bot plays more of the expensive late rounds)
-    early: (() => { const e = preps.filter((p) => p.round <= 10); return { n: e.length, p50: pct(e.map((p) => p.ms), 50), p95: pct(e.map((p) => p.ms), 95), h50: pct(e.map((p) => p.ms - p.rehMs), 50), h95: pct(e.map((p) => p.ms - p.rehMs), 95) }; })(),
-    cpuP50: pct(preps.map((p) => p.cpu ?? 0), 50), cpuP95: pct(preps.map((p) => p.cpu ?? 0), 95),
-    hcpuP50: pct(preps.map((p) => (p.cpu ?? 0) - (p.rehCpu ?? 0)), 50), hcpuP95: pct(preps.map((p) => (p.cpu ?? 0) - (p.rehCpu ?? 0)), 95),
-    cpuSum: preps.reduce((a, p) => a + (p.cpu ?? 0), 0), hcpuSum: preps.reduce((a, p) => a + (p.cpu ?? 0) - (p.rehCpu ?? 0), 0),
-    pickP50: pct(records.flatMap((r) => r.picks.map((x) => x.ms)), 50), pickP95: pct(records.flatMap((r) => r.picks.map((x) => x.ms)), 95),
+    early: (() => {
+      const e = preps.filter((p) => p.round <= 10);
+      return {
+        n: e.length,
+        p50: pct(
+          e.map((p) => p.ms),
+          50,
+        ),
+        p95: pct(
+          e.map((p) => p.ms),
+          95,
+        ),
+        h50: pct(
+          e.map((p) => p.ms - p.rehMs),
+          50,
+        ),
+        h95: pct(
+          e.map((p) => p.ms - p.rehMs),
+          95,
+        ),
+      };
+    })(),
+    cpuP50: pct(
+      preps.map((p) => p.cpu ?? 0),
+      50,
+    ),
+    cpuP95: pct(
+      preps.map((p) => p.cpu ?? 0),
+      95,
+    ),
+    hcpuP50: pct(
+      preps.map((p) => (p.cpu ?? 0) - (p.rehCpu ?? 0)),
+      50,
+    ),
+    hcpuP95: pct(
+      preps.map((p) => (p.cpu ?? 0) - (p.rehCpu ?? 0)),
+      95,
+    ),
+    cpuSum: preps.reduce((a, p) => a + (p.cpu ?? 0), 0),
+    hcpuSum: preps.reduce((a, p) => a + (p.cpu ?? 0) - (p.rehCpu ?? 0), 0),
+    pickP50: pct(
+      records.flatMap((r) => r.picks.map((x) => x.ms)),
+      50,
+    ),
+    pickP95: pct(
+      records.flatMap((r) => r.picks.map((x) => x.ms)),
+      95,
+    ),
     pickN: records.reduce((n, r) => n + r.picks.length, 0),
-    heurP50: pct(heur, 50), heurP95: pct(heur, 95),
-    rehP50: pct(preps.map((p) => p.rehMs), 50), rehP95: pct(preps.map((p) => p.rehMs), 95),
+    heurP50: pct(heur, 50),
+    heurP95: pct(heur, 95),
+    rehP50: pct(
+      preps.map((p) => p.rehMs),
+      50,
+    ),
+    rehP95: pct(
+      preps.map((p) => p.rehMs),
+      95,
+    ),
     ms: records.reduce((s, r) => s + r.ms, 0),
   };
 }
 
 function compare(runs, names) {
   console.log('strategy outcomes (means per seat; wins and IO totals):');
-  runs.forEach((records, i) => console.log(JSON.stringify({ run: names[i], strategies: aggregateStrategies(records) })));
+  runs.forEach((records, i) =>
+    console.log(JSON.stringify({ run: names[i], strategies: aggregateStrategies(records) })),
+  );
   const cfgs = [...new Set(runs.flatMap((rs) => rs.map((r) => r.config)))];
   const f1 = (x) => x.toFixed(1);
   const f2 = (x) => x.toFixed(2);
   const four = (a, f = f1) => a.map(f).join(' / ');
-  console.log('\n| config | run | matches | wins | rounds passed | LP left | reached boss | leaks/match | bounties (leaked) | funds lost/prep | refreshes/prep | merges/bot | errors |');
+  console.log(
+    '\n| config | run | matches | wins | rounds passed | LP left | reached boss | leaks/match | bounties (leaked) | funds lost/prep | refreshes/prep | merges/bot | errors |',
+  );
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
-  for (const c of cfgs) runs.forEach((rs, i) => {
-    const s = stats(rs.filter((r) => r.config === c));
-    if (!s.n) return;
-    console.log(`| ${c} | ${names[i]} | ${s.n} | ${s.wins} (${Math.round((100 * s.wins) / s.n)} %) | ${f2(s.rounds)} | ${f1(s.lpLeft)} | ${s.reachedBoss} | ${f1(s.leaks)} | ${s.bounties} (${s.bountyLeaks}) | ${f2(s.lost)} | ${s.refreshes == null ? 'n/a' : f2(s.refreshes)} | ${f2(s.merges)} | ${s.errors} |`);
-  });
-  console.log('\n| config | run | shop level R4/7/10/13 | board value R4/7/10/13 | Σ bond tiers | activated layers | elites deployed |');
+  for (const c of cfgs)
+    runs.forEach((rs, i) => {
+      const s = stats(rs.filter((r) => r.config === c));
+      if (!s.n) return;
+      console.log(
+        `| ${c} | ${names[i]} | ${s.n} | ${s.wins} (${Math.round((100 * s.wins) / s.n)} %) | ${f2(s.rounds)} | ${f1(s.lpLeft)} | ${s.reachedBoss} | ${f1(s.leaks)} | ${s.bounties} (${s.bountyLeaks}) | ${f2(s.lost)} | ${s.refreshes == null ? 'n/a' : f2(s.refreshes)} | ${f2(s.merges)} | ${s.errors} |`,
+      );
+    });
+  console.log(
+    '\n| config | run | shop level R4/7/10/13 | board value R4/7/10/13 | Σ bond tiers | activated layers | elites deployed |',
+  );
   console.log('|---|---|---|---|---|---|---|');
-  for (const c of cfgs) runs.forEach((rs, i) => {
-    const s = stats(rs.filter((r) => r.config === c));
-    if (!s.n) return;
-    console.log(`| ${c} | ${names[i]} | ${four(s.level)} | ${four(s.value)} | ${four(s.tiers)} | ${four(s.layers, (x) => x.toFixed(0))} | ${four(s.elites)} |`);
-  });
+  for (const c of cfgs)
+    runs.forEach((rs, i) => {
+      const s = stats(rs.filter((r) => r.config === c));
+      if (!s.n) return;
+      console.log(
+        `| ${c} | ${names[i]} | ${four(s.level)} | ${four(s.value)} | ${four(s.tiers)} | ${four(s.layers, (x) => x.toFixed(0))} | ${four(s.elites)} |`,
+      );
+    });
   console.log('\n| config | run | leaks per alive bot and round R1…R15 |');
   console.log('|---|---|---|');
-  for (const c of cfgs) runs.forEach((rs, i) => {
-    const recs = rs.filter((r) => r.config === c);
-    if (!recs.length) return;
-    const cells = [];
-    for (let rd = 1; rd <= 15; rd++) {
-      const v = recs.flatMap((r) => r.rounds.filter((row) => row.round === rd).flatMap((row) => Object.values(row.players).filter((p) => p.leaks != null && p.total != null)));
-      if (v.length) cells.push(`${rd}:${avg(v.map((p) => p.leaks)).toFixed(1)}`);
-    }
-    console.log(`| ${c} | ${names[i]} | ${cells.join(' ')} |`);
-  });
+  for (const c of cfgs)
+    runs.forEach((rs, i) => {
+      const recs = rs.filter((r) => r.config === c);
+      if (!recs.length) return;
+      const cells = [];
+      for (let rd = 1; rd <= 15; rd++) {
+        const v = recs.flatMap((r) =>
+          r.rounds
+            .filter((row) => row.round === rd)
+            .flatMap((row) => Object.values(row.players).filter((p) => p.leaks != null && p.total != null)),
+        );
+        if (v.length) cells.push(`${rd}:${avg(v.map((p) => p.leaks)).toFixed(1)}`);
+      }
+      console.log(`| ${c} | ${names[i]} | ${cells.join(' ')} |`);
+    });
   const calib = runs.map((rs) => {
-    const bins = [[0, 0.2], [0.2, 0.5], [0.5, 0.8], [0.8, 0.95], [0.95, 1.01]].map(([lo, hi]) => ({ lo, hi, n: 0, units: 0, leaked: 0 }));
-    for (const r of rs) for (const b of r.bounties) {
-      if (b.p == null) continue;
-      const bin = bins.find((x) => b.p >= x.lo && b.p < x.hi);
-      const battles = Math.max(1, Math.min(2, b.battles || 1));
-      let leaked = 0;
-      for (const row of r.rounds) if (row.round >= b.round && row.round < b.round + battles) leaked += ((row.players[b.pid] || {}).bountyKeys || []).filter((k) => k === b.enemyKey).length;
-      bin.n++; bin.units += (b.count || 1) * battles; bin.leaked += leaked;
-    }
+    const bins = [
+      [0, 0.2],
+      [0.2, 0.5],
+      [0.5, 0.8],
+      [0.8, 0.95],
+      [0.95, 1.01],
+    ].map(([lo, hi]) => ({ lo, hi, n: 0, units: 0, leaked: 0 }));
+    for (const r of rs)
+      for (const b of r.bounties) {
+        if (b.p == null) continue;
+        const bin = bins.find((x) => b.p >= x.lo && b.p < x.hi);
+        const battles = Math.max(1, Math.min(2, b.battles || 1));
+        let leaked = 0;
+        for (const row of r.rounds)
+          if (row.round >= b.round && row.round < b.round + battles)
+            leaked += ((row.players[b.pid] || {}).bountyKeys || []).filter((k) => k === b.enemyKey).length;
+        bin.n++;
+        bin.units += (b.count || 1) * battles;
+        bin.leaked += leaked;
+      }
     return bins;
   });
   if (calib.some((bins) => bins.some((b) => b.n))) {
-    console.log('\n| run | bounty kill-chance estimate (bot.bountyKillChance) → share of bounty enemies actually killed, picks per bin |');
+    console.log(
+      '\n| run | bounty kill-chance estimate (bot.bountyKillChance) → share of bounty enemies actually killed, picks per bin |',
+    );
     console.log('|---|---|');
-    runs.forEach((rs, i) => { if (calib[i].some((b) => b.n)) console.log(`| ${names[i]} | ${calib[i].filter((b) => b.n).map((b) => `p ${b.lo}–${Math.min(1, b.hi)}: ${(100 * (1 - b.leaked / Math.max(1, b.units))).toFixed(0)} % (${b.n})`).join(' · ')} |`); });
-    // the picks against what the draft offered (records with `best`)
-    console.log('\n| config | run | bounty picks | p < 0.5 picked while a p ≥ 0.5 card was offered | drafts with no card p ≥ 0.5 |');
-    console.log('|---|---|---|---|---|');
-    for (const c of cfgs) runs.forEach((rs, i) => {
-      const b = rs.filter((r) => r.config === c).flatMap((r) => r.bounties).filter((x) => x.best != null);
-      if (b.length) console.log(`| ${c} | ${names[i]} | ${b.length} | ${b.filter((x) => x.p < 0.5 && x.best >= 0.5).length} | ${b.filter((x) => x.best < 0.5).length} |`);
+    runs.forEach((rs, i) => {
+      if (calib[i].some((b) => b.n))
+        console.log(
+          `| ${names[i]} | ${calib[i]
+            .filter((b) => b.n)
+            .map(
+              (b) =>
+                `p ${b.lo}–${Math.min(1, b.hi)}: ${(100 * (1 - b.leaked / Math.max(1, b.units))).toFixed(0)} % (${b.n})`,
+            )
+            .join(' · ')} |`,
+        );
     });
+    // the picks against what the draft offered (records with `best`)
+    console.log(
+      '\n| config | run | bounty picks | p < 0.5 picked while a p ≥ 0.5 card was offered | drafts with no card p ≥ 0.5 |',
+    );
+    console.log('|---|---|---|---|---|');
+    for (const c of cfgs)
+      runs.forEach((rs, i) => {
+        const b = rs
+          .filter((r) => r.config === c)
+          .flatMap((r) => r.bounties)
+          .filter((x) => x.best != null);
+        if (b.length)
+          console.log(
+            `| ${c} | ${names[i]} | ${b.length} | ${b.filter((x) => x.p < 0.5 && x.best >= 0.5).length} | ${b.filter((x) => x.best < 0.5).length} |`,
+          );
+      });
   }
-  console.log('\n| config | run | bot preps | prep CPU ms p50 / p95 | heuristics CPU ms p50 / p95 | Σ prep CPU s | Σ heuristics CPU s | per match: prep CPU s |');
+  console.log(
+    '\n| config | run | bot preps | prep CPU ms p50 / p95 | heuristics CPU ms p50 / p95 | Σ prep CPU s | Σ heuristics CPU s | per match: prep CPU s |',
+  );
   console.log('|---|---|---|---|---|---|---|---|');
-  for (const c of cfgs) runs.forEach((rs, i) => {
-    const s = stats(rs.filter((r) => r.config === c));
-    if (!s.n) return;
-    console.log(`| ${c} | ${names[i]} | ${s.prepN} | ${f1(s.cpuP50)} / ${f1(s.cpuP95)} | ${f1(s.hcpuP50)} / ${f1(s.hcpuP95)} | ${f1(s.cpuSum / 1000)} | ${f1(s.hcpuSum / 1000)} | ${f2(s.cpuSum / 1000 / s.n)} |`);
-  });
-  console.log('\n| config | run | bot preps | prep ms p50 / p95 | heuristics ms p50 / p95 | rehearsal ms p50 / p95 | R1–R10 preps: prep / heuristics p50 / p95 | 机变 pick ms p50 / p95 (n) | match wall s |');
+  for (const c of cfgs)
+    runs.forEach((rs, i) => {
+      const s = stats(rs.filter((r) => r.config === c));
+      if (!s.n) return;
+      console.log(
+        `| ${c} | ${names[i]} | ${s.prepN} | ${f1(s.cpuP50)} / ${f1(s.cpuP95)} | ${f1(s.hcpuP50)} / ${f1(s.hcpuP95)} | ${f1(s.cpuSum / 1000)} | ${f1(s.hcpuSum / 1000)} | ${f2(s.cpuSum / 1000 / s.n)} |`,
+      );
+    });
+  console.log(
+    '\n| config | run | bot preps | prep ms p50 / p95 | heuristics ms p50 / p95 | rehearsal ms p50 / p95 | R1–R10 preps: prep / heuristics p50 / p95 | 机变 pick ms p50 / p95 (n) | match wall s |',
+  );
   console.log('|---|---|---|---|---|---|---|---|---|');
-  for (const c of cfgs) runs.forEach((rs, i) => {
-    const s = stats(rs.filter((r) => r.config === c));
-    if (!s.n) return;
-    const e = s.early;
-    console.log(`| ${c} | ${names[i]} | ${s.prepN} | ${f1(s.prepP50)} / ${f1(s.prepP95)} | ${f1(s.heurP50)} / ${f1(s.heurP95)} | ${f1(s.rehP50)} / ${f1(s.rehP95)} | ${e.n}: ${f1(e.p50)} / ${f1(e.p95)} · ${f1(e.h50)} / ${f1(e.h95)} | ${f2(s.pickP50)} / ${f2(s.pickP95)} (${s.pickN}) | ${f1(s.ms / 1000)} |`);
-  });
+  for (const c of cfgs)
+    runs.forEach((rs, i) => {
+      const s = stats(rs.filter((r) => r.config === c));
+      if (!s.n) return;
+      const e = s.early;
+      console.log(
+        `| ${c} | ${names[i]} | ${s.prepN} | ${f1(s.prepP50)} / ${f1(s.prepP95)} | ${f1(s.heurP50)} / ${f1(s.heurP95)} | ${f1(s.rehP50)} / ${f1(s.rehP95)} | ${e.n}: ${f1(e.p50)} / ${f1(e.p95)} · ${f1(e.h50)} / ${f1(e.h95)} | ${f2(s.pickP50)} / ${f2(s.pickP95)} (${s.pickN}) | ${f1(s.ms / 1000)} |`,
+      );
+    });
 }

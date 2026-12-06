@@ -5,9 +5,29 @@
 
 import { MOVE_SCALE, COLS, STEALTH_RESTORE } from '../../constants.js';
 import {
-  HUSK_REBIRTH, BOOM_RADIUS, POLLUTION_INTERVAL, STEALTH_RESTORE_BY_KEY, DUCK_STEALTH_RESTORE, nthOf, stOf, safe, num, T, elem, hurt,
-  areaAllies, areaAlliesInTiles, zone, spawnChildren, stepToward, setHits, hitCount, setForm, auraBuff,
-  unbalancedNow, castSlot,
+  HUSK_REBIRTH,
+  BOOM_RADIUS,
+  POLLUTION_INTERVAL,
+  STEALTH_RESTORE_BY_KEY,
+  DUCK_STEALTH_RESTORE,
+  nthOf,
+  stOf,
+  safe,
+  num,
+  T,
+  elem,
+  hurt,
+  areaAllies,
+  areaAlliesInTiles,
+  zone,
+  spawnChildren,
+  stepToward,
+  setHits,
+  hitCount,
+  setForm,
+  auraBuff,
+  unbalancedNow,
+  castSlot,
 } from './helpers.js';
 import { hypot } from '../../detmath.js';
 
@@ -23,18 +43,33 @@ const stealth = () => ({
   spawn(b, e, a, ab) {
     let n = STEALTH_RESTORE_BY_KEY[ab.key];
     if (e.tag === 'duck' && (n ?? STEALTH_RESTORE) < DUCK_STEALTH_RESTORE) n = DUCK_STEALTH_RESTORE;
-    b.addBuff(e, { key: 'ab:stealth', flags: { stealth: true }, persist: true, data: n != null ? { stealthRestore: n } : {} });
+    b.addBuff(e, {
+      key: 'ab:stealth',
+      flags: { stealth: true },
+      persist: true,
+      data: n != null ? { stealthRestore: n } : {},
+    });
   },
 });
 
 /** 无法被阻挡. */
-const unblockable = () => ({ spawn(b, e) { b.addBuff(e, { key: 'ab:unblockable', flags: { unblockable: true }, persist: true }); } });
+const unblockable = () => ({
+  spawn(b, e) {
+    b.addBuff(e, { key: 'ab:unblockable', flags: { unblockable: true }, persist: true });
+  },
+});
 
 /**
  * "受到伤害时开始奔跑，移动速度+N%" (鸭爵 `run.attack@move_speed`): the first damage it takes ⇒ move speed ×(1 + v) for good —
  * PRTS 鸭爵 天赋 "移动速度+400%" for v 4, PRTS 卫戍协议：盟约 下半/PRTS盟约记录 鸭爵 备注 "受伤后移动速度+300%" for the act2 v 3.
  */
-const runWhenHit = (v) => ({ taken(c, b, e, a) { if (a.on || !(v > 0)) return; a.on = true; b.addBuff(e, { key: 'ab:duckRun', persist: true, mods: { moveMul: 1 + v } }); } });
+const runWhenHit = (v) => ({
+  taken(c, b, e, a) {
+    if (a.on || !(v > 0)) return;
+    a.on = true;
+    b.addBuff(e, { key: 'ab:duckRun', persist: true, mods: { moveMul: 1 + v } });
+  },
+});
 
 /**
  * 频次 (the 14 器物 keys, kitTimes): maxHp = hits = the data's max HP × the spawn's HP multiplier. The round effects reach
@@ -53,17 +88,38 @@ const times = (artsOnly = false) => ({
 });
 
 /** "只能被阻挡数大于等于N的单位阻挡". */
-const blockWeight = (n) => ({ spawn(b, e) { e.blockWeight = n; } });
+const blockWeight = (n) => ({
+  spawn(b, e) {
+    e.blockWeight = n;
+  },
+});
 
-const taunt = (n) => ({ spawn(b, e) { if (n) b.addBuff(e, { key: 'ab:taunt', mods: { taunt: n }, persist: true }); } });
+const taunt = (n) => ({
+  spawn(b, e) {
+    if (n) b.addBuff(e, { key: 'ab:taunt', mods: { taunt: n }, persist: true });
+  },
+});
 
-const maxTargets = (n) => ({ spawn(b, e) { if (n > 1) e.profile.maxTargets = n; } });
+const maxTargets = (n) => ({
+  spawn(b, e) {
+    if (n > 1) e.profile.maxTargets = n;
+  },
+});
 
 /** Element damage on every attack hit: ATK × ratio. */
-const ep = (el, ratio, sil = false) => ({ sil, dealt(c, b, e) { if (ratio > 0) elem(b, e, c.target, el, e.s.atk * ratio); } });
+const ep = (el, ratio, sil = false) => ({
+  sil,
+  dealt(c, b, e) {
+    if (ratio > 0) elem(b, e, c.target, el, e.s.atk * ratio);
+  },
+});
 
 /** Status on every attack hit. */
-const onHitStatus = (key, dur, value) => ({ dealt(c, b, e) { if (dur > 0) b.applyStatus(c.target, key, { duration: dur, source: e, value }); } });
+const onHitStatus = (key, dur, value) => ({
+  dealt(c, b, e) {
+    if (dur > 0) b.applyStatus(c.target, key, { duration: dur, source: e, value });
+  },
+});
 
 /**
  * A normal attack that splashes around its target (PRTS: "对主目标造成…普通伤害，对溅射目标造成…溅射伤害"): 碎骨's grenade,
@@ -78,21 +134,43 @@ const onHitStatus = (key, dur, value) => ({ dealt(c, b, e) { if (dur > 0) b.appl
  * them 法术普通伤害 — a normal attack's damage); a 溅射伤害 splash cannot. `onEach(b, e, u)` runs on every unit hit (the target
  * after its damage).
  */
-function splashAttack({ scale = 1, meleeScale = 1, unblocked = true, tiles = 0, radius = 0, noAir = false, dodge = false, fxKind = 'splash', onEach = null } = {}) {
+function splashAttack({
+  scale = 1,
+  meleeScale = 1,
+  unblocked = true,
+  tiles = 0,
+  radius = 0,
+  noAir = false,
+  dodge = false,
+  fxKind = 'splash',
+  onEach = null,
+} = {}) {
   return {
-    before(c, b, e, a) { a.splash = !unblocked || !e.blockedBy; e.profile.atkScale = a.splash ? scale : meleeScale; },
+    before(c, b, e, a) {
+      a.splash = !unblocked || !e.blockedBy;
+      e.profile.atkScale = a.splash ? scale : meleeScale;
+    },
     hitOut(c, b, e, a) {
       const t = c.target;
       if (!a.splash || !c.dmg.isAttack || !t) return;
-      b.fx('explode', { x: t.x, y: t.y, r: tiles > 0 ? tiles + 0.5 : radius, kind: fxKind, ...(tiles > 0 ? { tiles: 'box' } : {}) });
-      const area = tiles > 0 ? areaAlliesInTiles(b, e, t.tileR, t.tileC, 'box', tiles) : areaAllies(b, e, t.x, t.y, radius);
+      b.fx('explode', {
+        x: t.x,
+        y: t.y,
+        r: tiles > 0 ? tiles + 0.5 : radius,
+        kind: fxKind,
+        ...(tiles > 0 ? { tiles: 'box' } : {}),
+      });
+      const area =
+        tiles > 0 ? areaAlliesInTiles(b, e, t.tileR, t.tileC, 'box', tiles) : areaAllies(b, e, t.x, t.y, radius);
       for (const u of area) {
         if (u === t || (noAir && u.isFlying)) continue;
         hurt(b, e, u, e.s.atk * scale, c.dmg.type, { tags: ['splash'], canDodge: dodge });
         if (onEach && u.alive) onEach(b, e, u);
       }
     },
-    dealt(c, b, e, a) { if (a.splash && onEach && c.target.alive) onEach(b, e, c.target); },
+    dealt(c, b, e, a) {
+      if (a.splash && onEach && c.target.alive) onEach(b, e, c.target);
+    },
   };
 }
 
@@ -105,17 +183,25 @@ function pathKeysAhead(e) {
   const keys = new Set([Math.round(e.y) * COLS + Math.round(e.x)]);
   const R = e.route;
   if (!R || !Array.isArray(R.pts)) return keys;
-  let x = e.x, y = e.y;
+  let x = e.x,
+    y = e.y;
   for (let i = R.ptIdx ?? 0; i < R.pts.length; i++) {
-    const p = R.pts[i], n = Math.max(1, Math.ceil(hypot(p.x - x, p.y - y) * 4));
-    for (let k = 1; k <= n; k++) keys.add(Math.round(y + ((p.y - y) * k) / n) * COLS + Math.round(x + ((p.x - x) * k) / n));
-    x = p.x; y = p.y;
+    const p = R.pts[i],
+      n = Math.max(1, Math.ceil(hypot(p.x - x, p.y - y) * 4));
+    for (let k = 1; k <= n; k++)
+      keys.add(Math.round(y + ((p.y - y) * k) / n) * COLS + Math.round(x + ((p.x - x) * k) / n));
+    x = p.x;
+    y = p.y;
   }
   return keys;
 }
 
 /** "不会攻击飞行单位" (an engine candidate filter, ai.js enemyAttack: the 炎佑 dragon is a flying ally). */
-const noAirTargets = () => ({ spawn(b, e) { e.profile.canTarget = (u) => !u.isFlying; } });
+const noAirTargets = () => ({
+  spawn(b, e) {
+    e.profile.canTarget = (u) => !u.isFlying;
+  },
+});
 
 /**
  * 抵抗 (ba.buffres, the engine `resist` status: control durations halved, 麻痹 loses 1 stack every 5 s) + optional
@@ -129,14 +215,22 @@ const resist = (immune = []) => ({
   },
 });
 
-const immuneTo = (...keys) => ({ spawn(b, e, a, ab) { ab.immune = new Set([...(ab.immune || []), ...keys]); } });
+const immuneTo = (...keys) => ({
+  spawn(b, e, a, ab) {
+    ab.immune = new Set([...(ab.immune || []), ...keys]);
+  },
+});
 
 /** Every Nth attack: status on the targets ("攻击2次后，下一次攻击会晕眩目标"). */
 const nthAttackStatus = (n, key, dur, sil = true, s = null) => ({
   sil,
-  spawn(b, e, a) { a.n = 0; },
+  spawn(b, e, a) {
+    a.n = 0;
+  },
   // the Nth attack is the skill's (display only: its slot for the client, castSlot)
-  before(c, b, e, a) { if (s && (a.n + 1) % n === 0) castSlot(b, e, s); },
+  before(c, b, e, a) {
+    if (s && (a.n + 1) % n === 0) castSlot(b, e, s);
+  },
   attack(c, b, e, a) {
     a.n++;
     if (a.n % n) return;
@@ -149,17 +243,32 @@ const nthAttackStatus = (n, key, dur, sil = true, s = null) => ({
 
 /** Every Nth attack deals ×scale (+ optional element). */
 const nthAttackPower = (n, scale, el = null, ratio = 0, s = null) => ({
-  spawn(b, e, a) { a.n = 0; a.power = false; },
-  before(c, b, e, a) { a.power = (a.n + 1) % n === 0; if (a.power && s) castSlot(b, e, s); },
-  hitOut(c, b, e, a) { if (a.power && c.dmg.isAttack) c.dmg.amount *= scale; },
-  dealt(c, b, e, a) { if (a.power && el && ratio > 0) elem(b, e, c.target, el, e.s.atk * ratio); },
-  attack(c, b, e, a) { a.n++; },
+  spawn(b, e, a) {
+    a.n = 0;
+    a.power = false;
+  },
+  before(c, b, e, a) {
+    a.power = (a.n + 1) % n === 0;
+    if (a.power && s) castSlot(b, e, s);
+  },
+  hitOut(c, b, e, a) {
+    if (a.power && c.dmg.isAttack) c.dmg.amount *= scale;
+  },
+  dealt(c, b, e, a) {
+    if (a.power && el && ratio > 0) elem(b, e, c.target, el, e.s.atk * ratio);
+  },
+  attack(c, b, e, a) {
+    a.n++;
+  },
 });
 
 /** Aura on other enemies within r: timed buff refreshed every iv s. */
 const enemyAura = (r, key, mods, sil = true, iv = 0.5) => ({
-  sil, iv,
-  tick(b, e) { for (const o of b.enemiesInRadius(e.x, e.y, r)) if (o !== e) auraBuff(b, o, key, iv, mods); },
+  sil,
+  iv,
+  tick(b, e) {
+    for (const o of b.enemiesInRadius(e.x, e.y, r)) if (o !== e) auraBuff(b, o, key, iv, mods);
+  },
 });
 
 /**
@@ -167,8 +276,11 @@ const enemyAura = (r, key, mods, sil = true, iv = 0.5) => ({
  * debuff that "无视隐匿状态起作用" (PRTS 作战机制 §隐匿与Buff的关系: "敌方寒霜的攻速下降Debuff").
  */
 const allyAura = (r, key, mods, sil = true, iv = 0.5, flags = null) => ({
-  sil, iv,
-  tick(b, e) { for (const u of b.alliesInRadius(e.x, e.y, r)) auraBuff(b, u, key, iv, mods, flags, true); },
+  sil,
+  iv,
+  tick(b, e) {
+    for (const u of b.alliesInRadius(e.x, e.y, r)) auraBuff(b, u, key, iv, mods, flags, true);
+  },
 });
 
 /** Self ATK buff once HP first drops below ratio. */
@@ -182,7 +294,9 @@ const lowHpBuff = (ratio, mods, key = 'ab:lowhp') => ({
 
 /** Death spawn ("被击倒后生成N个<X>"). */
 const deathSpawn = (key, cnt, extra = {}) => ({
-  death(c, b, e) { if (c.reason === 'killed' && key && cnt > 0) spawnChildren(b, e, key, cnt, extra); },
+  death(c, b, e) {
+    if (c.reason === 'killed' && key && cnt > 0) spawnChildren(b, e, key, cnt, extra);
+  },
 });
 
 /**
@@ -190,7 +304,15 @@ const deathSpawn = (key, cnt, extra = {}) => ({
  * 不可对空", no 无视无法选择: a 隐匿 ally is spared; the dead enemy blocks nobody). `noAir` (default — all three say so):
  * a flying ally (the 炎佑 dragon) is skipped; until 0.2.1 it took the blast (community report: 炎祐吃到了不该吃到的地面伤害).
  */
-const deathBoom = ({ scale, type = 'phys', r = BOOM_RADIUS, status = null, sil = true, cond = null, noAir = true }) => ({
+const deathBoom = ({
+  scale,
+  type = 'phys',
+  r = BOOM_RADIUS,
+  status = null,
+  sil = true,
+  cond = null,
+  noAir = true,
+}) => ({
   sil,
   death(c, b, e, a) {
     if (c.reason !== 'killed' || (cond && !cond(e, a))) return;
@@ -209,7 +331,7 @@ const deathBoom = ({ scale, type = 'phys', r = BOOM_RADIUS, status = null, sil =
  * (PRTS 假想敌：镜膜, 天赋: "受沉默影响后失效，无法恢复"); its fan stays in the stopped B_* form afterwards.
  */
 const refraction = (res, hpPct = 0) => ({
-  silAware: true,                                                    // SILENCE-flagged: silence switches it off in tick()
+  silAware: true, // SILENCE-flagged: silence switches it off in tick()
   tick(b, e, a) {
     const on = !e.s.flags.silence;
     if (hpPct && !on && !a.hpLost) {
@@ -218,7 +340,13 @@ const refraction = (res, hpPct = 0) => ({
     }
     if (on === a.on) return;
     a.on = on;
-    if (on) b.addBuff(e, { key: 'ab:refraction', mods: hpPct && !a.hpLost ? { resFlat: res, hpPct } : { resFlat: res }, persist: true, visible: true });
+    if (on)
+      b.addBuff(e, {
+        key: 'ab:refraction',
+        mods: hpPct && !a.hpLost ? { resFlat: res, hpPct } : { resFlat: res },
+        persist: true,
+        visible: true,
+      });
     else b.removeBuff(e, 'ab:refraction');
   },
 });
@@ -240,7 +368,11 @@ const setFloat = (b, e, on) => {
   else b.removeBuff(e, FLOAT_KEY);
 };
 
-const float = () => ({ spawn(b, e) { setFloat(b, e, true); } });
+const float = () => ({
+  spawn(b, e) {
+    setFloat(b, e, true);
+  },
+});
 
 /** The enemies whose kit spawns them hovering (float()): the match's bot counts them as air units (bot.js fieldModel). */
 export const HOVER_KEYS = Object.freeze(['enemy_2025_syufo', 'enemy_10045_parrot']);
@@ -258,8 +390,10 @@ const selfFear = (ab) => ({
     const fear = T(ab, 'SelfFear.fear') ?? 0;
     if (fear > 0) b.applyStatus(e, 'fear', { duration: fear, source: e });
     // PRTS “萨科塔之翼/之眼”: "在5s内移动速度最终提升至150%" — move_speed 1.5 is the final multiplier
-    const ms = T(ab, 'SelfFear.move_speed') ?? 0, sd = T(ab, 'SelfFear.speed_duration') ?? 0;
-    if (ms > 0 && sd > 0) b.addBuff(e, { key: 'ab:fearRun', duration: sd, mods: { moveMul: ms }, flags: { unblockable: true } });
+    const ms = T(ab, 'SelfFear.move_speed') ?? 0,
+      sd = T(ab, 'SelfFear.speed_duration') ?? 0;
+    if (ms > 0 && sd > 0)
+      b.addBuff(e, { key: 'ab:fearRun', duration: sd, mods: { moveMul: ms }, flags: { unblockable: true } });
   },
 });
 
@@ -282,20 +416,36 @@ function prisoner(ab, { freeAll = false } = {}) {
     if (a.free || !e.alive) return;
     a.free = true;
     b.removeBuff(e, 'ab:confined');
-    b.addBuff(e, { key: 'ab:liberty', persist: true, visible: true, mods: {
-      atkPct: t('liberty.atk'), defIgnorePct: t('liberty.def_penetrate'), resFlat: t('liberty.magic_resistance'), hpRegen: t('liberty.hp_recovery_per_sec') } });
+    b.addBuff(e, {
+      key: 'ab:liberty',
+      persist: true,
+      visible: true,
+      mods: {
+        atkPct: t('liberty.atk'),
+        defIgnorePct: t('liberty.def_penetrate'),
+        resFlat: t('liberty.magic_resistance'),
+        hpRegen: t('liberty.hp_recovery_per_sec'),
+      },
+    });
     setForm(b, e, 'liberty', 'liberate');
     if (freeAll && !stOf(b).freedAll) {
       // "第一次解放时同时解放全场敌人"
       stOf(b).freedAll = true;
-      for (const o of b.aliveEnemies()) for (const x of (o.mem.ab ? o.mem.ab.list : [])) if (x.liberate && !x.free) x.liberate(b, o, x);
+      for (const o of b.aliveEnemies())
+        for (const x of o.mem.ab ? o.mem.ab.list : []) if (x.liberate && !x.free) x.liberate(b, o, x);
     }
   };
   return {
     liberate,
     spawn(b, e, a) {
-      a.n = 0; a.free = false;
-      b.addBuff(e, { key: 'ab:confined', persist: true, visible: true, mods: { aspd: t('confinement.attack_speed'), defFlat: t('confinement.def') } });
+      a.n = 0;
+      a.free = false;
+      b.addBuff(e, {
+        key: 'ab:confined',
+        persist: true,
+        visible: true,
+        mods: { aspd: t('confinement.attack_speed'), defFlat: t('confinement.def') },
+      });
     },
     before(c, b, e, a) {
       if (a.free) return;
@@ -307,7 +457,8 @@ function prisoner(ab, { freeAll = false } = {}) {
 
 /** Free every confined prisoner on the field (重犯's first liberation, 杰斯顿's killer form). */
 function freeAllPrisoners(b) {
-  for (const o of b.aliveEnemies()) for (const x of (o.mem.ab ? o.mem.ab.list : [])) if (x.liberate && !x.free) x.liberate(b, o, x);
+  for (const o of b.aliveEnemies())
+    for (const x of o.mem.ab ? o.mem.ab.list : []) if (x.liberate && !x.free) x.liberate(b, o, x);
 }
 
 /**
@@ -350,7 +501,16 @@ function rebirthCleanse(b, e) {
  * `a.state`: undefined → 'reborn' → 'form2'. The 'telegraph' fx of the knock-out carries `form: 'reborn'` and the 'revive'
  * fx `form: 'form2'`: models with those clip sets (render/units.js FORMS — 锏, 扎罗, “复仇者”, 杰斯顿) play them.
  */
-function reborn({ dur = 0, hpRatio = 1, invincible = 0, invincibleUntargetable = false, onKo = null, during = null, onReborn = null, key = 'ab:reborn' } = {}) {
+function reborn({
+  dur = 0,
+  hpRatio = 1,
+  invincible = 0,
+  invincibleUntargetable = false,
+  onKo = null,
+  during = null,
+  onReborn = null,
+  key = 'ab:reborn',
+} = {}) {
   const finish = (b, e, a) => {
     if (!e.alive || a.state !== 'reborn') return;
     a.state = 'form2';
@@ -358,8 +518,13 @@ function reborn({ dur = 0, hpRatio = 1, invincible = 0, invincibleUntargetable =
     e.profile.noAttack = a.noAtk;
     if (onReborn) safe(b, e, () => onReborn(b, e, a));
     e.hp = Math.max(1, e.s.maxHp * Math.max(0, Math.min(1, hpRatio)));
-    if (invincible > 0) b.addBuff(e, { key: `${key}:inv`, duration: invincible, visible: true,
-      flags: { invulnerable: true, ...(invincibleUntargetable ? { untargetable: true } : {}) } });
+    if (invincible > 0)
+      b.addBuff(e, {
+        key: `${key}:inv`,
+        duration: invincible,
+        visible: true,
+        flags: { invulnerable: true, ...(invincibleUntargetable ? { untargetable: true } : {}) },
+      });
     if (e.route) e.route.pts = null;
     e.atkCd = 0;
     rebirthCooldowns(e);
@@ -371,14 +536,20 @@ function reborn({ dur = 0, hpRatio = 1, invincible = 0, invincibleUntargetable =
       a.state = 'reborn';
       a.t0 = b.time;
       a.noAtk = e.profile.noAttack;
-      e.unbalanceUntil = -Infinity;   // a 重生 is a forced state change: it ends a 失衡 (PRTS 失衡位移机制 「例如复活」)
+      e.unbalanceUntil = -Infinity; // a 重生 is a forced state change: it ends a 失衡 (PRTS 失衡位移机制 「例如复活」)
       rebirthCleanse(b, e);
       e.hp = Math.min(1, e.s.maxHp);
       if (onKo) safe(b, e, () => onKo(b, e, a));
-      if (!(dur > 0)) { finish(b, e, a); return true; }
+      if (!(dur > 0)) {
+        finish(b, e, a);
+        return true;
+      }
       e.profile.noAttack = true;
       b.addBuff(e, {
-        key, duration: dur, visible: true, persist: true,
+        key,
+        duration: dur,
+        visible: true,
+        persist: true,
         flags: { invulnerable: true, untargetable: true, unblockable: true, noMove: true, stun: true },
         onTick: during ? ({ battle }) => during(battle, e, a, battle.time - a.t0) : null,
         onExpire: ({ battle }) => finish(battle, e, a),
@@ -392,10 +563,16 @@ function reborn({ dur = 0, hpRatio = 1, invincible = 0, invincibleUntargetable =
 /** 正面减伤: phys/arts damage from allies in front of the enemy (`a.facing` side) × (1 − cut); `face` updates a.facing. */
 function frontGuard(cut, face) {
   return {
-    spawn(b, e, a) { a.facing = -1; a.px = e.x; },
-    tick(b, e, a) { face(b, e, a); },
+    spawn(b, e, a) {
+      a.facing = -1;
+      a.px = e.x;
+    },
+    tick(b, e, a) {
+      face(b, e, a);
+    },
     hitIn(c, b, e, a) {
-      const s = c.source, ty = c.dmg.type;
+      const s = c.source,
+        ty = c.dmg.type;
       if (!s || s.side !== 'ally' || (ty !== 'phys' && ty !== 'arts') || !(cut > 0)) return;
       if ((s.x - e.x) * a.facing > 1e-6) c.dmg.mul *= Math.max(0, 1 - cut);
     },
@@ -403,13 +580,22 @@ function frontGuard(cut, face) {
 }
 
 /** Faces its walking direction (horizontal component; keeps the last one while standing). */
-const faceMove = (b, e, a) => { const dx = e.x - a.px; if (Math.abs(dx) > 1e-6) a.facing = dx > 0 ? 1 : -1; a.px = e.x; };
+const faceMove = (b, e, a) => {
+  const dx = e.x - a.px;
+  if (Math.abs(dx) > 1e-6) a.facing = dx > 0 ? 1 : -1;
+  a.px = e.x;
+};
 
 /** "始终面向我方干员数量较多的方向": the side with more deployed operators (ties keep the current facing; PRTS 圆仔 "无视其可选性":
  *  隐匿 operators count). */
 const faceCrowd = (b, e, a) => {
-  let l = 0, r = 0;
-  for (const u of b.allies()) { if (u.kind !== 'op') continue; if (u.x > e.x + 1e-6) r++; else if (u.x < e.x - 1e-6) l++; }
+  let l = 0,
+    r = 0;
+  for (const u of b.allies()) {
+    if (u.kind !== 'op') continue;
+    if (u.x > e.x + 1e-6) r++;
+    else if (u.x < e.x - 1e-6) l++;
+  }
   if (r !== l) a.facing = r > l ? 1 : -1;
 };
 
@@ -420,12 +606,17 @@ const faceCrowd = (b, e, a) => {
 function unbalanced(onMove) {
   return {
     tick(b, e, a, dt) {
-      const px = a.px, py = a.py, hid = a.hid;
-      a.px = e.x; a.py = e.y; a.hid = e.hidden;
+      const px = a.px,
+        py = a.py,
+        hid = a.hid;
+      a.px = e.x;
+      a.py = e.y;
+      a.hid = e.hidden;
       if (px == null || hid || e.hidden) return;
       const own = e.s.moveSpeed * MOVE_SCALE * dt * 1.5 + 1e-3;
       const extra = hypot(e.x - px, e.y - py) - own;
-      a.lx = px; a.ly = py;                                          // where the move started (direction for onMove)
+      a.lx = px;
+      a.ly = py; // where the move started (direction for onMove)
       if (extra > 0.05) onMove(b, e, a, extra);
     },
   };
@@ -437,19 +628,27 @@ function artsBarrier(amount, { key = 'ab:artsBarrier', whileUp = null } = {}) {
     refresh(b, e, a) {
       a.left = amount;
       b.fx('phase', { x: e.x, y: e.y, id: e.id, kind: 'artsBarrier', value: amount });
-      b.addBuff(e, { key, persist: true, visible: true, mods: whileUp, injury(c) {
-        if (c.type !== 'arts' || !(a.left > 0)) return;
-        const take = Math.min(a.left, c.amount);
-        a.left -= take;
-        c.amount -= take;
-        if (a.left > 1e-6) return;
-        a.left = 0;
-        b.fx('shieldBreak', { x: e.x, y: e.y, id: e.id });
-        // Remove HP-changing bonuses after the breaking instance, even if a later effect dodges its overflow.
-        c.defer(() => b.removeBuff(e, c.buff));
-      } });
+      b.addBuff(e, {
+        key,
+        persist: true,
+        visible: true,
+        mods: whileUp,
+        injury(c) {
+          if (c.type !== 'arts' || !(a.left > 0)) return;
+          const take = Math.min(a.left, c.amount);
+          a.left -= take;
+          c.amount -= take;
+          if (a.left > 1e-6) return;
+          a.left = 0;
+          b.fx('shieldBreak', { x: e.x, y: e.y, id: e.id });
+          // Remove HP-changing bonuses after the breaking instance, even if a later effect dodges its overflow.
+          c.defer(() => b.removeBuff(e, c.buff));
+        },
+      });
     },
-    spawn(b, e, a) { if (amount > 0) a.refresh(b, e, a); },
+    spawn(b, e, a) {
+      if (amount > 0) a.refresh(b, e, a);
+    },
   };
 }
 
@@ -488,20 +687,32 @@ function husk({ hits, delay, stealthy = true, unblock = false, onHusk = null, ke
   return {
     killed(c, b, e, a) {
       // an HP loss (流失 bypasses 无敌) during the 1 s 重生 cannot cut it short
-      if (a.state === 'husk' && b.time < a.rebornUntil) { e.hp = e.s.maxHp; return true; }
-      if (a.state === 'husk' || !(hits > 0) || !(delay > 0)) return false;   // the husk's knock-out is the real death
+      if (a.state === 'husk' && b.time < a.rebornUntil) {
+        e.hp = e.s.maxHp;
+        return true;
+      }
+      if (a.state === 'husk' || !(hits > 0) || !(delay > 0)) return false; // the husk's knock-out is the real death
       a.state = 'husk';
       a.rebornUntil = b.time + HUSK_REBIRTH;
-      e.unbalanceUntil = -Infinity;   // a 重生 is a forced state change: it ends a 失衡 (PRTS 失衡位移机制 「例如复活」)
+      e.unbalanceUntil = -Infinity; // a 重生 is a forced state change: it ends a 失衡 (PRTS 失衡位移机制 「例如复活」)
       a.noAtk = e.profile.noAttack;
       a.max = a.max ?? e.base.maxHp;
       rebirthCleanse(b, e);
       e.profile.noAttack = true;
-      e.lastAttackAt = -Infinity;                         // the snapshot shows no attack of the fallen warrior
+      e.lastAttackAt = -Infinity; // the snapshot shows no attack of the fallen warrior
       setHits(e, hits);
       hitCount(b, e, true);
-      b.addBuff(e, { key, visible: true, persist: true, flags: { disarm: true, ...(stealthy ? { stealth: true } : {}), ...(unblock ? { unblockable: true } : {}) } });
-      b.addBuff(e, { key: `${key}:reborn`, duration: HUSK_REBIRTH, flags: { invulnerable: true, untargetable: true, unblockable: true, noMove: true, noDisplace: true } });
+      b.addBuff(e, {
+        key,
+        visible: true,
+        persist: true,
+        flags: { disarm: true, ...(stealthy ? { stealth: true } : {}), ...(unblock ? { unblockable: true } : {}) },
+      });
+      b.addBuff(e, {
+        key: `${key}:reborn`,
+        duration: HUSK_REBIRTH,
+        flags: { invulnerable: true, untargetable: true, unblockable: true, noMove: true, noDisplace: true },
+      });
       // the 重生's 无法阻挡 ends a block at once (as applyStatus does for a status): a warrior knocked out while blocked
       // leaves an ember whose 隐匿 is switched off until STEALTH_RESTORE (3) s after that block ended
       // (Battle._stealthSwitch) — ~2 s after the 1 s 重生, which stays 无敌 + untargetable — so ranged operators and
@@ -511,7 +722,16 @@ function husk({ hits, delay, stealthy = true, unblock = false, onHusk = null, ke
       b._unblock(e);
       if (e.route) e.route.pts = null;
       setForm(b, e, 'husk', 'ember', { hits, dur: HUSK_REBIRTH + delay });
-      b.after(HUSK_REBIRTH, () => { if (e.alive && a.state === 'husk') { rebirthCooldowns(e); if (onHusk) onHusk(b, e); } }, { owner: e });
+      b.after(
+        HUSK_REBIRTH,
+        () => {
+          if (e.alive && a.state === 'husk') {
+            rebirthCooldowns(e);
+            if (onHusk) onHusk(b, e);
+          }
+        },
+        { owner: e },
+      );
       b.after(HUSK_REBIRTH + delay, () => revive(b, e, a), { owner: e });
       return true;
     },
@@ -531,19 +751,24 @@ function husk({ hits, delay, stealthy = true, unblock = false, onHusk = null, ke
 function statue(ab) {
   const dur = T(ab, 'stone.duration') ?? 0;
   return {
-    spawn(b, e) { e.profile.melee = true; },
+    spawn(b, e) {
+      e.profile.melee = true;
+    },
     killed(c, b, e, a, ab2) {
       if (a.done || !(dur > 0)) return false;
       a.done = true;
       a.noAtk = e.profile.noAttack;
-      rebirthCleanse(b, e);                                 // "进行重生。重生瞬间完成"
+      rebirthCleanse(b, e); // "进行重生。重生瞬间完成"
       rebirthCooldowns(e);
       e.profile.noAttack = true;
       e.hp = e.s.maxHp;
       ab2.immune = new Set([...(ab2.immune || []), 'levitate']);
       setForm(b, e, 'stone', 'stone', { dur });
       b.addBuff(e, {
-        key: 'ab:stone', duration: dur, visible: true, flags: { noMove: true, selfBound: true, unblockable: true, noDisplace: true },
+        key: 'ab:stone',
+        duration: dur,
+        visible: true,
+        flags: { noMove: true, selfBound: true, unblockable: true, noDisplace: true },
         mods: { defFlat: T(ab, 'stone.def') ?? 0, resFlat: T(ab, 'stone.magic_resistance') ?? 0 },
         onExpire: ({ battle }) => {
           if (!e.alive) return;
@@ -564,13 +789,25 @@ function statue(ab) {
  * hurting an ally that took off (起飞) after the bleed landed; so do the other enemy debuff DoTs (沙狱, burnDot, 淤困).
  */
 function bleed(ab) {
-  const dmg = T(ab, 'Bleeding.attack@bleeding_damage') ?? 0, dur = T(ab, 'Bleeding.attack@duration') ?? 0;
+  const dmg = T(ab, 'Bleeding.attack@bleeding_damage') ?? 0,
+    dur = T(ab, 'Bleeding.attack@duration') ?? 0;
   return {
     dealt(c, b, e) {
       if (!(dmg > 0 && dur > 0)) return;
       b.addBuff(c.target, {
-        key: 'ab:bleed', duration: dur, refresh: 'replace', interval: 1, visible: true,
-        onTick: ({ battle, unit }) => battle.dealDamage(e, unit, { amount: dmg, type: 'arts', canDodge: false, ignoreSelect: true, tags: ['enemyAbility', 'bleed'] }),
+        key: 'ab:bleed',
+        duration: dur,
+        refresh: 'replace',
+        interval: 1,
+        visible: true,
+        onTick: ({ battle, unit }) =>
+          battle.dealDamage(e, unit, {
+            amount: dmg,
+            type: 'arts',
+            canDodge: false,
+            ignoreSelect: true,
+            tags: ['enemyAbility', 'bleed'],
+          }),
       });
     },
   };
@@ -584,14 +821,23 @@ function bleed(ab) {
  */
 function pollution(b, src, x, y, r, life, low, high) {
   // the client's projectile knows its source; the zone fx carries that id so the effect binding can tell a 秽蚀轰击 pool from a death pool
-  zone(b, { x, y, r, life, iv: POLLUTION_INTERVAL, kind: 'pollution', id: src && src.id != null ? src.id : null, tick(units) {
-    for (const u of units) {
-      const v = u.ground ? low : high;
-      if (!(v > 0) || b.time - (u.mem.pollutedAt ?? -Infinity) < POLLUTION_INTERVAL - 1e-6) continue;
-      u.mem.pollutedAt = b.time;
-      hurt(b, src, u, v, 'true', { tags: ['pollution'], ignoreSelect: true });
-    }
-  } });
+  zone(b, {
+    x,
+    y,
+    r,
+    life,
+    iv: POLLUTION_INTERVAL,
+    kind: 'pollution',
+    id: src && src.id != null ? src.id : null,
+    tick(units) {
+      for (const u of units) {
+        const v = u.ground ? low : high;
+        if (!(v > 0) || b.time - (u.mem.pollutedAt ?? -Infinity) < POLLUTION_INTERVAL - 1e-6) continue;
+        u.mem.pollutedAt = b.time;
+        hurt(b, src, u, v, 'true', { tags: ['pollution'], ignoreSelect: true });
+      }
+    },
+  });
 }
 
 /**
@@ -602,43 +848,88 @@ function pollution(b, src, x, y, r, life, low, high) {
  * airborne 起飞 ally reached (§21.22; until 0.1.2 it took everyone inside). `noAir`: "不可对空" — a flying ally (the 炎佑
  * dragon) is skipped too (集团军重型火炮's 【燃烧区域】, since 0.1.3).
  */
-function dmgZone(b, src, x, y, r, life, iv, amount, type = 'arts', kind = 'zone', el = null, elAmount = 0, { noAir = false } = {}) {
-  zone(b, { x, y, r, life, iv, kind, pick: (zx, zy, zr) => areaAllies(b, src, zx, zy, zr).filter((u) => !(noAir && u.isFlying)), tick(units) {
-    for (const u of units) {
-      hurt(b, src, u, amount, type, { tags: [kind] });
-      if (el && elAmount > 0) elem(b, src, u, el, elAmount, { tags: [kind] });
-    }
-  } });
+function dmgZone(
+  b,
+  src,
+  x,
+  y,
+  r,
+  life,
+  iv,
+  amount,
+  type = 'arts',
+  kind = 'zone',
+  el = null,
+  elAmount = 0,
+  { noAir = false } = {},
+) {
+  zone(b, {
+    x,
+    y,
+    r,
+    life,
+    iv,
+    kind,
+    pick: (zx, zy, zr) => areaAllies(b, src, zx, zy, zr).filter((u) => !(noAir && u.isFlying)),
+    tick(units) {
+      for (const u of units) {
+        hurt(b, src, u, amount, type, { tags: [kind] });
+        if (el && elAmount > 0) elem(b, src, u, el, elAmount, { tags: [kind] });
+      }
+    },
+  });
 }
 
 /**
  * A cooldown skill ability (`id` labels it for tests / other abilities). `turn`: the attack-turn fields of an attack-class
  * skill (helpers.js attackSkillOf — `atk`, `clip`, `own`; DESIGN §35.52), cast in the attack's turn instead of on its own.
  */
-const skill = (s, fire, { cond = null, sil = false, cd = null, icd = null, id = null, turn = null } = {}) => (s || cd != null) && fire ? ({
-  id: id ?? null, sil, cd: cd ?? s.cd, icd: icd ?? s.icd, cond, fire, sk: s || null,   // sk: its slot for the 'cast' event
-  ...turn,
-}) : null;
+const skill = (s, fire, { cond = null, sil = false, cd = null, icd = null, id = null, turn = null } = {}) =>
+  (s || cd != null) && fire
+    ? {
+        id: id ?? null,
+        sil,
+        cd: cd ?? s.cd,
+        icd: icd ?? s.icd,
+        cond,
+        fire,
+        sk: s || null, // sk: its slot for the 'cast' event
+        ...turn,
+      }
+    : null;
 
 /** Blink past the blocker along the path (弑君者 / 卢西恩). Returns the start position. */
 export function blinkForward(b, e, dist) {
-  if (unbalancedNow(b, e)) return null;                              // 失衡: 「无法…使用技能」 — no blink meanwhile
+  if (unbalancedNow(b, e)) return null; // 失衡: 「无法…使用技能」 — no blink meanwhile
   const from = { x: e.x, y: e.y };
   const R = e.route;
   let left = dist;
   if (R && R.pts && R.ptIdx < R.pts.length) {
     let i = R.ptIdx;
-    while (left > 1e-9 && i < R.pts.length) { // loop-cap: path points
+    while (left > 1e-9 && i < R.pts.length) {
+      // loop-cap: path points
       const p = R.pts[i];
       const d = hypot(p.x - e.x, p.y - e.y);
-      if (d <= left) { e.x = p.x; e.y = p.y; left -= d; i++; } else { stepToward(e, p.x, p.y, left); left = 0; }
+      if (d <= left) {
+        e.x = p.x;
+        e.y = p.y;
+        left -= d;
+        i++;
+      } else {
+        stepToward(e, p.x, p.y, left);
+        left = 0;
+      }
     }
   } else if (R && R.legs && R.legs[R.legIdx] && R.legs[R.legIdx].r != null) {
     const L = R.legs[R.legIdx];
     stepToward(e, L.c, L.r, dist);
   }
   // never end inside a wall
-  if (!b.grid.groundPassable(Math.round(e.y), Math.round(e.x)) && e.motion !== 'FLY') { e.x = from.x; e.y = from.y; return null; }
+  if (!b.grid.groundPassable(Math.round(e.y), Math.round(e.x)) && e.motion !== 'FLY') {
+    e.x = from.x;
+    e.y = from.y;
+    return null;
+  }
   b.addBuff(e, { key: 'ab:blink', duration: 1, flags: { invulnerable: true, unblockable: true } });
   if (R) R.pts = null;
   b.fx('blink', { x: e.x, y: e.y, id: e.id, fx: from.x, fy: from.y });
@@ -648,19 +939,35 @@ export function blinkForward(b, e, dist) {
 // ---------------------------------------------------------------------------------------------------------------
 // kits by archetype (functions reused by several keys)
 
-const kitEp = (el, ...keys) => (ab) => [ep(el, T(ab, ...keys) ?? 0)];
+const kitEp =
+  (el, ...keys) =>
+  (ab) => [ep(el, T(ab, ...keys) ?? 0)];
 
 const kitStealth = () => [stealth()];
 
-const kitTimes = (artsOnly = false) => () => [times(artsOnly), unblockable()];
+const kitTimes =
+  (artsOnly = false) =>
+  () => [times(artsOnly), unblockable()];
 
 const kitRefraction = (ab) => [refraction(T(ab, 'refracting.magic_resistance', 'Refracting.magic_resistance') ?? 0)];
 
-const kitPrisoner = (freeAll = false) => (ab) => [prisoner(ab, { freeAll })];
+const kitPrisoner =
+  (freeAll = false) =>
+  (ab) => [prisoner(ab, { freeAll })];
 
-const kitDeathSpawn = (extra = []) => (ab) => [deathSpawn(ab.tS['DeadSpawn.enemy_key'], T(ab, 'DeadSpawn.cnt') ?? 0), ...extra];
+const kitDeathSpawn =
+  (extra = []) =>
+  (ab) => [deathSpawn(ab.tS['DeadSpawn.enemy_key'], T(ab, 'DeadSpawn.cnt') ?? 0), ...extra];
 
-const kitStun3 = (ab) => [nthAttackStatus(nthOf(ab.sk.stuncombat), 'stun', (ab.sk.stuncombat && ab.sk.stuncombat.bb.stun) || 0, true, ab.sk.stuncombat)];
+const kitStun3 = (ab) => [
+  nthAttackStatus(
+    nthOf(ab.sk.stuncombat),
+    'stun',
+    (ab.sk.stuncombat && ab.sk.stuncombat.bb.stun) || 0,
+    true,
+    ab.sk.stuncombat,
+  ),
+];
 
 const kitSelfFear = (ab) => [selfFear(ab)];
 
@@ -668,7 +975,9 @@ const kitSelfFear = (ab) => [selfFear(ab)];
  *  (PRTS 深池逐火战士 天赋: "基础最大生命值临时变为5…具有特殊生命值机制，不进行攻击，获得隐匿、缴械，10s后若未被击倒则变回战士形态并恢复所有
  *  生命"); blocking it lifts the 隐匿, so its blocker (and every operator in range) can beat it — also during the 3 s
  *  after a block ends, the warrior's own block that the knock-out releases included (Battle._stealthSwitch). */
-const kitEmber = (ab) => [husk({ hits: T(ab, 'Revive[Trigger].prop_max_hp'), delay: T(ab, 'Revive[Trigger].interval') })];
+const kitEmber = (ab) => [
+  husk({ hits: T(ab, 'Revive[Trigger].prop_max_hp'), delay: T(ab, 'Revive[Trigger].interval') }),
+];
 
 /**
  * 萨卡兹枯朽战士 / 组长 (`enemy_1267_nhpbr`, `enemy_1267_nhpbr_2`) · death: 【污染秽蚀】 (PollutedDie; PRTS 天赋
@@ -682,20 +991,72 @@ const kitEmber = (ab) => [husk({ hits: T(ab, 'Revive[Trigger].prop_max_hp'), del
  * the fog, from the general 死亡爆炸 line "如无特殊说明，此能力默认可沉默" and the client template
  * `projectile_on_killed` (DESIGN §25.18.2). The recorded reason is now the owner's recall, against 「不可沉默」.
  */
-const kitPolluted = (ab) => [{
-  sil: true,
-  death(c, b, e) {
-    if (c.reason !== 'killed') return;
-    pollution(b, e, e.x, e.y, T(ab, 'PollutedDie.projectile_range') ?? 1, T(ab, 'PollutedDie.projectile_life_time') ?? 0,
-      T(ab, 'PollutedDie.polluted_damage_low') ?? 0, T(ab, 'PollutedDie.polluted_damage_high') ?? 0);
+const kitPolluted = (ab) => [
+  {
+    sil: true,
+    death(c, b, e) {
+      if (c.reason !== 'killed') return;
+      pollution(
+        b,
+        e,
+        e.x,
+        e.y,
+        T(ab, 'PollutedDie.projectile_range') ?? 1,
+        T(ab, 'PollutedDie.projectile_life_time') ?? 0,
+        T(ab, 'PollutedDie.polluted_damage_low') ?? 0,
+        T(ab, 'PollutedDie.polluted_damage_high') ?? 0,
+      );
+    },
   },
-}];
+];
 
 // used by the other enemy modules (content/enemies.js and content/enemies/*.js)
 export {
-  stealth, unblockable, runWhenHit, blockWeight, taunt, maxTargets, ep, onHitStatus, splashAttack, pathKeysAhead,
-  noAirTargets, resist, immuneTo, nthAttackStatus, nthAttackPower, enemyAura, allyAura, lowHpBuff, deathSpawn,
-  deathBoom, refraction, setFloat, float, selfFear, freeAllPrisoners, reborn, frontGuard, faceMove, faceCrowd,
-  unbalanced, artsBarrier, husk, statue, bleed, pollution, dmgZone, skill, kitEp, kitStealth, kitTimes, kitRefraction,
-  kitPrisoner, kitDeathSpawn, kitStun3, kitSelfFear, kitEmber, kitPolluted,
+  stealth,
+  unblockable,
+  runWhenHit,
+  blockWeight,
+  taunt,
+  maxTargets,
+  ep,
+  onHitStatus,
+  splashAttack,
+  pathKeysAhead,
+  noAirTargets,
+  resist,
+  immuneTo,
+  nthAttackStatus,
+  nthAttackPower,
+  enemyAura,
+  allyAura,
+  lowHpBuff,
+  deathSpawn,
+  deathBoom,
+  refraction,
+  setFloat,
+  float,
+  selfFear,
+  freeAllPrisoners,
+  reborn,
+  frontGuard,
+  faceMove,
+  faceCrowd,
+  unbalanced,
+  artsBarrier,
+  husk,
+  statue,
+  bleed,
+  pollution,
+  dmgZone,
+  skill,
+  kitEp,
+  kitStealth,
+  kitTimes,
+  kitRefraction,
+  kitPrisoner,
+  kitDeathSpawn,
+  kitStun3,
+  kitSelfFear,
+  kitEmber,
+  kitPolluted,
 };

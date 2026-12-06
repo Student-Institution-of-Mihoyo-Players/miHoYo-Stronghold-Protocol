@@ -28,7 +28,14 @@ export function statsPreview(base, golden, entries, level, getChess, ops = null)
   const lo = chessLoadout(chess, entries, getChess, { ops, effects: data.get('effects') });
   const record = lo?.record || chess;
   // (the card's own rule: the 特性 line exists when the chess has one; its text follows the chosen module)
-  return { elite, chess, lo, record, trait: chess.trait?.desc ? traitText(chess, !!chess.isGolden, lo) || '' : '', talents: chessTalents(record) };
+  return {
+    elite,
+    chess,
+    lo,
+    record,
+    trait: chess.trait?.desc ? traitText(chess, !!chess.isGolden, lo) || '' : '',
+    talents: chessTalents(record),
+  };
 }
 
 /**
@@ -51,11 +58,17 @@ export function LoadoutStats({ base, golden, entries, level, onLevel, getChess =
       </div>
     </header>
     ${chessStatsBlock({ rec: pv.record, chess: pv.chess })}
-    ${pv.trait || pv.talents.length ? html`<div class="lo-minfo lo-minfo--kit">
+    ${
+      pv.trait || pv.talents.length
+        ? html`<div class="lo-minfo lo-minfo--kit">
       ${pv.trait ? html`<div class="lo-minfo__row"><span class="lo-minfo__k">${t('特性')}</span><${RichText} class="lo-minfo__v" text=${pv.trait} /></div>` : null}
-      ${pv.talents.map((tal, i) => html`<div key=${i} class="lo-minfo__row"><span class="lo-minfo__k">${t('天赋')}</span>
-        <span class="lo-minfo__v"><b class="lo-minfo__tname">${tal.name}</b><${RichText} text=${tal.descRaw || tal.desc || ''} /></span></div>`)}
-    </div>` : null}
+      ${pv.talents.map(
+        (tal, i) => html`<div key=${i} class="lo-minfo__row"><span class="lo-minfo__k">${t('天赋')}</span>
+        <span class="lo-minfo__v"><b class="lo-minfo__tname">${tal.name}</b><${RichText} text=${tal.descRaw || tal.desc || ''} /></span></div>`,
+      )}
+    </div>`
+        : null
+    }
     <p class="lo-stats__cap">${pv.elite ? t('数值含所选模组；') : golden ? t('普通干员没有模组，所选模组在「精锐」中生效；') : ''}${pv.lo?.cultivation && data.get('effects') ? t('含潜能与练度；') : ''}${t('不含技能发动、装备、盟约等局内加成')}</p>
   </section>`;
 }

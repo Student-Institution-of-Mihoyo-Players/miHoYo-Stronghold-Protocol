@@ -26,10 +26,24 @@ test('item 2 — 铃兰 S3 狐火渺然: ACTIVE_RANGE on its y-8; casts with an 
   for (const id of ['chess_char_5_10_a', 'chess_char_5_10_b']) {
     const rec = ds.rawChess(id);
     const s3 = rec.skills.find((s) => s.skillId === 'skchr_lisa_3');
-    assert.deepEqual([rec.skill.skillId, s3.trigger.rule, s3.trigger.rawRule], ['skchr_lisa_3', 'ACTIVE_RANGE', 'DEFAULT'], `${id}: her default S3`);
-    assert.ok(!rec.rangeGrid.some(([r, c]) => r === 0 && c === 3) && s3.trigger.customRangeGrid.some(([r, c]) => r === 0 && c === 3), `${id}: 3 ahead is in y-8 only`);
+    assert.deepEqual(
+      [rec.skill.skillId, s3.trigger.rule, s3.trigger.rawRule],
+      ['skchr_lisa_3', 'ACTIVE_RANGE', 'DEFAULT'],
+      `${id}: her default S3`,
+    );
+    assert.ok(
+      !rec.rangeGrid.some(([r, c]) => r === 0 && c === 3) &&
+        s3.trigger.customRangeGrid.some(([r, c]) => r === 0 && c === 3),
+      `${id}: 3 ahead is in y-8 only`,
+    );
     const casts = (pos) => {
-      const h = makeBattle({ seed: 3, autoFinish: false, timeLimit: 60, defs: { enemies: { enemy_pin: dummy('enemy_pin') } }, units: [{ chessId: id, row: 10, col: 4 }] });
+      const h = makeBattle({
+        seed: 3,
+        autoFinish: false,
+        timeLimit: 60,
+        defs: { enemies: { enemy_pin: dummy('enemy_pin') } },
+        units: [{ chessId: id, row: 10, col: 4 }],
+      });
       h.step();
       const u = h.unit(id);
       u.skill.gainSp(999, 'test');
@@ -45,7 +59,11 @@ test('item 2 — 铃兰 S3 狐火渺然: ACTIVE_RANGE on its y-8; casts with an 
 
 test('item 16.1 — a 突袭 玛恩纳 (变形同构体 + 突袭手雷): no jump while an enemy stays in his range ("若范围内没有敌人"); at once when none is', () => {
   const h = makeBattle({
-    seed: 5, autoFinish: false, timeLimit: 120, hooks: ['deploy'], bonds: { raidShip: { count: 3, active: true, tier: 1, layers: 1 } },
+    seed: 5,
+    autoFinish: false,
+    timeLimit: 120,
+    hooks: ['deploy'],
+    bonds: { raidShip: { count: 3, active: true, tier: 1, layers: 1 } },
     defs: { enemies: { enemy_pin: dummy('enemy_pin') } },
     units: [{ chessId: 'chess_char_5_19_a', row: 10, col: 4, items: ['chess_item_6_09_e_a', 'chess_item_3_11_e_a'] }],
   });
@@ -58,7 +76,10 @@ test('item 16.1 — a 突袭 玛恩纳 (变形同构体 + 突袭手雷): no jump
   assert.equal(u.lastAttackAt, -Infinity, 'a 解放者 makes no attack with his skill off (his 10 s are met)');
   assert.equal(jumps(), 0, 'an enemy in his range: no jump');
   h.b.kill(near, null);
-  assert.ok(h.runUntil(() => jumps() > 0, 1), 'none in range: he jumps at once');
+  assert.ok(
+    h.runUntil(() => jumps() > 0, 1),
+    'none in range: he jumps at once',
+  );
   checkInvariants(h.b);
 });
 
@@ -67,14 +88,35 @@ test('item 16.4 — 归溟幽灵鲨 devoured by an 阿戈尔 (normal, 联防, bo
     for (const g of ['chess_char_5_13_a', 'chess_char_5_13_b']) {
       const row = kind === 'boss' ? 2 : 10;
       const h = makeBattle({
-        kind, seed: 4, autoFinish: false, timeLimit: 60, captureNoisy: true, hooks: ['damaged', 'death'],
+        kind,
+        seed: 4,
+        autoFinish: false,
+        timeLimit: 60,
+        captureNoisy: true,
+        hooks: ['damaged', 'death'],
         bonds: { egirShip: { count: 2, active: true, tier: 1, layers: 0 } },
-        players: [{ playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId: 'chess_char_2_07_a', row: kind === 'boss' ? 9 : 10, col: 4 }, { uid: 2, kind: 'chess', chessId: g, row: kind === 'boss' ? 9 : 10, col: 5 }], bonds: { egirShip: { count: 2, active: true, tier: 1, layers: 0 } } }],
+        players: [
+          {
+            playerId: 'p1',
+            seat: 0,
+            side: 'L',
+            colOffset: 0,
+            units: [
+              { uid: 1, kind: 'chess', chessId: 'chess_char_2_07_a', row: kind === 'boss' ? 9 : 10, col: 4 },
+              { uid: 2, kind: 'chess', chessId: g, row: kind === 'boss' ? 9 : 10, col: 5 },
+            ],
+            bonds: { egirShip: { count: 2, active: true, tier: 1, layers: 0 } },
+          },
+        ],
       });
       h.step();
       const u = h.unit(g);
       assert.equal(u.tileR, row, `${kind}: on the field`);
-      assert.equal(h.hooksOf('damaged').filter((c) => c.target === u && (c.dmg?.tags || []).includes('bond:egir:devour')).length, 1, `${kind} ${g}: one devour mark`);
+      assert.equal(
+        h.hooksOf('damaged').filter((c) => c.target === u && (c.dmg?.tags || []).includes('bond:egir:devour')).length,
+        1,
+        `${kind} ${g}: one devour mark`,
+      );
       assert.ok(u.alive && u.trait.doll && u.form === 'doll', `${kind} ${g}: her 替身`);
       assert.ok(Math.abs(u.hp - u.s.maxHp) < 1e-6, `${kind} ${g}: at full HP`);
       assert.equal(h.hooksOf('death').filter((c) => c.unit === u).length, 0, `${kind} ${g}: no knock-out`);
@@ -83,22 +125,43 @@ test('item 16.4 — 归溟幽灵鲨 devoured by an 阿戈尔 (normal, 联防, bo
   }
 });
 
-test('item 46 — 荒芜拉普兰德 S3: no attack of her own while her drones are out (they hit), attacks again after; 叙拉古 6 = PRTS\'s 0.139 % pseudo-random', () => {
+test("item 46 — 荒芜拉普兰德 S3: no attack of her own while her drones are out (they hit), attacks again after; 叙拉古 6 = PRTS's 0.139 % pseudo-random", () => {
   const h = makeBattle({
-    seed: 3, autoFinish: false, timeLimit: 120, captureNoisy: true, hooks: ['attack', 'damaged', 'skillStart', 'skillEnd'],
-    defs: { enemies: { enemy_pin: dummy('enemy_pin', { atk: 50 }) } }, units: [{ chessId: 'chess_char_6_18_a', row: 10, col: 4 }],
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 120,
+    captureNoisy: true,
+    hooks: ['attack', 'damaged', 'skillStart', 'skillEnd'],
+    defs: { enemies: { enemy_pin: dummy('enemy_pin', { atk: 50 }) } },
+    units: [{ chessId: 'chess_char_6_18_a', row: 10, col: 4 }],
     enemies: [{ key: 'enemy_pin', pos: [10, 4] }],
   });
   const u = () => h.unit('chess_char_6_18_a');
-  assert.ok(h.runUntil(() => u().skill.active, 60), 'S3 cast');
+  assert.ok(
+    h.runUntil(() => u().skill.active, 60),
+    'S3 cast',
+  );
   const t0 = h.b.time;
   const attacks = () => h.hooksOf('attack').filter((c) => c.attacker === u()).length;
-  assert.ok(h.runUntil(() => !u().skill.active, 45), 'S3 over');
-  const t1 = h.hooksOf('skillEnd').filter((c) => c.unit === u()).at(-1).t;
+  assert.ok(
+    h.runUntil(() => !u().skill.active, 45),
+    'S3 over',
+  );
+  const t1 = h
+    .hooksOf('skillEnd')
+    .filter((c) => c.unit === u())
+    .at(-1).t;
   const n0 = attacks();
   // (the tick that ends the skill already attacks again: strictly inside the window)
-  assert.equal(h.hooksOf('attack').filter((c) => c.attacker === u() && c.t > t0 + 1e-9 && c.t < t1 - 1e-9).length, 0, 'no attack of her own during S3');
-  assert.ok(h.hooksOf('damaged').some((c) => c.source === u() && c.t > t0 && (c.dmg.tags || []).includes('droneAttack')), 'her drones hit');
+  assert.equal(
+    h.hooksOf('attack').filter((c) => c.attacker === u() && c.t > t0 + 1e-9 && c.t < t1 - 1e-9).length,
+    0,
+    'no attack of her own during S3',
+  );
+  assert.ok(
+    h.hooksOf('damaged').some((c) => c.source === u() && c.t > t0 && (c.dmg.tags || []).includes('droneAttack')),
+    'her drones hit',
+  );
   h.run(5);
   assert.ok(attacks() > n0, 'her attacks resume after the skill');
   checkInvariants(h.b);

@@ -7,9 +7,7 @@
       "value": {
         "name": "召唤",
         "desc": "召唤羁绊。",
-        "thresholds": [
-          1
-        ],
+        "thresholds": [1],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0
@@ -21,9 +19,7 @@
       "value": {
         "name": "梦境交织",
         "desc": "梦境交织羁绊。",
-        "thresholds": [
-          1
-        ],
+        "thresholds": [1],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0
@@ -35,9 +31,7 @@
       "value": {
         "name": "连击",
         "desc": "连击羁绊。",
-        "thresholds": [
-          1
-        ],
+        "thresholds": [1],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0
@@ -49,9 +43,7 @@
       "value": {
         "name": "治疗",
         "desc": "治疗羁绊。",
-        "thresholds": [
-          1
-        ],
+        "thresholds": [1],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

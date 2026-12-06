@@ -28,7 +28,9 @@ const lc = (k) => (typeof k === 'string' && k ? k.toLowerCase() : null);
 export function projectileParts(proj) {
   if (!proj || typeof proj !== 'object') return { main: null, rope: null, chain: null, life: null };
   if (proj.__parts) return proj.__parts;
-  let own = null, rope = null, chain = null;
+  let own = null,
+    rope = null,
+    chain = null;
   for (const b of Array.isArray(proj.behaviours) ? proj.behaviours : []) {
     const f = b && b.fields && typeof b.fields === 'object' ? b.fields : null;
     if (!f || typeof f._mainEffect !== 'string') continue;
@@ -40,9 +42,17 @@ export function projectileParts(proj) {
   const idxMain = lc(proj.main);
   const main = own ? lc(own.fields._mainEffect) : idxMain && idxMain !== rope && idxMain !== chain ? idxMain : null;
   const ownLife = own && Number(own.fields._lifeTimeType) === 1 ? Number(own.fields._lifeTime) : NaN;
-  const life = Number.isFinite(ownLife) ? ownLife : proj.lifeTime != null && Number.isFinite(Number(proj.lifeTime)) ? Number(proj.lifeTime) : null;
+  const life = Number.isFinite(ownLife)
+    ? ownLife
+    : proj.lifeTime != null && Number.isFinite(Number(proj.lifeTime))
+      ? Number(proj.lifeTime)
+      : null;
   const parts = Object.freeze({ main, rope, chain, life });
-  try { Object.defineProperty(proj, '__parts', { value: parts, enumerable: false }); } catch { /* a frozen index */ }
+  try {
+    Object.defineProperty(proj, '__parts', { value: parts, enumerable: false });
+  } catch {
+    /* a frozen index */
+  }
   return parts;
 }
 
@@ -78,11 +88,13 @@ export function paracurve(mv, hs, ht, dist, seed = 0) {
   const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
   let h = Math.max(0, num(mv.raiseHeight, 0));
   if (Number(mv.useRandomHeight) === 1 && Array.isArray(mv.randomHeightRange)) {
-    const a = num(mv.randomHeightRange[0], h), b = num(mv.randomHeightRange[1], h);
+    const a = num(mv.randomHeightRange[0], h),
+      b = num(mv.randomHeightRange[1], h);
     h = Math.max(0, a + (b - a) * unit01(seed));
   }
   if (!(dist > num(mv.noRaiseHeightThreshold, 0))) h = 0;
-  const inverse = Number(mv.randomInverseParacurve) === 1 ? unit01(seed ^ 0x5bd1e995) < 0.5 : Number(mv.inverseParacurve) === 1;
+  const inverse =
+    Number(mv.randomInverseParacurve) === 1 ? unit01(seed ^ 0x5bd1e995) < 0.5 : Number(mv.inverseParacurve) === 1;
   return { h, inverse, hs };
 }
 

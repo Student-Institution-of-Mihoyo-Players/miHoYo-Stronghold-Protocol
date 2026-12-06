@@ -16,7 +16,10 @@ const roomMod = () => import(pathToFileURL(path.join(ROOT, 'public/js/screens/ro
 const verMod = () => import(pathToFileURL(path.join(ROOT, 'public/js/versions.js')).href);
 
 const room = (o = {}) => ({
-  code: 'ABCD', hostId: 'h', mode: 'solo', difficulty: 'NORMAL',
+  code: 'ABCD',
+  hostId: 'h',
+  mode: 'solo',
+  difficulty: 'NORMAL',
   seats: [{ seat: 0, playerId: 'h', name: 'Host', isBot: false, ready: false, connected: true }],
   ...o,
 });
@@ -37,7 +40,10 @@ test('soloUnlimitedOption: a timed solo only, off when the key is absent, host e
   const { soloUnlimitedOption, aiLastOption } = await roomMod();
   assert.deepEqual(soloUnlimitedOption(room(), 'h', true), { on: false, editable: true });
   assert.deepEqual(soloUnlimitedOption(room({ soloUnlimited: true }), 'h', true), { on: true, editable: true });
-  assert.deepEqual(soloUnlimitedOption(room({ soloUnlimited: true, hostId: 'other' }), 'g', true), { on: true, editable: false });
+  assert.deepEqual(soloUnlimitedOption(room({ soloUnlimited: true, hostId: 'other' }), 'g', true), {
+    on: true,
+    editable: false,
+  });
   assert.equal(soloUnlimitedOption(room(), 'h', false), null, '第二期 solo');
   assert.equal(soloUnlimitedOption(room(), 'h', null), null, 'data not on screen');
   assert.equal(soloUnlimitedOption(room({ mode: 'coop' }), 'h', true), null);

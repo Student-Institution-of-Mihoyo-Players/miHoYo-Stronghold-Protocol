@@ -11,8 +11,8 @@ import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.
 import { getDefaultSource } from '../../server/sim/simdata.js';
 
 const ds = getDefaultSource();
-const ID = 'chess_char_1_17_a';      // 深靛 (normal: trait times 3)
-const ELITE = 'chess_char_1_17_b';   // 深靛 elite (MSC-X: times 4)
+const ID = 'chess_char_1_17_a'; // 深靛 (normal: trait times 3)
+const ELITE = 'chess_char_1_17_b'; // 深靛 elite (MSC-X: times 4)
 const TICK = 1 / 30;
 const approx = (a, b, msg, eps = TICK + 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} vs ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, ...o });
@@ -24,15 +24,28 @@ const noBind = (id) => {
 
 function field({ id = ID, enemies = [], setup } = {}) {
   return makeBattle({
-    seed: 3, autoFinish: false, timeLimit: 300, hooks: ['attack', 'damaged'], captureNoisy: true, setup,
-    defs: { chess: noBind(id), enemies: { e: dummy('e') } }, units: [{ chessId: id, row: 10, col: 4 }], enemies,
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 300,
+    hooks: ['attack', 'damaged'],
+    captureNoisy: true,
+    setup,
+    defs: { chess: noBind(id), enemies: { e: dummy('e') } },
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies,
   });
 }
 const attacksOf = (h, u) => h.hooksOf('attack').filter((c) => c.attacker === u);
-const done = (h) => { checkInvariants(h.b); assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0])); };
+const done = (h) => {
+  checkInvariants(h.b);
+  assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
+};
 
 test('no target: her first attack check stores at once (an attack action: the interval restarts), then one energy per attack interval up to the trait times; full ⇒ idle with the attack ready', () => {
-  for (const [id, max] of [[ID, 3], [ELITE, 4]]) {
+  for (const [id, max] of [
+    [ID, 3],
+    [ELITE, 4],
+  ]) {
     const h = field({ id });
     const u = h.unit(id);
     h.step();
@@ -41,7 +54,10 @@ test('no target: her first attack check stores at once (an attack action: the in
     approx(u.atkCd, iv, `${id}: storing took the attack interval`, 1e-9);
     let last = h.b.time;
     for (let n = 2; n <= max; n++) {
-      assert.ok(h.runUntil(() => u.trait.stored === n, iv + 1), `${id}: energy ${n}`);
+      assert.ok(
+        h.runUntil(() => u.trait.stored === n, iv + 1),
+        `${id}: energy ${n}`,
+      );
       approx(h.b.time - last, iv, `${id}: energy ${n} one interval after the last`);
       last = h.b.time;
     }
@@ -57,13 +73,24 @@ test('a target in range while she holds energies: attacked at once, the energies
   const h = field({ enemies: [{ key: 'e', pos: [10, 6], time: 12 }] });
   const u = h.unit(ID);
   assert.ok(h.runUntil(() => attacksOf(h, u).length === 1, 15));
-  approx(h.b.time, 12, 'attacked in the tick the enemy appeared (the full store idled with the attack ready)', 2 * TICK);
+  approx(
+    h.b.time,
+    12,
+    'attacked in the tick the enemy appeared (the full store idled with the attack ready)',
+    2 * TICK,
+  );
   assert.equal(u.trait.stored, 0, 'released with the attack (before the bolt lands)');
   h.run(1);
   const hits = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg.isAttack);
   assert.equal(hits.length, 1 + 3, 'the main hit + 3 energies');
-  assert.ok(hits.every((c) => c.type === 'arts' && c.dmg.attackId === hits[0].dmg.attackId), 'arts, one attack');
-  assert.ok(hits.every((c) => Math.abs(c.amount - hits[0].amount) < 1e-6), 'each energy hits as the main hit');
+  assert.ok(
+    hits.every((c) => c.type === 'arts' && c.dmg.attackId === hits[0].dmg.attackId),
+    'arts, one attack',
+  );
+  assert.ok(
+    hits.every((c) => Math.abs(c.amount - hits[0].amount) < 1e-6),
+    'each energy hits as the main hit',
+  );
   done(h);
 });
 
@@ -71,7 +98,8 @@ test('a bind on her only target is no valid target: her next attack check stores
   const h = field({ enemies: [{ key: 'e', pos: [10, 6] }] });
   const u = h.unit(ID);
   assert.ok(h.runUntil(() => attacksOf(h, u).length === 1, 2));
-  const t0 = h.b.time, iv = u.s.interval;
+  const t0 = h.b.time,
+    iv = u.s.interval;
   assert.equal(u.trait.stored, 0);
   const [e] = h.enemies();
   h.b.applyStatus(e, 'bind', { duration: 4 });
@@ -79,7 +107,12 @@ test('a bind on her only target is no valid target: her next attack check stores
   approx(h.b.time - t0, iv, 'stored at her next attack check, during the bind');
   assert.equal(attacksOf(h, u).length, 1, 'no attack at the bound enemy');
   assert.ok(h.runUntil(() => attacksOf(h, u).length === 2, iv + 1));
-  approx(h.b.time - t0, 2 * iv, 'the bind ended at +4 s; her next check comes an interval after the store', 2 * TICK + 1e-6);
+  approx(
+    h.b.time - t0,
+    2 * iv,
+    'the bind ended at +4 s; her next check comes an interval after the store',
+    2 * TICK + 1e-6,
+  );
   assert.equal(u.trait.stored, 0, 'the energy left with that attack');
   h.run(1);
   const n = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg.isAttack && c.t > t0 + 2 * iv - 0.1).length;
@@ -104,7 +137,9 @@ test('disarmed (缴械) or stunned: no storing; an attack cancelled before its s
   assert.equal(u.trait.stored, 3);
   // an attack whose shot never forms (beforeAttack empties it): the energies stay
   let cancel = true;
-  h.b.on('beforeAttack', (ctx) => { if (ctx.attacker === u && cancel) ctx.targets = []; });
+  h.b.on('beforeAttack', (ctx) => {
+    if (ctx.attacker === u && cancel) ctx.targets = [];
+  });
   h.spawn('e', { pos: [10, 6] });
   h.run(0.5);
   assert.equal(attacksOf(h, u).length, 0);

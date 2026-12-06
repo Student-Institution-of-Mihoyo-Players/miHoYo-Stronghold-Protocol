@@ -6,7 +6,11 @@ import { BOUND_TABLES, forgetOfficialBounds, rememberOfficialBounds } from '../.
 const NINES = '9'.repeat(400);
 
 test('reusable finite readers preserve captures, Chinese digits and finite fallbacks', () => {
-  const fallback = { valueOf() { throw new Error('unused fallback was coerced'); } };
+  const fallback = {
+    valueOf() {
+      throw new Error('unused fallback was coerced');
+    },
+  };
   const cases = [
     ['value=0', /value=(-?\d+(?:\.\d+)?)/, fallback, 0],
     ['value=-12.5', /value=(-?\d+(?:\.\d+)?)/, fallback, -12.5],
@@ -27,7 +31,19 @@ test('reusable finite readers preserve captures, Chinese digits and finite fallb
     assert.equal(read(text, fb), expected);
     assert.equal(read(text, fb), expected, 'repeated reads have the same result');
   }
-  for (const [digit, expected] of Object.entries({ 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 })) {
+  for (const [digit, expected] of Object.entries({
+    一: 1,
+    二: 2,
+    两: 2,
+    三: 3,
+    四: 4,
+    五: 5,
+    六: 6,
+    七: 7,
+    八: 8,
+    九: 9,
+    十: 10,
+  })) {
     const re = /([一二两三四五六七八九十])连击/;
     assert.equal(createTextFiniteReader(re)(`${digit}连击`, NaN), expected);
     assert.equal(textFinite(`${digit}连击`, re, NaN), expected);
@@ -84,9 +100,17 @@ test('a reader snapshots the pattern while textFinite keeps cloning the current 
 test('a reader reads subclass pattern getters once and uses a plain private matcher', () => {
   const reads = [];
   class ObservedPattern extends RegExp {
-    get source() { reads.push('source'); return super.source; }
-    get flags() { reads.push('flags'); return super.flags; }
-    exec() { throw new Error('caller matcher must not run'); }
+    get source() {
+      reads.push('source');
+      return super.source;
+    }
+    get flags() {
+      reads.push('flags');
+      return super.flags;
+    }
+    exec() {
+      throw new Error('caller matcher must not run');
+    }
   }
   const re = new ObservedPattern('(\\d+)', 'gy');
   const read = createTextFiniteReader(re);
@@ -99,7 +123,11 @@ test('a reader reads subclass pattern getters once and uses a plain private matc
 });
 
 test('invalid patterns return the fallback without coercing text', () => {
-  const text = { toString() { throw new Error('text must not be coerced'); } };
+  const text = {
+    toString() {
+      throw new Error('text must not be coerced');
+    },
+  };
   const fallback = Symbol('fallback');
   for (const re of [null, undefined, {}, '(\\d+)']) {
     assert.equal(createTextFiniteReader(re)(text, fallback), fallback);
@@ -124,8 +152,10 @@ test('official text scanning retains every phrase maximum across nested tables a
     ['own-max', '最多拥有2个', 2],
     ['exist-n', '存在 11 名', 11],
   ];
-  const data = Object.fromEntries(BOUND_TABLES.map(table => [table, { records: [] }]));
-  phrases.forEach(([_id, desc], i) => data[BOUND_TABLES[i % BOUND_TABLES.length]].records.push({ nested: [null, 42, { desc }] }));
+  const data = Object.fromEntries(BOUND_TABLES.map((table) => [table, { records: [] }]));
+  phrases.forEach(([_id, desc], i) =>
+    data[BOUND_TABLES[i % BOUND_TABLES.length]].records.push({ nested: [null, 42, { desc }] }),
+  );
   data.chess.records.push({ desc: `1连发 / ${NINES}连发` });
   data.enemies.records.push({ desc: `${NINES}连发` });
   try {

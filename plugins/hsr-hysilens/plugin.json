@@ -11,13 +11,7 @@
   "api": 2,
   "class": "content",
   "scope": ["room"],
-  "versions": [
-    "act2autochess",
-    "act2autochess@V2_1",
-    "act1autochess",
-    "act1autochess@V1_1",
-    "act3autochess@V3_1"
-  ],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "requires": { "currency-protocol": "^0.1.1" },
   "permissions": ["data.add", "assets.add", "dsl"],
   "assets": {
@@ -30,10 +24,7 @@
           "front": {
             "skel": "assets/spine/hysilens/hysilens.skel",
             "atlas": "assets/spine/hysilens/hysilens.atlas",
-            "textures": [
-              "assets/spine/hysilens/1410.png",
-              "assets/spine/hysilens/props.png"
-            ]
+            "textures": ["assets/spine/hysilens/1410.png", "assets/spine/hysilens/props.png"]
           }
         }
       }

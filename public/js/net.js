@@ -143,14 +143,14 @@ export class Net {
     /** @type {'idle'|'connecting'|'connected'|'handshaking'|'online'|'reconnecting'|'closed'} */
     this.status = 'idle';
     this.ws = null;
-    this.name = null;          // desired player name (hello is sent when set)
-    this.helloName = null;     // name we sent in the hello that got the last welcome
-    this.serverName = null;    // name as normalised by the server
+    this.name = null; // desired player name (hello is sent when set)
+    this.helloName = null; // name we sent in the hello that got the last welcome
+    this.serverName = null; // name as normalised by the server
     this.playerId = null;
-    this.attempt = 0;          // consecutive failed connection attempts
-    this.retryAt = 0;          // epoch ms of the next reconnect attempt (0 = none)
-    this.ping = null;          // last RTT in ms
-    this.lastError = null;     // last NetError relevant to the connection (e.g. hello rejected)
+    this.attempt = 0; // consecutive failed connection attempts
+    this.retryAt = 0; // epoch ms of the next reconnect attempt (0 = none)
+    this.ping = null; // last RTT in ms
+    this.lastError = null; // last NetError relevant to the connection (e.g. hello rejected)
     this.clockOffset = 0;
     this.clockSynced = false;
 
@@ -159,7 +159,7 @@ export class Net {
     this._expired = new Set(); // rids that timed out locally (their late error was already reported)
     this._listeners = new Map();
     this._manualClose = false;
-    this._quietSwap = false;   // next connect() keeps the current status (see CLOSE_HELLO_TIMEOUT)
+    this._quietSwap = false; // next connect() keeps the current status (see CLOSE_HELLO_TIMEOUT)
     this._openedAt = 0;
     this._reconnectTimer = null;
     this._pingTimer = null;
@@ -169,13 +169,13 @@ export class Net {
     this._helloToken = null;
     this._lastRx = 0;
     this._unansweredSince = null; // time of the oldest ping sent since the last inbound frame
-    this._clockSamples = [];   // [{ offset, rtt }]
+    this._clockSamples = []; // [{ offset, rtt }]
     // State-delta decoding (shared/stateDelta.js): only ever fed frames a server chose to send this client after its
     // hello named STATE_DELTA_VERSION. A missed frame blocks that channel, and one resync request per RESYNC_GAP_MS
     // asks for a full one — the server answers it like a repeated hello (and throttles it the same way).
     this._receiver = new StateReceiver();
     this._stateRoom = null;
-    this._resyncAt = 0;        // epoch ms of the last resync request we sent
+    this._resyncAt = 0; // epoch ms of the last resync request we sent
     this.peers = new PeerTransport(this, opts.p2p);
   }
 
@@ -205,14 +205,21 @@ export class Net {
     const set = this._listeners.get(type);
     if (!set || set.size === 0) return;
     for (const fn of [...set]) {
-      try { fn(payload); } catch (err) { console.error(`[net] listener for "${type}" failed`, err); }
+      try {
+        fn(payload);
+      } catch (err) {
+        console.error(`[net] listener for "${type}" failed`, err);
+      }
     }
   }
 
   /** Snapshot of the connection state (what the 'status' event carries). */
   snapshot() {
     return {
-      status: this.status, attempt: this.attempt, retryAt: this.retryAt, ping: this.ping,
+      status: this.status,
+      attempt: this.attempt,
+      retryAt: this.retryAt,
+      ping: this.ping,
       lastError: this.lastError ? { code: this.lastError.code, text: this.lastError.message } : null,
       playerId: this.playerId,
     };
@@ -245,10 +252,18 @@ export class Net {
     }
     this.ws = ws;
     if (!quiet) this._setStatus(this.attempt > 0 ? 'reconnecting' : 'connecting');
-    ws.onopen = () => { if (ws === this.ws) this._onOpen(); };
-    ws.onmessage = (ev) => { if (ws === this.ws) this._onMessage(ev?.data); };
-    ws.onerror = () => { /* followed by close */ };
-    ws.onclose = (ev) => { if (ws === this.ws) this._onClose(ev); };
+    ws.onopen = () => {
+      if (ws === this.ws) this._onOpen();
+    };
+    ws.onmessage = (ev) => {
+      if (ws === this.ws) this._onMessage(ev?.data);
+    };
+    ws.onerror = () => {
+      /* followed by close */
+    };
+    ws.onclose = (ev) => {
+      if (ws === this.ws) this._onClose(ev);
+    };
   }
 
   /** Close for good (no reconnect). Pending requests reject with CLOSED. */
@@ -258,7 +273,11 @@ export class Net {
     this.retryAt = 0;
     const ws = this.ws;
     this._teardownSocket();
-    try { ws?.close(1000, 'client close'); } catch { /* ignore */ }
+    try {
+      ws?.close(1000, 'client close');
+    } catch {
+      /* ignore */
+    }
     this._failPending('CLOSED', true);
     this._setStatus('closed');
   }
@@ -276,7 +295,11 @@ export class Net {
     this.name = name;
     const ws = this.ws;
     this._teardownSocket();
-    try { ws?.close(4000, 'reconnect'); } catch { /* ignore */ }
+    try {
+      ws?.close(4000, 'reconnect');
+    } catch {
+      /* ignore */
+    }
     this._failPending('DISCONNECTED', false);
     this.attempt = 0;
     this.connect();
@@ -322,7 +345,10 @@ export class Net {
   _onClose(ev) {
     this._teardownSocket();
     this._failPending('DISCONNECTED', false);
-    if (this._manualClose) { this._setStatus('closed'); return; }
+    if (this._manualClose) {
+      this._setStatus('closed');
+      return;
+    }
     if (ev && ev.code === CLOSE_REPLACED) {
       // Another tab/socket took this session over: don't fight it; the user may reconnect manually.
       this._manualClose = true;
@@ -332,8 +358,13 @@ export class Net {
       this._emit('replaced', this.lastError);
       return;
     }
-    if (ev && ev.code === CLOSE_HELLO_TIMEOUT && !this.name && this.status === 'connected'
-        && this.now() - this._openedAt >= QUIET_SWAP_MIN_AGE_MS) {
+    if (
+      ev &&
+      ev.code === CLOSE_HELLO_TIMEOUT &&
+      !this.name &&
+      this.status === 'connected' &&
+      this.now() - this._openedAt >= QUIET_SWAP_MIN_AGE_MS
+    ) {
       // Idle pre-hello socket dropped by the server: replace it without a visible status change.
       this._quietSwap = true;
       this.connect();
@@ -375,7 +406,11 @@ export class Net {
 
   _clearTimer(field, fn) {
     if (this[field] != null) {
-      try { this.timers[fn](this[field]); } catch { /* ignore */ }
+      try {
+        this.timers[fn](this[field]);
+      } catch {
+        /* ignore */
+      }
       this[field] = null;
     }
   }
@@ -389,7 +424,11 @@ export class Net {
     // the field, and the client then keeps receiving the plain m.public / m.private frames it always got.
     const msg = { t: 'hello', rid, name: this.name, version: PROTOCOL_VERSION, delta: STATE_DELTA_VERSION };
     let token = null;
-    try { token = this.getToken(); } catch { token = null; }
+    try {
+      token = this.getToken();
+    } catch {
+      token = null;
+    }
     if (typeof token === 'string' && token.length > 0 && token.length <= 64) {
       msg.token = token;
       const claim = this.getTokenClaim();
@@ -408,7 +447,11 @@ export class Net {
       console.warn('[net] hello timed out; reconnecting');
       const ws = this.ws;
       this._teardownSocket();
-      try { ws?.close(4000, 'hello timeout'); } catch { /* ignore */ }
+      try {
+        ws?.close(4000, 'hello timeout');
+      } catch {
+        /* ignore */
+      }
       this._failPending('DISCONNECTED', false);
       this._scheduleReconnect();
     }, HELLO_TIMEOUT_MS);
@@ -423,7 +466,8 @@ export class Net {
     this.playerId = msg.playerId ?? null;
     this.attempt = 0;
     this.lastError = null;
-    if (Number.isFinite(msg.serverNow)) this._addClockSample(msg.serverNow + (this.ping ?? 0) / 2 - this.now(), Infinity);
+    if (Number.isFinite(msg.serverNow))
+      this._addClockSample(msg.serverNow + (this.ping ?? 0) / 2 - this.now(), Infinity);
     this._setStatus('online');
     this._flushQueue();
     this._sendPing();
@@ -457,7 +501,10 @@ export class Net {
    */
   request(t, fields = {}, opts = {}) {
     return new Promise((resolve, reject) => {
-      if (t === 'hello') { reject(new NetError('BAD_MSG', 'use setName() for hello')); return; }
+      if (t === 'hello') {
+        reject(new NetError('BAD_MSG', 'use setName() for hello'));
+        return;
+      }
       const rid = this._nextRid();
       const msg = { ...(fields && typeof fields === 'object' ? fields : {}), t, rid };
       const bad = validateC2S(msg);
@@ -467,7 +514,8 @@ export class Net {
         return;
       }
       // Queue while a session is being (re)established; fail fast when none can come.
-      const establishing = this.status === 'connecting' || this.status === 'handshaking' || this.status === 'reconnecting';
+      const establishing =
+        this.status === 'connecting' || this.status === 'handshaking' || this.status === 'reconnecting';
       if (this.status !== 'online' && !(establishing && this.name && !this._manualClose)) {
         reject(new NetError(this._manualClose ? 'CLOSED' : 'OFFLINE'));
         return;
@@ -498,7 +546,10 @@ export class Net {
     if (t === 'hello') return false;
     const msg = { ...(fields && typeof fields === 'object' ? fields : {}), t };
     const bad = validateC2S(msg);
-    if (bad) { console.warn(`[net] refusing invalid ${t}: ${bad}`); return false; }
+    if (bad) {
+      console.warn(`[net] refusing invalid ${t}: ${bad}`);
+      return false;
+    }
     if (this.status !== 'online') return false;
     return this._sendRaw(msg);
   }
@@ -530,13 +581,21 @@ export class Net {
       if (!entry.sent && !includeQueued) continue;
       this._pending.delete(rid);
       this._clearEntryTimer(entry);
-      try { entry.reject(new NetError(code)); } catch { /* ignore */ }
+      try {
+        entry.reject(new NetError(code));
+      } catch {
+        /* ignore */
+      }
     }
   }
 
   _clearEntryTimer(entry) {
     if (entry.timer != null) {
-      try { this.timers.clearTimeout(entry.timer); } catch { /* ignore */ }
+      try {
+        this.timers.clearTimeout(entry.timer);
+      } catch {
+        /* ignore */
+      }
       entry.timer = null;
     }
   }
@@ -557,8 +616,13 @@ export class Net {
     const now = this.now();
     if (now - this._resyncAt < RESYNC_GAP_MS) return;
     this._resyncAt = now;
-    try { this.request('state.resync').catch(() => { /* the next full frame fixes it, or the room resyncs */ }); }
-    catch { /* offline: the reconnect resyncs the room from scratch */ }
+    try {
+      this.request('state.resync').catch(() => {
+        /* the next full frame fixes it, or the room resyncs */
+      });
+    } catch {
+      /* offline: the reconnect resyncs the room from scratch */
+    }
   }
 
   _onMessage(data) {
@@ -597,7 +661,10 @@ export class Net {
     if (t === 'welcome') {
       // A local ownership election can revoke a token after its hello went onto the wire.
       // Do not publish or persist that stale welcome, even if the server had already accepted it.
-      if (this._helloToken !== this.getToken()) { this.reconnectNow(); return; }
+      if (this._helloToken !== this.getToken()) {
+        this.reconnectNow();
+        return;
+      }
       this._onWelcome(msg);
     } else if (t === 'pong') {
       this._onPong(msg);
@@ -616,7 +683,9 @@ export class Net {
       try {
         if (t === 'error') entry.reject(new NetError(msg.code, msg.msg, msg.detail));
         else entry.resolve(msg);
-      } catch (err) { console.error('[net] request callback failed', err); }
+      } catch (err) {
+        console.error('[net] request callback failed', err);
+      }
     }
     const late = rid != null && !handled && this._expired.delete(rid); // reply to a request that already timed out
     if (t === 'error' && !handled && !isHelloError && !late) {
@@ -631,8 +700,11 @@ export class Net {
 
   /** A verified public snapshot; peer traffic never answers a WebSocket heartbeat or request. */
   acceptPeerSnapshot(msg) {
-    const continuingHandshake = this.status === 'handshaking' && this.ws
-      && this.peers.sessionWs === this.ws && this.peers.sessionPlayerId === this.playerId;
+    const continuingHandshake =
+      this.status === 'handshaking' &&
+      this.ws &&
+      this.peers.sessionWs === this.ws &&
+      this.peers.sessionPlayerId === this.playerId;
     if ((this.status !== 'online' && !continuingHandshake) || msg?.t !== 'm.public') return;
     if (Number.isFinite(msg.serverNow) && !this.clockSynced) {
       this._addClockSample(msg.serverNow + (this.ping ?? 0) / 2 - this.now(), Infinity);
@@ -653,7 +725,11 @@ export class Net {
     if (live && this._unansweredSince != null && this.now() - this._unansweredSince > DEAD_AFTER_MS) {
       console.warn('[net] connection silent; reconnecting');
       this._teardownSocket();
-      try { ws.close(4000, 'heartbeat timeout'); } catch { /* ignore */ }
+      try {
+        ws.close(4000, 'heartbeat timeout');
+      } catch {
+        /* ignore */
+      }
       this._failPending('DISCONNECTED', false);
       this._scheduleReconnect();
       return;
@@ -695,7 +771,11 @@ export class Net {
     const wasSynced = this.clockSynced;
     this.clockSynced = this.clockSynced || Number.isFinite(rtt);
     if (Math.abs(prev - this.clockOffset) >= 1 || wasSynced !== this.clockSynced || this._clockSamples.length === 1) {
-      this._emit('clock', { offset: this.clockOffset, rtt: Number.isFinite(best.rtt) ? best.rtt : null, synced: this.clockSynced });
+      this._emit('clock', {
+        offset: this.clockOffset,
+        rtt: Number.isFinite(best.rtt) ? best.rtt : null,
+        synced: this.clockSynced,
+      });
     }
   }
 
@@ -738,13 +818,13 @@ export class Net {
 // its own token (never another tab's), so it can't steal a live session either.
 
 const K_NAME = 'sp.name';
-const K_TOKEN = 'sp.token';      // sessionStorage: this tab's token
+const K_TOKEN = 'sp.token'; // sessionStorage: this tab's token
 const K_WELCOME = 'sp.tokenWelcome'; // sessionStorage: { hash, at } from the first welcome for this token
-const K_RECENT = 'sp.tokens';    // localStorage: this browser's recent tokens, most recent first
+const K_RECENT = 'sp.tokens'; // localStorage: this browser's recent tokens, most recent first
 const K_MATCHES = 'sp.matches'; // local metadata for explicit recovery of another closed tab's seat
-const K_ENTERED = 'sp.entered';  // sessionStorage: this tab passed the title screen
+const K_ENTERED = 'sp.entered'; // sessionStorage: this tab passed the title screen
 const RECENT_MAX = 4;
-const TOKEN_MAX_LEN = 64;        // protocol limit for hello.token
+const TOKEN_MAX_LEN = 64; // protocol limit for hello.token
 const CHANNEL_NAME = 'sp.identity';
 /** How long init() waits for other tabs to claim a candidate token (ms). */
 export const CLAIM_QUERY_MS = 150;
@@ -762,9 +842,27 @@ function safeStorage(kind) {
   }
 }
 
-function sget(s, k) { try { return s ? s.getItem(k) : null; } catch { return null; } }
-function sset(s, k, v) { try { if (s) s.setItem(k, v); } catch { /* quota / privacy mode */ } }
-function sdel(s, k) { try { if (s) s.removeItem(k); } catch { /* ignore */ } }
+function sget(s, k) {
+  try {
+    return s ? s.getItem(k) : null;
+  } catch {
+    return null;
+  }
+}
+function sset(s, k, v) {
+  try {
+    if (s) s.setItem(k, v);
+  } catch {
+    /* quota / privacy mode */
+  }
+}
+function sdel(s, k) {
+  try {
+    if (s) s.removeItem(k);
+  } catch {
+    /* ignore */
+  }
+}
 
 const isToken = (t) => typeof t === 'string' && t.length > 0 && t.length <= TOKEN_MAX_LEN;
 
@@ -810,15 +908,17 @@ export function createIdentity(deps = {}) {
   let initPromise = null;
   let initialized = false;
   let resumeBusy = false;
-  let current = null;    // token this tab uses (null = let the server create a session)
-  let resolving = null;  // { hashes: Set<hash>, taken: Set<hash> } while init() waits for claims
+  let current = null; // token this tab uses (null = let the server create a session)
+  let resolving = null; // { hashes: Set<hash>, taken: Set<hash> } while init() waits for claims
   let owned = sget(session, K_TOKEN);
   if (!isToken(owned)) owned = null;
   let welcomeAt = null;
   try {
     const saved = JSON.parse(sget(session, K_WELCOME) || 'null');
     if (owned && saved?.hash === tokenHash(owned) && Number.isFinite(saved.at) && saved.at >= 0) welcomeAt = saved.at;
-  } catch { /* old / damaged storage: the session token still claims its seat */ }
+  } catch {
+    /* old / damaged storage: the session token still claims its seat */
+  }
   let welcomed = false; // this document has received welcome (a copied stamp alone is not a live holder)
 
   const readRecent = () => {
@@ -835,11 +935,14 @@ export function createIdentity(deps = {}) {
     try {
       const v = JSON.parse(sget(local, K_MATCHES) || '{}');
       return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-    } catch { return {}; }
+    } catch {
+      return {};
+    }
   };
   const rememberMatch = (info) => {
     if (!current) return;
-    const old = readMatches(), next = {};
+    const old = readMatches(),
+      next = {};
     for (const token of readRecent()) {
       const hash = tokenHash(token);
       const v = token === current ? info : old[hash];
@@ -851,14 +954,19 @@ export function createIdentity(deps = {}) {
   };
 
   const post = (msg) => {
-    try { channel?.postMessage({ ...msg, from: tabId }); } catch { /* channel closed */ }
+    try {
+      channel?.postMessage({ ...msg, from: tabId });
+    } catch {
+      /* channel closed */
+    }
   };
 
   // Session ownership is already valid while init is waiting. Shared candidates, including an
   // explicit resume, remain tentative until saveToken receives the server's welcome.
   const claimFor = (hash) => {
     if (owned && tokenHash(owned) === hash) return { owned: true, at: welcomeAt, live: welcomed };
-    if ((current && tokenHash(current) === hash) || resolving?.hashes.has(hash)) return { owned: false, at: null, live: false };
+    if ((current && tokenHash(current) === hash) || resolving?.hashes.has(hash))
+      return { owned: false, at: null, live: false };
     return null;
   };
   const peerWins = (peer, from, ours) => {
@@ -876,7 +984,9 @@ export function createIdentity(deps = {}) {
     // session in storage and give back the tentative selection immediately in that interval.
     if (current && tokenHash(current) === hash) {
       if (current === owned) {
-        owned = null; welcomeAt = null; welcomed = false;
+        owned = null;
+        welcomeAt = null;
+        welcomed = false;
         sdel(session, K_WELCOME);
       }
       current = owned;
@@ -917,8 +1027,11 @@ export function createIdentity(deps = {}) {
 
   async function queryCandidates(candidates) {
     resolving = { hashes: new Set(candidates.map(tokenHash)), taken: new Set() };
-    post({ type: 'who', hashes: [...resolving.hashes],
-      claims: Object.fromEntries([...resolving.hashes].map((h) => [h, claimFor(h)])) });
+    post({
+      type: 'who',
+      hashes: [...resolving.hashes],
+      claims: Object.fromEntries([...resolving.hashes].map((h) => [h, claimFor(h)])),
+    });
     await new Promise((r) => setTimer(r, queryMs));
     const { taken } = resolving;
     resolving = null;
@@ -934,19 +1047,23 @@ export function createIdentity(deps = {}) {
      */
     init() {
       if (!initPromise) {
-        initPromise = resolveToken().catch(() => null).then((pick) => {
-          // A welcome may already have set a token while we were waiting: that one wins.
-          if (!welcomed) {
-            current = pick;
-            if (pick) sset(session, K_TOKEN, pick);
-            else {
-              owned = null; welcomeAt = null;
-              sdel(session, K_TOKEN); sdel(session, K_WELCOME);
+        initPromise = resolveToken()
+          .catch(() => null)
+          .then((pick) => {
+            // A welcome may already have set a token while we were waiting: that one wins.
+            if (!welcomed) {
+              current = pick;
+              if (pick) sset(session, K_TOKEN, pick);
+              else {
+                owned = null;
+                welcomeAt = null;
+                sdel(session, K_TOKEN);
+                sdel(session, K_WELCOME);
+              }
             }
-          }
-          initialized = true;
-          return current;
-        });
+            initialized = true;
+            return current;
+          });
       }
       return initPromise;
     },
@@ -954,11 +1071,15 @@ export function createIdentity(deps = {}) {
     rememberMatch,
     recoverable() {
       const matches = readMatches();
-      return readRecent().filter((token) => token !== current).flatMap((token) => {
-        const hash = tokenHash(token), v = matches[hash];
-        return v && typeof v.name === 'string' && typeof v.code === 'string'
-          ? [{ id: hash, name: v.name.slice(0, 64), code: v.code.slice(0, 32) }] : [];
-      });
+      return readRecent()
+        .filter((token) => token !== current)
+        .flatMap((token) => {
+          const hash = tokenHash(token),
+            v = matches[hash];
+          return v && typeof v.name === 'string' && typeof v.code === 'string'
+            ? [{ id: hash, name: v.name.slice(0, 64), code: v.code.slice(0, 32) }]
+            : [];
+        });
     },
     /** Explicit recovery only. Recheck live claims immediately before selecting a saved seat. */
     async resume(id) {
@@ -972,8 +1093,11 @@ export function createIdentity(deps = {}) {
         if (!pick) return false;
         current = pick;
         return true;
-      } catch { return false; }
-      finally { resumeBusy = false; }
+      } catch {
+        return false;
+      } finally {
+        resumeBusy = false;
+      }
     },
     /** @returns {string} remembered player name ('' if none) */
     loadName: () => (sget(local, K_NAME) || '').slice(0, 64),
@@ -1013,7 +1137,9 @@ export function createIdentity(deps = {}) {
       rememberMatch(null);
       const t = current || sget(session, K_TOKEN);
       current = null;
-      owned = null; welcomeAt = null; welcomed = false;
+      owned = null;
+      welcomeAt = null;
+      welcomed = false;
       sdel(session, K_TOKEN);
       sdel(session, K_WELCOME);
       if (t) writeRecent(readRecent().filter((x) => x !== t));

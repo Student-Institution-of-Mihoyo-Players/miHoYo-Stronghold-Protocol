@@ -52,8 +52,33 @@ const S3 = 'skchr_amgoat_3';
 /** S2 点燃: the explosion radius (PRTS 备注 "爆炸范围为半径1.5"; no blackboard key). */
 const IGNITE_RADIUS = 1.5;
 /** S3 火山's 技能范围 x-3 when the data carries no grid (range_table x-3: the tiles within 3 steps). */
-const X3 = Object.freeze([[3, 0], [2, -1], [2, 0], [2, 1], [1, -2], [1, -1], [1, 0], [1, 1], [1, 2], [0, -3], [0, -2], [0, -1],
-  [0, 0], [0, 1], [0, 2], [0, 3], [-1, -2], [-1, -1], [-1, 0], [-1, 1], [-1, 2], [-2, -1], [-2, 0], [-2, 1], [-3, 0]]);
+const X3 = Object.freeze([
+  [3, 0],
+  [2, -1],
+  [2, 0],
+  [2, 1],
+  [1, -2],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, -3],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, -2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-2, -1],
+  [-2, 0],
+  [-2, 1],
+  [-3, 0],
+]);
 /** Damage of the S2 explosion and its second ½ (not a further 命中 of the attack: CCR-Y counts the first). */
 const IGNITE_TAG = 'amgoat:ignite';
 const AURA_KEY = 'talent:amgoat:casters';
@@ -63,7 +88,8 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** A 【术师】 operator (summons are never operators). */
 const isCaster = (a) => !!a && a.kind === 'op' && a.def?.profession === 'CASTER';
 /** An elite or leader enemy (精英或领袖敌人). */
-const isEliteEnemy = (e) => !!e && e.side === 'enemy' && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
+const isEliteEnemy = (e) =>
+  !!e && e.side === 'enemy' && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
 const tagged = (d, tag) => !!(d && d.tags && d.tags.includes(tag));
 /** A module trait that works 在集成战略中 only (ISW modules): nothing of it applies in this mode. */
 const roguelikeOnly = (chess) => /集成战略/.test(String(chess?.trait?.moduleDesc ?? ''));
@@ -72,25 +98,40 @@ const talentRec = (chess, i) => (chess?.talents ?? []).filter((t) => t && t.inde
 
 /** "携带时": the aura of installAura, held while she belongs to the battle — on the field or not. */
 function carriedAura(battle, unit, { key, select, mods, value }) {
-  battle.every(AURA_EVERY, () => {
-    for (const a of battle.alliesFor(unit)) {
-      if (!select(a)) continue;
-      const cur = a.findBuff(key);
-      if (cur && cur.source !== unit && (cur.data?.v ?? 0) > value && cur.timeLeft > 0.05) continue;
-      battle.addBuff(a, { key, duration: AURA_EVERY + 0.1, mods, source: unit, data: { v: value }, tags: ['aura'] });
-    }
-  }, { owner: unit, immediate: true });
+  battle.every(
+    AURA_EVERY,
+    () => {
+      for (const a of battle.alliesFor(unit)) {
+        if (!select(a)) continue;
+        const cur = a.findBuff(key);
+        if (cur && cur.source !== unit && (cur.data?.v ?? 0) > value && cur.timeLeft > 0.05) continue;
+        battle.addBuff(a, { key, duration: AURA_EVERY + 0.1, mods, source: unit, data: { v: value }, tags: ['aura'] });
+      }
+    },
+    { owner: unit, immediate: true },
+  );
 }
 
 export default {
   char_180_amgoat: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const carried = /携带时/.test(String(talentRec(chess, 0)?.desc ?? ''));
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
-    const mr = num(b2.magic_resistance), resDur = num(b2.duration);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
+    const mr = num(b2.magic_resistance),
+      resDur = num(b2.duration);
     const resCut = (battle, unit, e) => {
-      if (e && e.alive && mr) battle.applyStrongest(e, 'amgoat:ignite', { duration: resDur, value: mr, mods: (v) => ({ resMul: Math.max(0, 1 + v) }), source: unit });
+      if (e && e.alive && mr)
+        battle.applyStrongest(e, 'amgoat:ignite', {
+          duration: resDur,
+          value: mr,
+          mods: (v) => ({ resMul: Math.max(0, 1 + v) }),
+          source: unit,
+        });
     };
     const maxLava = Math.max(1, Math.floor(num(b3['attack@max_target'], 1)));
     return {
@@ -102,12 +143,15 @@ export default {
             const n = unit.mem.amgoatDuetSeq === unit.deploySeq ? num(unit.mem.amgoatDuetN) + 1 : 1;
             unit.mem.amgoatDuetSeq = unit.deploySeq;
             unit.mem.amgoatDuetN = n;
-            const mods = n >= 2
-              ? { aspd: num(b1['amgoat_s_1[b].attack_speed']), atkPct: num(b1['amgoat_s_1[b].atk']) }
-              : { aspd: num(b1['amgoat_s_1[a].attack_speed']) };
+            const mods =
+              n >= 2
+                ? { aspd: num(b1['amgoat_s_1[b].attack_speed']), atkPct: num(b1['amgoat_s_1[b].atk']) }
+                : { aspd: num(b1['amgoat_s_1[a].attack_speed']) };
             battle.addBuff(unit, { key: 'skill:amgoat:duet', mods, tags: ['skill'] });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, 'skill:amgoat:duet'); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'skill:amgoat:duet');
+          },
         },
         [S2]: {
           kind: num(s2?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
@@ -116,13 +160,29 @@ export default {
             atkScale: num(b2.atk_scale, 1),
             onEachHit({ battle, unit, target, kind }) {
               if (kind !== 'main' || !target) return;
-              const atk = unit.s.atk, x = target.x, y = target.y;
+              const atk = unit.s.atk,
+                x = target.x,
+                y = target.y;
               for (const e of battle.foesInRadius(x, y, IGNITE_RADIUS, true)) {
                 if (e === target) continue;
-                battle.dealDamage(unit, e, { amount: atk * num(b2.atk_scale, 1), type: 'arts', isAttack: true, isSplash: true, isSkill: true, tags: [IGNITE_TAG] });
+                battle.dealDamage(unit, e, {
+                  amount: atk * num(b2.atk_scale, 1),
+                  type: 'arts',
+                  isAttack: true,
+                  isSplash: true,
+                  isSkill: true,
+                  tags: [IGNITE_TAG],
+                });
                 resCut(battle, unit, e);
               }
-              if (hasHp(target)) battle.dealDamage(unit, target, { amount: atk * num(b2.atk_scale_2, num(b2.atk_scale, 1)), type: 'arts', isAttack: true, isSkill: true, tags: [IGNITE_TAG] });
+              if (hasHp(target))
+                battle.dealDamage(unit, target, {
+                  amount: atk * num(b2.atk_scale_2, num(b2.atk_scale, 1)),
+                  type: 'arts',
+                  isAttack: true,
+                  isSkill: true,
+                  tags: [IGNITE_TAG],
+                });
               battle.fx('explosion', { x, y, id: unit.id, r: IGNITE_RADIUS, dmgType: 'arts' });
             },
           },
@@ -135,28 +195,47 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 炎息: the field's 【术师】 ATK +atk — while she is deployed, or (CCR-X stage 2+) carried
-          const a = num(t0.atk);
-          if (!(a > 0)) return;
-          const opts = { key: AURA_KEY, value: a, select: isCaster, mods: { atkPct: a } };
-          if (carried) carriedAura(battle, unit, opts);
-          else installAura(battle, unit, { ...opts, interval: AURA_EVERY });
-        } },
-        { install(battle, unit) { // 乱火: SP (and with CCR-Y stage 3 ASPD) at every deployment; the maxima with an elite in range
-          const spLo = num(t1.sp_min), spHi = num(t1.sp_max), asLo = num(t1.attack_speed_min), asHi = num(t1.attack_speed_max);
-          const maxRule = num(t1.factor) > 0;
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit || !unit.alive) return;
-            // (a scan of the enemies: the tile index of enemiesInKeys is the last tick's)
-            const top = maxRule && battle.enemies.some((e) => isEliteEnemy(e) && canTargetEnemy(unit, e, unit.profile) && bodyInRange(e, unit.rangeKeySet));
-            // floor of a uniform draw in [lo, hi); "取最大值" = the largest value the draw yields (hi − 1 for integer bounds)
-            const draw = (lo, hi) => (hi > lo ? (top ? Math.ceil(hi) - 1 : Math.floor(battle.rng.range(lo, hi))) : 0);
-            const sp = draw(spLo, spHi);
-            if (sp > 0) giveSp(unit, sp);
-            const as = draw(asLo, asHi);
-            if (as > 0) battle.addBuff(unit, { key: 'talent:amgoat:wildfire', mods: { aspd: as }, tags: ['talent'] });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 炎息: the field's 【术师】 ATK +atk — while she is deployed, or (CCR-X stage 2+) carried
+            const a = num(t0.atk);
+            if (!(a > 0)) return;
+            const opts = { key: AURA_KEY, value: a, select: isCaster, mods: { atkPct: a } };
+            if (carried) carriedAura(battle, unit, opts);
+            else installAura(battle, unit, { ...opts, interval: AURA_EVERY });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 乱火: SP (and with CCR-Y stage 3 ASPD) at every deployment; the maxima with an elite in range
+            const spLo = num(t1.sp_min),
+              spHi = num(t1.sp_max),
+              asLo = num(t1.attack_speed_min),
+              asHi = num(t1.attack_speed_max);
+            const maxRule = num(t1.factor) > 0;
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit || !unit.alive) return;
+                // (a scan of the enemies: the tile index of enemiesInKeys is the last tick's)
+                const top =
+                  maxRule &&
+                  battle.enemies.some(
+                    (e) => isEliteEnemy(e) && canTargetEnemy(unit, e, unit.profile) && bodyInRange(e, unit.rangeKeySet),
+                  );
+                // floor of a uniform draw in [lo, hi); "取最大值" = the largest value the draw yields (hi − 1 for integer bounds)
+                const draw = (lo, hi) =>
+                  hi > lo ? (top ? Math.ceil(hi) - 1 : Math.floor(battle.rng.range(lo, hi))) : 0;
+                const sp = draw(spLo, spHi);
+                if (sp > 0) giveSp(unit, sp);
+                const as = draw(asLo, asHi);
+                if (as > 0)
+                  battle.addBuff(unit, { key: 'talent:amgoat:wildfire', mods: { aspd: as }, tags: ['talent'] });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // module traits (none on the normal form): CCR-X 无视目标10点法术抗性, CCR-Y SP per hit on an elite / leader
@@ -166,26 +245,47 @@ export default {
           if (pen > 0) statBuff(battle, unit, 'trait:amgoat:resIgnore', { resIgnoreFlat: pen });
           const sp = num(tb.sp);
           if (sp > 0) {
-            battle.on('damaged', (ctx) => {
-              const d = ctx.dmg;
-              if (ctx.source !== unit || !d || !d.isAttack || d.isSplash || tagged(d, IGNITE_TAG) || !isEliteEnemy(ctx.target)) return;
-              giveSp(unit, sp, 'trait');
-            }, { owner: unit });
+            battle.on(
+              'damaged',
+              (ctx) => {
+                const d = ctx.dmg;
+                if (
+                  ctx.source !== unit ||
+                  !d ||
+                  !d.isAttack ||
+                  d.isSplash ||
+                  tagged(d, IGNITE_TAG) ||
+                  !isEliteEnemy(ctx.target)
+                )
+                  return;
+                giveSp(unit, sp, 'trait');
+              },
+              { owner: unit },
+            );
           }
         }
         const sid = unit.skill?.id;
         if (sid === S2) {
           // 点燃: "先削减主攻击目标的法术抗性" — the main target's RES cut lands before the first damage of the attack
-          onHitBy(battle, unit, (ctx) => {
-            const d = ctx.dmg;
-            if (d.isAttack && d.isSkill && !d.isSplash && !tagged(d, IGNITE_TAG)) resCut(battle, unit, ctx.target);
-          }, 50);
+          onHitBy(
+            battle,
+            unit,
+            (ctx) => {
+              const d = ctx.dmg;
+              if (d.isAttack && d.isSkill && !d.isSplash && !tagged(d, IGNITE_TAG)) resCut(battle, unit, ctx.target);
+            },
+            50,
+          );
         } else if (sid === S3) {
           // 火山: "随机对攻击范围内至多N个敌人发射熔岩" — a random draw among every enemy of the range
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !unit.skill?.active || ctx.targets.length <= maxLava) return;
-            ctx.targets = battle.rng.shuffle(ctx.targets.slice()).slice(0, maxLava);
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || !unit.skill?.active || ctx.targets.length <= maxLava) return;
+              ctx.targets = battle.rng.shuffle(ctx.targets.slice()).slice(0, maxLava);
+            },
+            { owner: unit },
+          );
         }
       },
     };

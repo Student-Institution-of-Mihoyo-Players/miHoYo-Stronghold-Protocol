@@ -17,7 +17,8 @@ import { getDefaultSource } from '../../server/sim/simdata.js';
 const ds = getDefaultSource();
 const ID = 'chess_char_3_12_a';
 const SKILL = 'skchr_blemsh_3';
-const ROW = 10, COL = 4;
+const ROW = 10,
+  COL = 4;
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e7, speed: 0, def: 0, res: 0, ...o });
 const noGarrison = (id) => ({ [id]: { ...ds.rawChess(id), garrisonIds: [] } });
 const fill = (u) => u.skill.gainSp(u.skill.spCost * u.skill.maxCharges + 1, 'test');
@@ -25,8 +26,12 @@ const fill = (u) => u.skill.gainSp(u.skill.spCost * u.skill.maxCharges + 1, 'tes
 /** 瑕光 deployed alone on (10,4), a step taken, its S3 fully charged. */
 function deploy() {
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(ID) }, seed: 3, autoFinish: false, timeLimit: 30,
-    hooks: ['damaged', 'skillStart', 'attack'], captureNoisy: true,
+    defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(ID) },
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 30,
+    hooks: ['damaged', 'skillStart', 'attack'],
+    captureNoisy: true,
     units: [{ chessId: ID, row: ROW, col: COL }],
   });
   const u = h.unit(ID);
@@ -40,13 +45,19 @@ function deploy() {
 test('3_12 瑕光 S3: full HP + a target in range + SP ready ⇒ opens (DEFAULT), on the tick her attack is due', () => {
   const { h, u } = deploy();
   const seen = [];
-  h.b.on('skillStart', (c) => { if (c.unit === u) seen.push({ t: h.b.time, hp: u.hp, maxHp: u.s.maxHp, reason: c.reason }); });
+  h.b.on('skillStart', (c) => {
+    if (c.unit === u) seen.push({ t: h.b.time, hp: u.hp, maxHp: u.s.maxHp, reason: c.reason });
+  });
   h.spawn('enemy_d', { pos: [ROW, COL + 1] });
   const t0 = h.b.time;
   h.step(); // the target is in range and her attack is due: the same tick, no extra frame
   assert.equal(u.skill.activations, 1, 'S3 opened with a target at full HP (before the fix it waited for a hit)');
   assert.equal(u.skill.rule, 'DEFAULT', 'the kit overrides the 重装 TAKE_DAMAGE row for S3');
-  assert.equal(ds.rawChess(ID).skills.find((s) => s.skillId === SKILL).trigger.rawRule, 'TAKE_DAMAGE', 'the source table rule remains available');
+  assert.equal(
+    ds.rawChess(ID).skills.find((s) => s.skillId === SKILL).trigger.rawRule,
+    'TAKE_DAMAGE',
+    'the source table rule remains available',
+  );
   assert.equal(seen.length, 1);
   assert.equal(seen[0].reason, 'DEFAULT');
   assert.equal(seen[0].t, t0, 'the same tick the target appeared — no extra frame');
@@ -71,7 +82,10 @@ test('3_12 瑕光 S3: wounded + a target in range ⇒ opens (the old behaviour k
   const { h, u } = deploy();
   u.hp = u.s.maxHp * 0.3;
   h.spawn('enemy_d', { pos: [ROW, COL + 1] });
-  assert.ok(h.runUntil(() => u.skill.activations >= 1, 1), 'opened with a target while hurt');
+  assert.ok(
+    h.runUntil(() => u.skill.activations >= 1, 1),
+    'opened with a target while hurt',
+  );
   assert.equal(u.skill.activations, 1);
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));

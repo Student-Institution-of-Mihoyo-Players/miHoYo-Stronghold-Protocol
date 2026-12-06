@@ -104,7 +104,9 @@ export function textOf(node, opts) {
 function textSize(node, opts) {
   const text = textOf(node, opts);
   if (!text) return { w: 0, h: 0 };
-  return opts.measure ? opts.measure(String(text), node) : { w: String(text).length * num(node.text?.fontSize, 14) * 0.6, h: num(node.text?.fontSize, 14) * 1.2 };
+  return opts.measure
+    ? opts.measure(String(text), node)
+    : { w: String(text).length * num(node.text?.fontSize, 14) * 0.6, h: num(node.text?.fontSize, 14) * 1.2 };
 }
 
 /**
@@ -172,10 +174,12 @@ function arrange(node, w, h, opts, memo) {
   const kids = layoutChildren(node, opts);
   if (g.reverse) kids.reverse();
   /** @type {Map<PNode, { x: number, y: number, w: number, h: number }>} */
-  const out = new Map(kids.map((c) => {
-    const r = rectOf(c, opts);
-    return [c, { x: 0, y: 0, w: r.size[0], h: r.size[1] }];
-  }));
+  const out = new Map(
+    kids.map((c) => {
+      const r = rectOf(c, opts);
+      return [c, { x: 0, y: 0, w: r.size[0], h: r.size[1] }];
+    }),
+  );
   const align = num(g.align);
   const alignOn = (axis) => (axis === 0 ? (align % 3) * 0.5 : Math.floor(align / 3) * 0.5);
   for (const axis of AXES) {
@@ -183,7 +187,10 @@ function arrange(node, w, h, opts, memo) {
     const control = !!(g.control || [])[axis];
     const expand = !!(g.expand || [])[axis];
     const start = axis === 0 ? num(pad[0]) : num(pad[2]);
-    const startOffset = (required) => start + ((axis === 0 ? w : h) - (required + (axis === 0 ? num(pad[0]) + num(pad[1]) : num(pad[2]) + num(pad[3])))) * alignOn(axis);
+    const startOffset = (required) =>
+      start +
+      ((axis === 0 ? w : h) - (required + (axis === 0 ? num(pad[0]) + num(pad[1]) : num(pad[2]) + num(pad[3])))) *
+        alignOn(axis);
     const along = vertical === (axis === 1);
     if (!along) {
       for (const c of kids) {
@@ -194,11 +201,18 @@ function arrange(node, w, h, opts, memo) {
         const o = out.get(c);
         if (control) {
           const off = startOffset(required);
-          if (axis === 0) { o.x = off; o.w = required; } else { o.y = off; o.h = required; }
+          if (axis === 0) {
+            o.x = off;
+            o.w = required;
+          } else {
+            o.y = off;
+            o.h = required;
+          }
         } else {
           const own = axis === 0 ? o.w : o.h;
           const off = startOffset(required) + (required - own) * alignOn(axis);
-          if (axis === 0) o.x = off; else o.y = off;
+          if (axis === 0) o.x = off;
+          else o.y = off;
         }
       }
       continue;
@@ -212,17 +226,25 @@ function arrange(node, w, h, opts, memo) {
       if (total.flex === 0) pos = startOffset(total.pref - inner);
       else if (total.flex > 0) flexMul = surplus / total.flex;
     }
-    const lerp = total.min !== total.pref ? Math.min(1, Math.max(0, (size - (total.min - inner)) / (total.pref - total.min))) : 0;
+    const lerp =
+      total.min !== total.pref ? Math.min(1, Math.max(0, (size - (total.min - inner)) / (total.pref - total.min))) : 0;
     for (const c of kids) {
       const s = childSizes(c, axis, control, expand, opts, memo);
       const childSize = s.min + (s.pref - s.min) * lerp + s.flex * flexMul;
       const o = out.get(c);
       if (control) {
-        if (axis === 0) { o.x = pos; o.w = childSize; } else { o.y = pos; o.h = childSize; }
+        if (axis === 0) {
+          o.x = pos;
+          o.w = childSize;
+        } else {
+          o.y = pos;
+          o.h = childSize;
+        }
       } else {
         const own = axis === 0 ? o.w : o.h;
         const off = pos + (childSize - own) * alignOn(axis);
-        if (axis === 0) o.x = off; else o.y = off;
+        if (axis === 0) o.x = off;
+        else o.y = off;
       }
       pos += childSize + num(g.spacing);
     }
@@ -242,7 +264,17 @@ export function layoutPrefab(root, opts = {}) {
   const bounds = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const r0 = rectOf(root, opts);
   const rootSize = fitted(root, r0.size, opts, memo);
-  const box = place(root, { x: -r0.pivot[0] * rootSize[0], y: -r0.pivot[1] * rootSize[1], w: rootSize[0], h: rootSize[1] }, null, 0, 0, opts, memo, bounds, 1);
+  const box = place(
+    root,
+    { x: -r0.pivot[0] * rootSize[0], y: -r0.pivot[1] * rootSize[1], w: rootSize[0], h: rootSize[1] },
+    null,
+    0,
+    0,
+    opts,
+    memo,
+    bounds,
+    1,
+  );
   const b = Number.isFinite(bounds.x0)
     ? { left: bounds.x0, top: bounds.y0, w: bounds.x1 - bounds.x0, h: bounds.y1 - bounds.y0 }
     : { left: 0, top: 0, w: rootSize[0], h: rootSize[1] };
@@ -294,7 +326,10 @@ function place(node, rect, parent, px, py, opts, memo, bounds, alpha) {
     bounds.y0 = Math.min(bounds.y0, -top);
     bounds.y1 = Math.max(bounds.y1, -rect.y);
   }
-  const driven = node.layout && (node.layout.axis === 'h' || node.layout.axis === 'v') ? arrange(node, rect.w, rect.h, opts, memo) : null;
+  const driven =
+    node.layout && (node.layout.axis === 'h' || node.layout.axis === 'v')
+      ? arrange(node, rect.w, rect.h, opts, memo)
+      : null;
   for (const child of node.children || []) {
     if (!isActive(child, opts) || opts.skip?.(child)) continue;
     let cr;
@@ -345,7 +380,8 @@ export function applySliders(root, values, pose) {
     if (fill) {
       const min = [0, 0];
       const max = [1, 1];
-      if (reverse) min[k] = 1 - t; else max[k] = t;
+      if (reverse) min[k] = 1 - t;
+      else max[k] = t;
       pose.anchors.set(fill, { min, max });
     }
     const handle = byId.get(s.handle);
@@ -373,7 +409,10 @@ export function scriptRef(from, field) {
     if (hit != null || !n) return;
     for (const s of n.scripts || []) {
       const v = s?.refs?.[field];
-      if (Number.isInteger(v)) { hit = v; return; }
+      if (Number.isInteger(v)) {
+        hit = v;
+        return;
+      }
     }
     for (const c of n.children || []) walk(c);
   })(from);
@@ -386,7 +425,10 @@ export function nodeById(root, id) {
   let hit = null;
   (function walk(n) {
     if (hit || !n) return;
-    if (n.id === id) { hit = n; return; }
+    if (n.id === id) {
+      hit = n;
+      return;
+    }
     for (const c of n.children || []) walk(c);
   })(root);
   return hit;
@@ -397,7 +439,10 @@ export function nodeByName(root, name) {
   let hit = null;
   (function walk(n) {
     if (hit || !n) return;
-    if (n.name === name) { hit = n; return; }
+    if (n.name === name) {
+      hit = n;
+      return;
+    }
     for (const c of n.children || []) walk(c);
   })(root);
   return hit;

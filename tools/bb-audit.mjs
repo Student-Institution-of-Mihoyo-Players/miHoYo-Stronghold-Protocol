@@ -63,17 +63,25 @@ export const NAME_DIRS = Object.freeze(['server', 'shared']);
 
 const IDENT = '[A-Za-z_][A-Za-z0-9_@]*';
 const FIELD = `(?:\\.(${IDENT})|\\[['"]([^'"\\]]+)['"]\\])`;
-const CALL_RE = new RegExp(`\\b(?:num|int|numOr)\\(\\s*[A-Za-z_$][\\w$.?\\[\\]'"]*?${FIELD}\\s*,\\s*([^,()]+?)\\s*\\)`, 'g');
+const CALL_RE = new RegExp(
+  `\\b(?:num|int|numOr)\\(\\s*[A-Za-z_$][\\w$.?\\[\\]'"]*?${FIELD}\\s*,\\s*([^,()]+?)\\s*\\)`,
+  'g',
+);
 const NULLISH_RE = new RegExp(`${FIELD}\\s*\\?\\?\\s*([^,;)\\]}?:]+)`, 'g');
 const MENTION_RE = /\.([a-z][a-z0-9_@]*)\b|'([a-z][a-z0-9_@]*)'/g;
-const KEY_RE = /['"`]([A-Za-z][A-Za-z0-9_]*(?:\[[a-z0-9_]+\])?)['"`]|\bK\.([A-Za-z0-9_]+)|^\s+([a-z][a-z0-9_]+)\s*[(:]|\.([A-Z][A-Z0-9]*_[A-Z0-9_]+)\b/g;
+const KEY_RE =
+  /['"`]([A-Za-z][A-Za-z0-9_]*(?:\[[a-z0-9_]+\])?)['"`]|\bK\.([A-Za-z0-9_]+)|^\s+([a-z][a-z0-9_]+)\s*[(:]|\.([A-Z][A-Z0-9]*_[A-Z0-9_]+)\b/g;
 
 /** Every `.js` file under `dir` (recursive, sorted), as paths relative to `root`. */
 function jsFiles(root, dir) {
   const out = [];
   const walk = (rel) => {
     let entries;
-    try { entries = readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { return; }
+    try {
+      entries = readdirSync(path.join(root, rel), { withFileTypes: true });
+    } catch {
+      return;
+    }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       const r = `${rel}/${e.name}`;
       if (e.isDirectory()) walk(r);
@@ -86,7 +94,9 @@ function jsFiles(root, dir) {
 
 /** The repo's sources: [{ file, text }] of `dirs` (comments masked, line numbers kept). */
 export function repoSources(root = ROOT, dirs = READ_DIRS, skip = SKIP) {
-  return dirs.flatMap((d) => jsFiles(root, d)).filter((f) => !skip.some((re) => re.test(f)))
+  return dirs
+    .flatMap((d) => jsFiles(root, d))
+    .filter((f) => !skip.some((re) => re.test(f)))
     .map((file) => ({ file, text: maskComments(readFileSync(path.join(root, file), 'utf8')) }));
 }
 
@@ -117,9 +127,15 @@ export function codeReads(sources = repoSources()) {
   const add = (field, def, file, line) => {
     if (!field) return;
     let list = out.get(field);
-    if (!list) { list = []; out.set(field, list); }
+    if (!list) {
+      list = [];
+      out.set(field, list);
+    }
     const same = list.find((r) => r.file === file && r.line === line);
-    if (same) { if (same.default === undefined && def !== undefined) same.default = def; return; }
+    if (same) {
+      if (same.default === undefined && def !== undefined) same.default = def;
+      return;
+    }
     list.push({ default: def, file, line });
   };
   for (const { file, text } of sources) {
@@ -141,15 +157,20 @@ export function codeReads(sources = repoSources()) {
 export function codeBuffKeys(sources = repoSources(ROOT, [...READ_DIRS, ...KEY_DIRS])) {
   const out = new Map();
   for (const { file, text } of sources) {
-    String(text).split('\n').forEach((src, i) => {
-      for (const m of src.matchAll(KEY_RE)) {
-        const key = m[1] ?? m[2] ?? m[3] ?? m[4];
-        if (!key) continue;
-        let list = out.get(key);
-        if (!list) { list = []; out.set(key, list); }
-        if (!list.some((r) => r.file === file && r.line === i + 1)) list.push({ file, line: i + 1 });
-      }
-    });
+    String(text)
+      .split('\n')
+      .forEach((src, i) => {
+        for (const m of src.matchAll(KEY_RE)) {
+          const key = m[1] ?? m[2] ?? m[3] ?? m[4];
+          if (!key) continue;
+          let list = out.get(key);
+          if (!list) {
+            list = [];
+            out.set(key, list);
+          }
+          if (!list.some((r) => r.file === file && r.line === i + 1)) list.push({ file, line: i + 1 });
+        }
+      });
   }
   return out;
 }
@@ -164,14 +185,15 @@ function buffsOfRecord(rec) {
   for (const b of Array.isArray(rec?.buffs) ? rec.buffs : []) {
     const id = buffId(b);
     if (!id) continue;
-    (out[id] ??= new Set());
+    out[id] ??= new Set();
     for (const f of buffFields(b)) out[id].add(f);
   }
   return out;
 }
 
 /** Whether an item record is an official normal one (not golden, not a plugin's, no effectRef). */
-const officialNormalItem = (id, rec) => !!rec && rec.effectRef == null && !String(id).startsWith('item_x_') && (!rec.baseId || rec.baseId === id);
+const officialNormalItem = (id, rec) =>
+  !!rec && rec.effectRef == null && !String(id).startsWith('item_x_') && (!rec.baseId || rec.baseId === id);
 
 /**
  * Behaviour key → { buffId → Set(field) } per table of `data`: bonds by bondId, bands by bandId, items by the normal
@@ -191,7 +213,8 @@ export function behaviourFields(data) {
   for (const [id, rec] of Object.entries(obj(d.bonds))) merge('bonds', id, buffsOfRecord(rec));
   for (const [id, rec] of Object.entries(obj(d.bands))) merge('bands', id, buffsOfRecord(rec));
   for (const [id, rec] of Object.entries(obj(d.items))) {
-    if (officialNormalItem(id, rec) && typeof rec.effectId === 'string') merge('items', rec.effectId, buffsOfRecord(rec));
+    if (officialNormalItem(id, rec) && typeof rec.effectId === 'string')
+      merge('items', rec.effectId, buffsOfRecord(rec));
   }
   for (const rec of Object.values(obj(d.garrisons))) {
     if (!rec || typeof rec.effectKey !== 'string') continue;
@@ -207,7 +230,8 @@ export function behaviourFields(data) {
  * [{ table, key, buff, field }] (sorted). A behaviour or buff the version lacks entirely is not a field gap.
  */
 export function gaps(base, version) {
-  const a = behaviourFields(base), b = behaviourFields(version);
+  const a = behaviourFields(base),
+    b = behaviourFields(version);
   const out = [];
   for (const table of Object.keys(a)) {
     for (const [key, buffs] of Object.entries(a[table])) {
@@ -220,7 +244,9 @@ export function gaps(base, version) {
       }
     }
   }
-  return out.sort((x, y) => `${x.table}|${x.key}|${x.buff}|${x.field}`.localeCompare(`${y.table}|${y.key}|${y.buff}|${y.field}`));
+  return out.sort((x, y) =>
+    `${x.table}|${x.key}|${x.buff}|${x.field}`.localeCompare(`${y.table}|${y.key}|${y.buff}|${y.field}`),
+  );
 }
 
 /** Every buff key of `data` (buff keys and bbStr.key of every record, garrison effectKey / battleRuneKey). */
@@ -252,12 +278,18 @@ export function dataKeyRecords(data) {
   const add = (key, table, id) => {
     if (typeof key !== 'string' || !key) return;
     let list = out.get(key);
-    if (!list) { list = []; out.set(key, list); }
+    if (!list) {
+      list = [];
+      out.set(key, list);
+    }
     if (!list.some((r) => r.table === table && r.id === id)) list.push({ table, id });
   };
   for (const table of ['bands', 'bonds', 'items', 'effects']) {
     for (const [id, rec] of Object.entries(obj(d[table]))) {
-      for (const b of Array.isArray(rec?.buffs) ? rec.buffs : []) { add(b?.key, table, id); add(b?.bbStr?.key, table, id); }
+      for (const b of Array.isArray(rec?.buffs) ? rec.buffs : []) {
+        add(b?.key, table, id);
+        add(b?.bbStr?.key, table, id);
+      }
     }
   }
   for (const [id, g] of Object.entries(obj(d.garrisons))) {
@@ -300,7 +332,10 @@ export function unknownTriggerRules(data, known = TRIGGER_RULES) {
   const ok = new Set(known);
   const found = new Map();
   const walk = (v, table, owner, skillId) => {
-    if (Array.isArray(v)) { for (const x of v) walk(x, table, owner, skillId); return; }
+    if (Array.isArray(v)) {
+      for (const x of v) walk(x, table, owner, skillId);
+      return;
+    }
     if (!v || typeof v !== 'object') return;
     const sid = typeof v.skillId === 'string' ? v.skillId : skillId;
     const rule = v.trigger && typeof v.trigger === 'object' ? v.trigger.rule : null;
@@ -314,11 +349,13 @@ export function unknownTriggerRules(data, known = TRIGGER_RULES) {
   const d = obj(data);
   for (const table of SKILL_TABLES) {
     for (const [id, rec] of Object.entries(obj(d[table]))) {
-      if (table === 'backups') { for (const [sub, r] of Object.entries(obj(rec))) walk(r, table, sub, null); }
-      else walk(rec, table, id, null);
+      if (table === 'backups') {
+        for (const [sub, r] of Object.entries(obj(rec))) walk(r, table, sub, null);
+      } else walk(rec, table, id, null);
     }
   }
-  return [...found.values()].map((f) => ({ ...f, owners: [...f.owners].sort() }))
+  return [...found.values()]
+    .map((f) => ({ ...f, owners: [...f.owners].sort() }))
     .sort((x, y) => `${x.rule}|${x.table}|${x.skillId}`.localeCompare(`${y.rule}|${y.table}|${y.skillId}`));
 }
 
@@ -339,13 +376,16 @@ export function audit(base, version, { reads = codeReads(), keys = null, names =
   }
   const missingBuffKeys = [];
   if (keys) {
-    const inBase = dataBuffKeys(base), inVersion = dataBuffKeys(version);
+    const inBase = dataBuffKeys(base),
+      inVersion = dataBuffKeys(version);
     for (const [key, refs] of [...keys].sort(([x], [y]) => x.localeCompare(y))) {
       if (inBase.has(key) && !inVersion.has(key)) missingBuffKeys.push({ key, refs });
     }
   }
   return {
-    findings, missingBuffKeys, unknownTriggerRules: unknownTriggerRules(version),
+    findings,
+    missingBuffKeys,
+    unknownTriggerRules: unknownTriggerRules(version),
     versionOnlyKeys: names ? versionOnlyKeys(base, version, names) : [],
     versionOnlyFields: versionOnlyFields(base, version, reads),
   };
@@ -370,36 +410,71 @@ const fmtRead = (r) => `${r.file}:${r.line}${r.default === undefined ? '' : ` (d
 
 function main(argv) {
   const o = parseArgs(argv);
-  if (o.error) { console.error(`${o.error}\n${USAGE}`); return 2; }
+  if (o.error) {
+    console.error(`${o.error}\n${USAGE}`);
+    return 2;
+  }
   for (const d of [o.base, ...o.data]) {
-    try { if (!statSync(d).isDirectory()) throw new Error(); } catch { console.error(`not a directory: ${d}`); return 2; }
+    try {
+      if (!statSync(d).isDirectory()) throw new Error();
+    } catch {
+      console.error(`not a directory: ${d}`);
+      return 2;
+    }
   }
   const base = loadData(o.base, { log: QUIET });
   const reads = codeReads();
   const keys = codeBuffKeys();
   const names = codeBuffKeys(repoSources(ROOT, NAME_DIRS, []));
-  const reports = o.data.map((dir) => ({ dir: path.relative(ROOT, dir) || dir, ...audit(base, loadData(dir, { log: QUIET }), { reads, keys, names }) }));
+  const reports = o.data.map((dir) => ({
+    dir: path.relative(ROOT, dir) || dir,
+    ...audit(base, loadData(dir, { log: QUIET }), { reads, keys, names }),
+  }));
   if (o.json) console.log(JSON.stringify(reports, (k, v) => (v === Infinity ? 'Infinity' : v), 2));
   else {
     for (const r of reports) {
       const flagged = r.findings.filter((f) => f.nonNeutral).length;
-      console.log(`${r.dir}: ${r.findings.length} field gap(s) the code reads (${flagged} with a non-neutral default), ${r.missingBuffKeys.length} code-named buff key(s) absent, ${r.unknownTriggerRules.length} unknown trigger rule(s), ${r.versionOnlyKeys.length} version-only key(s) no code names, ${r.versionOnlyFields.length} version-only field(s)`);
+      console.log(
+        `${r.dir}: ${r.findings.length} field gap(s) the code reads (${flagged} with a non-neutral default), ${r.missingBuffKeys.length} code-named buff key(s) absent, ${r.unknownTriggerRules.length} unknown trigger rule(s), ${r.versionOnlyKeys.length} version-only key(s) no code names, ${r.versionOnlyFields.length} version-only field(s)`,
+      );
       for (const f of r.findings) {
-        console.log(`  ${f.nonNeutral ? '!' : ' '} ${f.table} ${f.key} ${f.buff} .${f.field}: ${f.reads.slice(0, 4).map(fmtRead).join(', ')}${f.reads.length > 4 ? ` … +${f.reads.length - 4}` : ''}`);
+        console.log(
+          `  ${f.nonNeutral ? '!' : ' '} ${f.table} ${f.key} ${f.buff} .${f.field}: ${f.reads.slice(0, 4).map(fmtRead).join(', ')}${f.reads.length > 4 ? ` … +${f.reads.length - 4}` : ''}`,
+        );
       }
       for (const k of r.missingBuffKeys) {
-        console.log(`  - buff key ${k.key} absent: ${k.refs.slice(0, 3).map((x) => `${x.file}:${x.line}`).join(', ')}${k.refs.length > 3 ? ` … +${k.refs.length - 3}` : ''}`);
+        console.log(
+          `  - buff key ${k.key} absent: ${k.refs
+            .slice(0, 3)
+            .map((x) => `${x.file}:${x.line}`)
+            .join(', ')}${k.refs.length > 3 ? ` … +${k.refs.length - 3}` : ''}`,
+        );
       }
-      for (const u of r.unknownTriggerRules) console.log(`  ? trigger rule ${u.rule} (${u.table} ${u.skillId ?? '-'}): ${u.owners.join(', ')}`);
+      for (const u of r.unknownTriggerRules)
+        console.log(`  ? trigger rule ${u.rule} (${u.table} ${u.skillId ?? '-'}): ${u.owners.join(', ')}`);
       for (const v of r.versionOnlyKeys) {
-        console.log(`  + key ${v.key} (no code): ${v.records.slice(0, 4).map((x) => `${x.table} ${x.id}`).join(', ')}${v.records.length > 4 ? ` … +${v.records.length - 4}` : ''}`);
+        console.log(
+          `  + key ${v.key} (no code): ${v.records
+            .slice(0, 4)
+            .map((x) => `${x.table} ${x.id}`)
+            .join(', ')}${v.records.length > 4 ? ` … +${v.records.length - 4}` : ''}`,
+        );
       }
       for (const f of r.versionOnlyFields) {
-        console.log(`  * ${f.table} ${f.key} ${f.buff} .${f.field} (version only): ${f.reads.length ? `${f.reads.slice(0, 3).map(fmtRead).join(', ')}${f.reads.length > 3 ? ` … +${f.reads.length - 3}` : ''}` : 'no read of that name'}`);
+        console.log(
+          `  * ${f.table} ${f.key} ${f.buff} .${f.field} (version only): ${f.reads.length ? `${f.reads.slice(0, 3).map(fmtRead).join(', ')}${f.reads.length > 3 ? ` … +${f.reads.length - 3}` : ''}` : 'no read of that name'}`,
+        );
       }
     }
   }
-  const any = reports.some((r) => r.findings.length || r.missingBuffKeys.length || r.unknownTriggerRules.length || r.versionOnlyKeys.length || r.versionOnlyFields.length);
+  const any = reports.some(
+    (r) =>
+      r.findings.length ||
+      r.missingBuffKeys.length ||
+      r.unknownTriggerRules.length ||
+      r.versionOnlyKeys.length ||
+      r.versionOnlyFields.length,
+  );
   return o.strict && any ? 1 : 0;
 }
 

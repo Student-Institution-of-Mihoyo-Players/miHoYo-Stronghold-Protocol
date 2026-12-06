@@ -100,8 +100,20 @@ export function isRemoteAddress(value) {
 }
 
 const CODES = Object.freeze({
-  zip: { url: 'PLUGIN_INSTALL_URL', size: 'PLUGIN_INSTALL_SIZE', timeout: 'PLUGIN_INSTALL_TIMEOUT', fetch: 'PLUGIN_INSTALL_FETCH', redirect: 'PLUGIN_INSTALL_REDIRECT' },
-  catalog: { url: 'PLUGIN_CATALOG_URL', size: 'PLUGIN_CATALOG_SIZE', timeout: 'PLUGIN_CATALOG_FETCH', fetch: 'PLUGIN_CATALOG_FETCH', redirect: 'PLUGIN_CATALOG_FETCH' },
+  zip: {
+    url: 'PLUGIN_INSTALL_URL',
+    size: 'PLUGIN_INSTALL_SIZE',
+    timeout: 'PLUGIN_INSTALL_TIMEOUT',
+    fetch: 'PLUGIN_INSTALL_FETCH',
+    redirect: 'PLUGIN_INSTALL_REDIRECT',
+  },
+  catalog: {
+    url: 'PLUGIN_CATALOG_URL',
+    size: 'PLUGIN_CATALOG_SIZE',
+    timeout: 'PLUGIN_CATALOG_FETCH',
+    fetch: 'PLUGIN_CATALOG_FETCH',
+    redirect: 'PLUGIN_CATALOG_FETCH',
+  },
 });
 
 const PUBLIC_REFUSAL = 'only a public https address on port 443, with no user or password, is accepted';
@@ -109,16 +121,38 @@ const PUBLIC_REFUSAL = 'only a public https address on port 443, with no user or
 /** Addresses that are not a public destination. [ASSUMED] 2001::/32 (Teredo) and the whole 2002::/16 (6to4). */
 const BLOCKED = new net.BlockList();
 for (const [addr, prefix] of [
-  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
-  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
-  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
-]) BLOCKED.addSubnet(addr, prefix, 'ipv4');
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+])
+  BLOCKED.addSubnet(addr, prefix, 'ipv4');
 for (const [addr, prefix] of [
-  ['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8],
-  ['2001:db8::', 32], ['100::', 64], ['2001::', 32], ['2002::', 16],
-]) BLOCKED.addSubnet(addr, prefix, 'ipv6');
+  ['::', 128],
+  ['::1', 128],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['fec0::', 10],
+  ['ff00::', 8],
+  ['2001:db8::', 32],
+  ['100::', 64],
+  ['2001::', 32],
+  ['2002::', 16],
+])
+  BLOCKED.addSubnet(addr, prefix, 'ipv6');
 
-const isRedirectStatus = (status) => status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
+const isRedirectStatus = (status) =>
+  status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
 
 /** Hostname without a trailing dot or the brackets Node's URL keeps around an IPv6 literal. @param {string} hostname */
 function bareHost(hostname) {
@@ -131,7 +165,11 @@ function bareHost(hostname) {
 function isIpv4Mapped(ip) {
   if (net.isIP(ip) !== 6) return false;
   if (ip.toLowerCase().includes('::ffff:')) return true;
-  try { return new URL(`https://[${ip}]`).hostname.toLowerCase().includes('::ffff:'); } catch { return false; }
+  try {
+    return new URL(`https://[${ip}]`).hostname.toLowerCase().includes('::ffff:');
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -215,8 +253,11 @@ export function readDownloadAllow(pluginsDir, env = process.env) {
   try {
     const raw = JSON.parse(fs.readFileSync(path.join(pluginsDir, 'config.json'), 'utf8'));
     const list = raw && raw.allowDownloadHosts;
-    if (Array.isArray(list)) for (const item of list) if (typeof item === 'string' && item.trim()) out.push(item.trim());
-  } catch { /* no file, or not JSON: the safe list is empty */ }
+    if (Array.isArray(list))
+      for (const item of list) if (typeof item === 'string' && item.trim()) out.push(item.trim());
+  } catch {
+    /* no file, or not JSON: the safe list is empty */
+  }
   return out;
 }
 
@@ -227,9 +268,15 @@ export function readDownloadAllow(pluginsDir, env = process.env) {
  */
 export function pinningLookup(port, allow, lookupImpl = dns.lookup) {
   return (hostname, options, callback) => {
-    if (typeof options === 'function') { callback = options; options = {}; }
+    if (typeof options === 'function') {
+      callback = options;
+      options = {};
+    }
     lookupImpl(hostname, { all: true, verbatim: true }, (err, addresses) => {
-      if (err) { callback(err); return; }
+      if (err) {
+        callback(err);
+        return;
+      }
       /** @type {{ address: string, family: number }[]} */
       const list = [];
       const push = (address, family) => {
@@ -242,7 +289,10 @@ export function pinningLookup(port, allow, lookupImpl = dns.lookup) {
           else if (a && typeof a.address === 'string') push(a.address, a.family);
         }
       }
-      if (!list.length) { callback(Object.assign(new Error('no address'), { code: 'ENONPUBLIC' })); return; }
+      if (!list.length) {
+        callback(Object.assign(new Error('no address'), { code: 'ENONPUBLIC' }));
+        return;
+      }
       if (!hostAllowed(hostname, port, allow)) {
         for (const a of list) {
           if (isNonPublicAddress(a.address)) {
@@ -266,7 +316,9 @@ export function pinningLookup(port, allow, lookupImpl = dns.lookup) {
 function assertDownloadTarget(target, { codes, redirect, allow }) {
   const code = redirect ? codes.redirect : codes.url;
   let u;
-  try { u = new URL(target); } catch {
+  try {
+    u = new URL(target);
+  } catch {
     throw new InstallError(code, redirect ? 'a redirect to an unreadable address' : PUBLIC_REFUSAL, {});
   }
   if (u.protocol !== 'https:' || u.username || u.password || !isCatalogUrl(target)) {
@@ -274,11 +326,14 @@ function assertDownloadTarget(target, { codes, redirect, allow }) {
   }
   const host = bareHost(u.hostname);
   const port = u.port === '' ? '443' : u.port;
-  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) throw new InstallError(code, redirect ? 'a redirect left https' : PUBLIC_REFUSAL, {});
+  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
+    throw new InstallError(code, redirect ? 'a redirect left https' : PUBLIC_REFUSAL, {});
   const allowed = hostAllowed(host, port, allow);
-  const literal = net.isIP(host) ? isNonPublicAddress(host) : (isLocalName(host) || isNumericHost(host));
-  if (literal && !allowed) throw new InstallError(code, redirect ? 'a redirect named a non-public address' : PUBLIC_REFUSAL, {});
-  if (port !== '443' && !allowed) throw new InstallError(code, redirect ? 'a redirect left port 443' : PUBLIC_REFUSAL, {});
+  const literal = net.isIP(host) ? isNonPublicAddress(host) : isLocalName(host) || isNumericHost(host);
+  if (literal && !allowed)
+    throw new InstallError(code, redirect ? 'a redirect named a non-public address' : PUBLIC_REFUSAL, {});
+  if (port !== '443' && !allowed)
+    throw new InstallError(code, redirect ? 'a redirect left port 443' : PUBLIC_REFUSAL, {});
   return u;
 }
 
@@ -300,13 +355,20 @@ function raceAbort(promise, signal, cancel) {
         if (signal.aborted) reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
         else resolve(v);
       },
-      (e) => { signal.removeEventListener('abort', onAbort); reject(e); },
+      (e) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(e);
+      },
     );
   });
 }
 
 async function cancelBody(res) {
-  try { await res?.body?.cancel?.(); } catch { /* already closed */ }
+  try {
+    await res?.body?.cancel?.();
+  } catch {
+    /* already closed */
+  }
 }
 
 /**
@@ -323,7 +385,8 @@ async function readCapped(res, maxBytes, codes, signal) {
   if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
   if (!res.body || typeof res.body.getReader !== 'function') {
     const buf = Buffer.from(await raceAbort(res.arrayBuffer(), signal, () => cancelBody(res)));
-    if (buf.length > maxBytes) throw new InstallError(codes.size, `${buf.length} bytes is over the limit`, { max: maxBytes });
+    if (buf.length > maxBytes)
+      throw new InstallError(codes.size, `${buf.length} bytes is over the limit`, { max: maxBytes });
     return buf;
   }
   const reader = res.body.getReader();
@@ -336,7 +399,8 @@ async function readCapped(res, maxBytes, codes, signal) {
     } catch (e) {
       if (e instanceof InstallError) throw e;
       await reader.cancel().catch(() => {});
-      if (signal?.aborted || e?.name === 'AbortError') throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+      if (signal?.aborted || e?.name === 'AbortError')
+        throw Object.assign(new Error('aborted'), { name: 'AbortError' });
       throw new InstallError(codes.fetch, 'the download failed', {});
     }
     if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
@@ -359,46 +423,56 @@ async function readCapped(res, maxBytes, codes, signal) {
 function httpsGet(u, { signal, lookup, request }) {
   const requestFn = request || https.request;
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) { reject(Object.assign(new Error('aborted'), { name: 'AbortError' })); return; }
+    if (signal?.aborted) {
+      reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+      return;
+    }
     const host = bareHost(u.hostname);
-    const req = requestFn({
-      protocol: 'https:',
-      hostname: host,
-      port: u.port || 443,
-      path: `${u.pathname}${u.search}`,
-      method: 'GET',
-      headers: { accept: '*/*', 'user-agent': 'stronghold-protocol' },
-      servername: net.isIP(host) ? undefined : host,
-      lookup,
-      signal,
-    }, (res) => {
-      resolve({
-        status: res.statusCode || 0,
-        type: '',
-        headers: {
-          get(name) {
-            const v = res.headers[String(name).toLowerCase()];
-            if (Array.isArray(v)) return v.join(', ');
-            return v == null ? null : String(v);
+    const req = requestFn(
+      {
+        protocol: 'https:',
+        hostname: host,
+        port: u.port || 443,
+        path: `${u.pathname}${u.search}`,
+        method: 'GET',
+        headers: { accept: '*/*', 'user-agent': 'stronghold-protocol' },
+        servername: net.isIP(host) ? undefined : host,
+        lookup,
+        signal,
+      },
+      (res) => {
+        resolve({
+          status: res.statusCode || 0,
+          type: '',
+          headers: {
+            get(name) {
+              const v = res.headers[String(name).toLowerCase()];
+              if (Array.isArray(v)) return v.join(', ');
+              return v == null ? null : String(v);
+            },
           },
-        },
-        body: {
-          getReader() {
-            const iter = res[Symbol.asyncIterator]();
-            return {
-              async read() {
-                const n = await iter.next();
-                if (n.done) return { done: true, value: undefined };
-                const value = Buffer.isBuffer(n.value) ? n.value : Buffer.from(n.value);
-                return { done: false, value };
-              },
-              cancel() { res.destroy(); },
-            };
+          body: {
+            getReader() {
+              const iter = res[Symbol.asyncIterator]();
+              return {
+                async read() {
+                  const n = await iter.next();
+                  if (n.done) return { done: true, value: undefined };
+                  const value = Buffer.isBuffer(n.value) ? n.value : Buffer.from(n.value);
+                  return { done: false, value };
+                },
+                cancel() {
+                  res.destroy();
+                },
+              };
+            },
+            cancel() {
+              res.destroy();
+            },
           },
-          cancel() { res.destroy(); },
-        },
-      });
-    });
+        });
+      },
+    );
     req.on('error', reject);
     req.end();
   });
@@ -417,7 +491,20 @@ function httpsGet(u, { signal, lookup, request }) {
  *   `allowDownloadHosts`, when an array (including empty), replaces the operator list.
  * @returns {Promise<Buffer>}
  */
-export async function fetchHttps(url, { fetch: fetchImpl = null, maxBytes = INSTALL_MAX_BYTES, timeoutMs, kind = 'zip', signal, lookup: lookupImpl = null, allowDownloadHosts, pluginsDir, request } = {}) {
+export async function fetchHttps(
+  url,
+  {
+    fetch: fetchImpl = null,
+    maxBytes = INSTALL_MAX_BYTES,
+    timeoutMs,
+    kind = 'zip',
+    signal,
+    lookup: lookupImpl = null,
+    allowDownloadHosts,
+    pluginsDir,
+    request,
+  } = {},
+) {
   const codes = CODES[kind] || CODES.zip;
   const wait = timeoutMs ?? (kind === 'catalog' ? CATALOG_FETCH_TIMEOUT_MS : ZIP_FETCH_TIMEOUT_MS);
   const allow = Array.isArray(allowDownloadHosts) ? allowDownloadHosts : readDownloadAllow(pluginsDir);
@@ -429,9 +516,14 @@ export async function fetchHttps(url, { fetch: fetchImpl = null, maxBytes = INST
   /** @param {unknown} e @param {boolean} redirect */
   const fail = (e, redirect) => {
     if (e instanceof InstallError) throw e;
-    if (ac.signal.aborted || signal?.aborted || e?.name === 'AbortError') throw new InstallError(codes.timeout, `timed out after ${wait} ms`, {});
+    if (ac.signal.aborted || signal?.aborted || e?.name === 'AbortError')
+      throw new InstallError(codes.timeout, `timed out after ${wait} ms`, {});
     if (e?.code === 'ENONPUBLIC' || /non-public address/.test(String(e?.message || ''))) {
-      throw new InstallError(redirect ? codes.redirect : codes.url, redirect ? 'a redirect named a non-public address' : PUBLIC_REFUSAL, {});
+      throw new InstallError(
+        redirect ? codes.redirect : codes.url,
+        redirect ? 'a redirect named a non-public address' : PUBLIC_REFUSAL,
+        {},
+      );
     }
     throw new InstallError(codes.fetch, 'the download failed', {});
   };
@@ -440,19 +532,34 @@ export async function fetchHttps(url, { fetch: fetchImpl = null, maxBytes = INST
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const redirect = hop > 0;
       let u;
-      try { u = assertDownloadTarget(current, { codes, redirect, allow }); } catch (e) { fail(e, redirect); }
+      try {
+        u = assertDownloadTarget(current, { codes, redirect, allow });
+      } catch (e) {
+        fail(e, redirect);
+      }
       const port = u.port === '' ? '443' : u.port;
       const host = bareHost(u.hostname);
       if (fetchImpl && lookupImpl) {
         try {
-          await new Promise((resolve, reject) => pinningLookup(port, allow, lookupImpl)(host, {}, (err) => (err ? reject(err) : resolve())));
-        } catch (e) { fail(e, redirect); }
+          await new Promise((resolve, reject) =>
+            pinningLookup(port, allow, lookupImpl)(host, {}, (err) => (err ? reject(err) : resolve())),
+          );
+        } catch (e) {
+          fail(e, redirect);
+        }
       }
       let res;
       try {
         if (fetchImpl) res = await fetchImpl(current, { redirect: 'manual', signal: ac.signal });
-        else res = await httpsGet(u, { signal: ac.signal, lookup: pinningLookup(port, allow, lookupImpl || dns.lookup), request });
-      } catch (e) { fail(e, redirect); }
+        else
+          res = await httpsGet(u, {
+            signal: ac.signal,
+            lookup: pinningLookup(port, allow, lookupImpl || dns.lookup),
+            request,
+          });
+      } catch (e) {
+        fail(e, redirect);
+      }
       if (res.type === 'opaqueredirect' || res.status === 0) {
         await cancelBody(res);
         throw new InstallError(codes.redirect, 'a redirect hid its target', {});
@@ -462,7 +569,9 @@ export async function fetchHttps(url, { fetch: fetchImpl = null, maxBytes = INST
         await cancelBody(res);
         if (hop === MAX_REDIRECTS) throw new InstallError(codes.redirect, `more than ${MAX_REDIRECTS} redirects`, {});
         if (!loc) throw new InstallError(codes.redirect, 'a redirect without a location', {});
-        try { current = new URL(loc, current).href; } catch {
+        try {
+          current = new URL(loc, current).href;
+        } catch {
           throw new InstallError(codes.redirect, 'a redirect to an unreadable address', {});
         }
         continue;
@@ -493,13 +602,19 @@ export function installedPluginVersion(pluginsDir, id) {
   if (!isPluginId(id)) return undefined;
   const dir = path.join(pluginsDir, id);
   let st;
-  try { st = fs.lstatSync(dir); } catch { return undefined; }
+  try {
+    st = fs.lstatSync(dir);
+  } catch {
+    return undefined;
+  }
   if (st.isSymbolicLink()) return null;
   if (!st.isDirectory()) return undefined;
   try {
     const m = JSON.parse(fs.readFileSync(path.join(dir, PLUGIN_MANIFEST), 'utf8'));
     return typeof m.version === 'string' ? m.version : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** UTC stamp for a replaced folder: YYYYMMDD-HHMMSS-mmm. [ASSUMED] */
@@ -511,7 +626,8 @@ function stamp(d = new Date()) {
 /** A real directory, never a symbolic link. @param {string} dir */
 function assertRealDir(dir) {
   const st = fs.lstatSync(dir, { throwIfNoEntry: false });
-  if (!st || st.isSymbolicLink() || !st.isDirectory()) throw new InstallError('PLUGIN_INSTALL_ZIP', 'refusing to write through a symbolic link', {});
+  if (!st || st.isSymbolicLink() || !st.isDirectory())
+    throw new InstallError('PLUGIN_INSTALL_ZIP', 'refusing to write through a symbolic link', {});
   return st;
 }
 
@@ -521,7 +637,8 @@ function assertRealDir(dir) {
  */
 function mkdirChild(parent, name) {
   assertRealDir(parent);
-  if (!name || name === '.' || name === '..' || name.includes('/') || name.includes('\\')) throw new InstallError('PLUGIN_INSTALL_ZIP', 'a path escapes the plugin folder', {});
+  if (!name || name === '.' || name === '..' || name.includes('/') || name.includes('\\'))
+    throw new InstallError('PLUGIN_INSTALL_ZIP', 'a path escapes the plugin folder', {});
   const dir = path.join(parent, name);
   fs.mkdirSync(dir);
   assertRealDir(dir);
@@ -537,7 +654,12 @@ function normalizeLayout(entries) {
   if (!files.length) throw new InstallError('PLUGIN_INSTALL_ZIP', 'the zip has no files', {});
   if (files.some((f) => f.name === PLUGIN_MANIFEST)) return { hint: null, files };
   const tops = new Set(files.map((f) => f.name.split('/')[0]));
-  if (tops.size !== 1) throw new InstallError('PLUGIN_INSTALL_ZIP', 'the zip must contain plugin.json, or one folder that contains it', {});
+  if (tops.size !== 1)
+    throw new InstallError(
+      'PLUGIN_INSTALL_ZIP',
+      'the zip must contain plugin.json, or one folder that contains it',
+      {},
+    );
   const top = [...tops][0];
   if (!isPluginId(top) || !files.some((f) => f.name === `${top}/${PLUGIN_MANIFEST}`)) {
     throw new InstallError('PLUGIN_INSTALL_ZIP', 'the wrapping folder must be a plugin id and contain plugin.json', {});
@@ -552,12 +674,19 @@ function chooseId(files, hint) {
   const man = files.find((f) => f.name === PLUGIN_MANIFEST);
   if (!man) throw new InstallError('PLUGIN_INSTALL_ZIP', 'no plugin.json', {});
   let json;
-  try { json = JSON.parse(man.data.toString('utf8')); } catch {
+  try {
+    json = JSON.parse(man.data.toString('utf8'));
+  } catch {
     throw new InstallError('PLUGIN_INSTALL_ZIP', 'plugin.json is not JSON', {});
   }
   const fromFile = json && typeof json.id === 'string' ? json.id : '';
-  const id = isPluginId(hint) ? hint : (isPluginId(fromFile) ? fromFile : '');
-  if (!isPluginId(id)) throw new InstallError('PLUGIN_INSTALL_ZIP', 'the zip has no plugin id (name the folder with the id, or set id in plugin.json)', {});
+  const id = isPluginId(hint) ? hint : isPluginId(fromFile) ? fromFile : '';
+  if (!isPluginId(id))
+    throw new InstallError(
+      'PLUGIN_INSTALL_ZIP',
+      'the zip has no plugin id (name the folder with the id, or set id in plugin.json)',
+      {},
+    );
   return id;
 }
 
@@ -568,12 +697,14 @@ function writeTree(dir, files) {
   assertRealDir(dir);
   for (const f of files) {
     const parts = f.name.split('/');
-    if (!parts.length || parts.some((s) => !s || s === '.' || s === '..')) throw new InstallError('PLUGIN_INSTALL_ZIP', 'a path escapes the plugin folder', {});
+    if (!parts.length || parts.some((s) => !s || s === '.' || s === '..'))
+      throw new InstallError('PLUGIN_INSTALL_ZIP', 'a path escapes the plugin folder', {});
     let cur = dir;
     for (let i = 0; i < parts.length - 1; i++) {
       const next = path.join(cur, parts[i]);
       const st = fs.lstatSync(next, { throwIfNoEntry: false });
-      if (st?.isSymbolicLink()) throw new InstallError('PLUGIN_INSTALL_ZIP', 'refusing to write through a symbolic link', {});
+      if (st?.isSymbolicLink())
+        throw new InstallError('PLUGIN_INSTALL_ZIP', 'refusing to write through a symbolic link', {});
       if (!st) cur = mkdirChild(cur, parts[i]);
       else if (!st.isDirectory()) throw new InstallError('PLUGIN_INSTALL_ZIP', 'a path is not a folder', {});
       else cur = next;
@@ -582,7 +713,11 @@ function writeTree(dir, files) {
     const fileSt = fs.lstatSync(abs, { throwIfNoEntry: false });
     if (fileSt) throw new InstallError('PLUGIN_INSTALL_ZIP', 'a file in the zip is not a plain new file', {});
     const fh = fs.openSync(abs, 'wx');
-    try { fs.writeSync(fh, f.data); } finally { fs.closeSync(fh); }
+    try {
+      fs.writeSync(fh, f.data);
+    } finally {
+      fs.closeSync(fh);
+    }
   }
 }
 
@@ -596,12 +731,14 @@ function writeTree(dir, files) {
  * @returns {string} the new path
  */
 export function movePluginAside(pluginsDir, id, into = '_replaced') {
-  if (!/^_[a-z0-9-]+$/.test(into)) throw new InstallError('PLUGIN_INSTALL_ZIP', `${String(into).slice(0, 40)} is not a folder for moved plugins`, {});
+  if (!/^_[a-z0-9-]+$/.test(into))
+    throw new InstallError('PLUGIN_INSTALL_ZIP', `${String(into).slice(0, 40)} is not a folder for moved plugins`, {});
   const src = path.join(pluginsDir, id);
   const root = path.join(pluginsDir, into);
   fs.mkdirSync(root, { recursive: true });
   const rst = fs.lstatSync(root);
-  if (rst.isSymbolicLink() || !rst.isDirectory()) throw new InstallError('PLUGIN_INSTALL_ZIP', `plugins/${into} is not a real folder`, {});
+  if (rst.isSymbolicLink() || !rst.isDirectory())
+    throw new InstallError('PLUGIN_INSTALL_ZIP', `plugins/${into} is not a real folder`, {});
   const base = `${id}-${stamp()}`;
   let dest = path.join(root, base);
   for (let n = 2; fs.lstatSync(dest, { throwIfNoEntry: false }); n++) {
@@ -618,26 +755,41 @@ export function movePluginAside(pluginsDir, id, into = '_replaced') {
  * @param {{ pluginsDir: string, force?: boolean, expectedId?: string, maxBytes?: number }} opts
  * @returns {{ id: string, dir: string, replaced: string | null }}
  */
-export function installPluginBytes(bytes, { pluginsDir, force = false, expectedId = '', maxBytes = INSTALL_MAX_BYTES } = {}) {
+export function installPluginBytes(
+  bytes,
+  { pluginsDir, force = false, expectedId = '', maxBytes = INSTALL_MAX_BYTES } = {},
+) {
   if (!pluginsDir) throw new InstallError('PLUGIN_INSTALL_ZIP', 'no plugins directory', {});
   const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
-  if (buf.length > maxBytes) throw new InstallError('PLUGIN_INSTALL_SIZE', `${buf.length} bytes is over the limit`, { max: maxBytes });
+  if (buf.length > maxBytes)
+    throw new InstallError('PLUGIN_INSTALL_SIZE', `${buf.length} bytes is over the limit`, { max: maxBytes });
   let top;
-  try { top = fs.lstatSync(pluginsDir); } catch {
+  try {
+    top = fs.lstatSync(pluginsDir);
+  } catch {
     throw new InstallError('PLUGIN_INSTALL_ZIP', 'the plugins directory cannot be read', {});
   }
-  if (top.isSymbolicLink() || !top.isDirectory()) throw new InstallError('PLUGIN_INSTALL_ZIP', 'the plugins directory is not a real directory', {});
+  if (top.isSymbolicLink() || !top.isDirectory())
+    throw new InstallError('PLUGIN_INSTALL_ZIP', 'the plugins directory is not a real directory', {});
   let entries;
-  try { entries = readPluginZip(buf, { maxBytes, maxFiles: PLUGIN_LIMITS.files }); } catch (e) {
+  try {
+    entries = readPluginZip(buf, { maxBytes, maxFiles: PLUGIN_LIMITS.files });
+  } catch (e) {
     if (e instanceof InstallError) throw e;
-    throw new InstallError('PLUGIN_INSTALL_ZIP', e?.code === 'PLUGIN_INSTALL_ZIP' ? String(e.message).slice(0, 300) : String(e?.code || 'PLUGIN_INSTALL_ZIP'), {});
+    throw new InstallError(
+      'PLUGIN_INSTALL_ZIP',
+      e?.code === 'PLUGIN_INSTALL_ZIP' ? String(e.message).slice(0, 300) : String(e?.code || 'PLUGIN_INSTALL_ZIP'),
+      {},
+    );
   }
   const layout = normalizeLayout(entries);
   const id = chooseId(layout.files, layout.hint);
-  if (expectedId && id !== expectedId) throw new InstallError('PLUGIN_INSTALL_ZIP', `the zip is ${id}, not ${expectedId}`, { id, expected: expectedId });
+  if (expectedId && id !== expectedId)
+    throw new InstallError('PLUGIN_INSTALL_ZIP', `the zip is ${id}, not ${expectedId}`, { id, expected: expectedId });
   const incomingRoot = path.join(pluginsDir, '_incoming');
   const incomingExisting = fs.lstatSync(incomingRoot, { throwIfNoEntry: false });
-  if (incomingExisting?.isSymbolicLink()) throw new InstallError('PLUGIN_INSTALL_ZIP', 'plugins/_incoming is not a real folder', {});
+  if (incomingExisting?.isSymbolicLink())
+    throw new InstallError('PLUGIN_INSTALL_ZIP', 'plugins/_incoming is not a real folder', {});
   if (!incomingExisting) fs.mkdirSync(incomingRoot);
   assertRealDir(incomingRoot);
   /** @type {string | null} */
@@ -663,7 +815,11 @@ export function installPluginBytes(bytes, { pluginsDir, force = false, expectedI
       fs.renameSync(tempPlugin, finalDir);
     } catch (e) {
       if (replaced) {
-        try { fs.renameSync(replaced, finalDir); } catch { /* the old folder stays in plugins/_replaced */ }
+        try {
+          fs.renameSync(replaced, finalDir);
+        } catch {
+          /* the old folder stays in plugins/_replaced */
+        }
       }
       throw new InstallError('PLUGIN_INSTALL_ZIP', String(e?.code || 'rename failed'), { id });
     }
@@ -682,18 +838,34 @@ export function installPluginBytes(bytes, { pluginsDir, force = false, expectedI
  *   allowDownloadHosts?: readonly string[] }} opts
  */
 export async function installFromUrl(url, opts) {
-  if (!isCatalogUrl(url)) throw new InstallError('PLUGIN_INSTALL_URL', 'only a public https address on port 443, with no user or password, is accepted', {});
-  if (!isContentHash(opts.sha256)) throw new InstallError('PLUGIN_INSTALL_HASH', 'an https install needs a sha256', {}, 400);
+  if (!isCatalogUrl(url))
+    throw new InstallError(
+      'PLUGIN_INSTALL_URL',
+      'only a public https address on port 443, with no user or password, is accepted',
+      {},
+    );
+  if (!isContentHash(opts.sha256))
+    throw new InstallError('PLUGIN_INSTALL_HASH', 'an https install needs a sha256', {}, 400);
   const maxBytes = opts.maxBytes ?? INSTALL_MAX_BYTES;
   const buf = await fetchHttps(url, {
-    fetch: opts.fetch, maxBytes, timeoutMs: opts.timeoutMs, kind: 'zip', lookup: opts.lookup,
-    allowDownloadHosts: opts.allowDownloadHosts, pluginsDir: opts.pluginsDir,
+    fetch: opts.fetch,
+    maxBytes,
+    timeoutMs: opts.timeoutMs,
+    kind: 'zip',
+    lookup: opts.lookup,
+    allowDownloadHosts: opts.allowDownloadHosts,
+    pluginsDir: opts.pluginsDir,
   });
   if (opts.expectedBytes !== undefined && buf.length !== opts.expectedBytes) {
-    throw new InstallError('PLUGIN_INSTALL_SIZE', `the zip is ${buf.length} bytes, the catalogue says ${opts.expectedBytes}`, { bytes: buf.length, expected: opts.expectedBytes });
+    throw new InstallError(
+      'PLUGIN_INSTALL_SIZE',
+      `the zip is ${buf.length} bytes, the catalogue says ${opts.expectedBytes}`,
+      { bytes: buf.length, expected: opts.expectedBytes },
+    );
   }
   const got = sha256Of(buf);
-  if (!hashEqual(got, opts.sha256)) throw new InstallError('PLUGIN_INSTALL_HASH', 'the zip sha256 does not match', { sha256: got });
+  if (!hashEqual(got, opts.sha256))
+    throw new InstallError('PLUGIN_INSTALL_HASH', 'the zip sha256 does not match', { sha256: got });
   return installPluginBytes(buf, opts);
 }
 
@@ -705,15 +877,21 @@ export async function installFromUrl(url, opts) {
 export function installFromFile(file, opts) {
   const maxBytes = opts.maxBytes ?? INSTALL_MAX_BYTES;
   let st;
-  try { st = fs.lstatSync(file); } catch {
+  try {
+    st = fs.lstatSync(file);
+  } catch {
     throw new InstallError('PLUGIN_INSTALL_ZIP', 'the zip cannot be read', {});
   }
-  if (st.isSymbolicLink() || !st.isFile()) throw new InstallError('PLUGIN_INSTALL_ZIP', 'the zip is not a plain file', {});
-  if (st.size > maxBytes) throw new InstallError('PLUGIN_INSTALL_SIZE', `${st.size} bytes is over the limit`, { max: maxBytes });
+  if (st.isSymbolicLink() || !st.isFile())
+    throw new InstallError('PLUGIN_INSTALL_ZIP', 'the zip is not a plain file', {});
+  if (st.size > maxBytes)
+    throw new InstallError('PLUGIN_INSTALL_SIZE', `${st.size} bytes is over the limit`, { max: maxBytes });
   const buf = fs.readFileSync(file);
   if (opts.sha256) {
-    if (!isContentHash(opts.sha256)) throw new InstallError('PLUGIN_INSTALL_HASH', 'sha256 must be 64 lowercase hex digits', {}, 400);
-    if (!hashEqual(sha256Of(buf), opts.sha256)) throw new InstallError('PLUGIN_INSTALL_HASH', 'the zip sha256 does not match', {});
+    if (!isContentHash(opts.sha256))
+      throw new InstallError('PLUGIN_INSTALL_HASH', 'sha256 must be 64 lowercase hex digits', {}, 400);
+    if (!hashEqual(sha256Of(buf), opts.sha256))
+      throw new InstallError('PLUGIN_INSTALL_HASH', 'the zip sha256 does not match', {});
   }
   return installPluginBytes(buf, { ...opts, maxBytes });
 }
@@ -725,20 +903,32 @@ export function installFromFile(file, opts) {
  *   allowDownloadHosts?: readonly string[] }} [opts]
  * @returns {Promise<string>}
  */
-export async function loadCatalogText(spec, { fetch: fetchImpl, timeoutMs, pluginsDir, lookup, allowDownloadHosts } = {}) {
+export async function loadCatalogText(
+  spec,
+  { fetch: fetchImpl, timeoutMs, pluginsDir, lookup, allowDownloadHosts } = {},
+) {
   if (isRemoteAddress(spec)) {
     const buf = await fetchHttps(spec, {
-      fetch: fetchImpl, maxBytes: CATALOG_FETCH_MAX_BYTES, timeoutMs: timeoutMs ?? CATALOG_FETCH_TIMEOUT_MS,
-      kind: 'catalog', pluginsDir, lookup, allowDownloadHosts,
+      fetch: fetchImpl,
+      maxBytes: CATALOG_FETCH_MAX_BYTES,
+      timeoutMs: timeoutMs ?? CATALOG_FETCH_TIMEOUT_MS,
+      kind: 'catalog',
+      pluginsDir,
+      lookup,
+      allowDownloadHosts,
     });
     return buf.toString('utf8');
   }
   const abs = path.resolve(spec);
   let st;
-  try { st = fs.lstatSync(abs); } catch {
+  try {
+    st = fs.lstatSync(abs);
+  } catch {
     throw new InstallError('PLUGIN_CATALOG_FETCH', 'the catalogue file cannot be read', {});
   }
-  if (st.isSymbolicLink() || !st.isFile()) throw new InstallError('PLUGIN_CATALOG_FETCH', 'the catalogue is not a plain file', {});
-  if (st.size > CATALOG_FETCH_MAX_BYTES) throw new InstallError('PLUGIN_CATALOG_SIZE', 'the catalogue is over 1 MB', {});
+  if (st.isSymbolicLink() || !st.isFile())
+    throw new InstallError('PLUGIN_CATALOG_FETCH', 'the catalogue is not a plain file', {});
+  if (st.size > CATALOG_FETCH_MAX_BYTES)
+    throw new InstallError('PLUGIN_CATALOG_SIZE', 'the catalogue is over 1 MB', {});
   return fs.readFileSync(abs, 'utf8');
 }

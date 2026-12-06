@@ -15,7 +15,8 @@ import { t } from '../../../shared/i18n.js';
 export function bannerVisible(conn, entered, restoring, buildStale = false) {
   if (!entered || !conn) return false;
   if (conn.status === 'online') return !!restoring || !!buildStale;
-  if (!conn.everOnline && (conn.status === 'connecting' || conn.status === 'handshaking' || conn.status === 'idle')) return false;
+  if (!conn.everOnline && (conn.status === 'connecting' || conn.status === 'handshaking' || conn.status === 'idle'))
+    return false;
   return true;
 }
 
@@ -40,22 +41,35 @@ export function ConnectionBanner() {
       <${Button} size="sm" variant="secondary" icon="refresh" onClick=${() => location.reload()}>${t('刷新页面')}<//>
     </div>`;
   }
-  if (!conn.everOnline && (conn.status === 'connecting' || conn.status === 'handshaking' || conn.status === 'idle')) return null;
+  if (!conn.everOnline && (conn.status === 'connecting' || conn.status === 'handshaking' || conn.status === 'idle'))
+    return null;
   const secs = conn.retryAt ? Math.max(0, Math.ceil((conn.retryAt - Date.now()) / 1000)) : 0;
   const replaced = conn.status === 'closed' && conn.lastError?.code === 'REPLACED';
   const rejected = conn.status === 'connected' && !!conn.lastError; // hello refused (version, server full…)
   const versionMismatch = rejected && conn.lastError.text === CLIENT_ERR_TEXT.VERSION;
   // Short transitional states (a rename re-sends hello on the live socket) only show if they linger.
-  const transient = conn.status === 'connecting' || conn.status === 'handshaking' || (conn.status === 'connected' && !rejected);
-  const text = conn.status === 'reconnecting'
-    ? t('与服务器的连接已中断，正在重连')
-    : replaced ? t('该身份已在其他页面登录')
-      : conn.status === 'closed' ? t('连接已关闭')
-        : rejected ? t(conn.lastError.text) : t('正在连接服务器');
-  const action = conn.status === 'reconnecting' ? { label: t('立即重连'), run: () => net.retryNow() }
-    : conn.status === 'closed' ? { label: replaced ? t('在此页面继续') : t('重新连接'), run: () => net.connect() }
-      : versionMismatch ? { label: t('刷新页面'), run: () => location.reload() }
-        : rejected ? { label: t('重试'), run: () => net.reconnectNow() } : null;
+  const transient =
+    conn.status === 'connecting' || conn.status === 'handshaking' || (conn.status === 'connected' && !rejected);
+  const text =
+    conn.status === 'reconnecting'
+      ? t('与服务器的连接已中断，正在重连')
+      : replaced
+        ? t('该身份已在其他页面登录')
+        : conn.status === 'closed'
+          ? t('连接已关闭')
+          : rejected
+            ? t(conn.lastError.text)
+            : t('正在连接服务器');
+  const action =
+    conn.status === 'reconnecting'
+      ? { label: t('立即重连'), run: () => net.retryNow() }
+      : conn.status === 'closed'
+        ? { label: replaced ? t('在此页面继续') : t('重新连接'), run: () => net.connect() }
+        : versionMismatch
+          ? { label: t('刷新页面'), run: () => location.reload() }
+          : rejected
+            ? { label: t('重试'), run: () => net.reconnectNow() }
+            : null;
   return html`<div class=${`conn-banner${transient ? ' conn-banner--soft' : ''}`} role="alert">
     <${Icon} name="wifiOff" />
     <span>${text}</span>

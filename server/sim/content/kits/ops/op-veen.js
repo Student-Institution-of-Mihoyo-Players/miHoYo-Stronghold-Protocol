@@ -75,20 +75,43 @@ export default {
     const t0 = talentBb(chess, 0);
     const t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const hidden = moduleBb(chess);   // MSC-Y: attack_speed
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const hidden = moduleBb(chess); // MSC-Y: attack_speed
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const merge = Math.max(1, Math.floor(num(tb.merge_cnt, 3)));
     const tMax = Math.max(1, Math.floor(num(tb.times, 9) / merge));
-    const war = { dur: num(t1['attack@duration']), value: num(t1['attack@value']), max: Math.max(1, Math.floor(num(t1['attack@max_stack_cnt'], 1))) };
-    const s2 = { atk: num(b2['attack@veen_s_2_buff[stack].atk']), aspd: num(b2['attack@veen_s_2_buff[stack].attack_speed']), max: Math.max(0, Math.floor(num(b2['attack@veen_s_2_buff[stack].max_stack_cnt']))) };
+    const war = {
+      dur: num(t1['attack@duration']),
+      value: num(t1['attack@value']),
+      max: Math.max(1, Math.floor(num(t1['attack@max_stack_cnt'], 1))),
+    };
+    const s2 = {
+      atk: num(b2['attack@veen_s_2_buff[stack].atk']),
+      aspd: num(b2['attack@veen_s_2_buff[stack].attack_speed']),
+      max: Math.max(0, Math.floor(num(b2['attack@veen_s_2_buff[stack].max_stack_cnt']))),
+    };
 
     /** 战争技艺: `n` stacks on `e`. */
     function warOn(battle, unit, e, n) {
       if (!e || !e.alive || !(war.value > 0) || !(war.dur > 0) || !(n > 0)) return;
       battle.addBuff(e, {
-        key: warKey(unit), duration: war.dur, refresh: 'stack', stacks: Math.min(n, war.max), maxStacks: war.max, source: unit,
-        interval: 1, data: { value: war.value },
-        onTick: ({ battle: b, unit: t, buff }) => { b.dealDamage(unit, t, { amount: buff.data.value * buff.stacks, type: 'arts', canDodge: false, tags: ['talent', 'dot', 'veenWar'] }); },
+        key: warKey(unit),
+        duration: war.dur,
+        refresh: 'stack',
+        stacks: Math.min(n, war.max),
+        maxStacks: war.max,
+        source: unit,
+        interval: 1,
+        data: { value: war.value },
+        onTick: ({ battle: b, unit: t, buff }) => {
+          b.dealDamage(unit, t, {
+            amount: buff.data.value * buff.stacks,
+            type: 'arts',
+            canDodge: false,
+            tags: ['talent', 'dot', 'veenWar'],
+          });
+        },
       });
     }
     /** S2: `n` more stacks (a released shot). */
@@ -100,7 +123,14 @@ export default {
     }
     /** One hit of the volley: `atk` (cached at release) × `scale` arts, then `stacks` of 战争技艺. */
     function hitOnce(battle, unit, t, atk, scale, stacks, attackId, isSkill) {
-      battle.dealDamage(unit, t, { amount: atk * scale * unit.s.atkScaleMul, type: 'arts', isAttack: true, isSkill, attackId, tags: ['veen'] });
+      battle.dealDamage(unit, t, {
+        amount: atk * scale * unit.s.atkScaleMul,
+        type: 'arts',
+        isAttack: true,
+        isSkill,
+        attackId,
+        tags: ['veen'],
+      });
       warOn(battle, unit, t, stacks);
     }
     /** S3: `n` bounces from `from`, every BOUNCE_IV s, each bounce × the cached `atk`. */
@@ -114,16 +144,26 @@ export default {
           let pool = near.filter((e) => !hit.has(e));
           if (!pool.length) pool = near.filter((e) => e !== cur);
           if (!pool.length) pool = near;
-          let next = null, bd = Infinity;
+          let next = null,
+            bd = Infinity;
           for (const e of pool) {
             const d = hypot(e.x - cur.x, e.y - cur.y);
-            if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && next && e.spawnSeq < next.spawnSeq)) { bd = d; next = e; }
+            if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && next && e.spawnSeq < next.spawnSeq)) {
+              bd = d;
+              next = e;
+            }
           }
-          if (!next) return;   // nobody within reach: the bounces left are lost
+          if (!next) return; // nobody within reach: the bounces left are lost
           battle.fx('veenBounce', { x: cur.x, y: cur.y, id: unit.id, target: next.id });
           hit.add(next);
           cur = next;
-          battle.dealDamage(unit, next, { amount: atk * num(b3['attack@bounce_atk_scale'], 1) * unit.s.atkScaleMul, type: 'arts', isAttack: true, attackId, tags: ['veen', 'veenBounce'] });
+          battle.dealDamage(unit, next, {
+            amount: atk * num(b3['attack@bounce_atk_scale'], 1) * unit.s.atkScaleMul,
+            type: 'arts',
+            isAttack: true,
+            attackId,
+            tags: ['veen', 'veenBounce'],
+          });
           warOn(battle, unit, next, 1);
           step(left - 1);
         });
@@ -136,32 +176,61 @@ export default {
       const list = v.q.get(victim.id);
       const rec = list ? list.shift() : null;
       if (list && !list.length) v.q.delete(victim.id);
-      if (!rec) { hitOnce(battle, unit, victim, unit.s.atk, 1, 1, attackId, isSkill); return; }
-      for (const p of rec.pre) { if (!victim.alive) return; hitOnce(battle, unit, victim, p.atk, p.scale, p.stacks, attackId, isSkill); }
+      if (!rec) {
+        hitOnce(battle, unit, victim, unit.s.atk, 1, 1, attackId, isSkill);
+        return;
+      }
+      for (const p of rec.pre) {
+        if (!victim.alive) return;
+        hitOnce(battle, unit, victim, p.atk, p.scale, p.stacks, attackId, isSkill);
+      }
       if (!victim.alive) return;
       hitOnce(battle, unit, victim, rec.main.atk, rec.main.scale, 1, attackId, isSkill);
       if (rec.main.bounces > 0) bounces(battle, unit, victim, rec.main.bounces, rec.main.atk, attackId);
-      for (const p of rec.post) { if (!victim.alive) return; hitOnce(battle, unit, victim, p.atk, p.scale, p.stacks, attackId, isSkill); }
+      for (const p of rec.post) {
+        if (!victim.alive) return;
+        hitOnce(battle, unit, victim, p.atk, p.scale, p.stacks, attackId, isSkill);
+      }
     }
 
     return {
       trait: {
-        hitsFn: () => 0,   // the volley's hits are the kit's (land)
-        onEachHit(battle, unit, victim, hc) { if (hc.kind === 'main' && victim && victim.side === 'enemy') land(battle, unit, victim, hc.attackId, !!hc.isSkill); },
+        hitsFn: () => 0, // the volley's hits are the kit's (land)
+        onEachHit(battle, unit, victim, hc) {
+          if (hc.kind === 'main' && victim && victim.side === 'enemy')
+            land(battle, unit, victim, hc.attackId, !!hc.isSkill);
+        },
         // only enemies under her 战争技艺 in range: no valid target — she holds her fire (and stores energy)
-        canAttack(battle, u) { return validTargets(battle, u, u.profile).length > 0; },
+        canAttack(battle, u) {
+          return validTargets(battle, u, u.profile).length > 0;
+        },
         // the mystic store (the shared profile calls it at her attack check with no valid target — professions.js
         // installMystic: an attack action, the interval restarts): one energy, 3 merge into a 转置能量; none once the
         // 转置能量 are at their cap (a full store: she idles)
         storeEnergy(battle, unit) {
           const v = stateOf(unit);
           if (v.t >= tMax) return false;
-          if (++v.s >= merge) { v.s -= merge; v.t++; }
+          if (++v.s >= merge) {
+            v.s -= merge;
+            v.t++;
+          }
           return true;
         },
         install(battle, unit) {
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) unit.trait.veen = null; }, { owner: unit });
-          battle.on('death', (ctx) => { if (ctx.unit && ctx.unit.side === 'enemy') stateOf(unit).q.delete(ctx.unit.id); }, { owner: unit });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit === unit) unit.trait.veen = null;
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'death',
+            (ctx) => {
+              if (ctx.unit && ctx.unit.side === 'enemy') stateOf(unit).q.delete(ctx.unit.id);
+            },
+            { owner: unit },
+          );
         },
       },
       skills: {
@@ -169,8 +238,14 @@ export default {
         [S2]: {
           kind: 'duration',
           mods: { batPct: batMod(b2.base_attack_time, chess) },
-          onStart({ battle, unit }) { stateOf(unit).k = 0; battle.removeBuff(unit, S2_STACK); },
-          onEnd({ battle, unit }) { stateOf(unit).k = 0; battle.removeBuff(unit, S2_STACK); },
+          onStart({ battle, unit }) {
+            stateOf(unit).k = 0;
+            battle.removeBuff(unit, S2_STACK);
+          },
+          onEnd({ battle, unit }) {
+            stateOf(unit).k = 0;
+            battle.removeBuff(unit, S2_STACK);
+          },
         },
         [S3]: {
           kind: 'ammo',
@@ -192,45 +267,95 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // “在挥刀之前”: ATK while holding a 转置能量, ASPD while holding none
-          const atk = num(t0.atk), aspd = num(t0.attack_speed);
-          if (atk) toggleBuff(battle, unit, 'talent:veen:merged', () => stateOf(unit).t > 0, { atkPct: atk });
-          if (aspd) toggleBuff(battle, unit, 'talent:veen:unmerged', () => stateOf(unit).t === 0, { aspd });
-        } },
-        { install(battle, unit) { // 战争技艺: the stacks come with every hit (warOn); she never picks a marked enemy
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || ctx.targets.every((e) => !marked(unit, e))) return;
-            const prof = ctx.profile || unit.profile;
-            const cands = validTargets(battle, unit, prof);
-            sortEnemyTargets(battle, unit, cands, prof.priority);
-            ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // “在挥刀之前”: ATK while holding a 转置能量, ASPD while holding none
+            const atk = num(t0.atk),
+              aspd = num(t0.attack_speed);
+            if (atk) toggleBuff(battle, unit, 'talent:veen:merged', () => stateOf(unit).t > 0, { atkPct: atk });
+            if (aspd) toggleBuff(battle, unit, 'talent:veen:unmerged', () => stateOf(unit).t === 0, { aspd });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 战争技艺: the stacks come with every hit (warOn); she never picks a marked enemy
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                if (ctx.attacker !== unit || ctx.targets.every((e) => !marked(unit, e))) return;
+                const prof = ctx.profile || unit.profile;
+                const cands = validTargets(battle, unit, prof);
+                sortEnemyTargets(battle, unit, cands, prof.priority);
+                ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // MSC-Y: ASPD while she holds stored energy
         const msc = num(hidden.attack_speed);
-        if (msc) toggleBuff(battle, unit, 'trait:veen:stored', () => { const v = stateOf(unit); return v.s + v.t > 0; }, { aspd: msc });
+        if (msc)
+          toggleBuff(
+            battle,
+            unit,
+            'trait:veen:stored',
+            () => {
+              const v = stateOf(unit);
+              return v.s + v.t > 0;
+            },
+            { aspd: msc },
+          );
         // the volley leaves with the attack: 转置能量 → main → stored, each with the ATK of its release (S2 stacks between)
-        battle.on('attack', (ctx) => {
-          if (ctx.attacker !== unit || !ctx.targets.length) return;
-          const v = stateOf(unit);
-          const t = v.t, s = v.s;
-          v.t = 0; v.s = 0;
-          const s3 = skillOn(unit, S3);
-          const pre = [], post = [];
-          for (let i = 0; i < t; i++) { if (!s3) pre.push({ atk: unit.s.atk, scale: merge, stacks: merge }); s2Stack(battle, unit, merge); }
-          const main = { atk: unit.s.atk, scale: s3 ? num(b3['attack@base_atk_scale'], 1) : 1, bounces: s3 ? s + merge * t : 0 };
-          s2Stack(battle, unit, 1);
-          for (let i = 0; i < s; i++) { if (!s3) post.push({ atk: unit.s.atk, scale: 1, stacks: 1 }); s2Stack(battle, unit, 1); }
-          v.use = s3 ? s + merge * t : 0;
-          ctx.targets.forEach((tg, i) => {
-            const list = v.q.get(tg.id) ?? [];
-            list.push(i === 0 ? { pre, main, post } : { pre: [], main: { atk: main.atk, scale: main.scale, bounces: 0 }, post: [] });
-            v.q.set(tg.id, list);
-          });
-          if (t || s) battle.fx('veenVolley', { x: unit.x, y: unit.y, id: unit.id, target: ctx.targets[0].id, stored: s, merged: t });
-        }, { owner: unit });
+        battle.on(
+          'attack',
+          (ctx) => {
+            if (ctx.attacker !== unit || !ctx.targets.length) return;
+            const v = stateOf(unit);
+            const t = v.t,
+              s = v.s;
+            v.t = 0;
+            v.s = 0;
+            const s3 = skillOn(unit, S3);
+            const pre = [],
+              post = [];
+            for (let i = 0; i < t; i++) {
+              if (!s3) pre.push({ atk: unit.s.atk, scale: merge, stacks: merge });
+              s2Stack(battle, unit, merge);
+            }
+            const main = {
+              atk: unit.s.atk,
+              scale: s3 ? num(b3['attack@base_atk_scale'], 1) : 1,
+              bounces: s3 ? s + merge * t : 0,
+            };
+            s2Stack(battle, unit, 1);
+            for (let i = 0; i < s; i++) {
+              if (!s3) post.push({ atk: unit.s.atk, scale: 1, stacks: 1 });
+              s2Stack(battle, unit, 1);
+            }
+            v.use = s3 ? s + merge * t : 0;
+            ctx.targets.forEach((tg, i) => {
+              const list = v.q.get(tg.id) ?? [];
+              list.push(
+                i === 0
+                  ? { pre, main, post }
+                  : { pre: [], main: { atk: main.atk, scale: main.scale, bounces: 0 }, post: [] },
+              );
+              v.q.set(tg.id, list);
+            });
+            if (t || s)
+              battle.fx('veenVolley', {
+                x: unit.x,
+                y: unit.y,
+                id: unit.id,
+                target: ctx.targets[0].id,
+                stored: s,
+                merged: t,
+              });
+          },
+          { owner: unit },
+        );
       },
     };
   },

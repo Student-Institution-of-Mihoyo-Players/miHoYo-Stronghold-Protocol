@@ -14,22 +14,64 @@ import { powi } from './detmath.js';
 function resistPalsyDecay({ battle, unit }) {
   const p = unit.findBuff('palsy');
   if (!p) return;
-  if (--p.stacks <= 0) battle.removeBuff(unit, p); else unit.markDirty();
+  if (--p.stacks <= 0) battle.removeBuff(unit, p);
+  else unit.markDirty();
 }
 
 /** Additive mod keys (summed; × stacks). `atkFinal` = 最终加算: added after the percentages (units.js _recalc). */
 export const ADD_KEYS = Object.freeze([
-  'atkFlat', 'atkPct', 'atkFinal', 'defFlat', 'defPct', 'hpFlat', 'hpPct', 'resFlat', 'aspd', 'batPct', 'blockCnt',
-  'rangeExtend', 'artsAttackAddition', 'defIgnoreFlat', 'defIgnorePct', 'resIgnoreFlat', 'resIgnorePct', 'dodgePhys', 'dodgeArts',
-  'spRecoveryFlat', 'maxTargets', 'taunt', 'hpRegen', 'hpRegenRatio', 'spCostFlat', 'moveFlat', 'massFlat',
+  'atkFlat',
+  'atkPct',
+  'atkFinal',
+  'defFlat',
+  'defPct',
+  'hpFlat',
+  'hpPct',
+  'resFlat',
+  'aspd',
+  'batPct',
+  'blockCnt',
+  'rangeExtend',
+  'artsAttackAddition',
+  'defIgnoreFlat',
+  'defIgnorePct',
+  'resIgnoreFlat',
+  'resIgnorePct',
+  'dodgePhys',
+  'dodgeArts',
+  'spRecoveryFlat',
+  'maxTargets',
+  'taunt',
+  'hpRegen',
+  'hpRegenRatio',
+  'spCostFlat',
+  'moveFlat',
+  'massFlat',
   // 阻挡半径倍率 (PRTS 数值范围 BLOCK_RADIUS_SCALE, default 1): the air-block radius 0.8944 × (1 + Σ) — Battle._checkBlock
   'blockRadiusScale',
 ]);
 /** Multiplicative mod keys (product; ^ stacks). */
 export const MUL_KEYS = Object.freeze([
-  'atkMul', 'defMul', 'hpMul', 'resMul', 'moveMul', 'dmgDealtMul', 'dmgTakenMul', 'physTakenMul', 'artsTakenMul',
-  'trueTakenMul', 'elemTakenMul', 'elementalTakenMul', 'healingDealtMul', 'healingTakenMul', 'spRecoveryMul', 'redeployMul',
-  'atkScaleMul', 'physDealtMul', 'artsDealtMul', 'costMul',
+  'atkMul',
+  'defMul',
+  'hpMul',
+  'resMul',
+  'moveMul',
+  'dmgDealtMul',
+  'dmgTakenMul',
+  'physTakenMul',
+  'artsTakenMul',
+  'trueTakenMul',
+  'elemTakenMul',
+  'elementalTakenMul',
+  'healingDealtMul',
+  'healingTakenMul',
+  'spRecoveryMul',
+  'redeployMul',
+  'atkScaleMul',
+  'physDealtMul',
+  'artsDealtMul',
+  'costMul',
 ]);
 /**
  * Boolean flag keys (OR). `taunt` is also accepted as a numeric mod. `liftoff` = 起飞 of an ally (蒂比's skills): blocks
@@ -39,12 +81,41 @@ export const MUL_KEYS = Object.freeze([
  * 史尔特尔's 余烬, which sets both). `stealthOff` = an enemy 隐匿 source switched off after a block (Battle._stealthSwitch).
  */
 export const FLAG_KEYS = Object.freeze([
-  'stun', 'freeze', 'sleep', 'silence', 'disarm', 'stealth', 'invulnerable', 'unblockable', 'levitate', 'fear',
-  'cold', 'reveal', 'bind', 'noHeal', 'untargetable', 'blockFly', 'noMove', 'noSp', 'burstLock', 'hidden',
-  'noBlock', 'tremble', 'hitCount', 'hitCountArts', 'attract', 'float', 'noDisplace', 'isolated', 'camou', 'liftoff',
+  'stun',
+  'freeze',
+  'sleep',
+  'silence',
+  'disarm',
+  'stealth',
+  'invulnerable',
+  'unblockable',
+  'levitate',
+  'fear',
+  'cold',
+  'reveal',
+  'bind',
+  'noHeal',
+  'untargetable',
+  'blockFly',
+  'noMove',
+  'noSp',
+  'burstLock',
+  'hidden',
+  'noBlock',
+  'tremble',
+  'hitCount',
+  'hitCountArts',
+  'attract',
+  'float',
+  'noDisplace',
+  'isolated',
+  'camou',
+  'liftoff',
   // 自缚 (the unit's own immobility: 守墓石像's 转换模式, the 自缚 leaders) beside its `noMove` — 束缚 sets noMove too, and
   // only 自缚 makes a unit "不视为可达目标" for 余 S2's teleport (PRTS 余 S2 备注)
-  'selfBound', 'healFree', 'stealthOff',
+  'selfBound',
+  'healFree',
+  'stealthOff',
   // 缚地 (status `groundbind`): an enemy air unit counts as a ground unit meanwhile (Unit.isFlying)
   'groundbind',
   // 生命流失免疫: blocks Battle.dealHPLose / loseHp (attached companions that cannot die independently)
@@ -61,7 +132,12 @@ export const STATUS = Object.freeze({
   // 晕眩: 无法移动、阻挡、攻击及使用技能 (a stunned operator releases the enemies it blocks)
   stun: { flags: { stun: true, noBlock: true }, immune: 'stun' },
   // 冻结: 无法移动、攻击及使用技能; 敌方被冻结时，法术抗性-15 (the RES cut applies to enemies only)
-  freeze: { flags: { freeze: true, stun: true }, mods: { resFlat: -FREEZE_RES_DOWN }, enemyOnlyMods: true, immune: 'frozen' },
+  freeze: {
+    flags: { freeze: true, stun: true },
+    mods: { resFlat: -FREEZE_RES_DOWN },
+    enemyOnlyMods: true,
+    immune: 'frozen',
+  },
   // 寒冷: ASPD −30. A second cold while this one remains applies 冻结 for max(remaining, incoming)
   // (Battle.applyStatus; PRTS 术语释义 寒冷 「持续时间取双方之中最高」).
   cold: { flags: { cold: true }, mods: { aspd: COLD_ASPD } },
@@ -124,7 +200,12 @@ export const STATUS = Object.freeze({
   // 抵抗 (ba.buffres): the RESIST_STATUSES applied to the unit last (1 − value) as long, value default 0.5 (减半);
   // 同名效果不叠加 — several sources never compound (strongest value wins, a weaker one resumes if it outlasts it);
   // a resisting unit also loses one 麻痹 stack every RESIST_PALSY_DECAY s (Battle.applyStatus)
-  resist: { resist: true, mods: () => null, valued: RESIST_DEFAULT, buff: Object.freeze({ interval: RESIST_PALSY_DECAY, onTick: resistPalsyDecay }) },
+  resist: {
+    resist: true,
+    mods: () => null,
+    valued: RESIST_DEFAULT,
+    buff: Object.freeze({ interval: RESIST_PALSY_DECAY, onTick: resistPalsyDecay }),
+  },
   // element burst states (engine-managed; listed for immunity/visibility)
   burnBurst: { flags: { burstLock: true } },
   neuralBurst: { flags: { burstLock: true } },
@@ -138,13 +219,31 @@ export const STATUS = Object.freeze({
  * official term lists 晕眩/寒冷/冻结/恐惧/诱导…; the rest follow the operator kits that grant 抵抗 [ASSUMED]. 麻痹 is
  * stack-based: it decays instead (RESIST_PALSY_DECAY).
  */
-export const RESIST_STATUSES = Object.freeze(new Set(['stun', 'freeze', 'cold', 'sleep', 'fear', 'tremble', 'attract', 'levitate',
-  'bind', 'silence', 'disarm', 'sluggish', 'slow', 'groundbind']));
+export const RESIST_STATUSES = Object.freeze(
+  new Set([
+    'stun',
+    'freeze',
+    'cold',
+    'sleep',
+    'fear',
+    'tremble',
+    'attract',
+    'levitate',
+    'bind',
+    'silence',
+    'disarm',
+    'sluggish',
+    'slow',
+    'groundbind',
+  ]),
+);
 
 /** Statuses that should be reported to clients as `['status', id, key, on]`. */
 export const VISIBLE_STATUS = new Set(Object.keys(STATUS));
 
-function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function clamp01(v) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
 
 let buffSeq = 0;
 
@@ -217,7 +316,10 @@ export function aggregateMods(buffs) {
           const p = Math.min(1, v);
           const d = dodge[k];
           if (!d) dodge[k] = { n: st, p, miss: powi(1 - p, st) };
-          else { d.n += st; d.miss *= powi(1 - p, st); }
+          else {
+            d.n += st;
+            d.miss *= powi(1 - p, st);
+          }
         } else {
           add[k] = (add[k] ?? 0) + v * st;
           if (k === 'rangeExtend' && b.persist && b.duration === Infinity) permRangeExtend += v * st;

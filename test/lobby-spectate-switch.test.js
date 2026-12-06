@@ -21,7 +21,13 @@ function setup(t, mode = 'coop') {
     session.connected = true;
     const messages = [];
     frames.set(session.playerId, messages);
-    session.ws = { readyState: 1, bufferedAmount: 0, send(bytes) { messages.push(JSON.parse(bytes)); } };
+    session.ws = {
+      readyState: 1,
+      bufferedAmount: 0,
+      send(bytes) {
+        messages.push(JSON.parse(bytes));
+      },
+    };
     return session;
   };
   const host = player('Host');
@@ -47,7 +53,10 @@ test('a player switches in place, retries idempotently and sits back with saved 
   assert.equal(room.seatOf(guest.playerId), null);
   assert.equal(guest.roomCode, room.code);
   assert.equal(lobby.roomOf(guest), room);
-  const states = frames.get(guest.playerId).slice(before).filter((f) => f.t === 'room.state');
+  const states = frames
+    .get(guest.playerId)
+    .slice(before)
+    .filter((f) => f.t === 'room.state');
   assert.equal(states.length, 1, 'one complete role change, no intermediate departure');
   assert.ok(states[0].spectators.some((s) => s.playerId === guest.playerId));
   assert.ok(!states[0].seats.some((s) => s?.playerId === guest.playerId));
@@ -158,9 +167,22 @@ test('the spectate button and the error text use the same online-human and full-
   assert.equal(spectateSwitchReason(room, facts([seat('h', true), seat('g', false)]), 'h'), '至少保留一名参赛博士');
   assert.equal(spectateSwitchReason(room, facts([seat('h', true)]), 'h'), '至少保留一名参赛博士');
   assert.equal(spectateSwitchReason(room, facts([seat('h', true), seat('g', true)]), 'h'), '');
-  assert.equal(spectateSwitchReason({ ...room, inMatch: true }, facts([seat('h', true), seat('g', true)]), 'h'), '模拟已开始');
-  assert.equal(spectateSwitchReason(room, facts([seat('h', true), seat('g', true)], [{ playerId: 's1' }, { playerId: 's2' }]), 'h'), '观战席已满');
-  assert.equal(describeError({ code: ERR.NOT_READY, detail: 'at least one player must remain seated' }), '至少保留一名参赛博士');
+  assert.equal(
+    spectateSwitchReason({ ...room, inMatch: true }, facts([seat('h', true), seat('g', true)]), 'h'),
+    '模拟已开始',
+  );
+  assert.equal(
+    spectateSwitchReason(
+      room,
+      facts([seat('h', true), seat('g', true)], [{ playerId: 's1' }, { playerId: 's2' }]),
+      'h',
+    ),
+    '观战席已满',
+  );
+  assert.equal(
+    describeError({ code: ERR.NOT_READY, detail: 'at least one player must remain seated' }),
+    '至少保留一名参赛博士',
+  );
   assert.equal(describeError({ code: ERR.ROOM_FULL, detail: 'no free spectator seat' }), '观战席已满');
   assert.equal(describeError({ code: ERR.ROOM_FULL, detail: 'solo room' }), '房间已满');
   assert.equal(describeError({ code: ERR.NOT_READY }), '仍有玩家未就绪');

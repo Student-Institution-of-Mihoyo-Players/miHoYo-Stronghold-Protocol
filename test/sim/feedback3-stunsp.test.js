@@ -15,15 +15,26 @@ test('洛洛 S2 自负此轭: the data matches skill_table (lv 4 / 7), the stun 
   const ds = getDefaultSource();
   // skill_table skchr_rockr_2: level 4 duration 40, spCost 45, initSp 15, atk 0.4, attack_speed 45, scale 1.6; level 7
   // (the elite piece) 40 / 40 / 20, 0.5 / 60 / 1.7 — the chess status skillLevel 4 / 7
-  for (const [id, lv, cost, init, atk, aspd, scale] of [['chess_char_2_10_a', 4, 45, 15, 0.4, 45, 1.6], ['chess_char_2_10_b', 7, 40, 20, 0.5, 60, 1.7]]) {
+  for (const [id, lv, cost, init, atk, aspd, scale] of [
+    ['chess_char_2_10_a', 4, 45, 15, 0.4, 45, 1.6],
+    ['chess_char_2_10_b', 7, 40, 20, 0.5, 60, 1.7],
+  ]) {
     const sk = ds.rawChess(id).skill;
     assert.equal(sk.skillId, 'skchr_rockr_2', id);
     assert.equal(sk.level, lv, id);
-    assert.deepEqual([sk.duration, sk.spCost, sk.initSp, sk.bb.atk, sk.bb.attack_speed, sk.bb.scale], [40, cost, init, atk, aspd, scale], id);
+    assert.deepEqual(
+      [sk.duration, sk.spCost, sk.initSp, sk.bb.atk, sk.bb.attack_speed, sk.bb.scale],
+      [40, cost, init, atk, aspd, scale],
+      id,
+    );
   }
   const h = makeBattle({
-    defs: { enemies: { e_dummy: dummy } }, units: [{ chessId: 'chess_char_2_10_a', row: 10, col: 4, carryState: { sp: 999 } }],
-    enemies: [{ key: 'e_dummy', pos: [10, 6] }], autoFinish: false, timeLimit: 200, hooks: ['statusApplied', 'skillStart'],
+    defs: { enemies: { e_dummy: dummy } },
+    units: [{ chessId: 'chess_char_2_10_a', row: 10, col: 4, carryState: { sp: 999 } }],
+    enemies: [{ key: 'e_dummy', pos: [10, 6] }],
+    autoFinish: false,
+    timeLimit: 200,
+    hooks: ['statusApplied', 'skillStart'],
   });
   const u = h.unit('chess_char_2_10_a');
   h.step();
@@ -49,11 +60,29 @@ test('洛洛 S2 自负此轭: the data matches skill_table (lv 4 / 7), the stun 
 });
 
 test('frozen or stunned operators keep their natural SP recovery; 阻回 (noSp) still stops it; no cast while stunned', () => {
-  const op = (id) => chessRec({ id, profession: 'SNIPER', rangeGrid: [[0, 0], [0, 1], [0, 2]], stats: { atk: 100 }, skill: { duration: 5, spCost: 30, initSp: 0, bb: { atk: 1 } } });
+  const op = (id) =>
+    chessRec({
+      id,
+      profession: 'SNIPER',
+      rangeGrid: [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      stats: { atk: 100 },
+      skill: { duration: 5, spCost: 30, initSp: 0, bb: { atk: 1 } },
+    });
   const h = makeBattle({
     defs: { chess: { t_a: op('t_a'), t_b: op('t_b'), t_c: op('t_c') }, enemies: { e_dummy: dummy } },
-    units: [{ chessId: 't_a', row: 9, col: 3 }, { chessId: 't_b', row: 10, col: 3 }, { chessId: 't_c', row: 11, col: 3, carryState: { sp: 25 } }],
-    enemies: [{ key: 'e_dummy', pos: [11, 4] }], content: 'generic', autoFinish: false, timeLimit: 60,
+    units: [
+      { chessId: 't_a', row: 9, col: 3 },
+      { chessId: 't_b', row: 10, col: 3 },
+      { chessId: 't_c', row: 11, col: 3, carryState: { sp: 25 } },
+    ],
+    enemies: [{ key: 'e_dummy', pos: [11, 4] }],
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 60,
   });
   h.step();
   const [a, b, c] = ['t_a', 't_b', 't_c'].map((id) => h.unit(id));

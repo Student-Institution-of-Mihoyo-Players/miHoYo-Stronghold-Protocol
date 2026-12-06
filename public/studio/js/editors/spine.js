@@ -8,5 +8,6 @@ export default {
   previews: () => ['field'],
   accept: () => '.skel,.atlas,.png',
   multiple: () => true,
-  hint: () => t('一次拖入 .skel、.atlas 和贴图 .png（Spine 3.8 二进制导出）；动画（待机、攻击、技能、倒下 …）在打包时自动读出'),
+  hint: () =>
+    t('一次拖入 .skel、.atlas 和贴图 .png（Spine 3.8 二进制导出）；动画（待机、攻击、技能、倒下 …）在打包时自动读出'),
 };

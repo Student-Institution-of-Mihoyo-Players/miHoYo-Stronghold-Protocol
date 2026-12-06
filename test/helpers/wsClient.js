@@ -26,9 +26,18 @@ export class TestClient {
   static connect(url, { timeout = 3000, wsOptions = {} } = {}) {
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(url, wsOptions);
-      const timer = setTimeout(() => { ws.terminate(); reject(new Error(`connect timeout ${url}`)); }, timeout);
-      ws.once('open', () => { clearTimeout(timer); resolve(new TestClient(ws)); });
-      ws.once('error', (e) => { clearTimeout(timer); reject(e); });
+      const timer = setTimeout(() => {
+        ws.terminate();
+        reject(new Error(`connect timeout ${url}`));
+      }, timeout);
+      ws.once('open', () => {
+        clearTimeout(timer);
+        resolve(new TestClient(ws));
+      });
+      ws.once('error', (e) => {
+        clearTimeout(timer);
+        reject(e);
+      });
     });
   }
 
@@ -54,7 +63,11 @@ export class TestClient {
     ws.on('message', (data, isBinary) => {
       if (isBinary) return;
       let msg;
-      try { msg = JSON.parse(data.toString()); } catch { return; }
+      try {
+        msg = JSON.parse(data.toString());
+      } catch {
+        return;
+      }
       this.log.push(msg);
       const i = this.waiters.findIndex((w) => w.match(msg));
       if (i >= 0) {
@@ -67,7 +80,9 @@ export class TestClient {
   }
 
   /** True while the socket is OPEN. */
-  get isOpen() { return this.ws.readyState === WebSocket.OPEN; }
+  get isOpen() {
+    return this.ws.readyState === WebSocket.OPEN;
+  }
 
   /**
    * Send a message; assigns `rid` unless the message already has one (use `rid: null` to omit it).
@@ -103,11 +118,20 @@ export class TestClient {
     const i = this.inbox.findIndex(match);
     if (i >= 0) return Promise.resolve(this.inbox.splice(i, 1)[0]);
     return new Promise((resolve, reject) => {
-      const waiter = { match, resolve: (m) => { clearTimeout(timer); resolve(m); } };
+      const waiter = {
+        match,
+        resolve: (m) => {
+          clearTimeout(timer);
+          resolve(m);
+        },
+      };
       const timer = setTimeout(() => {
         const k = this.waiters.indexOf(waiter);
         if (k >= 0) this.waiters.splice(k, 1);
-        const recent = this.log.slice(-8).map((m) => m.t + (m.code ? `:${m.code}` : '')).join(', ');
+        const recent = this.log
+          .slice(-8)
+          .map((m) => m.t + (m.code ? `:${m.code}` : ''))
+          .join(', ');
         reject(new Error(`timeout waiting for ${type ?? 'any'} (recent: ${recent || 'none'})`));
       }, timeout);
       this.waiters.push(waiter);
@@ -144,7 +168,9 @@ export class TestClient {
   }
 
   /** Drop every unconsumed frame. */
-  clearInbox() { this.inbox.length = 0; }
+  clearInbox() {
+    this.inbox.length = 0;
+  }
 
   /** Close gracefully and wait for the close event. */
   async close() {

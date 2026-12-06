@@ -40,8 +40,27 @@
 // Prep-only bands (economy / shop / grants / layers at prep end or round start) live in bands/meta.js.
 
 import {
-  num, buffsOf, bandRecord, isOp, onField, isElite, tierOf, unitBonds, activeBondIds, playerOps, passiveBuff, fxOn,
-  matchBands, gainLayers, alliesAround, N4, baseChessId, isGroundOp, directMods, isVersionData, isFirstPeriod,
+  num,
+  buffsOf,
+  bandRecord,
+  isOp,
+  onField,
+  isElite,
+  tierOf,
+  unitBonds,
+  activeBondIds,
+  playerOps,
+  passiveBuff,
+  fxOn,
+  matchBands,
+  gainLayers,
+  alliesAround,
+  N4,
+  baseChessId,
+  isGroundOp,
+  directMods,
+  isVersionData,
+  isFirstPeriod,
 } from '../support/index.js';
 import { weaknessRetype, addShieldLayer, PRIO_RESPAWN, reviveNow } from '../items/battle.js';
 import { spawnMapChar } from '../tokens.js';
@@ -65,15 +84,22 @@ const BY_KEY = {
     if (!ps.input.commandEffectId && battle.data.raw.config?.version?.family !== 'regulation') return;
     for (const u of playerOps(battle, ps.playerId)) {
       if (p.filter_autochess_golden && !isElite(u)) continue;
-      passiveBuff(battle, u, `${keyOf(bandId)}:attributes`, { ...directMods({ atk: num(p.atk), hp: num(p.max_hp) }), aspd: num(p.attack_speed) });
+      passiveBuff(battle, u, `${keyOf(bandId)}:attributes`, {
+        ...directMods({ atk: num(p.atk), hp: num(p.max_hp) }),
+        aspd: num(p.attack_speed),
+      });
     }
   },
   // 阿米娅 众志合一
   act1autochess_band2_buff(battle, ps, p, bandId) {
     const n = activeBondIds(battle, ps.playerId).length;
-    let atk = 0, hp = 0;
+    let atk = 0,
+      hp = 0;
     for (let i = 1; i <= 9 && p[`value_${i}`] != null; i++) {
-      if (n >= num(p[`value_${i}`], Infinity)) { atk = num(p[`atk_${i}`]); hp = num(p[`max_hp_${i}`]); }
+      if (n >= num(p[`value_${i}`], Infinity)) {
+        atk = num(p[`atk_${i}`]);
+        hp = num(p[`max_hp_${i}`]);
+      }
     }
     if (!(atk > 0 || hp > 0)) return;
     const mods = directMods({ atk, hp });
@@ -85,12 +111,16 @@ const BY_KEY = {
     const max = Math.floor(num(p.max_respawn_cnt, 3));
     if (!(max > 0)) return;
     let used = 0;
-    battle.on('death', (c) => {
-      const u = c.unit;
-      if (used >= max || !isOp(u) || u.ownerId !== ps.playerId || !reviveNow(battle, c, 'band')) return;
-      used++;
-      fxOn(battle, 'revive', u, keyOf(bandId), bandId, { left: max - used });
-    }, { priority: PRIO_BAND_REVIVE });
+    battle.on(
+      'death',
+      (c) => {
+        const u = c.unit;
+        if (used >= max || !isOp(u) || u.ownerId !== ps.playerId || !reviveNow(battle, c, 'band')) return;
+        used++;
+        fxOn(battle, 'revive', u, keyOf(bandId), bandId, { left: max - used });
+      },
+      { priority: PRIO_BAND_REVIVE },
+    );
   },
 
   // 克莱门莎 崇高牺牲: PRTS requires the 阿戈尔 bond to be active.
@@ -102,7 +132,10 @@ const BY_KEY = {
       const u = c.unit;
       if (c.reason !== 'killed' || !isOp(u) || u.ownerId !== ps.playerId || !unitBonds(u).includes(bond)) return;
       const n = byLevel ? tierOf(u) : Math.max(1, Math.floor(num(p.value, 1)));
-      if (gainLayers(battle, { playerId: ps.playerId, bonds: bond, n, requireActive: true, source: u, reason: 'band' }) > 0) {
+      if (
+        gainLayers(battle, { playerId: ps.playerId, bonds: bond, n, requireActive: true, source: u, reason: 'band' }) >
+        0
+      ) {
         fxOn(battle, 'layer', u, keyOf(bandId), bandId, { bond, n });
       }
     });
@@ -121,7 +154,15 @@ const BY_KEY = {
     battle.on('deploy', (c) => {
       const u = c.unit;
       if (!isOp(u) || u.ownerId !== ps.playerId) return;
-      battle.addBuff(u, { key, mods: { redeployMul: mul }, refresh: 'stack', stacks: 1, maxStacks: Infinity, persist: true, allowDead: true });
+      battle.addBuff(u, {
+        key,
+        mods: { redeployMul: mul },
+        refresh: 'stack',
+        stacks: 1,
+        maxStacks: Infinity,
+        persist: true,
+        allowDead: true,
+      });
     });
   },
 
@@ -155,7 +196,9 @@ const BY_KEY = {
     battle.on('skillEnd', (c) => {
       const u = c.unit;
       if (!isOp(u) || u.ownerId !== ps.playerId || c.reason === 'death' || !onField(u) || !isGroundOp(u)) return;
-      const cands = alliesAround(battle, u, N4).filter((a) => a.kind === 'op' && a.skill && !a.skill.noSkill && a.skill.kind !== 'passive');
+      const cands = alliesAround(battle, u, N4).filter(
+        (a) => a.kind === 'op' && a.skill && !a.skill.noSkill && a.skill.kind !== 'passive',
+      );
       const t = cands.length ? battle.rng.pick(cands) : null;
       if (!t) return;
       t.skill.gainSp(sp, 'band');
@@ -183,18 +226,29 @@ const BY_KEY = {
 
   // 陈 以己之长
   act1autochess_band19_buff(battle, ps) {
-    battle.on('hit', (c) => {
-      const s = c.source;
-      if (!isOp(s) || s.ownerId !== ps.playerId || !c.target || c.target.side !== 'enemy') return;
-      if (isVersionData() && battle.data.raw.config?.version?.family !== 'regulation' && s.def?.position !== 'RANGED') return;
-      weaknessRetype(c.dmg, s, c.target);
-    }, { priority: 5 });
+    battle.on(
+      'hit',
+      (c) => {
+        const s = c.source;
+        if (!isOp(s) || s.ownerId !== ps.playerId || !c.target || c.target.side !== 'enemy') return;
+        if (isVersionData() && battle.data.raw.config?.version?.family !== 'regulation' && s.def?.position !== 'RANGED')
+          return;
+        weaknessRetype(c.dmg, s, c.target);
+      },
+      { priority: 5 },
+    );
   },
 
   // Season one: the four strategies' extra clause applies only in 标准模拟.
   act1autochess_band31_buff(battle, ps, p, bandId) {
     if (battle.data.raw.config?.modes?.[battle.opts.modeId]?.difficulty !== 'FUNNY') return;
-    for (const u of playerOps(battle, ps.playerId)) passiveBuff(battle, u, `${keyOf(bandId)}:standard`, directMods({ atk: num(p.atk), def: num(p.def), hp: num(p.max_hp) }));
+    for (const u of playerOps(battle, ps.playerId))
+      passiveBuff(
+        battle,
+        u,
+        `${keyOf(bandId)}:standard`,
+        directMods({ atk: num(p.atk), def: num(p.def), hp: num(p.max_hp) }),
+      );
   },
 
   // 夕 墨色真颜
@@ -217,7 +271,8 @@ const BY_KEY = {
 
   // 伊奥莱塔 统御号令
   act2autochess_band3_buff(battle, ps, p, bandId) {
-    const a = num(p.atk_per_cnt), h = num(p.max_hp_per_cnt);
+    const a = num(p.atk_per_cnt),
+      h = num(p.max_hp_per_cnt);
     if (!(a > 0 || h > 0)) return;
     battle.on('battleStart', () => {
       const elites = deployedOps(battle, ps.playerId).filter(isElite);
@@ -256,14 +311,21 @@ export function amedicCharsFor(elites, variants = amedicVariants()) {
 function installMapChars(battle) {
   const variants = amedicVariants();
   if (!variants.length) return;
-  const holders = battle.players.filter((ps) => matchBands(battle, ps.playerId).includes(AMEDIC_BAND)
-    && (!ps.input.commandEffectId || buffsOf(battle.data.raw.effects?.[ps.input.commandEffectId]).some(isMapCharBuff)));
+  const holders = battle.players.filter(
+    (ps) =>
+      matchBands(battle, ps.playerId).includes(AMEDIC_BAND) &&
+      (!ps.input.commandEffectId || buffsOf(battle.data.raw.effects?.[ps.input.commandEffectId]).some(isMapCharBuff)),
+  );
   if (!holders.length) return;
   battle.on('battleStart', () => {
     const chars = [];
     for (const ps of holders) {
       const elites = deployedOps(battle, ps.playerId).filter(isElite).length;
-      for (const id of amedicCharsFor(elites, bandRecord(ps.bandId)?.effectRef === AMEDIC_BAND ? amedicVariants(ps.bandId) : variants)) chars.push({ playerId: ps.playerId, id });
+      for (const id of amedicCharsFor(
+        elites,
+        bandRecord(ps.bandId)?.effectRef === AMEDIC_BAND ? amedicVariants(ps.bandId) : variants,
+      ))
+        chars.push({ playerId: ps.playerId, id });
     }
     for (const [i, { playerId, id }] of chars.entries()) {
       // The reserve medic occupies this stage slot in preparation; Touch replaces it at battle start. [ASSUMED]
@@ -282,7 +344,10 @@ export const BATTLE_BUFF_KEYS = Object.freeze([...Object.keys(BY_KEY), 'auto_che
 
 /** Map-wide support: Touch's characters or historical 森蚺's device aliases. */
 export function isMapCharBuff(b) {
-  return b.key === 'auto_chess_change_map' && Object.keys(b.p || {}).some((k) => (k.startsWith('char_') || k.startsWith('trap_')) && k.includes('#'));
+  return (
+    b.key === 'auto_chess_change_map' &&
+    Object.keys(b.p || {}).some((k) => (k.startsWith('char_') || k.startsWith('trap_')) && k.includes('#'))
+  );
 }
 
 /** Does this band have a battle part? */
@@ -292,13 +357,20 @@ export function hasBattlePart(bandId) {
 
 export function install(battle) {
   for (const ps of battle.players) {
-    const band = ps.input.commandEffectId ? battle.data.raw.effects?.[ps.input.commandEffectId]
-      : ps.bandId ? bandRecord(ps.bandId) : null;
+    const band = ps.input.commandEffectId
+      ? battle.data.raw.effects?.[ps.input.commandEffectId]
+      : ps.bandId
+        ? bandRecord(ps.bandId)
+        : null;
     if (!band) continue;
     for (const b of buffsOf(band)) {
       const f = b.bbKey ? BY_KEY[b.bbKey] : null;
       if (!f) continue;
-      try { f(battle, ps, b.p, ps.bandId); } catch (e) { battle._handlerError?.(`band:${ps.bandId}`, null, e); }
+      try {
+        f(battle, ps, b.p, ps.bandId);
+      } catch (e) {
+        battle._handlerError?.(`band:${ps.bandId}`, null, e);
+      }
     }
   }
   installMapChars(battle);

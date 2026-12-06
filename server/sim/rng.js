@@ -5,7 +5,7 @@
  * @param {number} seed uint32 (any number is coerced)
  */
 export function createRng(seed = 1) {
-  return rngFromState((Number(seed) >>> 0) || 0x9e3779b9);
+  return rngFromState(Number(seed) >>> 0 || 0x9e3779b9);
 }
 
 function rngFromState(s) {
@@ -29,7 +29,9 @@ function rngFromState(s) {
   rng.shuffle = (arr) => {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(next() * (i + 1));
-      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
     }
     return arr;
   };
@@ -39,7 +41,10 @@ function rngFromState(s) {
     for (const x of arr) total += Math.max(0, weightFn(x));
     if (total <= 0) return undefined;
     let r = next() * total;
-    for (const x of arr) { r -= Math.max(0, weightFn(x)); if (r < 0) return x; }
+    for (const x of arr) {
+      r -= Math.max(0, weightFn(x));
+      if (r < 0) return x;
+    }
     return arr[arr.length - 1];
   };
   /** current internal state (for debugging / hashing) */

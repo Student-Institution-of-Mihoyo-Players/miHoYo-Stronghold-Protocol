@@ -71,8 +71,29 @@ const SHIELD_SLOW = 0.8;
 /** An engine cap on S2's run (the shield's turn ends it long before: 365° at 18°/s takes 20.3 s). */
 const S2_CAP = 60;
 /** S3's x-2 when the data carries no grid. */
-const X2 = Object.freeze([[2, -1], [2, 0], [2, 1], [1, -2], [1, -1], [1, 0], [1, 1], [1, 2], [0, -2], [0, -1], [0, 0], [0, 1],
-  [0, 2], [-1, -2], [-1, -1], [-1, 0], [-1, 1], [-1, 2], [-2, -1], [-2, 0], [-2, 1]]);
+const X2 = Object.freeze([
+  [2, -1],
+  [2, 0],
+  [2, 1],
+  [1, -2],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-2, -1],
+  [-2, 0],
+  [-2, 1],
+]);
 const GROUND = Object.freeze({ canHitFly: false });
 const EGO = 'talent:hsgma2:ego';
 const EGO_REGEN = 'talent:hsgma2:egoRegen';
@@ -86,29 +107,43 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export default {
   char_1044_hsgma2: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const throwParts = { hits: 3, atkScale: num(b2['attack@atk_scale'], 1), hitAllBlocked: true };
     // this unit's attack overrides (the kit is built per unit): S2's throw turns into plain arts attacks after it lands,
     // S3's two hits become four in the 临死模式
     const s2Attack = { dmgType: 'arts' };
     const s3Attack = { dmgType: 'arts', hits: 2 };
-    const plainS2 = () => { delete s2Attack.hits; delete s2Attack.atkScale; delete s2Attack.hitAllBlocked; };
+    const plainS2 = () => {
+      delete s2Attack.hits;
+      delete s2Attack.atkScale;
+      delete s2Attack.hitAllBlocked;
+    };
 
     /** S2: the shield's centre after `turned` degrees (row 0 is the bottom row: counter-clockwise = a growing angle). */
     const shieldAt = (unit, sh) => {
       const a = sh.a0 + (sh.turned * Math.PI) / 180;
       return { x: unit.x + SHIELD_START * cos(a), y: unit.y + SHIELD_START * sin(a) };
     };
-    const touching = (battle, unit, p) => battle.enemies.filter((e) => canTargetEnemy(unit, e, GROUND) && bodyInRadius(e, p.x, p.y, SHIELD_RADIUS));
+    const touching = (battle, unit, p) =>
+      battle.enemies.filter((e) => canTargetEnemy(unit, e, GROUND) && bodyInRadius(e, p.x, p.y, SHIELD_RADIUS));
     /** S2: one shield pulse — 停顿, the arts hit, and her heal of heal_ratio × the HP it removed (ignoring her 禁疗). */
     const shieldPulse = (battle, unit, p) => {
       for (const e of touching(battle, unit, p)) {
         battle.applyStatus(e, 'sluggish', { duration: num(b2.sluggish, 1), source: unit });
         if (!e.alive) continue;
-        const dealt = battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.shield_atk_scale), type: 'arts', isSkill: true, tags: ['skill', 'hsgma2:shield'] });
-        if (dealt > 0 && unit.alive) battle.heal(unit, unit, dealt * num(b2.heal_ratio), { self: true, ignoreHealFree: true });
+        const dealt = battle.dealDamage(unit, e, {
+          amount: unit.s.atk * num(b2.shield_atk_scale),
+          type: 'arts',
+          isSkill: true,
+          tags: ['skill', 'hsgma2:shield'],
+        });
+        if (dealt > 0 && unit.alive)
+          battle.heal(unit, unit, dealt * num(b2.heal_ratio), { self: true, ignoreHealFree: true });
         battle.fx('strike', { x: p.x, y: p.y, id: unit.id, skill: 'hsgma2:shield' });
       }
     };
@@ -117,31 +152,58 @@ export default {
       trait: { dmgType: 'phys' },
       skills: {
         [S1]: {
-          kind: 'toggle', trigger: { rule: 'SP_FULL' },
+          kind: 'toggle',
+          trigger: { rule: 'SP_FULL' },
           mods: nz({ atkPct: num(b1.atk), defPct: num(b1.def) }),
           attack: { dmgType: 'arts' },
           onStart({ battle, unit }) {
-            battle.addBuff(unit, { key: 'hsgma2:karma', tags: ['skill'], observeInjury(c) {
-              const src = c.source;
-              if (!unit.alive || !byEnemyDamage(c) || !src.alive) return;
-              battle.dealDamage({ source: unit, target: src, amount: unit.s.atk * num(b1.atk_scale), type: 'arts',
-                attackType: 'NORMAL', applyWay: 'NONE', calculation: 'precomputed',
-                isSkill: true, ignoreSelect: true, tags: ['skill', 'counter'] });
-              battle.fx('counter', { x: src.x, y: src.y, id: unit.id });
-            } });
+            battle.addBuff(unit, {
+              key: 'hsgma2:karma',
+              tags: ['skill'],
+              observeInjury(c) {
+                const src = c.source;
+                if (!unit.alive || !byEnemyDamage(c) || !src.alive) return;
+                battle.dealDamage({
+                  source: unit,
+                  target: src,
+                  amount: unit.s.atk * num(b1.atk_scale),
+                  type: 'arts',
+                  attackType: 'NORMAL',
+                  applyWay: 'NONE',
+                  calculation: 'precomputed',
+                  isSkill: true,
+                  ignoreSelect: true,
+                  tags: ['skill', 'counter'],
+                });
+                battle.fx('counter', { x: src.x, y: src.y, id: unit.id });
+              },
+            });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, 'hsgma2:karma'); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'hsgma2:karma');
+          },
         },
         [S2]: {
-          kind: 'duration', duration: S2_CAP,
+          kind: 'duration',
+          duration: S2_CAP,
           attack: s2Attack,
-          onStart({ unit }) { Object.assign(s2Attack, throwParts); unit.mem.hsShield = null; },
+          onStart({ unit }) {
+            Object.assign(s2Attack, throwParts);
+            unit.mem.hsShield = null;
+          },
           onAttack({ battle, unit }) {
             if (!('hits' in s2Attack)) return;
             plainS2(); // the throw was this attack: the shield flies from now on
             const [fr, fc] = unit.fwd;
             unit.mem.hsShield = { a0: atan2(fr, fc), turned: 0, acc: 0 };
-            battle.fx('zone', { x: unit.x, y: unit.y, radius: SHIELD_START + SHIELD_RADIUS, dur: SHIELD_TURN / SHIELD_SPEED, id: unit.id, skill: 'hsgma2:shield' });
+            battle.fx('zone', {
+              x: unit.x,
+              y: unit.y,
+              radius: SHIELD_START + SHIELD_RADIUS,
+              dur: SHIELD_TURN / SHIELD_SPEED,
+              id: unit.id,
+              skill: 'hsgma2:shield',
+            });
             shieldPulse(battle, unit, shieldAt(unit, unit.mem.hsShield));
           },
           onTick({ battle, unit, skill, dt }) {
@@ -149,20 +211,33 @@ export default {
             if (!sh) return;
             const iv = Math.max(0.05, num(b2.interval, 0.5));
             sh.acc += dt;
-            while (sh.acc + 1e-9 >= iv && unit.mem.hsShield === sh) { sh.acc -= iv; shieldPulse(battle, unit, shieldAt(unit, sh)); } // loop-cap: interval floored before the loop
+            while (sh.acc + 1e-9 >= iv && unit.mem.hsShield === sh) {
+              sh.acc -= iv;
+              shieldPulse(battle, unit, shieldAt(unit, sh));
+            } // loop-cap: interval floored before the loop
             if (unit.mem.hsShield !== sh) return;
             const slowed = touching(battle, unit, shieldAt(unit, sh)).length > 0;
             sh.turned += SHIELD_SPEED * (slowed ? 1 - SHIELD_SLOW : 1) * dt;
             if (sh.turned >= SHIELD_TURN - 1e-9) skill.end('shield');
           },
-          onEnd({ unit }) { unit.mem.hsShield = null; plainS2(); },
+          onEnd({ unit }) {
+            unit.mem.hsShield = null;
+            plainS2();
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: nz({ hpPct: num(b3.max_hp), atkPct: num(b3.atk) }),
-          targeting: { rangeGrid: skillRec(chess, S3)?.rangeGrid ?? X2, maxTargets: Math.max(1, Math.floor(num(b3['attack@max_target'], 1))), canHitFly: true },
+          targeting: {
+            rangeGrid: skillRec(chess, S3)?.rangeGrid ?? X2,
+            maxTargets: Math.max(1, Math.floor(num(b3['attack@max_target'], 1))),
+            canHitFly: true,
+          },
           attack: s3Attack,
-          onStart({ unit }) { s3Attack.hits = 2; unit.mem.hsDying = null; },
+          onStart({ unit }) {
+            s3Attack.hits = 2;
+            unit.mem.hsDying = null;
+          },
           onEnd({ battle, unit, skill, reason }) {
             const dying = unit.mem.hsDying;
             if (!dying && reason === 'manual' && unit.alive && unit.deployed) {
@@ -173,7 +248,13 @@ export default {
               s3Attack.hits = 4;
               skill.active = true;
               skill.timeLeft = dur;
-              battle.addBuff(unit, { key: DYING, duration: dur, flags: { noSp: true, silence: true }, visible: true, tags: ['skill'] });
+              battle.addBuff(unit, {
+                key: DYING,
+                duration: dur,
+                flags: { noSp: true, silence: true },
+                visible: true,
+                tags: ['skill'],
+              });
               battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
               return;
             }
@@ -182,126 +263,260 @@ export default {
             s3Attack.hits = 2;
             battle.removeBuff(unit, DYING);
             // "11秒后强制退出战场" (视为撤回干员)
-            if (reason === 'duration' && unit.alive && unit.deployed) battle.retreat(unit, { reason: 'retreat', dying: true });
+            if (reason === 'duration' && unit.alive && unit.deployed)
+              battle.retreat(unit, { reason: 'retreat', dying: true });
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 业火: 我执 — the negative pool, 禁疗, the quiet-time regeneration
-          const capOf = () => num(t0.max_minus_hp_ratio, 2) * unit.s.maxHp;
-          const quiet = num(t0['hsgma2_t_1[heal].interval'], 5);
-          const regen = num(t0['hsgma2_t_1[heal].hp_recovery_per_sec_by_max_hp_ratio']);
-          // the pool as a share of its cap, read when a snapshot is taken (b.snap `neg`, snapshot.js negView): the green HP bar
-          // sits on the 1-HP floor in 我执, so the client draws the pool as the red bar — display only
-          unit.negFill = () => (unit.mem.hsEgo && unit.mem.hsEgo.pool > 0 ? unit.mem.hsEgo.pool / Math.max(1e-9, capOf()) : 0);
-          const enter = (pool) => {
-            unit.mem.hsEgo = { pool: Math.max(0, pool), lastHurt: battle.time };
-            battle.addBuff(unit, { key: EGO, status: 'healFree', flags: { noHeal: true, healFree: true }, tags: ['talent'] });
-            battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id, talent: 'hsgma2:ego' });
-          };
-          const leave = () => {
-            unit.mem.hsEgo = null;
-            battle.removeBuff(unit, EGO);
-            battle.removeBuff(unit, EGO_REGEN);
-          };
-          battle.on('deploy', (c) => { if (c.unit === unit) { unit.mem.hsOverflow = false; leave(); } }, { owner: unit });
-          // a damage instance (after the shields): into the pool while in 我执, or the lethal one opens it
-          battle.on('hpDamage', (c) => {
-            if (c.target !== unit || !unit.alive) return;
-            const ego = unit.mem.hsEgo;
-            if (ego) {
-              ego.lastHurt = battle.time;
-              if (ego.pool + c.amount < capOf()) { ego.pool += c.amount; c.amount = 0; } else unit.mem.hsOverflow = true;
-              return;
-            }
-            if (c.amount < unit.hp) return;
-            const over = c.amount - unit.hp;
-            if (over < capOf()) { c.amount = Math.max(0, unit.hp - 1); enter(over); } else unit.mem.hsOverflow = true;
-          }, { owner: unit, priority: -50 });
-          // HP reaching 0 anyway: the 临死模式's 不死 holds her; a full pool knocks her out; a 流失 goes to the pool
-          battle.on('fatal', (c) => {
-            if (c.unit !== unit || c.prevented) return;
-            const overflow = !!unit.mem.hsOverflow;
-            unit.mem.hsOverflow = false;
-            const ego = unit.mem.hsEgo;
-            if (unit.mem.hsDying) {
-              c.prevented = true;
-              if (ego) ego.pool = Math.min(capOf(), ego.pool + c.amount); else enter(Math.min(capOf(), c.amount));
-              return;
-            }
-            if (overflow) return;
-            const pool = (ego ? ego.pool : 0) + c.amount;
-            if (pool >= capOf()) return;
-            c.prevented = true;
-            if (ego) ego.pool = pool; else enter(pool);
-          }, { owner: unit, priority: -40 });
-          battle.on('tick', () => {
-            unit.mem.hsOverflow = false;
-            const ego = unit.mem.hsEgo;
-            if (!ego) return;
-            if (!up(unit)) { leave(); return; }
-            // HP above the 1-HP floor (her regeneration, a heal that ignores 禁疗) clears the pool first
-            const surplus = unit.hp - 1;
-            if (surplus > 0 && ego.pool > 0) { const take = Math.min(surplus, ego.pool); ego.pool -= take; unit.hp -= take; }
-            if (!(ego.pool > 1e-9)) { leave(); return; }
-            const want = regen > 0 && battle.time - ego.lastHurt >= quiet - 1e-9;
-            const has = !!unit.findBuff(EGO_REGEN);
-            if (want && !has) battle.addBuff(unit, { key: EGO_REGEN, mods: { hpRegenRatio: regen }, tags: ['talent'] });
-            else if (!want && has) battle.removeBuff(unit, EGO_REGEN);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 鬼之架势: 坚忍 RES / ATK by the HP lost; AST-X stage 3: ATK +atk more at the maximum
-          const hi = num(t1.max_hp_ratio, 1), lo = num(t1.min_hp_ratio, 0.3);
-          const res0 = num(t1.max_magic_resistance), res1 = num(t1.min_magic_resistance);
-          const atk0 = num(t1.max_atk), atk1 = num(t1.min_atk), extra = num(t1.atk);
-          if (!(hi > lo) || !(res0 || res1 || atk0 || atk1)) return;
-          battle.on('tick', () => {
-            const cur = unit.findBuff(BERSERK);
-            if (!up(unit)) { if (cur) battle.removeBuff(unit, BERSERK); return; }
-            const f = clamp01((hi - unit.hpRatio) / (hi - lo));
-            if (cur && Math.abs((cur.data?.f ?? -1) - f) < 1e-4) return;
-            const mods = nz({ resFlat: res0 + (res1 - res0) * f, atkPct: atk0 + (atk1 - atk0) * f + (f >= 1 - 1e-9 ? extra : 0) });
-            if (!Object.keys(mods).length) { if (cur) battle.removeBuff(unit, BERSERK); return; }
-            battle.addBuff(unit, { key: BERSERK, mods, data: { f }, tags: ['talent'] });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 业火: 我执 — the negative pool, 禁疗, the quiet-time regeneration
+            const capOf = () => num(t0.max_minus_hp_ratio, 2) * unit.s.maxHp;
+            const quiet = num(t0['hsgma2_t_1[heal].interval'], 5);
+            const regen = num(t0['hsgma2_t_1[heal].hp_recovery_per_sec_by_max_hp_ratio']);
+            // the pool as a share of its cap, read when a snapshot is taken (b.snap `neg`, snapshot.js negView): the green HP bar
+            // sits on the 1-HP floor in 我执, so the client draws the pool as the red bar — display only
+            unit.negFill = () =>
+              unit.mem.hsEgo && unit.mem.hsEgo.pool > 0 ? unit.mem.hsEgo.pool / Math.max(1e-9, capOf()) : 0;
+            const enter = (pool) => {
+              unit.mem.hsEgo = { pool: Math.max(0, pool), lastHurt: battle.time };
+              battle.addBuff(unit, {
+                key: EGO,
+                status: 'healFree',
+                flags: { noHeal: true, healFree: true },
+                tags: ['talent'],
+              });
+              battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id, talent: 'hsgma2:ego' });
+            };
+            const leave = () => {
+              unit.mem.hsEgo = null;
+              battle.removeBuff(unit, EGO);
+              battle.removeBuff(unit, EGO_REGEN);
+            };
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) {
+                  unit.mem.hsOverflow = false;
+                  leave();
+                }
+              },
+              { owner: unit },
+            );
+            // a damage instance (after the shields): into the pool while in 我执, or the lethal one opens it
+            battle.on(
+              'hpDamage',
+              (c) => {
+                if (c.target !== unit || !unit.alive) return;
+                const ego = unit.mem.hsEgo;
+                if (ego) {
+                  ego.lastHurt = battle.time;
+                  if (ego.pool + c.amount < capOf()) {
+                    ego.pool += c.amount;
+                    c.amount = 0;
+                  } else unit.mem.hsOverflow = true;
+                  return;
+                }
+                if (c.amount < unit.hp) return;
+                const over = c.amount - unit.hp;
+                if (over < capOf()) {
+                  c.amount = Math.max(0, unit.hp - 1);
+                  enter(over);
+                } else unit.mem.hsOverflow = true;
+              },
+              { owner: unit, priority: -50 },
+            );
+            // HP reaching 0 anyway: the 临死模式's 不死 holds her; a full pool knocks her out; a 流失 goes to the pool
+            battle.on(
+              'fatal',
+              (c) => {
+                if (c.unit !== unit || c.prevented) return;
+                const overflow = !!unit.mem.hsOverflow;
+                unit.mem.hsOverflow = false;
+                const ego = unit.mem.hsEgo;
+                if (unit.mem.hsDying) {
+                  c.prevented = true;
+                  if (ego) ego.pool = Math.min(capOf(), ego.pool + c.amount);
+                  else enter(Math.min(capOf(), c.amount));
+                  return;
+                }
+                if (overflow) return;
+                const pool = (ego ? ego.pool : 0) + c.amount;
+                if (pool >= capOf()) return;
+                c.prevented = true;
+                if (ego) ego.pool = pool;
+                else enter(pool);
+              },
+              { owner: unit, priority: -40 },
+            );
+            battle.on(
+              'tick',
+              () => {
+                unit.mem.hsOverflow = false;
+                const ego = unit.mem.hsEgo;
+                if (!ego) return;
+                if (!up(unit)) {
+                  leave();
+                  return;
+                }
+                // HP above the 1-HP floor (her regeneration, a heal that ignores 禁疗) clears the pool first
+                const surplus = unit.hp - 1;
+                if (surplus > 0 && ego.pool > 0) {
+                  const take = Math.min(surplus, ego.pool);
+                  ego.pool -= take;
+                  unit.hp -= take;
+                }
+                if (!(ego.pool > 1e-9)) {
+                  leave();
+                  return;
+                }
+                const want = regen > 0 && battle.time - ego.lastHurt >= quiet - 1e-9;
+                const has = !!unit.findBuff(EGO_REGEN);
+                if (want && !has)
+                  battle.addBuff(unit, { key: EGO_REGEN, mods: { hpRegenRatio: regen }, tags: ['talent'] });
+                else if (!want && has) battle.removeBuff(unit, EGO_REGEN);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 鬼之架势: 坚忍 RES / ATK by the HP lost; AST-X stage 3: ATK +atk more at the maximum
+            const hi = num(t1.max_hp_ratio, 1),
+              lo = num(t1.min_hp_ratio, 0.3);
+            const res0 = num(t1.max_magic_resistance),
+              res1 = num(t1.min_magic_resistance);
+            const atk0 = num(t1.max_atk),
+              atk1 = num(t1.min_atk),
+              extra = num(t1.atk);
+            if (!(hi > lo) || !(res0 || res1 || atk0 || atk1)) return;
+            battle.on(
+              'tick',
+              () => {
+                const cur = unit.findBuff(BERSERK);
+                if (!up(unit)) {
+                  if (cur) battle.removeBuff(unit, BERSERK);
+                  return;
+                }
+                const f = clamp01((hi - unit.hpRatio) / (hi - lo));
+                if (cur && Math.abs((cur.data?.f ?? -1) - f) < 1e-4) return;
+                const mods = nz({
+                  resFlat: res0 + (res1 - res0) * f,
+                  atkPct: atk0 + (atk1 - atk0) * f + (f >= 1 - 1e-9 ? extra : 0),
+                });
+                if (!Object.keys(mods).length) {
+                  if (cur) battle.removeBuff(unit, BERSERK);
+                  return;
+                }
+                battle.addBuff(unit, { key: BERSERK, mods, data: { f }, tags: ['talent'] });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // S3 attacks air as well: its expanded auto-cast area must not inherit the inactive ground-only profile.
-        if (unit.skill?.id === S3) unit.skill.addTriggerRange(() => [{
-          keys: absoluteRangeKeys(skillRec(chess, S3)?.rangeGrid ?? X2, unit.tileR, unit.tileC, unit.dir, unit.s.baseRangeExtend || 0),
-          profile: { canHitFly: true },
-        }]);
+        if (unit.skill?.id === S3)
+          unit.skill.addTriggerRange(() => [
+            {
+              keys: absoluteRangeKeys(
+                skillRec(chess, S3)?.rangeGrid ?? X2,
+                unit.tileR,
+                unit.tileC,
+                unit.dir,
+                unit.s.baseRangeExtend || 0,
+              ),
+              profile: { canHitFly: true },
+            },
+          ]);
         // AST-X 无迹: her attack damage ⇒ +atk_scale × ATK arts (附加伤害); an enemy damage instance she takes (the official
         // hsgma2_e_003_tr_take: ON_TAKE_DAMAGE from the other side) ⇒ atk_scale × ATK arts back
         const astx = num(tb.atk_scale);
         const moduleAffecting = () => !!unit.skill?.active || !!unit.mem.hsDying;
         if (astx > 0) {
-          battle.on('damageOutput', (c) => {
-            const t = c.target;
-            if (!moduleAffecting() || c.source !== unit || !c.dmg?.isAttack || damageAttackType(c.dmg) !== 'NORMAL'
-            || c.dmg.tags?.includes(ASTX) || c.dmg.type === 'element' || !t || t.side !== 'enemy' || !hasHp(t)) return;
-            battle.dealDamage({ source: unit, target: t, amount: unit.s.atk * astx, type: 'arts',
-            attackType: 'ADDITION', applyWay: 'NONE', calculation: 'precomputed', origin: c.dmg, tags: ['module', ASTX] });
-          }, { owner: unit, priority: -20 });
-          battle.addBuff(unit, { key: 'hsgma2:moduleCounter', persist: true, allowDead: true, observeInjury(c) {
-            const s = c.source;
-            if (!moduleAffecting() || !unit.alive || !byEnemyDamage(c) || !s.alive) return;
-            battle.dealDamage({ source: unit, target: s, amount: unit.s.atk * astx, type: 'arts',
-            attackType: 'NORMAL', applyWay: 'NONE', calculation: 'precomputed', ignoreSelect: true, tags: ['module', ASTX, 'counter'] });
-          } });
+          battle.on(
+            'damageOutput',
+            (c) => {
+              const t = c.target;
+              if (
+                !moduleAffecting() ||
+                c.source !== unit ||
+                !c.dmg?.isAttack ||
+                damageAttackType(c.dmg) !== 'NORMAL' ||
+                c.dmg.tags?.includes(ASTX) ||
+                c.dmg.type === 'element' ||
+                !t ||
+                t.side !== 'enemy' ||
+                !hasHp(t)
+              )
+                return;
+              battle.dealDamage({
+                source: unit,
+                target: t,
+                amount: unit.s.atk * astx,
+                type: 'arts',
+                attackType: 'ADDITION',
+                applyWay: 'NONE',
+                calculation: 'precomputed',
+                origin: c.dmg,
+                tags: ['module', ASTX],
+              });
+            },
+            { owner: unit, priority: -20 },
+          );
+          battle.addBuff(unit, {
+            key: 'hsgma2:moduleCounter',
+            persist: true,
+            allowDead: true,
+            observeInjury(c) {
+              const s = c.source;
+              if (!moduleAffecting() || !unit.alive || !byEnemyDamage(c) || !s.alive) return;
+              battle.dealDamage({
+                source: unit,
+                target: s,
+                amount: unit.s.atk * astx,
+                type: 'arts',
+                attackType: 'NORMAL',
+                applyWay: 'NONE',
+                calculation: 'precomputed',
+                ignoreSelect: true,
+                tags: ['module', ASTX, 'counter'],
+              });
+            },
+          });
         }
         // S3 临死模式: every other allied operator on her range holds 不死; the part of a damage instance past its HP is her 流失
-        const shelters = (t) => !!unit.mem.hsDying && up(unit) && !!t && t !== unit && t.side === 'ally' && t.kind === 'op' && t.alive
-          && !!unit.rangeKeySet && unit.rangeKeySet.has(t.tileR * COLS + t.tileC);
-        battle.on('hpDamage', (c) => {
-          const t = c.target;
-          if (!shelters(t) || c.amount < t.hp) return;
-          const over = c.amount - t.hp;
-          c.amount = Math.max(0, t.hp - 1);
-          if (over > 0) battle.loseHp(unit, over, { source: c.credit ?? null, tags: ['skill', 'hsgma2:shoulder'] });
-        }, { owner: unit, priority: -60 });
-        battle.on('fatal', (c) => { if (!c.prevented && shelters(c.unit)) c.prevented = true; }, { owner: unit, priority: -40 });
+        const shelters = (t) =>
+          !!unit.mem.hsDying &&
+          up(unit) &&
+          !!t &&
+          t !== unit &&
+          t.side === 'ally' &&
+          t.kind === 'op' &&
+          t.alive &&
+          !!unit.rangeKeySet &&
+          unit.rangeKeySet.has(t.tileR * COLS + t.tileC);
+        battle.on(
+          'hpDamage',
+          (c) => {
+            const t = c.target;
+            if (!shelters(t) || c.amount < t.hp) return;
+            const over = c.amount - t.hp;
+            c.amount = Math.max(0, t.hp - 1);
+            if (over > 0) battle.loseHp(unit, over, { source: c.credit ?? null, tags: ['skill', 'hsgma2:shoulder'] });
+          },
+          { owner: unit, priority: -60 },
+        );
+        battle.on(
+          'fatal',
+          (c) => {
+            if (!c.prevented && shelters(c.unit)) c.prevented = true;
+          },
+          { owner: unit, priority: -40 },
+        );
       },
     };
   },

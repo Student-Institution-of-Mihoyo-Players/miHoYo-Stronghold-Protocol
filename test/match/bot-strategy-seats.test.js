@@ -13,12 +13,19 @@ const ENV = ['SP_BOT_STRATEGY', 'SP_BOT_STRATEGY_SEATS'];
 function cleanEnv(t) {
   const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   for (const k of ENV) delete process.env[k];
-  t.after(() => { for (const k of ENV) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; });
+  t.after(() => {
+    for (const k of ENV)
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+  });
 }
-const bots = (opts = {}) => makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 0, bots: 3, seed: 7, fake: true, ...opts });
-const journalLog = (entries) => ({ info(line) {
-  if (line.startsWith('[test-input ')) entries.push(JSON.parse(line.slice(line.indexOf(']') + 2)));
-} });
+const bots = (opts = {}) =>
+  makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 0, bots: 3, seed: 7, fake: true, ...opts });
+const journalLog = (entries) => ({
+  info(line) {
+    if (line.startsWith('[test-input ')) entries.push(JSON.parse(line.slice(line.indexOf(']') + 2)));
+  },
+});
 
 test('the seat list parses seat:id entries and rejects malformed ones', () => {
   assert.deepEqual(getBotStrategySeats(undefined), {});
@@ -29,11 +36,22 @@ test('the seat list parses seat:id entries and rejects malformed ones', () => {
   assert.equal(seats[3], getBotStrategy('adaptive'));
   assert.ok(Object.isFrozen(seats));
   assert.equal(getBotStrategySeats({ 0: 'legacy' })[0], LEGACY_BOT);
-  for (const [text, error] of [['4:legacy', /seat must be 0\.\.3, got "4"/], ['-1:legacy', /seat must be 0\.\.3/],
-    ['a:legacy', /seat must be 0\.\.3/], ['1.5:legacy', /seat must be 0\.\.3/], ['1', /expected seat:id/],
-    ['1:legacy,', /expected seat:id/], ['1:', /seat 1 needs a strategy id/], ['1:legacy,1:ioleta', /seat 1 is listed twice/],
-    ['2:legcay', /seat 2: Unknown bot strategy: legcay; available: legacy/], ['0:legacy,1:legacy,2:legacy,3:legacy,0:legacy', /at most 4 seats/],
-    [{ 1: '' }, /seat 1 needs a strategy id/], [{ 1: null }, /seat 1 needs a strategy id/], [['legacy'], /seat:id list or/], [42, /seat:id list or/]]) {
+  for (const [text, error] of [
+    ['4:legacy', /seat must be 0\.\.3, got "4"/],
+    ['-1:legacy', /seat must be 0\.\.3/],
+    ['a:legacy', /seat must be 0\.\.3/],
+    ['1.5:legacy', /seat must be 0\.\.3/],
+    ['1', /expected seat:id/],
+    ['1:legacy,', /expected seat:id/],
+    ['1:', /seat 1 needs a strategy id/],
+    ['1:legacy,1:ioleta', /seat 1 is listed twice/],
+    ['2:legcay', /seat 2: Unknown bot strategy: legcay; available: legacy/],
+    ['0:legacy,1:legacy,2:legacy,3:legacy,0:legacy', /at most 4 seats/],
+    [{ 1: '' }, /seat 1 needs a strategy id/],
+    [{ 1: null }, /seat 1 needs a strategy id/],
+    [['legacy'], /seat:id list or/],
+    [42, /seat:id list or/],
+  ]) {
     assert.throws(() => getBotStrategySeats(text), error, String(text));
   }
 });
@@ -59,13 +77,30 @@ test('a match without overrides plays every seat with its one strategy; explicit
 test('each seat runs only its own hooks: drafts, sliced prep and personal bounty choices', (t) => {
   cleanEnv(t);
   const seen = { base: new Set(), seat: new Set() };
-  const probe = (id, into) => defineBotStrategy({ id,
-    pickBand(m, ps) { into.add(`band:${ps.seat}`); return LEGACY_BOT.pickBand(m, ps); },
-    pickCard(m, ps, cards, available) { into.add(`card:${ps.seat}`); return available.at(-1); },
-    *prepBegin(m, ps, opts) { into.add(`begin:${ps.seat}`); return yield* LEGACY_BOT.prepBegin(m, ps, opts); },
-    *prepEnd(m, ps, job) { into.add(`end:${ps.seat}`); yield* LEGACY_BOT.prepEnd(m, ps, job); },
+  const probe = (id, into) =>
+    defineBotStrategy({
+      id,
+      pickBand(m, ps) {
+        into.add(`band:${ps.seat}`);
+        return LEGACY_BOT.pickBand(m, ps);
+      },
+      pickCard(m, ps, cards, available) {
+        into.add(`card:${ps.seat}`);
+        return available.at(-1);
+      },
+      *prepBegin(m, ps, opts) {
+        into.add(`begin:${ps.seat}`);
+        return yield* LEGACY_BOT.prepBegin(m, ps, opts);
+      },
+      *prepEnd(m, ps, job) {
+        into.add(`end:${ps.seat}`);
+        yield* LEGACY_BOT.prepEnd(m, ps, job);
+      },
+    });
+  const h = bots({
+    botStrategy: probe('probe-base', seen.base),
+    botStrategySeats: { 1: probe('probe-seat', seen.seat) },
   });
-  const h = bots({ botStrategy: probe('probe-base', seen.base), botStrategySeats: { 1: probe('probe-seat', seen.seat) } });
   t.after(() => h.m.dispose());
   const { m } = h;
   h.start();
@@ -100,9 +135,23 @@ test('no override, an empty override and an override naming the default play the
 test('a seat under AI 托管 plays its seat override', (t) => {
   cleanEnv(t);
   const seats = new Set();
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 7, fake: true,
-    botStrategySeats: { 0: defineBotStrategy({ id: 'probe-takeover',
-      *prepBegin(m, ps, opts) { seats.add(ps.seat); return yield* LEGACY_BOT.prepBegin(m, ps, opts); } }) } });
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 1,
+    bots: 1,
+    seed: 7,
+    fake: true,
+    botStrategySeats: {
+      0: defineBotStrategy({
+        id: 'probe-takeover',
+        *prepBegin(m, ps, opts) {
+          seats.add(ps.seat);
+          return yield* LEGACY_BOT.prepBegin(m, ps, opts);
+        },
+      }),
+    },
+  });
   t.after(() => h.m.dispose());
   const { m } = h;
   h.start().toPrep();
@@ -138,10 +187,15 @@ test('journals record per-seat IDs beside botStrategy and replay them without re
       const original = recording === journal ? h.m : plain.h.m;
       assert.deepEqual(copy.seatBots, recording === journal ? { 1: getBotStrategy('adaptive') } : {});
       assert.deepEqual(copy.publicView(), original.publicView());
-      assert.deepEqual(copy.order.map((ps) => ps.privateView()), original.order.map((ps) => ps.privateView()));
+      assert.deepEqual(
+        copy.order.map((ps) => ps.privateView()),
+        original.order.map((ps) => ps.privateView()),
+      );
       assert.equal(copy.rngBots.state(), original.rngBots.state());
       assert.equal(copy.errorCount, 0);
-    } finally { copy.dispose(); }
+    } finally {
+      copy.dispose();
+    }
   }
   const unknown = structuredClone(journal);
   unknown[0].options.botStrategySeats = { 1: 'unavailable-recorded-strategy' };
@@ -153,17 +207,27 @@ test('one external seat creates the one external host; only that seat asks it, w
   const none = bots();
   t.after(() => none.m.dispose());
   assert.equal(none.m.externalAI, null);
-  for (const [externalAI, asked] of [[undefined, [1]], [{ seats: [0, 1] }, [1]], [{ seats: [0] }, []]]) {
+  for (const [externalAI, asked] of [
+    [undefined, [1]],
+    [{ seats: [0, 1] }, [1]],
+    [{ seats: [0] }, []],
+  ]) {
     const h = bots({ botStrategySeats: { 1: 'external' }, externalReplay: true, externalAI });
     t.after(() => h.m.dispose());
     const { m } = h;
     assert.ok(m.externalAI);
     const seats = [];
     const start = m.externalAI.start.bind(m.externalAI);
-    m.externalAI.start = (ps, decision) => { seats.push(ps.seat); return start(ps, decision); };
+    m.externalAI.start = (ps, decision) => {
+      seats.push(ps.seat);
+      return start(ps, decision);
+    };
     h.start();
     assert.ok(h.run(() => m.phase === 'BAND_DRAFT' && m.order.every((ps) => ps.bandId || m.externalAI.jobs.size > 0)));
     assert.deepEqual([...new Set(seats)], [1], JSON.stringify(externalAI));
-    assert.deepEqual([...m.externalAI.states.keys()].map((id) => m.players.get(id).seat), asked);
+    assert.deepEqual(
+      [...m.externalAI.states.keys()].map((id) => m.players.get(id).seat),
+      asked,
+    );
   }
 });

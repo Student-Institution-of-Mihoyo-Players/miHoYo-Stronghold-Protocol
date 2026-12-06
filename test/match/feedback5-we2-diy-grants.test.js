@@ -28,10 +28,12 @@ function prep(seed = 911) {
 function drain(m, pred) {
   const back = (m.drained ??= []);
   for (const [id, e] of m.pool.entries) if (pred(id, e) && e.left > 0) back.push([id, m.pool.take(id, e.left)]);
-  m.restore = () => { for (const [id, n] of back.splice(0)) m.pool.give(id, n); };
+  m.restore = () => {
+    for (const [id, n] of back.splice(0)) m.pool.give(id, n);
+  };
 }
 
-test('#9 effect rolls (ctx.rollChess, any tier / bond filter) draw the player\'s 自选 stock — its own player only', () => {
+test("#9 effect rolls (ctx.rollChess, any tier / bond filter) draw the player's 自选 stock — its own player only", () => {
   const { m, p0, p1 } = prep();
   assert.equal(p0.diyStock.left(T5A), 16, 'co-op: twice the single-player 8 (#650)');
   drain(m, (id, e) => e.tier === 5);
@@ -64,7 +66,8 @@ test('#9 reward pools (ctx.rollPool: a shared-pool chess pool) and the 维多利
   // the card grants her 推进之王 from her own stock
   drain(m, (id) => (m.gd.chess(id)?.bonds || []).includes('victoriaShip'));
   const card = tacticCard(m.gd.choices.cards.tactic.find((c) => c.effectId === 'allybuff_select_7_7'));
-  const owned = (ps) => [...ps.board.values(), ...ps.hand, ...ps.temp].filter((x) => x && x.kind === 'chess' && x.id === T5A).length;
+  const owned = (ps) =>
+    [...ps.board.values(), ...ps.hand, ...ps.temp].filter((x) => x && x.kind === 'chess' && x.id === T5A).length;
   const before = p0.diyStock.left(T5A);
   applyCard(m, p0, card);
   assert.equal(owned(p0), 1, 'she got her 自选 piece');

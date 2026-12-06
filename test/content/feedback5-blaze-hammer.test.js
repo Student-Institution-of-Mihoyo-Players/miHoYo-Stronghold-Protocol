@@ -18,12 +18,22 @@ function run(items) {
     units: [{ chessId: 'chess_char_5_03_b', row: 9, col: 4, items }],
     enemies: [{ key: 'enemy_far', time: 0, route: 0 }],
     defs: { enemies: { enemy_far: enemyRec({ key: 'enemy_far', hp: 1e9, atk: 0, bat: 99, speed: 0.0001 }) } },
-    timeLimit: 120, seed: 3,
+    timeLimit: 120,
+    seed: 3,
   });
   const u = h.unit('chess_char_5_03_b');
   const out = { downedAt: null, lockAt: null, deathAt: null };
-  h.b.every(2, () => { const e = h.b.enemies.find((x) => x.alive); if (e && u.alive) h.b.dealDamage(e, u, { amount: 3000, type: 'true', canDodge: false }); });
-  h.b.on('death', (c) => { if (c.unit === u && out.deathAt == null) out.deathAt = h.b.time; }, { priority: -1000 });
+  h.b.every(2, () => {
+    const e = h.b.enemies.find((x) => x.alive);
+    if (e && u.alive) h.b.dealDamage(e, u, { amount: 3000, type: 'true', canDodge: false });
+  });
+  h.b.on(
+    'death',
+    (c) => {
+      if (c.unit === u && out.deathAt == null) out.deathAt = h.b.time;
+    },
+    { priority: -1000 },
+  );
   h.step(); // the battle-start deployment
   while (!h.b.finished && h.b.time < 60 && u.alive) {
     h.step();
@@ -33,12 +43,19 @@ function run(items) {
   return out;
 }
 
-test('烛煌 + 坚固维式重锤: 绝处重燃 on the first lethal hit, the lock on the next one while 倒地, death 8 s later', REAL, () => {
-  const w = run(['chess_item_3_09_e_a']);
-  assert.ok(w.downedAt != null && w.downedAt < 2.1, `倒地 at the first lethal hit (2 s), got ${w.downedAt}`);
-  assert.ok(w.lockAt != null && w.lockAt > 7.9 && w.lockAt < 8.1, `the lock at the hit that breaks the barrier (8 s), got ${w.lockAt}`);
-  assert.ok(Math.abs(w.deathAt - 16) < 0.1, `8 s of 不死, then the next lethal hit (16 s), got ${w.deathAt}`);
-  const bare = run([]);
-  assert.equal(bare.lockAt, null);
-  assert.ok(Math.abs(bare.deathAt - 8) < 0.1, `without the hammer she falls at 8 s, got ${bare.deathAt}`);
-});
+test(
+  '烛煌 + 坚固维式重锤: 绝处重燃 on the first lethal hit, the lock on the next one while 倒地, death 8 s later',
+  REAL,
+  () => {
+    const w = run(['chess_item_3_09_e_a']);
+    assert.ok(w.downedAt != null && w.downedAt < 2.1, `倒地 at the first lethal hit (2 s), got ${w.downedAt}`);
+    assert.ok(
+      w.lockAt != null && w.lockAt > 7.9 && w.lockAt < 8.1,
+      `the lock at the hit that breaks the barrier (8 s), got ${w.lockAt}`,
+    );
+    assert.ok(Math.abs(w.deathAt - 16) < 0.1, `8 s of 不死, then the next lethal hit (16 s), got ${w.deathAt}`);
+    const bare = run([]);
+    assert.equal(bare.lockAt, null);
+    assert.ok(Math.abs(bare.deathAt - 8) < 0.1, `without the hammer she falls at 8 s, got ${bare.deathAt}`);
+  },
+);

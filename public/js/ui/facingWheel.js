@@ -25,7 +25,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { html } from './components.js';
 import { LocalSprite } from './gameComponents.js';
-import { DIRS, DIR_LABEL, DEAD_ZONE_TILES, dirFromDelta, dirFromKey, rangeTiles, normDir, boardDir, viewMirrored } from './facing.js';
+import {
+  DIRS,
+  DIR_LABEL,
+  DEAD_ZONE_TILES,
+  dirFromDelta,
+  dirFromKey,
+  rangeTiles,
+  normDir,
+  boardDir,
+  viewMirrored,
+} from './facing.js';
 import { facingSwallows, facingEnter } from './gameLogic.js';
 import { rangeStyle } from './rangeStyle.js';
 import { settingsStore } from './settings.js';
@@ -58,10 +68,20 @@ export function tileScreen(view, row, col) {
       const z = dbg.tiles && typeof dbg.tiles.heightAt === 'function' ? dbg.tiles.heightAt(row, col) : 0;
       const cr = canvas.getBoundingClientRect();
       const c = cam.project(col, row, z);
-      const corner = (dx, dy) => { const p = cam.project(col + dx, row + dy, z); return [cr.left + p.x, cr.top + p.y]; };
-      return { x: cr.left + c.x, y: cr.top + c.y, s: c.s, poly: [corner(-0.5, 0.5), corner(0.5, 0.5), corner(0.5, -0.5), corner(-0.5, -0.5)] };
+      const corner = (dx, dy) => {
+        const p = cam.project(col + dx, row + dy, z);
+        return [cr.left + p.x, cr.top + p.y];
+      };
+      return {
+        x: cr.left + c.x,
+        y: cr.top + c.y,
+        s: c.s,
+        poly: [corner(-0.5, 0.5), corner(0.5, 0.5), corner(0.5, -0.5), corner(-0.5, -0.5)],
+      };
     }
-  } catch { /* no geometry: the caller hides its visuals */ }
+  } catch {
+    /* no geometry: the caller hides its visuals */
+  }
   return null;
 }
 
@@ -76,19 +96,23 @@ function pinLoop(raw) {
     if (!st.map.size) return;
     try {
       const views = raw.debug && raw.debug.views;
-      const heightAt = raw.debug && raw.debug.tiles && raw.debug.tiles.heightAt ? (r, c) => raw.debug.tiles.heightAt(r, c) : () => 0;
+      const heightAt =
+        raw.debug && raw.debug.tiles && raw.debug.tiles.heightAt ? (r, c) => raw.debug.tiles.heightAt(r, c) : () => 0;
       for (const [uid, t] of st.map) {
         const v = views && views.get('p:' + uid);
         if (!v || v.destroyed) continue;
         const w = { x: t.col, y: t.row, z: heightAt(t.row, t.col) };
         v._home = w;
         if (!v._tween || v._tween.tx !== w.x || v._tween.ty !== w.y) {
-          if (Math.abs(v.x - w.x) + Math.abs(v.y - w.y) > 1e-3) v._tween = { fx: v.x, fy: v.y, fz: v.z, tx: w.x, ty: w.y, tz: w.z, t: 0 };
+          if (Math.abs(v.x - w.x) + Math.abs(v.y - w.y) > 1e-3)
+            v._tween = { fx: v.x, fy: v.y, fz: v.z, tx: w.x, ty: w.y, tz: w.z, t: 0 };
           else v._tween = null;
         }
         v.lift = 0;
       }
-    } catch { /* view torn down */ }
+    } catch {
+      /* view torn down */
+    }
     st.raf = requestAnimationFrame(step);
   };
   st.raf = requestAnimationFrame(step);
@@ -102,17 +126,28 @@ export function holdPiece(view, uid, tile) {
   const raw = rawOf(view);
   if (!raw || !Number.isInteger(uid)) return;
   try {
-    if (typeof raw.holdPiece === 'function') { raw.holdPiece(uid, tile || null); return; }
-  } catch { return; }
+    if (typeof raw.holdPiece === 'function') {
+      raw.holdPiece(uid, tile || null);
+      return;
+    }
+  } catch {
+    return;
+  }
   if (!raw.debug || !raw.debug.views) return;
   let st = pins.get(raw);
-  if (!st) { st = { map: new Map(), raf: 0 }; pins.set(raw, st); }
+  if (!st) {
+    st = { map: new Map(), raf: 0 };
+    pins.set(raw, st);
+  }
   if (tile && Number.isInteger(tile.row) && Number.isInteger(tile.col)) {
     st.map.set(uid, { row: tile.row, col: tile.col });
     pinLoop(raw);
   } else {
     st.map.delete(uid);
-    if (!st.map.size && st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+    if (!st.map.size && st.raf) {
+      cancelAnimationFrame(st.raf);
+      st.raf = 0;
+    }
   }
 }
 
@@ -121,10 +156,15 @@ export function setPieceDir(view, uid, dir) {
   const raw = rawOf(view);
   if (!raw || !Number.isInteger(uid)) return;
   try {
-    if (typeof raw.setPieceDir === 'function') { raw.setPieceDir(uid, normDir(dir)); return; }
+    if (typeof raw.setPieceDir === 'function') {
+      raw.setPieceDir(uid, normDir(dir));
+      return;
+    }
     const v = raw.debug && raw.debug.views && raw.debug.views.get('p:' + uid);
     if (v && typeof v.setDir === 'function') v.setDir(normDir(dir));
-  } catch { /* cosmetic only */ }
+  } catch {
+    /* cosmetic only */
+  }
 }
 
 /**
@@ -134,14 +174,20 @@ export function setPieceDir(view, uid, dir) {
 export function syncPieceDirs(view, priv, skip = null) {
   if (!view || !priv) return;
   for (const p of Array.isArray(priv.board) ? priv.board : []) if (p && p.uid !== skip) setPieceDir(view, p.uid, p.dir);
-  for (const list of [priv.hand, priv.temp]) for (const p of Array.isArray(list) ? list : []) if (p && p.uid !== skip && p.kind !== 'item') setPieceDir(view, p.uid, 'RIGHT');
+  for (const list of [priv.hand, priv.temp])
+    for (const p of Array.isArray(list) ? list : [])
+      if (p && p.uid !== skip && p.kind !== 'item') setPieceDir(view, p.uid, 'RIGHT');
 }
 
 /** Light the rotated range of a piece on (row, col) facing `dir` (no grid / dir clears the style's group). */
 export function showRange(view, grid, row, col, dir, style = FACING_STYLE) {
   if (!view || typeof view.highlightTiles !== 'function') return [];
   const tiles = grid && dir ? rangeTiles(grid, row, col, dir) : [];
-  try { view.highlightTiles(tiles, style); } catch { /* cosmetic */ }
+  try {
+    view.highlightTiles(tiles, style);
+  } catch {
+    /* cosmetic */
+  }
   return tiles;
 }
 
@@ -153,16 +199,26 @@ export function useTileScreen(view, row, col) {
     let raf = 0;
     let alive = true;
     // no tile (nothing selected): nothing to follow
-    if (!view || !Number.isInteger(row) || !Number.isInteger(col)) { last.current = ''; setG(null); return undefined; }
+    if (!view || !Number.isInteger(row) || !Number.isInteger(col)) {
+      last.current = '';
+      setG(null);
+      return undefined;
+    }
     const tick = () => {
       if (!alive) return;
       const t = tileScreen(view, row, col);
       const key = t ? `${t.x.toFixed(1)},${t.y.toFixed(1)},${t.s.toFixed(2)}` : '';
-      if (key !== last.current) { last.current = key; setG(t); }
+      if (key !== last.current) {
+        last.current = key;
+        setG(t);
+      }
       raf = requestAnimationFrame(tick);
     };
     tick();
-    return () => { alive = false; cancelAnimationFrame(raf); };
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
   }, [view, row, col]);
   return g;
 }
@@ -190,8 +246,8 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
   const [drag, setDrag] = useState(null); // { id } while a pointer is down
   const live = useRef({});
   const s = g && g.s > 0 ? g.s : 64;
-  const half = s * 1.5;              // half-diagonal: ~3 tiles across
-  const dead = s * DEAD_ZONE_TILES;  // centre dead-zone radius
+  const half = s * 1.5; // half-diagonal: ~3 tiles across
+  const dead = s * DEAD_ZONE_TILES; // centre dead-zone radius
   // `dir` is the SCREEN direction (chevrons, swipe, arrow keys). On the mirrored right half of the Final Assault prep
   // (research 09 §1.2: col c → 20 − c, RIGHT ↔ LEFT) the board direction differs: the range, the model preview and
   // the committed g.move / g.art use the BOARD direction (render/prepfield.js maps it back for display).
@@ -201,8 +257,19 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
 
   // preview: model / wedge direction and the rotated range under the units
   const tiles = useRangeHighlight(view, grid, row, col, bdir, healing);
-  useEffect(() => { try { onPreview?.(bdir); } catch { /* ignore */ } }, [bdir]);
-  useEffect(() => () => { showRange(view, null, row, col, null); }, []);
+  useEffect(() => {
+    try {
+      onPreview?.(bdir);
+    } catch {
+      /* ignore */
+    }
+  }, [bdir]);
+  useEffect(
+    () => () => {
+      showRange(view, null, row, col, null);
+    },
+    [],
+  );
 
   const choose = (clientX, clientY) => {
     const L = live.current;
@@ -218,11 +285,21 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
   };
 
   const onDown = (e) => {
-    if (e.button != null && e.button !== 0) { e.preventDefault(); return; }
+    if (e.button != null && e.button !== 0) {
+      e.preventDefault();
+      return;
+    }
     if (e.target && e.target.closest && e.target.closest('.fwheel__cancel')) return;
     e.preventDefault();
-    if (!inside(e.clientX, e.clientY)) { onCancel(); return; }
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (!inside(e.clientX, e.clientY)) {
+      onCancel();
+      return;
+    }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
     setDrag({ id: e.pointerId });
     choose(e.clientX, e.clientY);
   };
@@ -234,9 +311,13 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
     if (!drag || e.pointerId !== drag.id) return;
     setDrag(null);
     const d = choose(e.clientX, e.clientY);
-    if (d) onCommit(boardDir(d, live.current.mirror)); else onCancel();
+    if (d) onCommit(boardDir(d, live.current.mirror));
+    else onCancel();
   };
-  const onPointerCancel = () => { setDrag(null); setDir(null); };
+  const onPointerCancel = () => {
+    setDrag(null);
+    setDir(null);
+  };
 
   // keyboard: arrows preview, Enter commits, Esc cancels (capture: the game's own shortcuts must not see them). Enter
   // follows the focus (gameLogic facingEnter, GitHub #394): on ✕ it cancels, on any other button (Tab reaches the HUD
@@ -247,21 +328,39 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
   useEffect(() => {
     const onKey = (e) => {
       const L = live.current;
-      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); L.onCancel(); return; }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        L.onCancel();
+        return;
+      }
       const k = dirFromKey(e.key);
-      if (k) { e.preventDefault(); e.stopImmediatePropagation(); setDir(k); return; }
+      if (k) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setDir(k);
+        return;
+      }
       const enter = facingEnter(e, !!L.dir);
       if (enter) {
-        e.preventDefault(); e.stopImmediatePropagation();
+        e.preventDefault();
+        e.stopImmediatePropagation();
         if (enter === 'cancel') L.onCancel();
         else if (enter === 'commit') L.onCommit(L.bdir);
         return;
       }
       // no ready / shop while choosing: Space and every key of the player's map (设置 → 快捷键)
-      if (facingSwallows(e, settingsStore.get().keys)) { e.preventDefault(); e.stopImmediatePropagation(); }
+      if (facingSwallows(e, settingsStore.get().keys)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
     };
     window.addEventListener('keydown', onKey, true);
-    try { rootRef.current?.focus({ preventScroll: true }); } catch { /* no focus: Enter still follows whatever has it */ }
+    try {
+      rootRef.current?.focus({ preventScroll: true });
+    } catch {
+      /* no focus: Enter still follows whatever has it */
+    }
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
@@ -269,33 +368,45 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
   const box = half * 2;
   return html`<div ref=${rootRef} tabIndex="-1" class=${cx('fwheel', drag && 'is-pressed', dir && `is-${dir.toLowerCase()}`)} role="dialog" aria-label=${name ? t('选择「{name}」的朝向', { name }) : t('选择朝向')}
       onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onPointerCancel}
-      onContextMenu=${(e) => { e.preventDefault(); onCancel(); }}>
+      onContextMenu=${(e) => {
+        e.preventDefault();
+        onCancel();
+      }}>
     ${g ? html`<${Stripes} healing=${healing} tiles=${tiles} view=${view} row=${row} col=${col} />` : null}
-    ${g ? html`<div class="fwheel__dia" style=${`left:${g.x}px;top:${g.y}px;width:${box}px;height:${box}px`}>
+    ${
+      g
+        ? html`<div class="fwheel__dia" style=${`left:${g.x}px;top:${g.y}px;width:${box}px;height:${box}px`}>
       <svg class="fwheel__svg" viewBox="-110 -110 220 220" aria-hidden="true">
         <path class="fwheel__outer" d="M0 -100 L100 0 L0 100 L-100 0 Z" />
         <path class=${cx('fwheel__quad', dir === 'UP' && 'is-on')} d="M0 -100 L50 -50 L0 0 L-50 -50 Z" />
         <path class=${cx('fwheel__quad', dir === 'RIGHT' && 'is-on')} d="M100 0 L50 50 L0 0 L50 -50 Z" />
         <path class=${cx('fwheel__quad', dir === 'DOWN' && 'is-on')} d="M0 100 L-50 50 L0 0 L50 50 Z" />
         <path class=${cx('fwheel__quad', dir === 'LEFT' && 'is-on')} d="M-100 0 L-50 -50 L0 0 L-50 50 Z" />
-        <path class="fwheel__inner" d=${`M0 ${-DEAD_ZONE_TILES / 1.5 * 100} L${DEAD_ZONE_TILES / 1.5 * 100} 0 L0 ${DEAD_ZONE_TILES / 1.5 * 100} L${-DEAD_ZONE_TILES / 1.5 * 100} 0 Z`} />
+        <path class="fwheel__inner" d=${`M0 ${(-DEAD_ZONE_TILES / 1.5) * 100} L${(DEAD_ZONE_TILES / 1.5) * 100} 0 L0 ${(DEAD_ZONE_TILES / 1.5) * 100} L${(-DEAD_ZONE_TILES / 1.5) * 100} 0 Z`} />
         ${DIRS.map((d) => html`<${Chevron} key=${d} dir=${d} on=${dir === d} />`)}
       </svg>
       <button type="button" class="fwheel__cancel" onPointerDown=${(e) => e.stopPropagation()}
-        onClick=${(e) => { e.stopPropagation(); onCancel(); }} aria-label=${t('点击取消')}>
+        onClick=${(e) => {
+          e.stopPropagation();
+          onCancel();
+        }} aria-label=${t('点击取消')}>
         <${LocalSprite} name="cancel_icon" class="fwheel__x" fallback=${html`<span class="fwheel__x fwheel__x--txt">✕</span>`} />
         <span>${t('点击取消')}</span>
       </button>
       ${outside ? html`<span class="fwheel__tip" role="status">${t('拖回中心区域取消')}</span>` : null}
       <span class="fwheel__sr" aria-live="polite">${dir ? t('朝向：{dir}', { dir: t(DIR_LABEL[dir]) }) : ''}</span>
-    </div>` : null}
+    </div>`
+        : null
+    }
   </div>`;
 }
 
 /** Keep the view's 'facing' highlight group on the rotated range; returns the tiles. */
 function useRangeHighlight(view, grid, row, col, dir, healing) {
   const [tiles, setTiles] = useState([]);
-  useLayoutEffect(() => { setTiles(showRange(view, grid, row, col, dir, rangeStyle(FACING_STYLE, healing))); }, [view, grid, row, col, dir, healing]);
+  useLayoutEffect(() => {
+    setTiles(showRange(view, grid, row, col, dir, rangeStyle(FACING_STYLE, healing)));
+  }, [view, grid, row, col, dir, healing]);
   return tiles;
 }
 
@@ -314,7 +425,9 @@ export function stripeMount(view) {
     const host = canvas && canvas.parentElement;
     if (!host || !dbg.board3d || typeof host.insertBefore !== 'function') return null;
     return { host, before: canvas };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -325,7 +438,11 @@ export function stripePolys(view, tiles, ox = 0, oy = 0) {
   const out = [];
   for (const [r, c] of tiles) {
     const t = tileScreen(view, r, c);
-    if (t && Array.isArray(t.poly) && t.poly.length >= 3) out.push({ k: `${r},${c}`, pts: t.poly.map((p) => `${(p[0] - ox).toFixed(1)},${(p[1] - oy).toFixed(1)}`).join(' ') });
+    if (t && Array.isArray(t.poly) && t.poly.length >= 3)
+      out.push({
+        k: `${r},${c}`,
+        pts: t.poly.map((p) => `${(p[0] - ox).toFixed(1)},${(p[1] - oy).toFixed(1)}`).join(' '),
+      });
   }
   return out;
 }
@@ -347,9 +464,19 @@ function Stripes({ tiles, view, row, col, healing = false }) {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'fwheel__stripes fwheel__stripes--under');
     svg.setAttribute('aria-hidden', 'true');
-    Object.assign(svg.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '0', pointerEvents: 'none', overflow: 'visible' });
-    svg.innerHTML = `<defs><pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
-      + `<rect width="3.5" height="10" fill="${stripe}" /></pattern></defs><g></g>`;
+    Object.assign(svg.style, {
+      position: 'absolute',
+      left: '0',
+      top: '0',
+      width: '100%',
+      height: '100%',
+      zIndex: '0',
+      pointerEvents: 'none',
+      overflow: 'visible',
+    });
+    svg.innerHTML =
+      `<defs><pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+      `<rect width="3.5" height="10" fill="${stripe}" /></pattern></defs><g></g>`;
     const g = svg.lastChild;
     mount.host.insertBefore(svg, mount.before);
     let raf = 0;
@@ -360,19 +487,24 @@ function Stripes({ tiles, view, row, col, healing = false }) {
       const sig = polys.map((p) => p.pts).join('|');
       if (sig !== last) {
         last = sig;
-        g.replaceChildren(...polys.map((p) => {
-          const el = document.createElementNS(SVG_NS, 'polygon');
-          el.setAttribute('points', p.pts);
-          el.setAttribute('fill', `url(#${id})`);
-          el.setAttribute('stroke', stroke);
-          el.setAttribute('stroke-width', '1.5');
-          return el;
-        }));
+        g.replaceChildren(
+          ...polys.map((p) => {
+            const el = document.createElementNS(SVG_NS, 'polygon');
+            el.setAttribute('points', p.pts);
+            el.setAttribute('fill', `url(#${id})`);
+            el.setAttribute('stroke', stroke);
+            el.setAttribute('stroke-width', '1.5');
+            return el;
+          }),
+        );
       }
       raf = requestAnimationFrame(tick);
     };
     tick();
-    return () => { cancelAnimationFrame(raf); svg.remove(); };
+    return () => {
+      cancelAnimationFrame(raf);
+      svg.remove();
+    };
   }, [key, view, !!mount, healing]);
   // overlay (2D board / fallback): never over the piece's own tile, so the unit being placed stays visible
   const over = mount ? [] : tiles.filter(([r, c]) => r !== row || c !== col);
@@ -384,7 +516,10 @@ function Stripes({ tiles, view, row, col, healing = false }) {
     const tick = () => {
       const t = tileScreen(view, over[0][0], over[0][1]);
       const k = t ? `${t.x.toFixed(1)},${t.y.toFixed(1)}` : '';
-      if (k !== last) { last = k; setN((n) => n + 1); }
+      if (k !== last) {
+        last = k;
+        setN((n) => n + 1);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

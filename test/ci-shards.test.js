@@ -10,8 +10,16 @@ import path from 'node:path';
 import os from 'node:os';
 import { ROOT, TEST_FILES } from '../tools/ci.mjs';
 import {
-  MAX_IMBALANCE, PR_GOLDEN_TEST, PR_SHARD_COUNT, SHARD_COUNT, TABLE,
-  assignShards, loadTable, prShardsOf, shardsOf, testFileList,
+  MAX_IMBALANCE,
+  PR_GOLDEN_TEST,
+  PR_SHARD_COUNT,
+  SHARD_COUNT,
+  TABLE,
+  assignShards,
+  loadTable,
+  prShardsOf,
+  shardsOf,
+  testFileList,
 } from '../tools/ci-shards.mjs';
 import { perFileMs, perFileMsOf } from '../tools/test-timings.mjs';
 
@@ -22,8 +30,10 @@ const split = shardsOf();
 test('every test file of npm test is in exactly one shard, and the shards are the ci.yml matrix', () => {
   // the same expansion of TEST_FILES that test/ci.test.js checks against the tree, so a file cannot be in no shard
   // (it never runs) or in two (it runs twice and the full run is not the sum of the shards)
-  const expanded = fs.globSync(TEST_FILES, { cwd: ROOT, exclude: (p) => path.basename(String(p?.name ?? p)) === 'node_modules' })
-    .map((f) => f.split(path.sep).join('/')).sort();
+  const expanded = fs
+    .globSync(TEST_FILES, { cwd: ROOT, exclude: (p) => path.basename(String(p?.name ?? p)) === 'node_modules' })
+    .map((f) => f.split(path.sep).join('/'))
+    .sort();
   assert.deepEqual(files, expanded, 'testFileList expands TEST_FILES the way node --test does');
   const flat = split.files.flat();
   assert.deepEqual([...flat].sort(), files, 'the shards are a partition of the test files');
@@ -33,12 +43,18 @@ test('every test file of npm test is in exactly one shard, and the shards are th
 });
 
 test('the shards are balanced by the measured weights, and most files are measured', () => {
-  assert.ok(split.imbalance <= MAX_IMBALANCE, `imbalance ${split.imbalance.toFixed(2)} > ${MAX_IMBALANCE}: re-measure ${TABLE}`);
+  assert.ok(
+    split.imbalance <= MAX_IMBALANCE,
+    `imbalance ${split.imbalance.toFixed(2)} > ${MAX_IMBALANCE}: re-measure ${TABLE}`,
+  );
   // a file added after the last measurement is weighed with defaultMs; a few are fine, a burst means the table is stale
   const weighed = new Set(Object.keys(table.measured));
   const unmeasured = files.filter((f) => !weighed.has(f));
   const share = (unmeasured.length * table.defaultMs) / Object.values(split.ms).reduce((a, b) => a + b, 0);
-  assert.ok(share <= 0.1, `${unmeasured.length} files (${(share * 100).toFixed(0)}% of the time) are unmeasured: re-measure ${TABLE}`);
+  assert.ok(
+    share <= 0.1,
+    `${unmeasured.length} files (${(share * 100).toFixed(0)}% of the time) are unmeasured: re-measure ${TABLE}`,
+  );
   // a stale key is a renamed or deleted test: it hides the file's weight in the table while the split ignores it
   const stale = Object.keys(table.measured).filter((f) => !files.includes(f));
   assert.deepEqual(stale, [], `${TABLE} weighs files that are not test files`);
@@ -64,18 +80,29 @@ test('assignShards: the heaviest files spread over the shards, the lightest fill
     defaultMs: 10,
     measured: { 'test/a.test.js': 500, 'test/b.test.js': 400, 'test/c.test.js': 90, 'test/d.test.js': 90 },
   };
-  const s = assignShards(['test/a.test.js', 'test/b.test.js', 'test/c.test.js', 'test/d.test.js', 'test/e.test.js'], synthetic);
-  assert.deepEqual(s.files.map((f) => f.length), [2, 3]);
+  const s = assignShards(
+    ['test/a.test.js', 'test/b.test.js', 'test/c.test.js', 'test/d.test.js', 'test/e.test.js'],
+    synthetic,
+  );
+  assert.deepEqual(
+    s.files.map((f) => f.length),
+    [2, 3],
+  );
   assert.deepEqual(s.ms, {
-    'test/a.test.js': 500, 'test/b.test.js': 400, 'test/c.test.js': 90, 'test/d.test.js': 90, 'test/e.test.js': 10,
+    'test/a.test.js': 500,
+    'test/b.test.js': 400,
+    'test/c.test.js': 90,
+    'test/d.test.js': 90,
+    'test/e.test.js': 10,
   });
   assert.equal(s.load[0] + s.load[1], 1090);
   assert.ok(s.imbalance <= MAX_IMBALANCE);
 });
 
-test('perFileMs: a file sums its cases, another checkout\'s prefix is cut to the path inside the repo, whole milliseconds', () => {
+test("perFileMs: a file sums its cases, another checkout's prefix is cut to the path inside the repo, whole milliseconds", () => {
   const xml = [
-    '<?xml version="1.0" encoding="utf-8"?>', '<testsuites>',
+    '<?xml version="1.0" encoding="utf-8"?>',
+    '<testsuites>',
     `<testcase name="one" time="0.5" classname="test" file="${ROOT}/test/a.test.js"/>`,
     `<testcase name="two" time="0.25" classname="test" file="${ROOT}/test/a.test.js"/>`,
     // CI checks out to /home/runner/work/… and D:\a\…: the same file by the path that starts at the suite root
@@ -97,7 +124,7 @@ test('perFileMsOf: one value per file, the median of the reports that ran it', (
   assert.deepEqual(perFileMsOf([slow, fast, mid]), { 'test/a.test.js': 3000, 'test/b.test.js': 1000 });
 });
 
-test('the command line: --print <n> is that shard\'s list, a shard number outside the matrix is an error', () => {
+test("the command line: --print <n> is that shard's list, a shard number outside the matrix is an error", () => {
   const printed = spawnSync(process.execPath, ['tools/ci-shards.mjs', '--print', '0'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(printed.status, 0, printed.stderr);
   assert.deepEqual(printed.stdout.trim().split('\n'), split.files[0]);
@@ -106,16 +133,20 @@ test('the command line: --print <n> is that shard\'s list, a shard number outsid
   assert.match(bad.stderr, /shard number 0\.\.3/);
 });
 
-
 test('reweighing refuses a report without file attribution and leaves the table untouched', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-shard-report-'));
   const before = fs.readFileSync(path.join(ROOT, TABLE));
   try {
     const report = path.join(dir, 'report.xml');
     fs.writeFileSync(report, '<testsuites><testcase name="unattributed" time="3"/></testsuites>');
-    const result = spawnSync(process.execPath, ['tools/ci-shards.mjs', '--write', '--timings', report], { cwd: ROOT, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['tools/ci-shards.mjs', '--write', '--timings', report], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /no usable/);
     assert.deepEqual(fs.readFileSync(path.join(ROOT, TABLE)), before);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

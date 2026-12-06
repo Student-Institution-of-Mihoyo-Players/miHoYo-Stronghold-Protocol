@@ -2,7 +2,15 @@
 // server's counters and the browser's diagnostics share (host bandwidth, layers 0 and 1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitHashedPath, hashedPath, unhashedUrl, trafficCategory, TRAFFIC_CATEGORIES, ASSET_HASH_HEX, HASH_SEGMENT_RE } from '../shared/assetPaths.js';
+import {
+  splitHashedPath,
+  hashedPath,
+  unhashedUrl,
+  trafficCategory,
+  TRAFFIC_CATEGORIES,
+  ASSET_HASH_HEX,
+  HASH_SEGMENT_RE,
+} from '../shared/assetPaths.js';
 
 const H = '0123456789abcdef';
 
@@ -12,8 +20,16 @@ test('the hash segment: split off, inserted after the root, removed again', () =
   assert.deepEqual(splitHashedPath(`/assets/~${H}/char/avatar/a.png`), { hash: H, path: '/assets/char/avatar/a.png' });
   assert.deepEqual(splitHashedPath(`/fonts/~${H}/f.woff2`), { hash: H, path: '/fonts/f.woff2' });
   assert.deepEqual(splitHashedPath(`/media/~${H}/bgm/a`), { hash: H, path: '/media/bgm/a' });
-  for (const p of ['/assets/char/a.png', `/assets/~${H.toUpperCase()}/a.png`, `/assets/~${H}0/a.png`, `/assets/~${H}`, `/data/~${H}/x.json`,
-    `/assets/x/~${H}/a.png`, '/assets/~zz/a.png', '']) {
+  for (const p of [
+    '/assets/char/a.png',
+    `/assets/~${H.toUpperCase()}/a.png`,
+    `/assets/~${H}0/a.png`,
+    `/assets/~${H}`,
+    `/data/~${H}/x.json`,
+    `/assets/x/~${H}/a.png`,
+    '/assets/~zz/a.png',
+    '',
+  ]) {
     assert.deepEqual(splitHashedPath(p), { hash: null, path: p }, p);
   }
   assert.equal(hashedPath('/assets/char/a.png', H), `/assets/~${H}/char/a.png`);
@@ -31,15 +47,38 @@ test('the hash segment: split off, inserted after the root, removed again', () =
 test('traffic categories: audio, assets, code, data, other — the hash segment does not matter', () => {
   assert.deepEqual([...TRAFFIC_CATEGORIES], ['assets', 'audio', 'code', 'data', 'other']);
   const cases = {
-    '/media/bgm/act1': 'audio', [`/media/~${H}/bgm/act1`]: 'audio', '/assets/audio/bgm/a.mp3': 'audio', [`/assets/~${H}/audio/sfx/a.mp3`]: 'audio',
-    '/assets/char/avatar/a.png': 'assets', [`/assets/~${H}/spine/op/x/front/x.skel`]: 'assets', '/fonts/f.woff2': 'assets', '/icons/app.svg': 'assets',
-    '/packs/foo/art/a.png': 'assets', '/packs/index.json': 'data', '/data/assets.json': 'data', '/data/i18n/en.json': 'data', '/i18n/en.json': 'data',
-    '/manifest.json': 'data', '/': 'code', '/index.html': 'code', '/js/main.js': 'code', '/css/theme.css': 'code', '/vendor/pixi.min.js': 'code',
-    '/sim/Battle.js': 'code', '/shared/protocol.js': 'code', '/data.js': 'code', '/healthz': 'other', '/favicon.ico': 'other',
+    '/media/bgm/act1': 'audio',
+    [`/media/~${H}/bgm/act1`]: 'audio',
+    '/assets/audio/bgm/a.mp3': 'audio',
+    [`/assets/~${H}/audio/sfx/a.mp3`]: 'audio',
+    '/assets/char/avatar/a.png': 'assets',
+    [`/assets/~${H}/spine/op/x/front/x.skel`]: 'assets',
+    '/fonts/f.woff2': 'assets',
+    '/icons/app.svg': 'assets',
+    '/packs/foo/art/a.png': 'assets',
+    '/packs/index.json': 'data',
+    '/data/assets.json': 'data',
+    '/data/i18n/en.json': 'data',
+    '/i18n/en.json': 'data',
+    '/manifest.json': 'data',
+    '/': 'code',
+    '/index.html': 'code',
+    '/js/main.js': 'code',
+    '/css/theme.css': 'code',
+    '/vendor/pixi.min.js': 'code',
+    '/sim/Battle.js': 'code',
+    '/shared/protocol.js': 'code',
+    '/data.js': 'code',
+    '/healthz': 'other',
+    '/favicon.ico': 'other',
     // a cosmetic plugin's files and a visual set (DESIGN §32 P1a)
-    '/p/texas-red/0123abcd/art/a.png': 'assets', '/p/texas-red/0123abcd/spine/t/t.skel': 'assets', '/p/texas-red/0123abcd/voice/s1.mp3': 'audio',
+    '/p/texas-red/0123abcd/art/a.png': 'assets',
+    '/p/texas-red/0123abcd/spine/t/t.skel': 'assets',
+    '/p/texas-red/0123abcd/voice/s1.mp3': 'audio',
     '/p/texas-red/0123abcd/voice/s1': 'audio',
-    [`/vs/${H}/assets.json`]: 'data', [`/vs/${H}/overlay.json`]: 'data', '/plugins/index.json': 'data',
+    [`/vs/${H}/assets.json`]: 'data',
+    [`/vs/${H}/overlay.json`]: 'data',
+    '/plugins/index.json': 'data',
   };
   for (const [p, cat] of Object.entries(cases)) assert.equal(trafficCategory(p), cat, p);
 });

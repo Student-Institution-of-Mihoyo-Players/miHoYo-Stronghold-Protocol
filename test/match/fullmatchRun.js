@@ -12,34 +12,62 @@ export const SEEDS = Number(process.env.MATCH_SEEDS || 20);
 export const simIssues = new Set();
 
 export function reportSimIssues() {
-  if (simIssues.size) console.log(`sim/content errors seen during full matches (not match-engine errors):\n${[...simIssues].slice(0, 20).map((x) => '  ' + x).join('\n')}`);
+  if (simIssues.size)
+    console.log(
+      `sim/content errors seen during full matches (not match-engine errors):\n${[...simIssues]
+        .slice(0, 20)
+        .map((x) => '  ' + x)
+        .join('\n')}`,
+    );
 }
 
 export function runCoopSeeds({ humans, bots, difficulty }) {
   for (let seed = 1; seed <= SEEDS; seed++) runFull({ mode: 'coop', difficulty, humans, bots, seed: 100 + seed });
 }
 
-export function runFull({ mode, difficulty, humans, bots, seed, boostLp = null, clientCombat = true, pace = 'instant' }) {
-  const h = makeMatch({ mode, difficulty, humans, bots, seed, captureFrames: false, checkFrames: true, clientCombat, pace });
+export function runFull({
+  mode,
+  difficulty,
+  humans,
+  bots,
+  seed,
+  boostLp = null,
+  clientCombat = true,
+  pace = 'instant',
+}) {
+  const h = makeMatch({
+    mode,
+    difficulty,
+    humans,
+    bots,
+    seed,
+    captureFrames: false,
+    checkFrames: true,
+    clientCombat,
+    pace,
+  });
   h.autoHumans();
   const m = h.m;
   m.start();
   let last = '';
   let boosted = false;
   let phases = 0;
-  h.run(() => {
-    const key = `${m.phase}:${m.round}`;
-    if (key !== last) {
-      last = key;
-      phases++;
-      checkInvariants(m);
-      if (boostLp && !boosted && m.phase === PHASE.PREP && m.round === 1) {
-        boosted = true;
-        for (const ps of m.players.values()) ps.lp = boostLp;
+  h.run(
+    () => {
+      const key = `${m.phase}:${m.round}`;
+      if (key !== last) {
+        last = key;
+        phases++;
+        checkInvariants(m);
+        if (boostLp && !boosted && m.phase === PHASE.PREP && m.round === 1) {
+          boosted = true;
+          for (const ps of m.players.values()) ps.lp = boostLp;
+        }
       }
-    }
-    return h.ended != null;
-  }, { maxSteps: 5e6 });
+      return h.ended != null;
+    },
+    { maxSteps: 5e6 },
+  );
   assert.ok(h.ended, `${mode}/${difficulty}/${seed}: match did not end (${m.phase} R${m.round})`);
   assert.equal(h.endedCount, 1);
   assert.equal(m.phase, PHASE.RESULT);
@@ -57,7 +85,11 @@ export function runFull({ mode, difficulty, humans, bots, seed, boostLp = null, 
     assert.equal(m.verifyStats.rejected, 0, `${mode}/${difficulty}/${seed}: an honest client result was rejected`);
     assert.equal(m.verifyStats.takeovers, 0, `${mode}/${difficulty}/${seed}: unexpected takeover`);
     assert.equal(h.frames, 0, 'no b.snap / b.ev under client-side combat');
-    for (const c of h.clients.values()) assert.ok(c.log.some((x) => x.t === 'b.result'), 'every human reported its battles');
+    for (const c of h.clients.values())
+      assert.ok(
+        c.log.some((x) => x.t === 'b.result'),
+        'every human reported its battles',
+      );
   }
   const res = h.lastTo('p_0', 'm.result');
   assert.ok(res && res.playerId === 'p_0');

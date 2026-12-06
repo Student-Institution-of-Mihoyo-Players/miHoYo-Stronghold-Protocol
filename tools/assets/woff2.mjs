@@ -12,11 +12,69 @@
 import zlib from 'node:zlib';
 
 const KNOWN_TAGS = [
-  'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ',
-  'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS',
-  'GSUB', 'EBSC', 'JSTF', 'MATH', 'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc',
-  'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar', 'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop',
-  'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill',
+  'cmap',
+  'head',
+  'hhea',
+  'hmtx',
+  'maxp',
+  'name',
+  'OS/2',
+  'post',
+  'cvt ',
+  'fpgm',
+  'glyf',
+  'loca',
+  'prep',
+  'CFF ',
+  'VORG',
+  'EBDT',
+  'EBLC',
+  'gasp',
+  'hdmx',
+  'kern',
+  'LTSH',
+  'PCLT',
+  'VDMX',
+  'vhea',
+  'vmtx',
+  'BASE',
+  'GDEF',
+  'GPOS',
+  'GSUB',
+  'EBSC',
+  'JSTF',
+  'MATH',
+  'CBDT',
+  'CBLC',
+  'COLR',
+  'CPAL',
+  'SVG ',
+  'sbix',
+  'acnt',
+  'avar',
+  'bdat',
+  'bloc',
+  'bsln',
+  'cvar',
+  'fdsc',
+  'feat',
+  'fmtx',
+  'fvar',
+  'gvar',
+  'hsty',
+  'just',
+  'lcar',
+  'mort',
+  'morx',
+  'opbd',
+  'prop',
+  'trak',
+  'Zapf',
+  'Silf',
+  'Glat',
+  'Gloc',
+  'Feat',
+  'Sill',
 ];
 
 const round4 = (n) => (n + 3) & ~3;
@@ -30,7 +88,10 @@ export function uintBase128(n) {
   if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) throw new RangeError(`UIntBase128 out of range: ${n}`);
   const bytes = [];
   let v = n;
-  do { bytes.unshift(v % 128); v = Math.floor(v / 128); } while (v > 0);
+  do {
+    bytes.unshift(v % 128);
+    v = Math.floor(v / 128);
+  } while (v > 0);
   for (let i = 0; i < bytes.length - 1; i++) bytes[i] |= 0x80;
   return bytes;
 }
@@ -135,7 +196,8 @@ export function encodeWoff2(sfnt) {
  * @throws when the file uses transforms/metadata or is malformed
  */
 export function decodeWoff2Tables(woff2) {
-  if (!Buffer.isBuffer(woff2) || woff2.length < 48 || woff2.readUInt32BE(0) !== 0x774f4632) throw new Error('not a WOFF2 file');
+  if (!Buffer.isBuffer(woff2) || woff2.length < 48 || woff2.readUInt32BE(0) !== 0x774f4632)
+    throw new Error('not a WOFF2 file');
   const flavor = woff2.readUInt32BE(4);
   const length = woff2.readUInt32BE(8);
   if (length !== woff2.length || length % 4 !== 0) throw new Error('bad WOFF2 length');
@@ -148,10 +210,14 @@ export function decodeWoff2Tables(woff2) {
     const idx = flags & 0x3f;
     const transform = flags >> 6;
     let tag;
-    if (idx === 63) { tag = woff2.toString('latin1', pos.i, pos.i + 4); pos.i += 4; } else tag = KNOWN_TAGS[idx];
+    if (idx === 63) {
+      tag = woff2.toString('latin1', pos.i, pos.i + 4);
+      pos.i += 4;
+    } else tag = KNOWN_TAGS[idx];
     const origLength = readBase128(woff2, pos);
     const isGlyfLoca = tag === 'glyf' || tag === 'loca';
-    if ((isGlyfLoca && transform !== 3) || (!isGlyfLoca && transform !== 0)) throw new Error(`transformed table ${tag} not supported`);
+    if ((isGlyfLoca && transform !== 3) || (!isGlyfLoca && transform !== 0))
+      throw new Error(`transformed table ${tag} not supported`);
     entries.push({ tag, origLength });
   }
   const end = pos.i + compressedLength;

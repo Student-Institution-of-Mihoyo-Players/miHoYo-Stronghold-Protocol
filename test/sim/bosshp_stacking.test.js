@@ -13,10 +13,11 @@ import { bondBb } from '../../server/sim/content/bonds/addon/battle.js';
 import { DIRECT_BONUS_STACKING } from '../../server/sim/constants.js';
 import { SharedBossPool } from '../../server/match/finalAssault.js';
 
-const close = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg ?? ''} expected ${b}, got ${a}`);
+const close = (a, b, msg, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg ?? ''} expected ${b}, got ${a}`);
 const bond = (tier, layers = 0, count = 2) => ({ count, active: tier > 0, tier, layers });
 const HAMMER = 'chess_item_1_01_e_a'; // 维式重锤 攻击力+15%
-const BLADE = 'chess_item_3_07_e_a';  // 阿戈尔重刃 攻击力+40%
+const BLADE = 'chess_item_3_07_e_a'; // 阿戈尔重刃 攻击力+40%
 
 test('directMods: 直接乘算 ratios go to the additive percentage bucket (zeros dropped, extras merged)', () => {
   assert.equal(DIRECT_BONUS_STACKING, 'add');
@@ -26,11 +27,15 @@ test('directMods: 直接乘算 ratios go to the additive percentage bucket (zero
 });
 
 test('bonds + equipment + a skill ATK%: one sum (精准 L100 +130 %, 独行 +60 %, two items +55 %, skill +50 %)', () => {
-  const pre = bondBb('preciShip'), solo = bondBb('soloShip');
+  const pre = bondBb('preciShip'),
+    solo = bondBb('soloShip');
   const preci = pre.base_atk + pre.atk_per_stack * 100;
-  const defs = { chess: { s_op: chessRec({ id: 's_op', bonds: ['preciShip', 'soloShip'], profession: 'SNIPER', skill: null }) } };
+  const defs = {
+    chess: { s_op: chessRec({ id: 's_op', bonds: ['preciShip', 'soloShip'], profession: 'SNIPER', skill: null }) },
+  };
   const h = makeBattle({
-    defs, units: [{ chessId: 's_op', row: 10, col: 3, items: [HAMMER, BLADE] }],
+    defs,
+    units: [{ chessId: 's_op', row: 10, col: 3, items: [HAMMER, BLADE] }],
     bonds: { preciShip: bond(1, 100), soloShip: bond(1, 0, 1) },
   });
   h.step();
@@ -46,10 +51,15 @@ test('bonds + equipment + a skill ATK%: one sum (精准 L100 +130 %, 独行 +60 
 });
 
 test('strategy + bonds add up: 阿米娅 众志合一 (3 active bonds: +20 % ATK / HP) with 精准 and 绝技 (elite)', () => {
-  const pre = bondBb('preciShip'), sunt = bondBb('suntShip');
-  const defs = { chess: { e_op: chessRec({ id: 'e_op', bonds: ['preciShip'], profession: 'SNIPER', skill: null, golden: true }) } };
+  const pre = bondBb('preciShip'),
+    sunt = bondBb('suntShip');
+  const defs = {
+    chess: { e_op: chessRec({ id: 'e_op', bonds: ['preciShip'], profession: 'SNIPER', skill: null, golden: true }) },
+  };
   const h = makeBattle({
-    defs, bandId: 'band_amiya', units: [{ chessId: 'e_op', row: 10, col: 3 }],
+    defs,
+    bandId: 'band_amiya',
+    units: [{ chessId: 'e_op', row: 10, col: 3 }],
     bonds: { preciShip: bond(1, 50), suntShip: bond(1, 0, 2), steadShip: bond(1, 0) },
   });
   h.step();
@@ -60,25 +70,69 @@ test('strategy + bonds add up: 阿米娅 众志合一 (3 active bonds: +20 % ATK
 });
 
 test('a leader sharing the pool takes the summed ATK: one normal hit of a stacked operator (精准 L600 + 独行 + 2 items)', () => {
-  const pre = bondBb('preciShip'), solo = bondBb('soloShip');
+  const pre = bondBb('preciShip'),
+    solo = bondBb('soloShip');
   const defs = {
-    chess: { s_op: chessRec({ id: 's_op', bonds: ['preciShip', 'soloShip'], profession: 'SNIPER', skill: null, rangeGrid: [[0, 0], [0, 1], [0, 2], [0, 3]] }) },
-    enemies: { enemy_stack_leader: { ...enemyRec({ key: 'enemy_stack_leader', hp: 600000, speed: 0, dmgType: 'none' }), rank: 'BOSS', hitArea: { w: 4.95, h: 2.95, dx: 0, dy: 1 } } },
+    chess: {
+      s_op: chessRec({
+        id: 's_op',
+        bonds: ['preciShip', 'soloShip'],
+        profession: 'SNIPER',
+        skill: null,
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+          [0, 2],
+          [0, 3],
+        ],
+      }),
+    },
+    enemies: {
+      enemy_stack_leader: {
+        ...enemyRec({ key: 'enemy_stack_leader', hp: 600000, speed: 0, dmgType: 'none' }),
+        rank: 'BOSS',
+        hitArea: { w: 4.95, h: 2.95, dx: 0, dy: 1 },
+      },
+    },
   };
   const pool = new SharedBossPool(3600000);
   const h = makeBattle({
-    defs, kind: 'boss', stage: flatStage(), sharedBoss: pool, autoFinish: false,
+    defs,
+    kind: 'boss',
+    stage: flatStage(),
+    sharedBoss: pool,
+    autoFinish: false,
     units: [{ chessId: 's_op', row: 10, col: 6, items: [HAMMER, BLADE] }],
     bonds: { preciShip: bond(1, 600), soloShip: bond(1, 0, 1) },
-    enemies: [{ key: 'enemy_stack_leader', pos: [3, 10], route: { motion: 'WALK', start: [3, 10], end: [3, 10], checkpoints: [] }, tag: 'boss' }],
+    enemies: [
+      {
+        key: 'enemy_stack_leader',
+        pos: [3, 10],
+        route: { motion: 'WALK', start: [3, 10], end: [3, 10], checkpoints: [] },
+        tag: 'boss',
+      },
+    ],
   });
   const hits = [];
-  h.b.on('damaged', (c) => { if (c.target.bossPool && c.dmg.isAttack) hits.push(c.amount); }, { priority: -1e9 });
+  h.b.on(
+    'damaged',
+    (c) => {
+      if (c.target.bossPool && c.dmg.isAttack) hits.push(c.amount);
+    },
+    { priority: -1e9 },
+  );
   h.runUntil(() => hits.length >= 1, 10);
   const atk = 500 * (1 + pre.base_atk + pre.atk_per_stack * 600 + solo.atk + 0.15 + 0.4);
   assert.ok(hits.length >= 1, 'the operator hits the leader');
   close(hits[0], atk, 'DEF 0: one hit = the summed ATK');
-  close(pool.maxHp - pool.hp, hits.reduce((s, x) => s + x, 0), 'the pool lost exactly the hits');
-  assert.ok(hits[0] < 500 * (1 + pre.base_atk + pre.atk_per_stack * 600) * (1 + solo.atk) * 1.15 * 1.4 / 2, 'v2.5 compounded this to more than twice as much');
+  close(
+    pool.maxHp - pool.hp,
+    hits.reduce((s, x) => s + x, 0),
+    'the pool lost exactly the hits',
+  );
+  assert.ok(
+    hits[0] < (500 * (1 + pre.base_atk + pre.atk_per_stack * 600) * (1 + solo.atk) * 1.15 * 1.4) / 2,
+    'v2.5 compounded this to more than twice as much',
+  );
   checkInvariants(h.b);
 });

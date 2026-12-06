@@ -13,9 +13,13 @@ export class BattleDeploy {
    * operator that left the field comes back on its body tile, restTile). `keepSp` = { sp, charges }
    * restored right after the skill reset, before the `deploy` hook fires.
    */
-  _deploy(u, { initial = false, carry = null, tile = null, keepSp = null, preBattleAggroSeq = null, mobilePosition = null } = {}) {
+  _deploy(
+    u,
+    { initial = false, carry = null, tile = null, keepSp = null, preBattleAggroSeq = null, mobilePosition = null } = {},
+  ) {
     if ((u.alive && u.deployed) || u._removing) return false;
-    const R0 = tile ? tile[0] : u.homeR, C0 = tile ? tile[1] : u.homeC;
+    const R0 = tile ? tile[0] : u.homeR,
+      C0 = tile ? tile[1] : u.homeC;
     const mobile = u.kind === 'token' && (u.mem?.lethaniaPursuit === true || u.mem?.companion === true);
     if (mobile && (!mobilePosition || !Number.isFinite(mobilePosition.x) || !Number.isFinite(mobilePosition.y))) {
       this.log(`mobile token ${u} needs an explicit position; not deployed`);
@@ -28,9 +32,15 @@ export class BattleDeploy {
     }
     const k = R0 * COLS + C0;
     const occ = this._occ[k];
-    if (!mobile && occ && occ !== u && occ.alive && occ.deployed) { this.log(`tile ${R0},${C0} occupied; ${u} not deployed`); return false; }
+    if (!mobile && occ && occ !== u && occ.alive && occ.deployed) {
+      this.log(`tile ${R0},${C0} occupied; ${u} not deployed`);
+      return false;
+    }
     // "倒地干员所在地块视为可部署，但所有我方单位在此处的部署行为将被阻止" (PRTS 卫戍协议/帮助 §作战阶段 单位部署)
-    if (!mobile && this.downOn(R0, C0, u)) { this.log(`a knocked-out operator lies on ${R0},${C0}; ${u} not deployed`); return false; }
+    if (!mobile && this.downOn(R0, C0, u)) {
+      this.log(`a knocked-out operator lies on ${R0},${C0}; ${u} not deployed`);
+      return false;
+    }
     const first = u.deploySeq === 0;
     u.alive = true;
     u.deployed = true;
@@ -41,7 +51,8 @@ export class BattleDeploy {
     u.downAtHome = false; // a new deployment: a later knock-out lies where it falls again (Battle._layBody)
     u.x = mobile ? mobilePosition.x : C0;
     u.y = mobile ? mobilePosition.y : R0;
-    u.tileR = R0; u.tileC = C0;
+    u.tileR = R0;
+    u.tileC = C0;
     u.blocking = [];
     u.deploySeq = ++this._deploySeq;
     // A prepared map character is instantiated after the board deployment but keeps an earlier target order.
@@ -59,7 +70,8 @@ export class BattleDeploy {
     const cs = initial || (first && this._startDeploying) ? (carry ?? u.carry) : null;
     // 联防 reconstructs deployment/battle-start effects first, then restores HP/SP once in Battle.start.
     const restoreLater = this.kind === 'unite' && this._startDeploying;
-    if (!restoreLater && cs && u.kind === 'op' && Number.isFinite(cs.hpPct) && cs.hpPct > 0) u.hp = u.s.maxHp * Math.min(1, cs.hpPct);
+    if (!restoreLater && cs && u.kind === 'op' && Number.isFinite(cs.hpPct) && cs.hpPct > 0)
+      u.hp = u.s.maxHp * Math.min(1, cs.hpPct);
     // The marked Leithania pursuers are continuous entities, not deployment-tile occupants. Their exact death-site
     // position may overlap a friend, a downed body, another pursuer, or a non-deployable road tile.
     if (!mobile) this._occ[k] = u;
@@ -93,8 +105,12 @@ export class BattleDeploy {
     unit.hp = 0;
     if (this._hooks.kill) this.emit('kill', { killer, victim: unit });
     // a nested kill/retreat inside the handlers already removed it: a later handler's hp write must not stick
-    if (!unit.alive) { if (!unit.bossPool) unit.hp = 0; return; }
-    if (unit.hp > 0 && !unit.bossPool) { // revived by a kill handler (clamped: a handler may write any number)
+    if (!unit.alive) {
+      if (!unit.bossPool) unit.hp = 0;
+      return;
+    }
+    if (unit.hp > 0 && !unit.bossPool) {
+      // revived by a kill handler (clamped: a handler may write any number)
       unit.hp = Math.min(unit.hp, unit.s.maxHp);
       return;
     }
@@ -140,14 +156,18 @@ export class BattleDeploy {
       unit.buffs = kept;
       unit.markDirty();
       if (unit.kind === 'op' && !permanent) {
-        if (reason === 'killed') { const pp = this._pp(unit.ownerId); if (pp) pp.deaths++; }
+        if (reason === 'killed') {
+          const pp = this._pp(unit.ownerId);
+          if (pp) pp.deaths++;
+        }
         const mul = unit.persist.redeployMul * unit.s.redeployMul;
         unit.respawnAt = this.time + Math.max(0, unit.base.respawnTime * mul);
         if (this.isDown(unit)) this._layBody(unit); // before `die` / `death`: the body's tile is final for them
       } else {
         unit.removed = true;
       }
-      if (unit.kind === 'device' && unit.obstacle) this.grid.setObstacle(unit.tileR, unit.tileC, false, unit.obstacleKind);
+      if (unit.kind === 'device' && unit.obstacle)
+        this.grid.setObstacle(unit.tileR, unit.tileC, false, unit.obstacleKind);
     } else {
       unit.removed = true;
       this._unblock(unit);
@@ -212,7 +232,13 @@ export class BattleDeploy {
     if (!unit || unit.side !== 'ally' || unit.alive || unit.removed) return false;
     let at = null;
     if (tile != null) {
-      if (!Array.isArray(tile) || !Number.isInteger(tile[0]) || !Number.isInteger(tile[1]) || !this.grid.inRect(tile[0], tile[1])) return false;
+      if (
+        !Array.isArray(tile) ||
+        !Number.isInteger(tile[0]) ||
+        !Number.isInteger(tile[1]) ||
+        !this.grid.inRect(tile[0], tile[1])
+      )
+        return false;
       at = [tile[0], tile[1]];
     } else {
       const rest = this.restTile(unit);
@@ -269,10 +295,19 @@ export class BattleDeploy {
   }
 
   _recordLeak(e, timeout) {
-    const owner = timeout ? e.ownerId : this._ownerForTile([Math.round(e.y), Math.round(e.x)]) ?? e.ownerId;
+    const owner = timeout ? e.ownerId : (this._ownerForTile([Math.round(e.y), Math.round(e.x)]) ?? e.ownerId);
     const pp = this._pp(owner) ?? this._pp(e.ownerId);
     if (pp) {
-      const entry = { enemyKey: e.defId, mods: e.mods ?? null, lpr: e.lpr ?? 1, sourcePlayerId: e.sourcePlayerId ?? e.ownerId, tag: e.tag ?? null, counted: !!e.counted || e.isBoss, boss: e.isBoss || undefined, spawned: true };
+      const entry = {
+        enemyKey: e.defId,
+        mods: e.mods ?? null,
+        lpr: e.lpr ?? 1,
+        sourcePlayerId: e.sourcePlayerId ?? e.ownerId,
+        tag: e.tag ?? null,
+        counted: !!e.counted || e.isBoss,
+        boss: e.isBoss || undefined,
+        spawned: true,
+      };
       // born while a 联防 field ran (spawns.js): the leaker never sent it in, so it costs nobody LP and raises no ×N —
       // unite.js uniteSurvivors / spec.js uniteLeft filter it; every other reading keeps counting it as usual
       if (e.uniteRuntime) entry.uniteRuntime = true;

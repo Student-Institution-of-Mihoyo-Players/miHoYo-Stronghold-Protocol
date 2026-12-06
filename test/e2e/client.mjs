@@ -16,8 +16,16 @@ export const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.ap
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const hasChrome = () => existsSync(CHROME);
 
-const CHROME_ARGS = ['--no-sandbox', '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling',
-  '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--mute-audio', '--force-device-scale-factor=1'];
+const CHROME_ARGS = [
+  '--no-sandbox',
+  '--no-first-run',
+  '--autoplay-policy=no-user-gesture-required',
+  '--disable-background-timer-throttling',
+  '--disable-renderer-backgrounding',
+  '--disable-backgrounding-occluded-windows',
+  '--mute-audio',
+  '--force-device-scale-factor=1',
+];
 /** The CDP protocol timeout of every Client's browser: one DevTools call that takes longer fails (a hung page fails fast). */
 export const PROTOCOL_TIMEOUT_MS = 90000;
 
@@ -33,11 +41,20 @@ export const PROTOCOL_TIMEOUT_MS = 90000;
  * @param {{ timeout?: number, polling?: number|string, slice?: number }} [opts]
  * @param {...any} args passed to `fn` as with page.waitForFunction
  */
-export async function waitForFunctionLong(page, fn, { timeout = 30000, polling = 250, slice = PROTOCOL_TIMEOUT_MS / 3 } = {}, ...args) {
+export async function waitForFunctionLong(
+  page,
+  fn,
+  { timeout = 30000, polling = 250, slice = PROTOCOL_TIMEOUT_MS / 3 } = {},
+  ...args
+) {
   const deadline = Date.now() + timeout;
   for (;;) {
     try {
-      return await page.waitForFunction(fn, { timeout: Math.max(1, Math.min(slice, deadline - Date.now())), polling }, ...args);
+      return await page.waitForFunction(
+        fn,
+        { timeout: Math.max(1, Math.min(slice, deadline - Date.now())), polling },
+        ...args,
+      );
     } catch (e) {
       if (e?.name !== 'TimeoutError') throw e;
       if (Date.now() >= deadline) {
@@ -81,21 +98,29 @@ export function anchorPoint(page, a) {
 
 /** Wait until the render engine's camera holds still for a few frames (at most `ms`); resolves at once without it. */
 export function cameraSettled(page, ms = 1500) {
-  return page.evaluate((ms) => new Promise((resolve) => {
-    const cam = () => globalThis.__SP_VIEW__?.raw?.debug?.cam;
-    if (!cam()) { resolve(false); return; }
-    const t0 = performance.now();
-    let last = '', still = 0;
-    const tick = () => {
-      const now = JSON.stringify(cam()?.params?.() ?? null);
-      still = now === last ? still + 1 : 0;
-      last = now;
-      if (still >= 3 && performance.now() - t0 > 80) resolve(true);
-      else if (performance.now() - t0 > ms) resolve(false);
-      else requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }), ms);
+  return page.evaluate(
+    (ms) =>
+      new Promise((resolve) => {
+        const cam = () => globalThis.__SP_VIEW__?.raw?.debug?.cam;
+        if (!cam()) {
+          resolve(false);
+          return;
+        }
+        const t0 = performance.now();
+        let last = '',
+          still = 0;
+        const tick = () => {
+          const now = JSON.stringify(cam()?.params?.() ?? null);
+          still = now === last ? still + 1 : 0;
+          last = now;
+          if (still >= 3 && performance.now() - t0 > 80) resolve(true);
+          else if (performance.now() - t0 > ms) resolve(false);
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    ms,
+  );
 }
 
 /**
@@ -108,21 +133,34 @@ export function cameraSettled(page, ms = 1500) {
  * @param {{x:number,y:number}} to
  * @param {{ steps?: number, lead?: number, pause?: number, settle?: number, before?: Function|null, retarget?: Function|null }} [o]
  */
-export async function aimedDrag(page, from, to, { steps = 14, lead = 3, pause = 14, settle = 160, before = null, retarget = null } = {}) {
+export async function aimedDrag(
+  page,
+  from,
+  to,
+  { steps = 14, lead = 3, pause = 14, settle = 160, before = null, retarget = null } = {},
+) {
   const m = page.mouse;
   const anchor = await groundAnchor(page, to);
   await m.move(from.x, from.y);
   await m.down();
   const n0 = Math.max(1, Math.min(lead, steps));
   const at = (k) => ({ x: from.x + ((to.x - from.x) * k) / steps, y: from.y + ((to.y - from.y) * k) / steps });
-  for (let i = 1; i <= n0; i++) { const p = at(i); await m.move(p.x, p.y); await sleep(pause); }
+  for (let i = 1; i <= n0; i++) {
+    const p = at(i);
+    await m.move(p.x, p.y);
+    await sleep(pause);
+  }
   let dest = to;
   if (anchor || retarget) {
     await cameraSettled(page);
     dest = (retarget ? await retarget() : null) || (await anchorPoint(page, anchor)) || to;
   }
-  const start = at(n0), rest = steps - n0;
-  for (let i = 1; i <= rest; i++) { await m.move(start.x + ((dest.x - start.x) * i) / rest, start.y + ((dest.y - start.y) * i) / rest); await sleep(pause); }
+  const start = at(n0),
+    rest = steps - n0;
+  for (let i = 1; i <= rest; i++) {
+    await m.move(start.x + ((dest.x - start.x) * i) / rest, start.y + ((dest.y - start.y) * i) / rest);
+    await sleep(pause);
+  }
   await sleep(settle);
   if (before) await before();
   await m.up();
@@ -147,9 +185,15 @@ export async function passEntryFilm(page, { timeout = 15000 } = {}) {
     return document.querySelector('.spa-entry') ? { x: innerWidth / 2, y: innerHeight / 2 } : null;
   });
   if (!centre) return false;
-  const until = (fn, what) => page.waitForFunction(fn, { timeout }).catch((e) => { throw new Error(`entry film: ${what} (${e.message})`); });
+  const until = (fn, what) =>
+    page.waitForFunction(fn, { timeout }).catch((e) => {
+      throw new Error(`entry film: ${what} (${e.message})`);
+    });
   if (await page.$('.spa-entry__gate')) await page.mouse.click(centre.x, centre.y);
-  await until(() => !document.querySelector('.spa-entry') || !!document.querySelector('.spa-entry .spa-stage'), 'no film after 点击进入');
+  await until(
+    () => !document.querySelector('.spa-entry') || !!document.querySelector('.spa-entry .spa-stage'),
+    'no film after 点击进入',
+  );
   if (await page.$('.spa-entry')) await page.mouse.click(centre.x, centre.y);
   await until(() => !document.querySelector('.spa-entry'), 'the overlay stayed after the skip');
   return true;
@@ -160,7 +204,10 @@ export function freePort() {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
     s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
   });
 }
 
@@ -211,10 +258,17 @@ export async function startRealServer(opts = {}) {
   env.SP_VERSION_DEFAULT ||= DEFAULT_VERSION;
   // extra environment for the server. Unset enables every official version; { SP_VERSIONS: 'act2autochess' } hides the
   // switch (DESIGN §35.23). A null value unsets a variable.
-  if (opts.env && typeof opts.env === 'object') for (const [k, v] of Object.entries(opts.env)) { if (v == null) delete env[k]; else env[k] = String(v); }
+  if (opts.env && typeof opts.env === 'object')
+    for (const [k, v] of Object.entries(opts.env)) {
+      if (v == null) delete env[k];
+      else env[k] = String(v);
+    }
   const child = spawn(process.execPath, [entry], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   const logs = [];
-  const onData = (buf) => { for (const line of String(buf).split('\n')) if (line.trim()) logs.push(line); if (logs.length > 400) logs.splice(0, logs.length - 400); };
+  const onData = (buf) => {
+    for (const line of String(buf).split('\n')) if (line.trim()) logs.push(line);
+    if (logs.length > 400) logs.splice(0, logs.length - 400);
+  };
   child.stdout.on('data', onData);
   child.stderr.on('data', onData);
   const base = `http://127.0.0.1:${port}`;
@@ -224,26 +278,45 @@ export async function startRealServer(opts = {}) {
     try {
       const res = await fetch(`${base}/healthz`);
       if (res.ok) break;
-    } catch { /* not up yet */ }
-    if (Date.now() - t0 > 20000) { child.kill('SIGKILL'); throw new Error(`server did not start:\n${logs.join('\n')}`); }
+    } catch {
+      /* not up yet */
+    }
+    if (Date.now() - t0 > 20000) {
+      child.kill('SIGKILL');
+      throw new Error(`server did not start:\n${logs.join('\n')}`);
+    }
     await sleep(150);
   }
   // the content-hash index (server/http/assetIndex.js, built ~1 s after the start): wait for it, so a page loads the
   // served manifest's /assets/~<hash>/… URLs like a player's would (none: SP_ASSET_INDEX=0); bounded, never fatal
   for (const t1 = Date.now(); Date.now() - t1 < 20000;) {
-    const h = await fetch(`${base}/healthz?traffic=1`).then((r) => r.json(), () => null);
+    const h = await fetch(`${base}/healthz?traffic=1`).then(
+      (r) => r.json(),
+      () => null,
+    );
     if (!h || !h.assetHashes || h.assetHashes.ready) break;
     await sleep(150);
   }
   return {
-    base, port, logs,
+    base,
+    port,
+    logs,
     // `{ hard: true }`: SIGKILL at once — a crash: no room.closed 'shutdown' reaches the clients
-    stop: ({ hard = false } = {}) => new Promise((resolve) => {
-      if (child.exitCode != null || child.signalCode != null) { resolve(); return; }
-      const t = setTimeout(() => { child.kill('SIGKILL'); }, 4000);
-      child.once('exit', () => { clearTimeout(t); resolve(); });
-      child.kill(hard ? 'SIGKILL' : 'SIGTERM');
-    }),
+    stop: ({ hard = false } = {}) =>
+      new Promise((resolve) => {
+        if (child.exitCode != null || child.signalCode != null) {
+          resolve();
+          return;
+        }
+        const t = setTimeout(() => {
+          child.kill('SIGKILL');
+        }, 4000);
+        child.once('exit', () => {
+          clearTimeout(t);
+          resolve();
+        });
+        child.kill(hard ? 'SIGKILL' : 'SIGTERM');
+      }),
   };
 }
 
@@ -264,9 +337,14 @@ export class Client {
 
   async open(query = '') {
     mkdirSync(OUT, { recursive: true });
-    this.browser = await this.puppeteer.launch({ executablePath: CHROME, headless: true, args: CHROME_ARGS, protocolTimeout: PROTOCOL_TIMEOUT_MS });
+    this.browser = await this.puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: CHROME_ARGS,
+      protocolTimeout: PROTOCOL_TIMEOUT_MS,
+    });
     const [first] = await this.browser.pages();
-    const page = first || await this.browser.newPage();
+    const page = first || (await this.browser.newPage());
     this.page = page;
     await page.setViewport({ width: this.w, height: this.h });
     page.on('console', (m) => {
@@ -280,13 +358,16 @@ export class Client {
       if (err === 'net::ERR_ABORTED' && /\.(mp3|ogg|wav|m4a|png|webp|jpe?g|gif|svg)(\?|$)/.test(r.url())) return;
       this.problems.push(`requestfailed: ${r.url()} ${err}`);
     });
-    page.on('response', (r) => { if (r.status() >= 400) this.problems.push(`http ${r.status()}: ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) this.problems.push(`http ${r.status()}: ${r.url()}`);
+    });
     page.on('dialog', (d) => d.dismiss().catch(() => {}));
     await seedReleaseRead(page, { film: true });
     if (this.lobbyVersion) {
       await page.evaluateOnNewDocument((id) => {
         if (window.top !== window || !/^https?:$/.test(location.protocol)) return;
-        if (localStorage.getItem('sp.pref.lobby.version') == null) localStorage.setItem('sp.pref.lobby.version', JSON.stringify(id));
+        if (localStorage.getItem('sp.pref.lobby.version') == null)
+          localStorage.setItem('sp.pref.lobby.version', JSON.stringify(id));
       }, this.lobbyVersion);
     }
     await page.goto(`${this.base}/${query}`, { waitUntil: 'domcontentloaded' });
@@ -294,7 +375,9 @@ export class Client {
     await passEntryFilm(page);
   }
 
-  note(msg) { this.log.push(`[${this.label}] ${msg}`); }
+  note(msg) {
+    this.log.push(`[${this.label}] ${msg}`);
+  }
 
   /** Compact snapshot of the client store. */
   st() {
@@ -304,15 +387,32 @@ export class Client {
       const priv = s.match.private;
       const me = pub?.players?.find((p) => p.playerId === s.me.playerId) || null;
       return {
-        me: s.me.playerId, room: s.room ? { code: s.room.code, inMatch: !!s.room.inMatch, mode: s.room.mode } : null,
-        phase: pub?.phase ?? null, round: pub?.round ?? 0, bossRound: pub?.bossRound ?? null, status: me?.status ?? null, alive: priv ? priv.alive !== false : true,
+        me: s.me.playerId,
+        room: s.room ? { code: s.room.code, inMatch: !!s.room.inMatch, mode: s.room.mode } : null,
+        phase: pub?.phase ?? null,
+        round: pub?.round ?? 0,
+        bossRound: pub?.bossRound ?? null,
+        status: me?.status ?? null,
+        alive: priv ? priv.alive !== false : true,
         camera: document.querySelector('.gm')?.dataset.camera ?? null,
-        ready: !!priv?.ready, canReady: priv?.canReady !== false, funds: priv?.funds ?? null, level: priv?.shop?.level ?? null,
-        frozen: !!priv?.shop?.frozen, lp: priv?.lp ?? null, kills: priv?.stats?.kills ?? null, leaks: priv?.stats?.leaks ?? null,
-        upgradePrice: priv?.shop?.upgradePrice ?? null, refreshPrice: priv?.shop?.refreshPrice ?? null,
-        deployCap: priv?.deployCap ?? 8, deployCount: priv?.deployCount ?? 0, reward: !!priv?.shop?.rewardOffer,
-        hand: (priv?.hand || []).filter(Boolean).length, temp: (priv?.temp || []).filter(Boolean).length,
-        board: (priv?.board || []).length, result: !!s.match.result, field: s.match.field?.fieldId ?? null,
+        ready: !!priv?.ready,
+        canReady: priv?.canReady !== false,
+        funds: priv?.funds ?? null,
+        level: priv?.shop?.level ?? null,
+        frozen: !!priv?.shop?.frozen,
+        lp: priv?.lp ?? null,
+        kills: priv?.stats?.kills ?? null,
+        leaks: priv?.stats?.leaks ?? null,
+        upgradePrice: priv?.shop?.upgradePrice ?? null,
+        refreshPrice: priv?.shop?.refreshPrice ?? null,
+        deployCap: priv?.deployCap ?? 8,
+        deployCount: priv?.deployCount ?? 0,
+        reward: !!priv?.shop?.rewardOffer,
+        hand: (priv?.hand || []).filter(Boolean).length,
+        temp: (priv?.temp || []).filter(Boolean).length,
+        board: (priv?.board || []).length,
+        result: !!s.match.result,
+        field: s.match.field?.fieldId ?? null,
         fields: (pub?.fields || []).map((f) => `${f.fieldId}:${f.kind}:${f.live ? 1 : 0}`),
         sp: pub?.sp ? { turn: pub.sp.turn, picked: Object.keys(pub.sp.picks || {}).length } : null,
         draft: pub?.draft ? { turn: pub.draft.turn, picks: Object.keys(pub.draft.picks || {}).length } : null,
@@ -373,27 +473,36 @@ export class Client {
 
   /** Centre of the nth visible, enabled (unless `any`), uncovered match (or null). */
   point(sel, text = null, nth = 0, any = false) {
-    return this.page.evaluate((sel, text, nth, any) => {
-      let n = 0;
-      for (const el of document.querySelectorAll(sel)) {
-        if (text && !(el.textContent || '').includes(text)) continue;
-        if (!any && (el.disabled || el.getAttribute('aria-disabled') === 'true')) continue;
-        // The loadout overlay hides the underlying screen until its closing effect restores it.
-        if (getComputedStyle(el).visibility === 'hidden') continue;
-        const r = el.getBoundingClientRect();
-        if (r.width < 2 || r.height < 2) continue;
-        const x = r.left + r.width / 2; const y = r.top + r.height / 2;
-        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
-        const top = document.elementFromPoint(x, y);
-        if (top && !el.contains(top) && !top.contains(el)) continue; // covered
-        if (n++ < nth) continue;
-        return { x, y };
-      }
-      return null;
-    }, sel, text, nth, any);
+    return this.page.evaluate(
+      (sel, text, nth, any) => {
+        let n = 0;
+        for (const el of document.querySelectorAll(sel)) {
+          if (text && !(el.textContent || '').includes(text)) continue;
+          if (!any && (el.disabled || el.getAttribute('aria-disabled') === 'true')) continue;
+          // The loadout overlay hides the underlying screen until its closing effect restores it.
+          if (getComputedStyle(el).visibility === 'hidden') continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) continue;
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+          const top = document.elementFromPoint(x, y);
+          if (top && !el.contains(top) && !top.contains(el)) continue; // covered
+          if (n++ < nth) continue;
+          return { x, y };
+        }
+        return null;
+      },
+      sel,
+      text,
+      nth,
+      any,
+    );
   }
 
-  async exists(sel) { return !!(await this.page.$(sel)); }
+  async exists(sel) {
+    return !!(await this.page.$(sel));
+  }
 
   async visible(sel) {
     return this.page.evaluate((sel) => {
@@ -431,7 +540,11 @@ export class Client {
     await this.click('.modal__box.proto .diff-card', name);
     await this.click('.modal__box.proto .proto-start', '确认');
     await this.page.waitForFunction(() => !document.querySelector('.modal__box.proto'), { timeout: 10000 });
-    await this.page.waitForFunction((n) => document.querySelector('.rs-pill__diff')?.textContent.includes(n), { timeout: 10000 }, name);
+    await this.page.waitForFunction(
+      (n) => document.querySelector('.rs-pill__diff')?.textContent.includes(n),
+      { timeout: 10000 },
+      name,
+    );
   }
 
   /** Title → lobby with a callsign. */
@@ -447,19 +560,35 @@ export class Client {
 
   // ---- field view (render engine debug hooks) -------------------------------------------------------------------
 
-  viewKind() { return this.page.evaluate(() => globalThis.__SP_VIEW__?.kind ?? null); }
-  viewStats() { return this.page.evaluate(() => { try { return globalThis.__SP_VIEW__?.raw?.stats?.() ?? null; } catch { return null; } }); }
+  viewKind() {
+    return this.page.evaluate(() => globalThis.__SP_VIEW__?.kind ?? null);
+  }
+  viewStats() {
+    return this.page.evaluate(() => {
+      try {
+        return globalThis.__SP_VIEW__?.raw?.stats?.() ?? null;
+      } catch {
+        return null;
+      }
+    });
+  }
 
   /** Client point to grab a prep piece (`at` = fraction of the piece rect's height, from the top). Waits (up to 2.5 s)
    *  until the piece is drawn and holds still: a piece bought this frame has no rect yet, and one still sliding to its
    *  tile (0.22 s) would be grabbed over a neighbouring tile — picking is by the tile under the pointer. */
   async piecePoint(uid, at = 0.72) {
-    const read = () => this.page.evaluate((uid, at) => {
-      const r = globalThis.__SP_VIEW__?.pieceScreenRect(uid);
-      if (!r || !(r.width >= 4)) return null;
-      const x = r.left + r.width / 2, y = r.top + r.height * at;
-      return x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight ? { x, y } : null;
-    }, uid, at);
+    const read = () =>
+      this.page.evaluate(
+        (uid, at) => {
+          const r = globalThis.__SP_VIEW__?.pieceScreenRect(uid);
+          if (!r || !(r.width >= 4)) return null;
+          const x = r.left + r.width / 2,
+            y = r.top + r.height * at;
+          return x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight ? { x, y } : null;
+        },
+        uid,
+        at,
+      );
     let last = null;
     for (const end = Date.now() + 2500; Date.now() < end; await sleep(80)) {
       const p = await read();
@@ -473,7 +602,12 @@ export class Client {
   drops() {
     return this.page.evaluate(() => {
       const v = globalThis.__SP_VIEW__;
-      if (v && !v.__e2eHooked) { v.__e2eHooked = true; globalThis.__e2eDrops = []; v.on('pieceDrop', (e) => globalThis.__e2eDrops.push(e)); v.on('pieceDragStart', (e) => globalThis.__e2eDrops.push({ start: e?.uid })); }
+      if (v && !v.__e2eHooked) {
+        v.__e2eHooked = true;
+        globalThis.__e2eDrops = [];
+        v.on('pieceDrop', (e) => globalThis.__e2eDrops.push(e));
+        v.on('pieceDragStart', (e) => globalThis.__e2eDrops.push({ start: e?.uid }));
+      }
       const out = globalThis.__e2eDrops || [];
       globalThis.__e2eDrops = [];
       return JSON.stringify(out);
@@ -481,26 +615,34 @@ export class Client {
   }
 
   /** Visible toast texts. */
-  toasts() { return this.page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent.trim()).filter(Boolean)); }
+  toasts() {
+    return this.page.evaluate(() =>
+      [...document.querySelectorAll('.toast')].map((t) => t.textContent.trim()).filter(Boolean),
+    );
+  }
 
   /**
    * Client point of a board tile centre (top face). BOARD coordinates: the view's `tileScreen` maps them to where the
    * tile is drawn (the Final Assault prep shows the own board on a half of the boss field, mirrored on the right).
    */
   tilePoint(row, col) {
-    return this.page.evaluate((row, col) => {
-      const raw = globalThis.__SP_VIEW__?.raw;
-      if (typeof raw?.tileScreen === 'function') {
-        const t = raw.tileScreen(row, col);
-        if (t && Number.isFinite(t.x) && Number.isFinite(t.y)) return { x: t.x, y: t.y };
-      }
-      const cam = raw?.debug?.cam;
-      if (!cam) return null;
-      const z = raw.debug.tiles.heightAt(row, col);
-      const p = cam.project(col, row, z);
-      const cr = raw.debug.app.view.getBoundingClientRect();
-      return { x: cr.left + p.x, y: cr.top + p.y };
-    }, row, col);
+    return this.page.evaluate(
+      (row, col) => {
+        const raw = globalThis.__SP_VIEW__?.raw;
+        if (typeof raw?.tileScreen === 'function') {
+          const t = raw.tileScreen(row, col);
+          if (t && Number.isFinite(t.x) && Number.isFinite(t.y)) return { x: t.x, y: t.y };
+        }
+        const cam = raw?.debug?.cam;
+        if (!cam) return null;
+        const z = raw.debug.tiles.heightAt(row, col);
+        const p = cam.project(col, row, z);
+        const cr = raw.debug.app.view.getBoundingClientRect();
+        return { x: cr.left + p.x, y: cr.top + p.y };
+      },
+      row,
+      col,
+    );
   }
 
   /**
@@ -509,7 +651,12 @@ export class Client {
    * gives a DOM target the fold moved instead.
    */
   async drag(from, to, { steps = 14, midShot = null, retarget = null } = {}) {
-    return aimedDrag(this.page, from, to, { steps, settle: 160, retarget, before: midShot ? () => this.shot(midShot) : null });
+    return aimedDrag(this.page, from, to, {
+      steps,
+      settle: 160,
+      retarget,
+      before: midShot ? () => this.shot(midShot) : null,
+    });
   }
 
   /**
@@ -519,56 +666,80 @@ export class Client {
    * (melee on melee tiles, ranged anywhere) when that module cannot be read.
    */
   freeTileFor(uid, { prefer = 'gate' } = {}) {
-    return this.page.evaluate(async (uid, prefer) => {
-      const { store, data } = globalThis.__SP__;
-      const s = store.get();
-      const priv = s.match.private;
-      const pub = s.match.public;
-      const st = data.lookup('stages', pub.stageId);
-      const piece = [...priv.hand, ...priv.temp, ...priv.board].find((p) => p && p.uid === uid);
-      if (!piece || !st?.deployTiles?.normal) return null;
-      const order = (list) => {
-        const a = list.slice();
-        if (prefer === 'gate') a.sort((x, y) => (y[1] - x[1]) || (x[0] - y[0]));
-        else a.sort((x, y) => (x[1] - y[1]) || (y[0] - x[0]));
-        return a;
-      };
-      const used = new Set(priv.board.map((p) => `${p.row},${p.col}`));
-      try {
-        const P = await import('/js/ui/gameLogic/placement.js');
-        const C = await import('/js/ui/gameLogic/camera.js');
-        const ctx = P.placementContext({
-          priv, stage: st, editable: true, field: C.deployFieldOf(pub, s.me?.playerId ?? s.me),
-          getChess: (id) => data.lookup('chess', id), getToken: (id) => data.lookup('tokens', id),
-          getItem: (id) => data.lookup('items', id), getEffect: (id) => data.lookup('effects', id), backups: data.get('backups'),
-        });
-        const legal = P.boardTargets(ctx, uid).legal.filter(([r, c]) => !used.has(`${r},${c}`));
-        if (legal.length) { const [r, c] = order(legal)[0]; return { row: r, col: c }; }
-        return null;
-      } catch { /* the plain deploy tiles below */ }
-      const rec = piece.kind === 'token' ? data.lookup('tokens', piece.id) : data.lookup('chess', piece.id);
-      const melee = rec?.position === 'MELEE';
-      const dt = st.deployTiles.normal;
-      const tiles = melee ? dt.melee : [...dt.rangedOnly, ...dt.melee];
-      const free = tiles.filter(([r, c]) => !used.has(`${r},${c}`));
-      if (!free.length) return null;
-      const [r, c] = order(free)[0];
-      return { row: r, col: c };
-    }, uid, prefer);
+    return this.page.evaluate(
+      async (uid, prefer) => {
+        const { store, data } = globalThis.__SP__;
+        const s = store.get();
+        const priv = s.match.private;
+        const pub = s.match.public;
+        const st = data.lookup('stages', pub.stageId);
+        const piece = [...priv.hand, ...priv.temp, ...priv.board].find((p) => p && p.uid === uid);
+        if (!piece || !st?.deployTiles?.normal) return null;
+        const order = (list) => {
+          const a = list.slice();
+          if (prefer === 'gate') a.sort((x, y) => y[1] - x[1] || x[0] - y[0]);
+          else a.sort((x, y) => x[1] - y[1] || y[0] - x[0]);
+          return a;
+        };
+        const used = new Set(priv.board.map((p) => `${p.row},${p.col}`));
+        try {
+          const P = await import('/js/ui/gameLogic/placement.js');
+          const C = await import('/js/ui/gameLogic/camera.js');
+          const ctx = P.placementContext({
+            priv,
+            stage: st,
+            editable: true,
+            field: C.deployFieldOf(pub, s.me?.playerId ?? s.me),
+            getChess: (id) => data.lookup('chess', id),
+            getToken: (id) => data.lookup('tokens', id),
+            getItem: (id) => data.lookup('items', id),
+            getEffect: (id) => data.lookup('effects', id),
+            backups: data.get('backups'),
+          });
+          const legal = P.boardTargets(ctx, uid).legal.filter(([r, c]) => !used.has(`${r},${c}`));
+          if (legal.length) {
+            const [r, c] = order(legal)[0];
+            return { row: r, col: c };
+          }
+          return null;
+        } catch {
+          /* the plain deploy tiles below */
+        }
+        const rec = piece.kind === 'token' ? data.lookup('tokens', piece.id) : data.lookup('chess', piece.id);
+        const melee = rec?.position === 'MELEE';
+        const dt = st.deployTiles.normal;
+        const tiles = melee ? dt.melee : [...dt.rangedOnly, ...dt.melee];
+        const free = tiles.filter(([r, c]) => !used.has(`${r},${c}`));
+        if (!free.length) return null;
+        const [r, c] = order(free)[0];
+        return { row: r, col: c };
+      },
+      uid,
+      prefer,
+    );
   }
 
   handPieces(kind = null) {
     return this.page.evaluate((kind) => {
       const priv = globalThis.__SP__.store.get().match.private;
-      return (priv?.hand || []).map((p, idx) => p && { uid: p.uid, id: p.id, kind: p.kind, golden: !!p.golden, idx })
+      return (priv?.hand || [])
+        .map((p, idx) => p && { uid: p.uid, id: p.id, kind: p.kind, golden: !!p.golden, idx })
         .filter((p) => p && (!kind || p.kind === kind));
     }, kind);
   }
 
   boardPieces() {
-    return this.page.evaluate(() => (globalThis.__SP__.store.get().match.private?.board || []).map((p) => ({
-      uid: p.uid, id: p.id, kind: p.kind, golden: !!p.golden, row: p.row, col: p.col, items: (p.items || []).length,
-    })));
+    return this.page.evaluate(() =>
+      (globalThis.__SP__.store.get().match.private?.board || []).map((p) => ({
+        uid: p.uid,
+        id: p.id,
+        kind: p.kind,
+        golden: !!p.golden,
+        row: p.row,
+        col: p.col,
+        items: (p.items || []).length,
+      })),
+    );
   }
 
   async isEditable() {
@@ -585,7 +756,10 @@ export class Client {
       if (n.__e2eReq) return;
       const orig = n.request.bind(n);
       globalThis.__e2eReq = [];
-      n.request = (t, f, o) => { globalThis.__e2eReq.push([t, JSON.parse(JSON.stringify(f || {}))]); return orig(t, f, o); };
+      n.request = (t, f, o) => {
+        globalThis.__e2eReq.push([t, JSON.parse(JSON.stringify(f || {}))]);
+        return orig(t, f, o);
+      };
       n.__e2eReq = true;
     });
   }
@@ -613,14 +787,17 @@ export class Client {
     const w = await this.wheel();
     if (!w) throw new Error(`${this.label}: no direction wheel open`);
     // `dir` is a BOARD direction: on the mirrored right half of the Final Assault prep the screen swipe is RIGHT ↔ LEFT
-    const mirror = board && await this.page.evaluate(() => !!globalThis.__SP_VIEW__?.raw?.prepField?.()?.mirror);
-    const sdir = mirror ? ({ RIGHT: 'LEFT', LEFT: 'RIGHT' }[dir] || dir) : dir;
+    const mirror = board && (await this.page.evaluate(() => !!globalThis.__SP_VIEW__?.raw?.prepField?.()?.mirror));
+    const sdir = mirror ? { RIGHT: 'LEFT', LEFT: 'RIGHT' }[dir] || dir : dir;
     const v = { UP: [0, -1], RIGHT: [1, 0], DOWN: [0, 1], LEFT: [-1, 0] }[sdir] || [0, 0];
     const m = this.page.mouse;
     await m.move(w.x, w.y);
     await m.down();
     const steps = 10;
-    for (let i = 1; i <= steps; i++) { await m.move(w.x + (v[0] * w.half * reach * i) / steps + 1, w.y + (v[1] * w.half * reach * i) / steps + 1); await sleep(16); }
+    for (let i = 1; i <= steps; i++) {
+      await m.move(w.x + (v[0] * w.half * reach * i) / steps + 1, w.y + (v[1] * w.half * reach * i) / steps + 1);
+      await sleep(16);
+    }
     await sleep(200);
     if (midShot) await this.shot(midShot);
     await m.up();

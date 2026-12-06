@@ -86,9 +86,22 @@ export const PILE2 = 'token_10027_ironmn_pile2';
 export const CRAB = 'token_10027_ironmn_pile3';
 const DEVICES = new Set([PILE1, PILE2, CRAB]);
 /** 节约经费's range when the data carries none: his tile and the 8 around it (x-4). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** A device's 1-1 when its def carries none: its tile and the one it faces. */
-const FRONT1 = Object.freeze([[0, 0], [0, 1]]);
+const FRONT1 = Object.freeze([
+  [0, 0],
+  [0, 1],
+]);
 /** 铁钳号·原型机's skill: PRTS 备注 "伤害半径1.1"; projectile_chr_ironmn_pile3 `_speed` 10. */
 const CRAB_SPLASH = 1.1;
 const CRAB_SPEED = 10;
@@ -107,7 +120,8 @@ const isOp = (a) => !!a && a.kind === 'op' && a.side === 'ally';
  * A 工匠's <支援装置> state for the battle: `stock` (持有), `cap` (持有上限), `devices` (its pieces). Shared with 娜斯提
  * (op-nasti.js).
  */
-export const deviceState = (unit) => unit.mem.craftsman ?? (unit.mem.craftsman = { stock: 0, cap: 0, devices: new Set() });
+export const deviceState = (unit) =>
+  unit.mem.craftsman ?? (unit.mem.craftsman = { stock: 0, cap: 0, devices: new Set() });
 /** The owner's devices standing on the field. */
 export const devicesUp = (unit) => [...deviceState(unit).devices].filter((d) => up(d));
 /** Stock +n, capped at the 持有上限 (RechargeToken). */
@@ -122,22 +136,41 @@ export function rechargeDevices(unit, n) {
  */
 export function deviceAura(battle, dev, { key, select, mods, sig = () => 0 }) {
   const held = new Map(); // operator → signature it was given
-  const drop = (a) => { if (a.findBuff(key)) battle.removeBuff(a, key); held.delete(a); };
-  battle.on('tick', () => {
-    if (!up(dev)) { for (const a of [...held.keys()]) drop(a); return; }
-    const want = select();
-    const s = sig();
-    for (const a of [...held.keys()]) if (!want.includes(a) || !up(a)) drop(a);
-    for (const a of want) {
-      if (!up(a)) continue;
-      if (held.get(a) === s && a.findBuff(key)) continue;
-      const m = mods(a);
-      if (!Object.keys(m).length) { drop(a); continue; }
-      battle.addBuff(a, { key, mods: m, source: dev, tags: ['talent', 'device'] });
-      held.set(a, s);
-    }
-  }, { owner: dev });
-  battle.on('death', (ctx) => { if (ctx.unit === dev) for (const a of [...held.keys()]) drop(a); }, { owner: dev, priority: 10 });
+  const drop = (a) => {
+    if (a.findBuff(key)) battle.removeBuff(a, key);
+    held.delete(a);
+  };
+  battle.on(
+    'tick',
+    () => {
+      if (!up(dev)) {
+        for (const a of [...held.keys()]) drop(a);
+        return;
+      }
+      const want = select();
+      const s = sig();
+      for (const a of [...held.keys()]) if (!want.includes(a) || !up(a)) drop(a);
+      for (const a of want) {
+        if (!up(a)) continue;
+        if (held.get(a) === s && a.findBuff(key)) continue;
+        const m = mods(a);
+        if (!Object.keys(m).length) {
+          drop(a);
+          continue;
+        }
+        battle.addBuff(a, { key, mods: m, source: dev, tags: ['talent', 'device'] });
+        held.set(a, s);
+      }
+    },
+    { owner: dev },
+  );
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit === dev) for (const a of [...held.keys()]) drop(a);
+    },
+    { owner: dev, priority: 10 },
+  );
 }
 
 /** Operators of our side standing on `keys` (absolute tile keys), the device itself excluded. */
@@ -159,71 +192,101 @@ export function opsOn(battle, dev, keys, { ignoreSelect = false } = {}) {
  * not when it leaves with its owner: `dev.mem.withOwner`), `onBack(dev)` when it is back. Shared with 娜斯提 (op-nasti.js).
  */
 export function deviceReturn(battle, dev, owner, { onLeave = null, costOf = null, onBack = null } = {}) {
-  battle.on('death', (ctx) => {
-    if (ctx.unit !== dev || battle.finished) return;
-    if (!dev.mem.withOwner && onLeave) onLeave(dev);
-    dev.mem.withOwner = false;
-    dev.removed = false;   // the piece stays its tile's (content/tokens.js enableRespawn): back there later
-    const at = battle.time + Math.max(0, num(dev.base.respawnTime));
-    const seq = (dev.mem.returnSeq ?? 0) + 1;
-    dev.mem.returnSeq = seq;
-    const tryBack = () => {
-      if (battle.finished || dev.alive || dev.removed || dev.mem.returnSeq !== seq) return;
-      const st = deviceState(owner);
-      if (battle.time + 1e-9 >= at && up(owner) && st.stock > 0) {
-        const cost = Math.max(0, costOf ? costOf(dev) : num(dev.base.cost));
-        const ps = battle.getPlayer(dev.ownerId);
-        if (ps && ps.dp + 1e-9 >= cost && battle.redeploy(dev, { free: true })) {
-          ps.dp = Math.max(0, ps.dp - cost);
-          st.stock--;
-          battle.fx('summon', { x: dev.x, y: dev.y, id: dev.id, src: owner.id });
-          if (onBack) onBack(dev);
-          return;
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit !== dev || battle.finished) return;
+      if (!dev.mem.withOwner && onLeave) onLeave(dev);
+      dev.mem.withOwner = false;
+      dev.removed = false; // the piece stays its tile's (content/tokens.js enableRespawn): back there later
+      const at = battle.time + Math.max(0, num(dev.base.respawnTime));
+      const seq = (dev.mem.returnSeq ?? 0) + 1;
+      dev.mem.returnSeq = seq;
+      const tryBack = () => {
+        if (battle.finished || dev.alive || dev.removed || dev.mem.returnSeq !== seq) return;
+        const st = deviceState(owner);
+        if (battle.time + 1e-9 >= at && up(owner) && st.stock > 0) {
+          const cost = Math.max(0, costOf ? costOf(dev) : num(dev.base.cost));
+          const ps = battle.getPlayer(dev.ownerId);
+          if (ps && ps.dp + 1e-9 >= cost && battle.redeploy(dev, { free: true })) {
+            ps.dp = Math.max(0, ps.dp - cost);
+            st.stock--;
+            battle.fx('summon', { x: dev.x, y: dev.y, id: dev.id, src: owner.id });
+            if (onBack) onBack(dev);
+            return;
+          }
         }
-      }
-      battle.after(Math.max(RETRY, at - battle.time), tryBack, { owner: dev });
-    };
-    battle.after(Math.max(0, at - battle.time), tryBack, { owner: dev });
-  }, { owner: dev, priority: -10 });
+        battle.after(Math.max(RETRY, at - battle.time), tryBack, { owner: dev });
+      };
+      battle.after(Math.max(0, at - battle.time), tryBack, { owner: dev });
+    },
+    { owner: dev, priority: -10 },
+  );
 }
 
 /** The owner leaving withdraws its devices on the field (die_to_kill_token / KillTokens), but those `keep(dev)` spares. */
 export function devicesLeaveWithOwner(battle, owner, keep = null) {
-  battle.on('death', (ctx) => {
-    if (ctx.unit !== owner) return;
-    for (const d of devicesUp(owner)) {
-      if (keep && keep(d)) continue;
-      d.mem.withOwner = true;
-      battle.retreat(d, { reason: 'expired' });
-    }
-  }, { owner });
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit !== owner) return;
+      for (const d of devicesUp(owner)) {
+        if (keep && keep(d)) continue;
+        d.mem.withOwner = true;
+        battle.retreat(d, { reason: 'expired' });
+      }
+    },
+    { owner },
+  );
 }
 
 export default {
   char_4072_ironmn: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const grid1 = talentGrid(chess, 1) ?? X4;
-    const extraCnt = num(traitBb(chess).cnt);             // CRA-X: 持有上限+1 (and trigger_charge_token +1)
+    const extraCnt = num(traitBb(chess).cnt); // CRA-X: 持有上限+1 (and trigger_charge_token +1)
     const cnt = num(t0.cnt, 3) + extraCnt;
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
 
     /** Device kit (`dev` = the piece, `owner` = 白铁). */
     const deviceKit = (dev, owner) => {
       const def = dev.def;
       const sk = def.skill ?? null;
       const tb = sk?.bb ?? {};
-      const aspd = num(tokBb(def, 'attack_speed').attack_speed);        // CRA-Y stage 2+ (the token's module talent)
+      const aspd = num(tokBb(def, 'attack_speed').attack_speed); // CRA-Y stage 2+ (the token's module talent)
       const grid = dev.rangeGrid ?? def.rangeGrid ?? FRONT1;
       const keys = () => absoluteRangeKeys(grid, dev.tileR, dev.tileC, dev.dir, 0);
       const s1On = () => up(owner) && !!owner.skill?.active && owner.skill.id === S1;
       const s2On = () => up(owner) && !!owner.skill?.active && owner.skill.id === S2;
       const common = (battle) => {
-        battle.addBuff(dev, { key: 'ironmn:device', flags: { untargetable: true, noHeal: true, ...(dev.defId === CRAB ? { isolated: true, noDisplace: true } : { invulnerable: true }) }, persist: true, allowDead: true });
+        battle.addBuff(dev, {
+          key: 'ironmn:device',
+          flags: {
+            untargetable: true,
+            noHeal: true,
+            ...(dev.defId === CRAB ? { isolated: true, noDisplace: true } : { invulnerable: true }),
+          },
+          persist: true,
+          allowDead: true,
+        });
         if (aspd) {
           // CRA-Y: "自身装置天赋生效的干员攻击速度+6（此效果不受技能影响）" — on the operators the device's talent reaches
-          const reach = dev.defId === CRAB
-            ? () => opsOn(battle, dev, [dev.tileR * COLS + dev.tileC, (([r, c]) => r * COLS + c)(frontOf(dev.tileR, dev.tileC, dev.dir, -1))], { ignoreSelect: true })
-            : () => opsOn(battle, dev, keys());
+          const reach =
+            dev.defId === CRAB
+              ? () =>
+                  opsOn(
+                    battle,
+                    dev,
+                    [
+                      dev.tileR * COLS + dev.tileC,
+                      (([r, c]) => r * COLS + c)(frontOf(dev.tileR, dev.tileC, dev.dir, -1)),
+                    ],
+                    { ignoreSelect: true },
+                  )
+              : () => opsOn(battle, dev, keys());
           deviceAura(battle, dev, { key: `ironmn:aspd:${dev.id}`, select: reach, mods: () => ({ aspd }) });
         }
       };
@@ -237,8 +300,12 @@ export default {
           install(battle) {
             common(battle);
             // 支援火力: ATK +atk on the operators of its 1-1 (×talent_scale while 白铁's S1 runs)
-            deviceAura(battle, dev, { key: `ironmn:pile1:${dev.id}`, select: () => opsOn(battle, dev, keys()),
-              sig: () => (s1On() ? 1 : 0), mods: () => ({ atkPct: atk * (s1On() ? scale : 1) }) });
+            deviceAura(battle, dev, {
+              key: `ironmn:pile1:${dev.id}`,
+              select: () => opsOn(battle, dev, keys()),
+              sig: () => (s1On() ? 1 : 0),
+              mods: () => ({ atkPct: atk * (s1On() ? scale : 1) }),
+            });
           },
         };
       }
@@ -254,35 +321,57 @@ export default {
           install(battle) {
             common(battle);
             const m = { mode: null, next: new Map(), bleedAt: Infinity };
-            battle.on('deploy', (ctx) => { if (ctx.unit === dev) { m.mode = null; m.next.clear(); } }, { owner: dev });
-            battle.on('tick', () => {
-              if (!up(dev)) return;
-              const mode = s2On() ? 'S2' : 'default';
-              if (mode !== m.mode) { m.mode = mode; m.next.clear(); m.bleedAt = battle.time + 1; } // the buffs re-made on a mode switch
-              const every = mode === 'S2' ? iS2 : iDef;
-              // 战地补给: 1 SP every `every` s to each operator staying on its 1-1
-              const now = opsOn(battle, dev, keys());
-              for (const a of [...m.next.keys()]) if (!now.includes(a)) m.next.delete(a);
-              for (const a of now) {
-                if (!m.next.has(a)) { m.next.set(a, battle.time + every); continue; }
-                if (battle.time + 1e-9 < m.next.get(a)) continue;
-                m.next.set(a, m.next.get(a) + every);
-                if (giveSp(a, 1, 'device') > 0) battle.fx('spGift', { x: a.x, y: a.y, id: a.id, from: dev.id });
-              }
-              // 每秒流失0.4%生命 (S2: ×2): a 流失, invulnerable or not
-              if (battle.time + 1e-9 >= m.bleedAt) {
-                m.bleedAt += 1;
-                const r = mode === 'S2' ? hpS2 : hpDef;
-                if (r > 0) battle.loseHp(dev, dev.s.maxHp * r, { source: dev, tags: ['device'] });
-              }
-            }, { owner: dev });
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === dev) {
+                  m.mode = null;
+                  m.next.clear();
+                }
+              },
+              { owner: dev },
+            );
+            battle.on(
+              'tick',
+              () => {
+                if (!up(dev)) return;
+                const mode = s2On() ? 'S2' : 'default';
+                if (mode !== m.mode) {
+                  m.mode = mode;
+                  m.next.clear();
+                  m.bleedAt = battle.time + 1;
+                } // the buffs re-made on a mode switch
+                const every = mode === 'S2' ? iS2 : iDef;
+                // 战地补给: 1 SP every `every` s to each operator staying on its 1-1
+                const now = opsOn(battle, dev, keys());
+                for (const a of [...m.next.keys()]) if (!now.includes(a)) m.next.delete(a);
+                for (const a of now) {
+                  if (!m.next.has(a)) {
+                    m.next.set(a, battle.time + every);
+                    continue;
+                  }
+                  if (battle.time + 1e-9 < m.next.get(a)) continue;
+                  m.next.set(a, m.next.get(a) + every);
+                  if (giveSp(a, 1, 'device') > 0) battle.fx('spGift', { x: a.x, y: a.y, id: a.id, from: dev.id });
+                }
+                // 每秒流失0.4%生命 (S2: ×2): a 流失, invulnerable or not
+                if (battle.time + 1e-9 >= m.bleedAt) {
+                  m.bleedAt += 1;
+                  const r = mode === 'S2' ? hpS2 : hpDef;
+                  if (r > 0) battle.loseHp(dev, dev.s.maxHp * r, { source: dev, tags: ['device'] });
+                }
+              },
+              { owner: dev },
+            );
           },
         };
       }
       // 铁钳号·原型机
       const dr = num(tokBb(def, 'damage_resistance').damage_resistance);
       const healRatio = num(def.traitBb?.hp_ratio, 0.01);
-      const atkScale = num(tb.atk_scale, 1), atkScale2 = num(tb.atk_scale_2, 0), loss = num(tb.hp_ratio);
+      const atkScale = num(tb.atk_scale, 1),
+        atkScale2 = num(tb.atk_scale_2, 0),
+        loss = num(tb.hp_ratio);
       const skillGrid = sk?.rangeGrid ?? grid;
       return {
         skill: {
@@ -296,45 +385,102 @@ export default {
             const target = list[0] ?? null;
             if (loss > 0) battle.loseHp(unit, unit.s.maxHp * loss, { source: unit, tags: ['device'] });
             if (!target || !(atk > 0)) return;
-            battle.addProjectile({ from: unit, target, speed: CRAB_SPEED, visual: 'bomb', source: unit, hitDead: true,
+            battle.addProjectile({
+              from: unit,
+              target,
+              speed: CRAB_SPEED,
+              visual: 'bomb',
+              source: unit,
+              hitDead: true,
               onHit: ({ target: t, x, y }) => {
-                if (t && t.alive) battle.dealDamage(unit, t, { amount: atk * atkScale, type: 'phys', isSkill: true, tags: ['summon', 'skill'] });
-                const cx = t ? t.x : x, cy = t ? t.y : y;
+                if (t && t.alive)
+                  battle.dealDamage(unit, t, {
+                    amount: atk * atkScale,
+                    type: 'phys',
+                    isSkill: true,
+                    tags: ['summon', 'skill'],
+                  });
+                const cx = t ? t.x : x,
+                  cy = t ? t.y : y;
                 if (atkScale2 > 0) {
                   for (const e of battle.foesInRadius(cx, cy, CRAB_SPLASH, true)) {
                     if (e === target || !e.alive) continue;
-                    battle.dealDamage(unit, e, { amount: atk * atkScale2, type: 'phys', isSkill: true, tags: ['summon', 'skill'] });
+                    battle.dealDamage(unit, e, {
+                      amount: atk * atkScale2,
+                      type: 'phys',
+                      isSkill: true,
+                      tags: ['summon', 'skill'],
+                    });
                   }
                 }
                 battle.fx('aoe', { x: cx, y: cy, radius: CRAB_SPLASH, id: unit.id, skill: 'ironmn:crab' });
-              } });
+              },
+            });
           },
         },
         trait: { noAttack: true, canHitFly: true },
         talents: [],
         install(battle) {
           common(battle);
-          battle.on('deploy', (ctx) => { if (ctx.unit === dev) battle.setAllyTarget(dev, true); }, { owner: dev });
-          battle.on('death', (ctx) => { if (ctx.unit === dev) battle.setAllyTarget(dev, false); }, { owner: dev, priority: 5 });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit === dev) battle.setAllyTarget(dev, true);
+            },
+            { owner: dev },
+          );
+          battle.on(
+            'death',
+            (ctx) => {
+              if (ctx.unit === dev) battle.setAllyTarget(dev, false);
+            },
+            { owner: dev, priority: 5 },
+          );
           // trait: every damage cancelled; 受击回复 +1 SP; a 工匠 operator's damage heals it hp_ratio of its max HP
-          battle.on('hit', (ctx) => {
-            if (ctx.target !== dev || !up(dev)) return;
-            ctx.dmg.cancel = true;
-            if (dev.skill && !dev.skill.active) dev.skill.gainSp(1, 'hurt');
-            const src = ctx.source ?? ctx.credit;
-            if (src && src.kind === 'op' && src.def?.profession === 'SUPPORT' && src.profile?.sub === 'craftsman' && healRatio > 0) {
-              battle.heal(dev, dev, dev.s.maxHp * healRatio, { self: true, ignoreHealFree: true });
-            }
-          }, { owner: dev, priority: 100 });
-          battle.on('elementHit', (ctx) => { if (ctx.target === dev) ctx.dmg.cancel = true; }, { owner: dev });   // 元素免疫
-          battle.on('beforeStatus', (ctx) => { if (ctx.target === dev && CRAB_IMMUNE.has(ctx.status)) ctx.cancel = true; }, { owner: dev });
+          battle.on(
+            'hit',
+            (ctx) => {
+              if (ctx.target !== dev || !up(dev)) return;
+              ctx.dmg.cancel = true;
+              if (dev.skill && !dev.skill.active) dev.skill.gainSp(1, 'hurt');
+              const src = ctx.source ?? ctx.credit;
+              if (
+                src &&
+                src.kind === 'op' &&
+                src.def?.profession === 'SUPPORT' &&
+                src.profile?.sub === 'craftsman' &&
+                healRatio > 0
+              ) {
+                battle.heal(dev, dev, dev.s.maxHp * healRatio, { self: true, ignoreHealFree: true });
+              }
+            },
+            { owner: dev, priority: 100 },
+          );
+          battle.on(
+            'elementHit',
+            (ctx) => {
+              if (ctx.target === dev) ctx.dmg.cancel = true;
+            },
+            { owner: dev },
+          ); // 元素免疫
+          battle.on(
+            'beforeStatus',
+            (ctx) => {
+              if (ctx.target === dev && CRAB_IMMUNE.has(ctx.status)) ctx.cancel = true;
+            },
+            { owner: dev },
+          );
           // 团结的力量: the operator on its tile / the one behind it — physical damage taken ×(1 − damage_resistance), per device
           if (dr > 0) {
             const behind = () => {
               const [r, c] = frontOf(dev.tileR, dev.tileC, dev.dir, -1);
               return opsOn(battle, dev, [dev.tileR * COLS + dev.tileC, r * COLS + c], { ignoreSelect: true });
             };
-            deviceAura(battle, dev, { key: `ironmn:crab:${dev.id}`, select: behind, mods: () => ({ physTakenMul: 1 - dr }) });
+            deviceAura(battle, dev, {
+              key: `ironmn:crab:${dev.id}`,
+              select: behind,
+              mods: () => ({ physTakenMul: 1 - dr }),
+            });
           }
         },
       };
@@ -345,7 +491,9 @@ export default {
         [S1]: {
           kind: 'duration',
           attack: { atkScale: num(b1['attack@atk_scale'], 1) },
-          onStart({ unit }) { rechargeDevices(unit, 1); },
+          onStart({ unit }) {
+            rechargeDevices(unit, 1);
+          },
           onEnd({ battle, unit }) {
             // 技能结束时所有场上的装置被销毁 (KillTokens)
             for (const d of devicesUp(unit)) battle.kill(d, null);
@@ -355,52 +503,79 @@ export default {
           kind: 'duration',
           mods: { atkPct: num(b2.atk), defPct: num(b2.def) },
           attack: { hitAllBlocked: true },
-          onEnd({ unit }) { rechargeDevices(unit, 1); },
+          onEnd({ unit }) {
+            rechargeDevices(unit, 1);
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk), aspd: num(b3.attack_speed) },
-          onStart({ unit }) { rechargeDevices(unit, 1); },
+          onStart({ unit }) {
+            rechargeDevices(unit, 1);
+          },
         },
       },
       talents: [
-        { install(battle, unit) {
-          // 战地工程师: his device pieces run the device kits (set up here, before the battle starts — as op-bgsnow.js); the
-          // stock refilled on each of his deployments; his devices leave with him (die_to_kill_token)
-          const st = deviceState(unit);
-          st.cap = cnt;
-          const prob = num(t1.prob), gain = num(t1.cnt, 1);
-          // 节约经费: a device of his leaving his x-4 ⇒ prob ⇒ +cnt
-          const onLeave = (dev) => {
-            if (!up(unit) || !absoluteRangeKeys(grid1, unit.tileR, unit.tileC, unit.dir, 0).includes(dev.tileR * COLS + dev.tileC)) return;
-            if (!(prob > 0) || !battle.rng.chance(prob)) return;
-            rechargeDevices(unit, gain);
-            battle.fx('spGift', { x: unit.x, y: unit.y, id: unit.id, from: dev.id });
-          };
-          for (const t of battle.allyUnits) {
-            if (t.kind !== 'token' || !DEVICES.has(t.defId) || t.ownerUnit !== unit || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, deviceKit(t, unit));
-            deviceReturn(battle, t, unit, { onLeave });
-            st.devices.add(t);
-          }
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) rechargeDevices(unit, cnt); }, { owner: unit });
-          devicesLeaveWithOwner(battle, unit);
-        } },
-        { install(battle, unit) {
-          // 节约经费 (the roll is the device lifecycle's, above); CRA-X stage 2+: SP +0.2/s while a device of his stands on
-          // his x-4 (one effect)
-          const spDef = [...deviceState(unit).devices].map((d) => num(tokBb(d.def, 'sp_recovery_per_sec').sp_recovery_per_sec)).find((v) => v > 0) ?? 0;
-          if (!(spDef > 0)) return;
-          const key = 'talent:ironmn:spRecover';
-          battle.on('tick', () => {
-            const area = new Set(absoluteRangeKeys(grid1, unit.tileR, unit.tileC, unit.dir, 0));
-            const want = up(unit) && devicesUp(unit).some((d) => area.has(d.tileR * COLS + d.tileC));
-            const has = unit.findBuff(key);
-            if (want && !has) battle.addBuff(unit, { key, mods: { spRecoveryFlat: spDef }, tags: ['talent'] });
-            else if (!want && has) battle.removeBuff(unit, key);
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 战地工程师: his device pieces run the device kits (set up here, before the battle starts — as op-bgsnow.js); the
+            // stock refilled on each of his deployments; his devices leave with him (die_to_kill_token)
+            const st = deviceState(unit);
+            st.cap = cnt;
+            const prob = num(t1.prob),
+              gain = num(t1.cnt, 1);
+            // 节约经费: a device of his leaving his x-4 ⇒ prob ⇒ +cnt
+            const onLeave = (dev) => {
+              if (
+                !up(unit) ||
+                !absoluteRangeKeys(grid1, unit.tileR, unit.tileC, unit.dir, 0).includes(dev.tileR * COLS + dev.tileC)
+              )
+                return;
+              if (!(prob > 0) || !battle.rng.chance(prob)) return;
+              rechargeDevices(unit, gain);
+              battle.fx('spGift', { x: unit.x, y: unit.y, id: unit.id, from: dev.id });
+            };
+            for (const t of battle.allyUnits) {
+              if (t.kind !== 'token' || !DEVICES.has(t.defId) || t.ownerUnit !== unit || t.alive || t.deployed)
+                continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, deviceKit(t, unit));
+              deviceReturn(battle, t, unit, { onLeave });
+              st.devices.add(t);
+            }
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) rechargeDevices(unit, cnt);
+              },
+              { owner: unit },
+            );
+            devicesLeaveWithOwner(battle, unit);
+          },
+        },
+        {
+          install(battle, unit) {
+            // 节约经费 (the roll is the device lifecycle's, above); CRA-X stage 2+: SP +0.2/s while a device of his stands on
+            // his x-4 (one effect)
+            const spDef =
+              [...deviceState(unit).devices]
+                .map((d) => num(tokBb(d.def, 'sp_recovery_per_sec').sp_recovery_per_sec))
+                .find((v) => v > 0) ?? 0;
+            if (!(spDef > 0)) return;
+            const key = 'talent:ironmn:spRecover';
+            battle.on(
+              'tick',
+              () => {
+                const area = new Set(absoluteRangeKeys(grid1, unit.tileR, unit.tileC, unit.dir, 0));
+                const want = up(unit) && devicesUp(unit).some((d) => area.has(d.tileR * COLS + d.tileC));
+                const has = unit.findBuff(key);
+                if (want && !has) battle.addBuff(unit, { key, mods: { spRecoveryFlat: spDef }, tags: ['talent'] });
+                else if (!want && has) battle.removeBuff(unit, key);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
     };
   },

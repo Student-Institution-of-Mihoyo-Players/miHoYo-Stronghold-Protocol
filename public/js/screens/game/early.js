@@ -15,4 +15,5 @@ export const keepEarly = (e) => Array.isArray(e) && (STATE_EV.has(e[0]) || fxFor
  * (GitHub PR #292 by @LimitlessHPPK handed over the whole list; its hold of a cast that arrives before its unit,
  * audio.js `pendingSkill`, is what the live path needs, and `onEv` already forwards the full list).
  */
-export const audioEarly = (early) => (Array.isArray(early) ? early.filter((e) => Array.isArray(e) && e[0] === 'spawn') : []);
+export const audioEarly = (early) =>
+  Array.isArray(early) ? early.filter((e) => Array.isArray(e) && e[0] === 'spawn') : [];

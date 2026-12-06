@@ -11,21 +11,63 @@ import * as S from '../support/index.js';
 import { absoluteRangeKeys } from '../../targeting.js';
 import { COLS, ROWS } from '../../constants.js';
 
-const ids = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+const ids = (s) =>
+  String(s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 /** Official range grids, offsets facing RIGHT (range_table.json). */
 const GRIDS = Object.freeze({
   '0-1': Object.freeze([[0, 0]]),
-  '1-1': Object.freeze([[0, 0], [0, 1]]),
+  '1-1': Object.freeze([
+    [0, 0],
+    [0, 1],
+  ]),
   '1-5': Object.freeze([[0, 1]]),
-  'x-5': Object.freeze([[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]]),
-  'x-4': Object.freeze([[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1]]),
+  'x-5': Object.freeze([
+    [1, 0],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [-1, 0],
+  ]),
+  'x-4': Object.freeze([
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [1, -1],
+    [1, 0],
+    [1, 1],
+  ]),
   'b-4': Object.freeze([[0, -1]]),
-  'x-1': Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]),
+  'x-1': Object.freeze([
+    [2, 0],
+    [1, -1],
+    [1, 0],
+    [1, 1],
+    [0, -2],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [-2, 0],
+  ]),
 });
 
 /** ep_type → the burst-lock buff key. WATER is 侵蚀. */
-const EP_LOCK = Object.freeze({ WATER: 'erosionBurst', FIRE: 'burnBurst', SANITY: 'neuralBurst', DARK: 'apoptosisBurst' });
+const EP_LOCK = Object.freeze({
+  WATER: 'erosionBurst',
+  FIRE: 'burnBurst',
+  SANITY: 'neuralBurst',
+  DARK: 'apoptosisBurst',
+});
 
 /**
  * [ASSUMED] bond id of 【乌萨斯】 for the temp-layer extra. The blackboard names no bond; the text does, and every
@@ -102,10 +144,16 @@ function allyOpsInRange(battle, it) {
 
 function bondsOf(battle, it) {
   switch (it.bbStr.bond_type) {
-    case 'bond_self': return S.unitBonds(it.unit).filter((b) => S.bondActive(battle, it.unit.ownerId, b));
-    case 'bond_actived_maxstack': { const b = S.topActiveBond(battle, it.unit.ownerId); return b ? [b] : []; }
-    case 'bond_allinrange': return [];
-    default: return ids(it.bbStr.bond_id);
+    case 'bond_self':
+      return S.unitBonds(it.unit).filter((b) => S.bondActive(battle, it.unit.ownerId, b));
+    case 'bond_actived_maxstack': {
+      const b = S.topActiveBond(battle, it.unit.ownerId);
+      return b ? [b] : [];
+    }
+    case 'bond_allinrange':
+      return [];
+    default:
+      return ids(it.bbStr.bond_id);
   }
 }
 
@@ -121,15 +169,22 @@ export function gainLike(battle, it, { capKey = null, source = null, bonds = nul
   const amt = n == null ? amountOf(it) : n;
   if (!list.length || !(amt > 0)) return 0;
   return S.gainLayers(battle, {
-    playerId: it.unit.ownerId, bonds: list, n: amt, requireActive: true,
-    source: source || it.unit, reason: 'garrison', cap: it.cap, capKey: capKey || it.capKey,
+    playerId: it.unit.ownerId,
+    bonds: list,
+    n: amt,
+    requireActive: true,
+    source: source || it.unit,
+    reason: 'garrison',
+    cap: it.cap,
+    capKey: capKey || it.capKey,
   });
 }
 
 function bondSteps(battle, it) {
   const div = Math.max(1, S.num(it.bb.denominator, 1));
   let sum = 0;
-  for (const b of ids(it.bbStr.bond_id)) if (S.bondActive(battle, it.unit.ownerId, b)) sum += S.bondLayers(battle, it.unit.ownerId, b);
+  for (const b of ids(it.bbStr.bond_id))
+    if (S.bondActive(battle, it.unit.ownerId, b)) sum += S.bondLayers(battle, it.unit.ownerId, b);
   return Math.floor(sum / div);
 }
 
@@ -223,9 +278,10 @@ function queueBenchCut(battle, uid, cut) {
  */
 function runMinusRespawn(battle, it) {
   ensureRespawnHook(battle);
-  const cut = S.num(it.bb.is_ratio, 0) === 1
-    ? { ratio: true, value: S.num(it.bb.remaining_respawn_time, 1) }
-    : { ratio: false, value: S.num(it.bb.remaining_respawn_time, 0) };
+  const cut =
+    S.num(it.bb.is_ratio, 0) === 1
+      ? { ratio: true, value: S.num(it.bb.remaining_respawn_time, 1) }
+      : { ratio: false, value: S.num(it.bb.remaining_respawn_time, 0) };
   const host = it.unit;
   if (S.num(it.bb.use_to_attackrange, 0) === 1) {
     for (const t of battle.allyUnits) {
@@ -334,7 +390,9 @@ const PAYLOADS = {
   act3autochess_gar_effect_addsp_inrange: runAddSp,
   act3autochess_gar_effect_minus_respawn: runMinusRespawn,
   act3autochess_gar_effect_bondstackmax: applyStackMax,
-  'act3autochess_gar_effect_switchcharinhand[trigger]'(battle, it) { summonFromBench(battle, it); },
+  'act3autochess_gar_effect_switchcharinhand[trigger]'(battle, it) {
+    summonFromBench(battle, it);
+  },
 };
 
 /** Run the child garrison a trigger_buff parent points at, once. */
@@ -347,8 +405,17 @@ export function runChild(battle, parent) {
   const bb = g.bb || {};
   const cap = S.num(bb.max_add_count_per_battle, 0) > 0 ? S.num(bb.max_add_count_per_battle) : Infinity;
   fn(battle, {
-    unit: parent.unit, g, gid: g.garrisonId, key: g.effectKey, bb, bbStr: g.bbStr || {},
-    cap, capKey: `gar:${g.garrisonId}:${parent.unit.id}`, cnt: 0, k: -1, payload: true,
+    unit: parent.unit,
+    g,
+    gid: g.garrisonId,
+    key: g.effectKey,
+    bb,
+    bbStr: g.bbStr || {},
+    cap,
+    capKey: `gar:${g.garrisonId}:${parent.unit.id}`,
+    cnt: 0,
+    k: -1,
+    payload: true,
   });
 }
 
@@ -379,7 +446,10 @@ export function ursusTempExtra(battle, playerId) {
 
 function runBattleStart(battle, it) {
   if (it.payload) return;
-  if (it.bbStr.garrison_type === 'garrison_trigger_buff') { runChild(battle, it); return; }
+  if (it.bbStr.garrison_type === 'garrison_trigger_buff') {
+    runChild(battle, it);
+    return;
+  }
   if (S.num(it.bb.bond_add_as_tmp, 0) !== 1) return;
   const n = amountOf(it);
   if (!(n > 0)) return;
@@ -426,7 +496,9 @@ export const REGULATION_INSTALLERS = {
   act3autochess_gar_effect_addsp_inrange() {},
   act3autochess_gar_effect_minus_respawn() {},
   act3autochess_gar_effect_bondstackmax(battle, list) {
-    const run = () => { for (const it of list) if (!it.payload) applyStackMax(battle, it); };
+    const run = () => {
+      for (const it of list) if (!it.payload) applyStackMax(battle, it);
+    };
     onBattleStart(battle, run);
   },
   'act3autochess_gar_effect_switchcharinhand[trigger]'(battle, list) {
@@ -481,7 +553,9 @@ export const REGULATION_INSTALLERS = {
         if (!dealers.some((d) => d === source || d === credit)) continue;
         // [ASSUMED] each damaging hit (amount > 0) refreshes one slow; 0 damage does not. Bands do not stack.
         battle.addBuff(target, {
-          key: `gar:${it.gid}:slow`, duration: S.num(it.bb.slow_duration, 0), refresh: 'replace',
+          key: `gar:${it.gid}:slow`,
+          duration: S.num(it.bb.slow_duration, 0),
+          refresh: 'replace',
           mods: { moveMul: 1 + S.num(it.bb.numerator, 0) * steps },
         });
       }
@@ -489,7 +563,9 @@ export const REGULATION_INSTALLERS = {
   },
   act3autochess_gar_effect_attrbybond_inrange(battle, list) {
     // [ASSUMED] the bonus is recomputed when the layer band changes and replaced, not stacked.
-    const run = () => { for (const it of list) refreshAura(battle, it); };
+    const run = () => {
+      for (const it of list) refreshAura(battle, it);
+    };
     onBattleStart(battle, run);
     battle.on('layerGain', run);
   },
@@ -514,7 +590,9 @@ export const REGULATION_INSTALLERS = {
     });
   },
   act3autochess_gar_event_battlestart(battle, list) {
-    onBattleStart(battle, () => { for (const it of list) runBattleStart(battle, it); });
+    onBattleStart(battle, () => {
+      for (const it of list) runBattleStart(battle, it);
+    });
   },
   act3autochess_gar_event_onstart_inrange(battle, list) {
     battle.on('deploy', ({ unit }) => {

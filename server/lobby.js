@@ -236,7 +236,16 @@
 import { aiTakeover, resetAiTakeover, reconcileAiTakeover, afterReconcile } from './aiTakeover.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { DIFFICULTIES, ERR, MAX_SEATS, MAX_SPECTATORS, ROOM_CODE_LEN, modeIdFor } from '../shared/constants.js';
-import { checkLoadout, checkLoadoutOps, cultivationCharIds, checkNotOwned, checkDiyPicks, charPotentialChanges, checkSkinSelection, operatorCharIds } from '../shared/protocol.js';
+import {
+  checkLoadout,
+  checkLoadoutOps,
+  cultivationCharIds,
+  checkNotOwned,
+  checkDiyPicks,
+  charPotentialChanges,
+  checkSkinSelection,
+  operatorCharIds,
+} from '../shared/protocol.js';
 import { encode, isErrCode, sendRaw, sendSession } from './net.js';
 import { getData as defaultGetData, lookup } from './data.js';
 import { Match as DefaultMatch } from './match/Match.js';
@@ -255,16 +264,16 @@ export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /** Tunables. */
 export const LOBBY_DEFAULTS = Object.freeze({
-  lobbyGraceMs: 60_000,   // disconnected humans keep their lobby seat this long
+  lobbyGraceMs: 60_000, // disconnected humans keep their lobby seat this long
   maxRooms: 1000,
-  maxRoomsPerAddr: 16,    // rooms created from one client network that may exist at once (0 = unlimited)
-  maxMatchesPerAddr: 8,   // matches started from one client network that may run at once (0 = unlimited)
-  resyncMinGapMs: 1000,   // heavy resyncs (match state / result replay) per session at most this often on repeated hellos
+  maxRoomsPerAddr: 16, // rooms created from one client network that may exist at once (0 = unlimited)
+  maxMatchesPerAddr: 8, // matches started from one client network that may run at once (0 = unlimited)
+  resyncMinGapMs: 1000, // heavy resyncs (match state / result replay) per session at most this often on repeated hellos
   soloReconnectWindowMs: null, // a dropped solo run stays resumable this long (null = data singleReconnectTime, 24 h)
-  versionVoteMs: 60_000,  // an open version vote is cancelled after this long (header "Official versions") [ASSUMED]
-  versionRetryMs: 5_000,  // no new version proposal this long after a declined or expired vote [ASSUMED]
+  versionVoteMs: 60_000, // an open version vote is cancelled after this long (header "Official versions") [ASSUMED]
+  versionRetryMs: 5_000, // no new version proposal this long after a declined or expired vote [ASSUMED]
   versionProposeGapMs: 300, // nor this soon after the last proposal (重刷's debounce)
-  roomCode: null,         // --room-code / roomCode: a fixed alliance key for every new room (null = random per room)
+  roomCode: null, // --room-code / roomCode: a fixed alliance key for every new room (null = random per room)
 });
 
 /** The stamp of a setting a version room's page sent before it reported the room's content ready (header). */
@@ -286,9 +295,10 @@ export const BOT_NAMES = Object.freeze(['AI·华法琳', 'AI·阿米娅', 'AI·�
 const OK = Object.freeze({ ok: true });
 const fail = (code, detail) => (detail ? { error: code, detail } : { error: code });
 /** A match's answer to a request as the platform replies it: OK, or its error (an unknown code: INTERNAL). */
-const matchAnswer = (res) => (res && typeof res === 'object' && res.error
-  ? fail(isErrCode(res.error) ? res.error : ERR.INTERNAL, typeof res.detail === 'string' ? res.detail : undefined)
-  : OK);
+const matchAnswer = (res) =>
+  res && typeof res === 'object' && res.error
+    ? fail(isErrCode(res.error) ? res.error : ERR.INTERNAL, typeof res.detail === 'string' ? res.detail : undefined)
+    : OK;
 const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 
 /**
@@ -309,14 +319,16 @@ const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 /** Deep-frozen copy of a checked loadout (shared by the session, the seat and the match's PlayerState). */
 function freezeLoadout(loadout) {
   const out = {};
-  for (const [id, e] of Object.entries(loadout || {})) out[id] = Object.freeze({ skill: e.skill, module: e.module ?? null });
+  for (const [id, e] of Object.entries(loadout || {}))
+    out[id] = Object.freeze({ skill: e.skill, module: e.module ?? null });
   return Object.freeze(out);
 }
 
 /** Deep-frozen copy of checked operator settings (0.2.2 潜能 / 练度; shared by the session, the seat and the match). */
 function freezeOps(ops) {
   const out = {};
-  for (const [id, e] of Object.entries(ops || {})) out[id] = Object.freeze({ potential: e.potential, cultivate: e.cultivate });
+  for (const [id, e] of Object.entries(ops || {}))
+    out[id] = Object.freeze({ potential: e.potential, cultivate: e.cultivate });
   return Object.freeze(out);
 }
 
@@ -325,7 +337,10 @@ const OPS_IDS = new WeakMap();
 function opsCharIds(data) {
   if (!data || typeof data !== 'object') return new Set();
   let ids = OPS_IDS.get(data);
-  if (!ids) { ids = cultivationCharIds(data.chess, data.backups); OPS_IDS.set(data, ids); }
+  if (!ids) {
+    ids = cultivationCharIds(data.chess, data.backups);
+    OPS_IDS.set(data, ids);
+  }
   return ids;
 }
 
@@ -339,9 +354,13 @@ function cardCharIds(data) {
   if (ids) return ids;
   ids = new Set();
   const chess = data.chess && typeof data.chess === 'object' ? data.chess : null;
-  if (chess) for (const c of Object.values(chess)) if (c && !c.isDiy && c.visible !== false && typeof c.charId === 'string') ids.add(c.charId);
-  const pool = data.backups && typeof data.backups === 'object' && data.backups.diy && typeof data.backups.diy === 'object'
-    ? data.backups.diy.ownedPool : null;
+  if (chess)
+    for (const c of Object.values(chess))
+      if (c && !c.isDiy && c.visible !== false && typeof c.charId === 'string') ids.add(c.charId);
+  const pool =
+    data.backups && typeof data.backups === 'object' && data.backups.diy && typeof data.backups.diy === 'object'
+      ? data.backups.diy.ownedPool
+      : null;
   if (Array.isArray(pool)) for (const id of pool) if (typeof id === 'string' && id) ids.add(id);
   CARD_IDS.set(data, ids);
   return ids;
@@ -350,7 +369,8 @@ function cardCharIds(data) {
 /** Deep-frozen copy of checked 自选 picks (shared by the session, the seat and the match's PlayerState). */
 function freezeDiy(picks) {
   const out = {};
-  for (const [id, p] of Object.entries(picks || {})) out[id] = Object.freeze({ charId: p.charId, skillIndex: p.skillIndex, uniEquipId: p.uniEquipId ?? null });
+  for (const [id, p] of Object.entries(picks || {}))
+    out[id] = Object.freeze({ charId: p.charId, skillIndex: p.skillIndex, uniEquipId: p.uniEquipId ?? null });
   return Object.freeze(out);
 }
 
@@ -372,7 +392,8 @@ function freezeSkins(skins, hasOperator) {
 
 /** Do two skin selections hold the same pairs (a resend of the same map is not broadcast again)? */
 function sameSkins(a, b) {
-  const ka = a ? Object.keys(a) : [], kb = b ? Object.keys(b) : [];
+  const ka = a ? Object.keys(a) : [],
+    kb = b ? Object.keys(b) : [];
   return ka.length === kb.length && ka.every((k) => a[k] === b[k]);
 }
 
@@ -460,13 +481,17 @@ export class Room {
   }
 
   /** Does the room play a content set with gameplay plugins (its own cs; header "Gameplay plugins")? */
-  get modded() { return !!this.content && this.content.vanilla === false; }
+  get modded() {
+    return !!this.content && this.content.vanilla === false;
+  }
 
   /**
    * Must every member's page load and check the room's content before ready / start (header "Gameplay plugins",
    * "Official versions")? A set with gameplay plugins, or another official version than 第二期下半.
    */
-  get needsContent() { return this.modded || this.version !== DEFAULT_VERSION; }
+  get needsContent() {
+    return this.modded || this.version !== DEFAULT_VERSION;
+  }
 
   /** @param {string} playerId @returns {Seat | null} */
   seatOf(playerId) {
@@ -475,13 +500,19 @@ export class Room {
   }
 
   /** @param {string} playerId @returns {{ playerId: string, name: string, connected: boolean, content?: 'ready' | 'failed' | null, contentGen?: number } | null} */
-  spectatorOf(playerId) { return this.spectators.find((s) => s.playerId === playerId) || null; }
+  spectatorOf(playerId) {
+    return this.spectators.find((s) => s.playerId === playerId) || null;
+  }
 
   /** Lowest free seat index, or -1. */
-  freeSeat() { return this.seats.indexOf(null); }
+  freeSeat() {
+    return this.seats.indexOf(null);
+  }
 
   /** Humans that have not departed, in seat order. @returns {Seat[]} */
-  activeHumans() { return this.seats.filter((s) => s && !s.isBot && !s.left); }
+  activeHumans() {
+    return this.seats.filter((s) => s && !s.isBot && !s.left);
+  }
 
   /**
    * `room.state` frame (DESIGN §8.1) plus `inMatch`.
@@ -497,24 +528,61 @@ export class Room {
       difficulty: this.difficulty,
       aiPicksLast: this.aiPicksLast,
       inMatch: !!this.match,
-      seats: this.seats.map((s) => (s
-        ? { seat: s.seat, playerId: s.playerId, name: s.name, isBot: s.isBot, ready: s.ready, connected: s.connected && !s.left,
-          // a room with gameplay plugins (header "Gameplay plugins"): has this player's page loaded and checked its content?
-          ...(this.needsContent && !s.isBot ? { content: s.content || 'loading' } : {}),
-          // 名片干员 (room.card): only a human seat with a card carries the key
-          ...(!s.isBot && s.card ? { card: s.card } : {}),
-          // 干员皮肤 (room.skins, PUBLIC like Match.publicView().players[].skins): the seat card's outfit (header);
-          // only a human seat with a non-empty map carries the key
-          ...(!s.isBot && s.skins && Object.keys(s.skins).length ? { skins: s.skins } : {}) }
-        : null)),
-      spectators: this.spectators.map((s) => ({ playerId: s.playerId, name: s.name, connected: s.connected, ...(this.needsContent ? { content: /** @type {any} */ (s).content || 'loading' } : {}) })),
-      ...(this.content ? { content: this.content.trusted ? {...this.content, trusted:{...this.content.trusted, consent:Object.fromEntries(this.seats.filter(x => x && !x.isBot).map(x => [x.seat,x.consentCs === this.content.cs]))}} : this.content } : {}),
+      seats: this.seats.map((s) =>
+        s
+          ? {
+              seat: s.seat,
+              playerId: s.playerId,
+              name: s.name,
+              isBot: s.isBot,
+              ready: s.ready,
+              connected: s.connected && !s.left,
+              // a room with gameplay plugins (header "Gameplay plugins"): has this player's page loaded and checked its content?
+              ...(this.needsContent && !s.isBot ? { content: s.content || 'loading' } : {}),
+              // 名片干员 (room.card): only a human seat with a card carries the key
+              ...(!s.isBot && s.card ? { card: s.card } : {}),
+              // 干员皮肤 (room.skins, PUBLIC like Match.publicView().players[].skins): the seat card's outfit (header);
+              // only a human seat with a non-empty map carries the key
+              ...(!s.isBot && s.skins && Object.keys(s.skins).length ? { skins: s.skins } : {}),
+            }
+          : null,
+      ),
+      spectators: this.spectators.map((s) => ({
+        playerId: s.playerId,
+        name: s.name,
+        connected: s.connected,
+        ...(this.needsContent ? { content: /** @type {any} */ (s).content || 'loading' } : {}),
+      })),
+      ...(this.content
+        ? {
+            content: this.content.trusted
+              ? {
+                  ...this.content,
+                  trusted: {
+                    ...this.content.trusted,
+                    consent: Object.fromEntries(
+                      this.seats.filter((x) => x && !x.isBot).map((x) => [x.seat, x.consentCs === this.content.cs]),
+                    ),
+                  },
+                }
+              : this.content,
+          }
+        : {}),
       // another official version than 第二期下半, and its open vote (header "Official versions"): omitted otherwise, so a
       // default room's room.state stays identical
       ...(this.version !== DEFAULT_VERSION ? { version: this.version } : {}),
-      ...(this.versionVote ? { versionVote: { id: this.versionVote.id, proposerId: this.versionVote.proposerId, version: this.versionVote.version,
-        voters: [...this.versionVote.voters], agreed: this.versionVote.voters.filter((id) => this.versionVote?.agreed.has(id)),
-        remainingMs: Math.max(0, Math.round(this.versionVote.expiresAt - now)) } } : {}),
+      ...(this.versionVote
+        ? {
+            versionVote: {
+              id: this.versionVote.id,
+              proposerId: this.versionVote.proposerId,
+              version: this.versionVote.version,
+              voters: [...this.versionVote.voters],
+              agreed: this.versionVote.voters.filter((id) => this.versionVote?.agreed.has(id)),
+              remainingMs: Math.max(0, Math.round(this.versionVote.expiresAt - now)),
+            },
+          }
+        : {}),
       // omitted when false so a normal room.state stays identical
       ...(this.test ? { test: true } : {}),
       // 「不限时」 (header): omitted unless on, so a default room.state stays identical
@@ -553,11 +621,27 @@ export class Lobby {
    *   offers (server/versions.js; none: 第二期下半 alone — header "Official versions"); versionHosts: the match hosts of
    *   the other versions (server/match/host/index.js, kind 'version')
    */
-  constructor({ registry, log = noopLog, MatchClass = DefaultMatch, getData = defaultGetData, now = Date.now, seedFn, content = null, plugins = null, hosts = null,
-    versions = null, versionHosts = null, simPool = null, options = {} }) {
+  constructor({
+    registry,
+    log = noopLog,
+    MatchClass = DefaultMatch,
+    getData = defaultGetData,
+    now = Date.now,
+    seedFn,
+    content = null,
+    plugins = null,
+    hosts = null,
+    versions = null,
+    versionHosts = null,
+    simPool = null,
+    options = {},
+  }) {
     this.registry = registry;
     /** the vanilla content set every room plays (header "Content identity"), or null */
-    this.vanilla = content && isContentHash(content.cs) ? Object.freeze({ cs: content.cs, vanilla: true, plugins: Object.freeze([]) }) : null;
+    this.vanilla =
+      content && isContentHash(content.cs)
+        ? Object.freeze({ cs: content.cs, vanilla: true, plugins: Object.freeze([]) })
+        : null;
     /** the server's room sets — visual and content (header "The room's plugins", "Gameplay plugins"), or null */
     this.plugins = plugins;
     /** the match hosts (header "Gameplay plugins"), or null */
@@ -588,14 +672,25 @@ export class Lobby {
     if (this.opts.roomCode) {
       // The fixed key is an admission secret: ordinary room lifecycle logs must not expose it either.
       const key = this.opts.roomCode;
-      this.log = Object.fromEntries(['info', 'warn', 'error', 'debug'].map(level => [level,
-        (...args) => log[level]?.(...args.map(value => typeof value === 'string' ? value.split(key).join('[fixed room]') : value)),
-      ]));
+      this.log = Object.fromEntries(
+        ['info', 'warn', 'error', 'debug'].map((level) => [
+          level,
+          (...args) =>
+            log[level]?.(
+              ...args.map((value) => (typeof value === 'string' ? value.split(key).join('[fixed room]') : value)),
+            ),
+        ]),
+      );
     }
     // Test rooms stay off until the bound address is known (setTestHost). An empty host fails closed, so a
     // server that is about to bind 0.0.0.0 does not briefly accept test rooms on the default. [ASSUMED] the
     // env words are parsed in server/testMode.js.
-    const rawMode = testModeOpt != null ? testModeOpt : (typeof process !== 'undefined' && process.env ? process.env.SP_TEST_MODE : undefined);
+    const rawMode =
+      testModeOpt != null
+        ? testModeOpt
+        : typeof process !== 'undefined' && process.env
+          ? process.env.SP_TEST_MODE
+          : undefined;
     this.testMode = parseTestModeEnv(rawMode);
     this.testUnrecognized = unrecognizedTestMode(rawMode);
     this.testHost = '';
@@ -615,7 +710,8 @@ export class Lobby {
     /** log lines said once (warnOnce) */
     this.told = new Set();
     /** a held visual set whose plugins changed on disk: its rooms' hosts are told (header "The room's plugins") */
-    this.offStale = typeof plugins?.onStale === 'function' ? plugins.onStale((vs, ids) => this.pluginsChanged(vs, ids)) : null;
+    this.offStale =
+      typeof plugins?.onStale === 'function' ? plugins.onStale((vs, ids) => this.pluginsChanged(vs, ids)) : null;
     /**
      * Whether a room applies a change of its plugins on disk by itself (header "The room's plugins"): `({ code, hostId,
      * humans, inMatch }) => boolean`, set by the plugin studio (server/studio/index.js); null — every host is told.
@@ -650,10 +746,21 @@ export class Lobby {
       if (room.pluginNoticeKeys[kind] === noticeKey) continue;
       // the plugin studio's rooms (the author hosts, or plays alone): the same choice again at once (refreshPlugins)
       let auto;
-      try { auto = !!this.autoApplyPlugins?.({ code: room.code, hostId: room.hostId, humans: room.activeHumans().length, inMatch: !!room.match }); } catch { auto = false; }
+      try {
+        auto = !!this.autoApplyPlugins?.({
+          code: room.code,
+          hostId: room.hostId,
+          humans: room.activeHumans().length,
+          inMatch: !!room.match,
+        });
+      } catch {
+        auto = false;
+      }
       if (kind === 'visual' && auto && this.refreshPlugins(room)) continue;
       room.pluginNoticeKeys[kind] = noticeKey;
-      this.log.info(`[lobby] ${room.code} plugins changed on disk: ${ids.join(', ')} — the host is asked to apply them again`);
+      this.log.info(
+        `[lobby] ${room.code} plugins changed on disk: ${ids.join(', ')} — the host is asked to apply them again`,
+      );
       // during a match the panel cannot change them: the host hears it once the room is back in its lobby (onMatchEnd)
       room.pluginsChanged = [...new Set([...(room.pluginsChanged || []), ...ids])];
       if (!room.match) this.tellPluginsChanged(room);
@@ -675,7 +782,12 @@ export class Lobby {
     if (!before?.vs || before.vanilla === false || !this.vanilla || !this.plugins) return false;
     const ids = before.plugins.filter((p) => !p.auto).map((p) => p.id);
     const r = this.resolveContent(room, ids);
-    if (!('content' in r) || !r.content) { this.log.info(`[lobby] ${room.code} plugins changed on disk and no longer apply: ${'detail' in r && r.detail ? r.detail : ('error' in r ? r.error : '?')}`); return false; }
+    if (!('content' in r) || !r.content) {
+      this.log.info(
+        `[lobby] ${room.code} plugins changed on disk and no longer apply: ${'detail' in r && r.detail ? r.detail : 'error' in r ? r.error : '?'}`,
+      );
+      return false;
+    }
     const next = r.content;
     if (next.vanilla === false || !next.vs) return false;
     room.pluginsChanged = null;
@@ -683,7 +795,9 @@ export class Lobby {
     room.content = next;
     this.holdContent(next);
     this.releaseContent(before);
-    this.log.info(`[lobby] ${room.code} plugins applied again: ${next.plugins.map((p) => `${p.id}@${p.version}`).join(', ')}`);
+    this.log.info(
+      `[lobby] ${room.code} plugins applied again: ${next.plugins.map((p) => `${p.id}@${p.version}`).join(', ')}`,
+    );
     this.broadcastState(room);
     return true;
   }
@@ -695,11 +809,17 @@ export class Lobby {
     // the room's set changed since (re-applied, switched off): nothing to tell
     if (!ids || !room.content?.plugins?.length) return;
     const names = ids.slice(0, 8).join('、');
-    this.sendToPlayer(room, room.hostId, { t: 'm.toast', kind: 'warn', ...wireMessage(msg('房间插件「{names}」的文件在服务器上变了，请在插件面板中点「重新应用」', { names })) });
+    this.sendToPlayer(room, room.hostId, {
+      t: 'm.toast',
+      kind: 'warn',
+      ...wireMessage(msg('房间插件「{names}」的文件在服务器上变了，请在插件面板中点「重新应用」', { names })),
+    });
   }
 
   /** @param {string} code @returns {Room | null} */
-  getRoom(code) { return this.rooms.get(String(code).toUpperCase()) || null; }
+  getRoom(code) {
+    return this.rooms.get(String(code).toUpperCase()) || null;
+  }
 
   /** Counters for /healthz. */
   stats() {
@@ -709,7 +829,7 @@ export class Lobby {
     let spectators = 0;
     for (const r of this.rooms.values()) {
       if (r.match) matches++;
-      for (const s of r.seats) if (s && !s.left) (s.isBot ? bots++ : humans++);
+      for (const s of r.seats) if (s && !s.left) s.isBot ? bots++ : humans++;
       spectators += r.spectators.length;
     }
     return { rooms: this.rooms.size, matches, humans, bots, spectators };
@@ -747,8 +867,14 @@ export class Lobby {
     // live socket) answers the requester alone, so hello spam cannot amplify into room-wide traffic.
     let changed = !seat.connected;
     seat.connected = true;
-    if (!room.match && seat.name !== session.name) { seat.name = session.name; changed = true; }
-    if (!room.hostId) { this.migrateHost(room); changed = true; }
+    if (!room.match && seat.name !== session.name) {
+      seat.name = session.name;
+      changed = true;
+    }
+    if (!room.hostId) {
+      this.migrateHost(room);
+      changed = true;
+    }
     if (changed) this.broadcastState(room);
     else this.sendState(room, session);
     this.resync(session, !resumed);
@@ -765,7 +891,8 @@ export class Lobby {
   onMessage(session, msg) {
     // Transport handshakes/leases belong to the live socket, independently of a plugin match's IPC queue.
     // In particular, an old queued enable must never opt a replacement socket into peer delivery.
-    if (msg?.t === 'p2p.enable' || msg?.t === 'p2p.signal' || msg?.t === 'p2p.ready') return this.handleMessage(session, msg);
+    if (msg?.t === 'p2p.enable' || msg?.t === 'p2p.signal' || msg?.t === 'p2p.ready')
+      return this.handleMessage(session, msg);
     const room = this.queuedRoom(session);
     if (!room) return this.handleMessage(session, msg);
     // a queued room.contentReady speaks for the page that sent it: the seat and its generation now — a disconnect in
@@ -802,23 +929,41 @@ export class Lobby {
     const q = room.queue;
     if (q.pending === 0) {
       const r = fn();
-      if (!r || typeof /** @type {any} */ (r).then !== 'function') return r;
+      if (!r || typeof (/** @type {any} */ (r).then) !== 'function') return r;
       q.pending++;
-      const done = Promise.resolve(r).finally(() => { q.pending--; });
-      q.tail = done.then(() => {}, () => {});
+      const done = Promise.resolve(r).finally(() => {
+        q.pending--;
+      });
+      q.tail = done.then(
+        () => {},
+        () => {},
+      );
       return /** @type {any} */ (done);
     }
     q.pending++;
-    const done = q.tail.then(() => fn()).finally(() => { q.pending--; });
-    q.tail = done.then(() => {}, () => {});
+    const done = q.tail
+      .then(() => fn())
+      .finally(() => {
+        q.pending--;
+      });
+    q.tail = done.then(
+      () => {},
+      () => {},
+    );
     return /** @type {any} */ (done);
   }
 
   /** An event of the room (a disconnect, a resync, an expiry) on its queue: nothing waits for it; a failure is logged. */
   queueEvent(room, fn) {
     let r;
-    try { r = this.serial(room, fn); } catch (e) { this.log.error(`[lobby] ${room.code} a room event failed`, e); return; }
-    if (r && typeof r.then === 'function') r.then(null, (e) => this.log.error(`[lobby] ${room.code} a room event failed`, e));
+    try {
+      r = this.serial(room, fn);
+    } catch (e) {
+      this.log.error(`[lobby] ${room.code} a room event failed`, e);
+      return;
+    }
+    if (r && typeof r.then === 'function')
+      r.then(null, (e) => this.log.error(`[lobby] ${room.code} a room event failed`, e));
   }
 
   /**
@@ -830,40 +975,70 @@ export class Lobby {
    */
   handleMessage(session, msg, ctx = null) {
     switch (msg.t) {
-      case 'room.create': return this.create(session, msg);
-      case 'room.join': return this.join(session, msg);
-      case 'room.leave': return this.leave(session);
-      case 'room.ready': return this.ready(session, msg);
-      case 'room.setDifficulty': return this.setDifficulty(session, msg);
-      case 'room.setAiPicksLast': return this.setAiPicksLast(session, msg);
-      case 'room.setSoloUnlimited': return this.setSoloUnlimited(session, msg);
-      case 'room.setAiTakeover': return this.setAiTakeover(session, msg);
+      case 'room.create':
+        return this.create(session, msg);
+      case 'room.join':
+        return this.join(session, msg);
+      case 'room.leave':
+        return this.leave(session);
+      case 'room.ready':
+        return this.ready(session, msg);
+      case 'room.setDifficulty':
+        return this.setDifficulty(session, msg);
+      case 'room.setAiPicksLast':
+        return this.setAiPicksLast(session, msg);
+      case 'room.setSoloUnlimited':
+        return this.setSoloUnlimited(session, msg);
+      case 'room.setAiTakeover':
+        return this.setAiTakeover(session, msg);
       case 'room.aiRequest':
-      case 'room.aiVote': return aiTakeover(this, session, msg);
-      case 'room.addBot': return this.addBot(session);
-      case 'room.removeBot': return this.removeBot(session, msg);
-      case 'room.kick': return this.kick(session, msg);
-      case 'room.start': return this.start(session);
-      case 'room.rerollSetup': return this.rerollSetup(session, msg);
-      case 'room.cancelReroll': return this.rerollSetup(session, msg, true);
-      case 'room.loadout': return this.loadout(session, msg);
-      case 'room.ownership': return this.ownership(session, msg);
-      case 'room.diy': return this.diy(session, msg);
-      case 'room.skins': return this.skins(session, msg);
-      case 'room.card': return this.card(session, msg);
-      case 'room.spectate': return this.spectate(session, msg);
-      case 'room.removeSpectator': return this.removeSpectator(session, msg);
-      case 'room.setPlugins': return this.setPlugins(session, msg);
-      case 'room.setMode': return this.setMode(session, msg);
-      case 'room.contentReady': return this.contentReady(session, msg, ctx);
-      case 'room.consent': return this.consent(session,msg);
-      case 'room.proposeVersion': return this.proposeVersion(session, msg);
-      case 'room.versionVote': return this.versionVote(session, msg);
-      case 'room.cancelVersionVote': return this.cancelVersionVote(session, msg);
+      case 'room.aiVote':
+        return aiTakeover(this, session, msg);
+      case 'room.addBot':
+        return this.addBot(session);
+      case 'room.removeBot':
+        return this.removeBot(session, msg);
+      case 'room.kick':
+        return this.kick(session, msg);
+      case 'room.start':
+        return this.start(session);
+      case 'room.rerollSetup':
+        return this.rerollSetup(session, msg);
+      case 'room.cancelReroll':
+        return this.rerollSetup(session, msg, true);
+      case 'room.loadout':
+        return this.loadout(session, msg);
+      case 'room.ownership':
+        return this.ownership(session, msg);
+      case 'room.diy':
+        return this.diy(session, msg);
+      case 'room.skins':
+        return this.skins(session, msg);
+      case 'room.card':
+        return this.card(session, msg);
+      case 'room.spectate':
+        return this.spectate(session, msg);
+      case 'room.removeSpectator':
+        return this.removeSpectator(session, msg);
+      case 'room.setPlugins':
+        return this.setPlugins(session, msg);
+      case 'room.setMode':
+        return this.setMode(session, msg);
+      case 'room.contentReady':
+        return this.contentReady(session, msg, ctx);
+      case 'room.consent':
+        return this.consent(session, msg);
+      case 'room.proposeVersion':
+        return this.proposeVersion(session, msg);
+      case 'room.versionVote':
+        return this.versionVote(session, msg);
+      case 'room.cancelVersionVote':
+        return this.cancelVersionVote(session, msg);
       // A client that missed a state-delta frame asks for a full one (shared/stateDelta.js StateReceiver; server/net.js
       // throttles it like the other resend-heavy intents). This is the same heavy resync a repeated hello runs, so it
       // draws from the same per-session budget: the match resends its full state, or the lobby its room state.
-      case 'state.resync': return this.resync(session, true) ?? { ok: true };
+      case 'state.resync':
+        return this.resync(session, true) ?? { ok: true };
       case 'p2p.enable': {
         this.peerRelay.enable(session, msg.enabled);
         const room = this.roomOf(session);
@@ -876,7 +1051,9 @@ export class Lobby {
         const room = this.roomOf(session);
         if (!room) return fail(ERR.NOT_IN_ROOM);
         this.peerRelay.sync(room, [...this.memberSessions(room)]);
-        return msg.t === 'p2p.signal' ? this.peerRelay.signal(room, session, msg) : this.peerRelay.ready(room, session, msg);
+        return msg.t === 'p2p.signal'
+          ? this.peerRelay.signal(room, session, msg)
+          : this.peerRelay.ready(room, session, msg);
       }
       default:
         if (typeof msg.t === 'string' && msg.t.startsWith('g.')) return this.routeGameNow(session, msg);
@@ -906,7 +1083,10 @@ export class Lobby {
       if (player) {
         // a match in a match host hears it in order with the room's messages (header "Gameplay plugins") — not at
         // all when the player is back by then (the resync after the reconnect tells it onReconnect)
-        if (this.queuedRoom(session)) this.queueEvent(room, () => { if (!session.connected) this.callMatch(room, 'onDisconnect', session.playerId); });
+        if (this.queuedRoom(session))
+          this.queueEvent(room, () => {
+            if (!session.connected) this.callMatch(room, 'onDisconnect', session.playerId);
+          });
         else this.callMatch(room, 'onDisconnect', session.playerId);
       }
     } else this.startGrace(room, seat);
@@ -922,7 +1102,10 @@ export class Lobby {
     const room = code ? this.rooms.get(code) : null;
     // in order with the room's messages when its match runs in a match host (header "Gameplay plugins")
     if (room && this.queuedRoom(session)) {
-      this.queueEvent(room, () => { if (session.roomCode === code) session.roomCode = null; this.removeMember(room, session.playerId); });
+      this.queueEvent(room, () => {
+        if (session.roomCode === code) session.roomCode = null;
+        this.removeMember(room, session.playerId);
+      });
       return;
     }
     session.roomCode = null;
@@ -957,10 +1140,15 @@ export class Lobby {
     const version = askedVersion ?? this.defaultVersion();
     if (!this.versionEnabled(version)) return fail(ERR.VERSION_UNKNOWN);
     if (!this.offered(version, mode).length) return fail(ERR.VERSION_UNSUPPORTED, `${version} has no ${mode} rooms`);
-    if (!this.versionAvailable(version)) return fail(ERR.VERSION_UNSUPPORTED, 'the data of this version is not available');
+    if (!this.versionAvailable(version))
+      return fail(ERR.VERSION_UNSUPPORTED, 'the data of this version is not available');
     // left out: the default (header); the protocol refuses any other value that is not a difficulty; one the version
     // lacks is lowered (终极 → 绝境)
-    const difficulty = this.fallbackDifficulty(version, mode, DIFFICULTIES.includes(asked) ? asked : DEFAULT_DIFFICULTY);
+    const difficulty = this.fallbackDifficulty(
+      version,
+      mode,
+      DIFFICULTIES.includes(asked) ? asked : DEFAULT_DIFFICULTY,
+    );
     const cur = this.roomOf(session);
     if (cur && cur.match) return fail(ERR.ROOM_STARTED, 'leave your running match first');
     if (this.rooms.size >= this.opts.maxRooms) return fail(ERR.INTERNAL, 'too many rooms');
@@ -968,7 +1156,10 @@ export class Lobby {
     // The room being left disappears with this create when the creator is its only human (a spectator is none).
     const leaving = !!cur && cur.activeHumans().length === 1 && !cur.spectatorOf(session.playerId);
     if (key && this.opts.maxRoomsPerAddr > 0) {
-      if (this.countRooms((r) => r.ownerKey === key) - (leaving && cur.ownerKey === key ? 1 : 0) >= this.opts.maxRoomsPerAddr) {
+      if (
+        this.countRooms((r) => r.ownerKey === key) - (leaving && cur.ownerKey === key ? 1 : 0) >=
+        this.opts.maxRoomsPerAddr
+      ) {
         this.limitWarn(`room limit (${this.opts.maxRoomsPerAddr}) reached for ${session.addr}`);
         return fail(ERR.RATE, 'too many rooms from your network');
       }
@@ -988,8 +1179,10 @@ export class Lobby {
     }
     // Treat this sole-human room as yielding its key, but keep membership until all content/version checks pass.
     const code = this.genCode(fixedIsMine ? cur : null);
-    if (!code) return fixed ? fail(ERR.ROOM_CODE_TAKEN, 'the fixed alliance key is in use')
-      : fail(ERR.INTERNAL, 'no room code available');
+    if (!code)
+      return fixed
+        ? fail(ERR.ROOM_CODE_TAKEN, 'the fixed alliance key is in use')
+        : fail(ERR.INTERNAL, 'no room code available');
     // the server owner's default plugins (plugins/config.json `default`; header "Gameplay plugins"): none — the original
     // game. Keep the defaults that support the room's official version; fixed rooms must support the entire list. Resolved
     // before the creator leaves the old room (a refusal keeps them there), so a set that room alone holds counts as freed
@@ -997,13 +1190,22 @@ export class Lobby {
     let initial = this.baseContent(version);
     const selected = this.plugins?.defaultsFor?.(version);
     const defaults = selected?.ids || this.plugins?.defaults?.() || [];
-    if (selected?.skipped.length) this.warnOnce(`[lobby] default plugins (${selected.skipped.join(', ')}) do not support ${version}: skipped`);
+    if (selected?.skipped.length)
+      this.warnOnce(`[lobby] default plugins (${selected.skipped.join(', ')}) do not support ${version}: skipped`);
     if (defaults.length) {
       const r = this.resolveContent(null, defaults, {}, version, leaving ? cur.content : null);
       if ('error' in r) {
-        const fixed = (() => { try { return this.plugins?.fixed?.() || null; } catch { return null; } })();
+        const fixed = (() => {
+          try {
+            return this.plugins?.fixed?.() || null;
+          } catch {
+            return null;
+          }
+        })();
         if (fixed && fixed.length && r.error === ERR.VERSION_UNSUPPORTED) return r;
-        this.warnOnce(`[lobby] the default plugins (${defaults.join(', ')}) cannot be applied${version !== DEFAULT_VERSION ? ` to ${version}` : ''}: ${r.error}${r.detail ? ` (${r.detail})` : ''}`);
+        this.warnOnce(
+          `[lobby] the default plugins (${defaults.join(', ')}) cannot be applied${version !== DEFAULT_VERSION ? ` to ${version}` : ''}: ${r.error}${r.detail ? ` (${r.detail})` : ''}`,
+        );
       } else initial = r.content;
     }
     if (cur) this.removeMember(cur, session.playerId);
@@ -1028,7 +1230,9 @@ export class Lobby {
     session.roomCode = code;
     session.notice = null;
     session.pendingResult = null;
-    this.log.info(`[lobby] ${code} created (${mode}/${difficulty}${version !== DEFAULT_VERSION ? `, ${version}` : ''}${room.test ? ', test' : ''}) by ${session.name}`);
+    this.log.info(
+      `[lobby] ${code} created (${mode}/${difficulty}${version !== DEFAULT_VERSION ? `, ${version}` : ''}${room.test ? ', test' : ''}) by ${session.name}`,
+    );
     this.broadcastState(room);
     return OK;
   }
@@ -1040,7 +1244,10 @@ export class Lobby {
     if (room.test && testAck !== true) return fail(ERR.TEST_CONFIRM);
     const cur = this.roomOf(session);
     // idempotent for members; a spectator of this room goes on below: it may take a free player seat (header)
-    if (cur === room && !room.spectatorOf(session.playerId)) { this.sendState(room, session); return OK; }
+    if (cur === room && !room.spectatorOf(session.playerId)) {
+      this.sendState(room, session);
+      return OK;
+    }
     if (cur && cur.match) return fail(ERR.ROOM_STARTED, 'leave your running match first');
     if (room.match) return fail(ERR.ROOM_STARTED);
     if (room.mode === 'solo') return fail(ERR.ROOM_FULL, 'solo room');
@@ -1102,14 +1309,18 @@ export class Lobby {
     const seat = room.seatOf(session.playerId);
     if (!seat || seat.left || seat.isBot) return fail(ERR.NOT_IN_ROOM);
     // A disconnected seat is not a successor: the room would have nobody online who can start or vote.
-    if (!room.activeHumans().some((s) => s.playerId !== session.playerId && s.connected)) return fail(ERR.NOT_READY, 'at least one player must remain seated');
+    if (!room.activeHumans().some((s) => s.playerId !== session.playerId && s.connected))
+      return fail(ERR.NOT_READY, 'at least one player must remain seated');
     this.clearGrace(session.playerId);
     this.dropReplay(room, session.playerId);
     room.seats[seat.seat] = null;
     room.spectators.push({
-      playerId: session.playerId, name: session.name, connected: session.connected,
+      playerId: session.playerId,
+      name: session.name,
+      connected: session.connected,
       // Keep the content report so settingsCs still stamps a needsContent room's cs while they watch.
-      content: seat.content ?? null, contentGen: seat.contentGen || 0,
+      content: seat.content ?? null,
+      contentGen: seat.contentGen || 0,
     });
     session.notice = null;
     session.pendingResult = null;
@@ -1133,7 +1344,10 @@ export class Lobby {
     if (wasHere) {
       // like room.kick: now, or on the next resume (with the result replay, as after the grace timeout)
       if (target.connected) sendSession(target, { t: 'room.closed', reason: 'kicked' });
-      else { target.notice = 'kicked'; target.pendingResult = replay; }
+      else {
+        target.notice = 'kicked';
+        target.pendingResult = replay;
+      }
     }
     return OK;
   }
@@ -1160,15 +1374,22 @@ export class Lobby {
     if (room.hostId !== session.playerId) return fail(ERR.NOT_HOST);
     if (room.match) return fail(ERR.ROOM_STARTED);
     // the room's version offers it (header "Official versions": 第二期上半 / 第一期 have no 终极)
-    if (!this.offered(room.version, room.mode).includes(difficulty)) return fail(ERR.BAD_TARGET, 'not a mode of this version');
+    if (!this.offered(room.version, room.mode).includes(difficulty))
+      return fail(ERR.BAD_TARGET, 'not a mode of this version');
     this.dropReplay(room, session.playerId);
     // a laddered room (规程's solo) moves to the first official mode of that difficulty
-    const modeId = this.laddered(room.version, room.mode) ? this.ladderMode(room.version, room.mode, difficulty, null) : null;
+    const modeId = this.laddered(room.version, room.mode)
+      ? this.ladderMode(room.version, room.mode, difficulty, null)
+      : null;
     // a plugin mode chosen (header "Gameplay plugins") carries its own difficulty: picking one leaves it
     if (room.difficulty !== difficulty || room.content?.modeId || room.modeId !== modeId) {
       room.difficulty = difficulty;
       room.modeId = modeId;
-      if (room.content?.modeId) { const rest = { ...room.content }; delete rest.modeId; room.content = Object.freeze(rest); }
+      if (room.content?.modeId) {
+        const rest = { ...room.content };
+        delete rest.modeId;
+        room.content = Object.freeze(rest);
+      }
       for (const s of room.seats) if (s && !s.isBot && s.playerId !== room.hostId) s.ready = false;
       this.broadcastState(room);
     }
@@ -1218,7 +1439,8 @@ export class Lobby {
     if (room.spectatorOf(session.playerId)) return fail(ERR.SPECTATOR);
     if (room.hostId !== session.playerId) return fail(ERR.NOT_HOST);
     if (room.match) return fail(ERR.ROOM_STARTED);
-    if (room.mode !== 'solo' || !this.versionSoloTimed(room.version)) return fail(ERR.BAD_TARGET, 'this version\'s solo is not timed');
+    if (room.mode !== 'solo' || !this.versionSoloTimed(room.version))
+      return fail(ERR.BAD_TARGET, "this version's solo is not timed");
     this.dropReplay(room, session.playerId);
     const next = on === true;
     if (room.soloUnlimited !== next) {
@@ -1253,17 +1475,28 @@ export class Lobby {
     if (sameSet && marks(before) === marks(content)) return OK;
     this.dropReplay(room, session.playerId);
     // another set: a notice still waiting for the end of a match (pluginsChanged) is moot
-    if (!sameSet) { room.pluginsChanged = null; room.pluginNoticeKeys = {}; }
+    if (!sameSet) {
+      room.pluginsChanged = null;
+      room.pluginNoticeKeys = {};
+    }
     // the plugin mode chosen stays while the set still provides it (header "Gameplay plugins")
-    if (before?.modeId && content?.modes?.some((m) => m.id === before.modeId)) content = Object.freeze({ ...content, modeId: before.modeId });
+    if (before?.modeId && content?.modes?.some((m) => m.id === before.modeId))
+      content = Object.freeze({ ...content, modeId: before.modeId });
     room.content = content;
     if (!sameSet) {
       this.holdContent(content);
       this.releaseContent(before);
       for (const s of room.seats) if (s && !s.isBot && s.playerId !== room.hostId) s.ready = false;
       // another content set: every page loads and checks it again (room.contentReady)
-      if ((before?.cs ?? null) !== (content?.cs ?? null)) for (const s of [...room.seats, ...room.spectators]) if (s && !s.isBot)  { s.content = null; s.consentCs = null; }
-      this.log.info(`[lobby] ${room.code} plugins: ${content?.plugins?.length ? content.plugins.map((p) => `${p.id}@${p.version}`).join(', ') : 'none'}${room.modded ? ` (content ${content.cs.slice(0, 8)})` : ''}`);
+      if ((before?.cs ?? null) !== (content?.cs ?? null))
+        for (const s of [...room.seats, ...room.spectators])
+          if (s && !s.isBot) {
+            s.content = null;
+            s.consentCs = null;
+          }
+      this.log.info(
+        `[lobby] ${room.code} plugins: ${content?.plugins?.length ? content.plugins.map((p) => `${p.id}@${p.version}`).join(', ') : 'none'}${room.modded ? ` (content ${content.cs.slice(0, 8)})` : ''}`,
+      );
     }
     this.broadcastState(room);
     return OK;
@@ -1280,26 +1513,48 @@ export class Lobby {
    *   the creator's old room's when it goes away with the create: its set counts as freed against limits.maxSets)
    * @returns {{ content: Room['content'] } | { error: string, detail?: string }}
    */
-  resolveContent(room, ids, settings = {}, version = room ? room.version : DEFAULT_VERSION, replacing = room?.content ?? null) {
+  resolveContent(
+    room,
+    ids,
+    settings = {},
+    version = room ? room.version : DEFAULT_VERSION,
+    replacing = room?.content ?? null,
+  ) {
     const base = this.baseContent(version);
     if (!ids.length) {
       // the server owner may fix every room's plugins (plugins/config.json rooms: fixed): the original game is not one
-      const fixed = (() => { try { return this.plugins?.fixed?.() || null; } catch { return null; } })();
-      if (fixed && fixed.length) return fail(ERR.PLUGIN_BLOCKED, 'this server fixes every room\'s plugins (plugins/config.json rooms: fixed)');
+      const fixed = (() => {
+        try {
+          return this.plugins?.fixed?.() || null;
+        } catch {
+          return null;
+        }
+      })();
+      if (fixed && fixed.length)
+        return fail(ERR.PLUGIN_BLOCKED, "this server fixes every room's plugins (plugins/config.json rooms: fixed)");
       return { content: base };
     }
     if (!this.vanilla || !this.plugins || !base) return fail(ERR.PLUGIN_UNKNOWN, 'this server applies no plugins');
     let r;
-    try { r = this.plugins.resolve(ids, { scope: 'room', settings, replacing, version }); } catch (e) {
+    try {
+      r = this.plugins.resolve(ids, { scope: 'room', settings, replacing, version });
+    } catch (e) {
       this.log.error(`[lobby] ${room?.code ?? '----'} plugin set failed`, e);
       return fail(ERR.INTERNAL);
     }
-    if (!r || !r.ok) return fail(r && isErrCode(r.error) ? r.error : ERR.INTERNAL, r && typeof r.detail === 'string' ? r.detail.slice(0, 200) : undefined);
+    if (!r || !r.ok)
+      return fail(
+        r && isErrCode(r.error) ? r.error : ERR.INTERNAL,
+        r && typeof r.detail === 'string' ? r.detail.slice(0, 200) : undefined,
+      );
     const { cs, vs, plugins: list, warnings, bytes, dataBytes, modes, kitted, trusted, execution, rules } = r.set;
     const modded = isContentHash(cs) && cs !== base.cs;
     const frozen = (a) => Object.freeze((Array.isArray(a) ? a : []).map((p) => Object.freeze({ ...p })));
     // the operators its plugins add to a 自选 slot's list (welcome.diyKitted holds the server's own): the pages' pickers
-    const extra = modded && Array.isArray(kitted) ? kitted.filter((id) => typeof id === 'string' && !VANILLA_KITTED.has(id)).slice(0, 200) : [];
+    const extra =
+      modded && Array.isArray(kitted)
+        ? kitted.filter((id) => typeof id === 'string' && !VANILLA_KITTED.has(id)).slice(0, 200)
+        : [];
     return {
       content: Object.freeze({
         cs: modded ? cs : base.cs,
@@ -1307,11 +1562,17 @@ export class Lobby {
         ...(base.version ? { version: base.version } : {}),
         ...(vs ? { vs } : {}),
         plugins: frozen(list),
-        ...(trusted ? {trusted} : {}),
-        ...(execution ? {execution} : {}),
+        ...(trusted ? { trusted } : {}),
+        ...(execution ? { execution } : {}),
         warnings: Object.freeze([...(warnings || [])]),
         bytes: Number(bytes) || 0,
-        ...(modded ? { dataBytes: Number(dataBytes) || 0, modes: frozen(modes), ...(extra.length ? { kittedExtra: Object.freeze(extra) } : {}) } : {}),
+        ...(modded
+          ? {
+              dataBytes: Number(dataBytes) || 0,
+              modes: frozen(modes),
+              ...(extra.length ? { kittedExtra: Object.freeze(extra) } : {}),
+            }
+          : {}),
         ...(rules ? { rules } : {}),
       }),
     };
@@ -1349,7 +1610,11 @@ export class Lobby {
       if (room.modeId === ladder.id && room.difficulty === difficulty && !room.content?.modeId) return OK;
       room.modeId = ladder.id;
       room.difficulty = difficulty;
-      if (room.content?.modeId) { const rest = { ...room.content }; delete rest.modeId; room.content = Object.freeze(rest); }
+      if (room.content?.modeId) {
+        const rest = { ...room.content };
+        delete rest.modeId;
+        room.content = Object.freeze(rest);
+      }
       this.dropReplay(room, session.playerId);
       for (const s of room.seats) if (s && !s.isBot && s.playerId !== room.hostId) s.ready = false;
       this.broadcastState(room);
@@ -1361,9 +1626,14 @@ export class Lobby {
     let content = room.content;
     if (official) {
       // the room's version offers it (header "Official versions")
-      if (!this.offered(room.version, room.mode).includes(official)) return fail(ERR.BAD_TARGET, 'not a mode of this version');
+      if (!this.offered(room.version, room.mode).includes(official))
+        return fail(ERR.BAD_TARGET, 'not a mode of this version');
       difficulty = official;
-      if (content?.modeId) { const rest = { ...content }; delete rest.modeId; content = Object.freeze(rest); }
+      if (content?.modeId) {
+        const rest = { ...content };
+        delete rest.modeId;
+        content = Object.freeze(rest);
+      }
     } else {
       const mode = Array.isArray(content?.modes) ? content.modes.find((m) => m && m.id === modeId) : null;
       if (!mode) return fail(ERR.BAD_TARGET, 'not a mode of this room');
@@ -1397,17 +1667,21 @@ export class Lobby {
     const seat = room.seatOf(session.playerId) || room.spectatorOf(session.playerId);
     if (!seat) return OK;
     if (ctx && ctx.from && (ctx.from.seat !== seat || ctx.from.gen !== (seat.contentGen || 0))) return OK;
-    if (ok !== false && room.content?.trusted && room.seatOf(session.playerId) && seat.consentCs !== cs) return fail(ERR.PLUGIN_CONSENT);
+    if (ok !== false && room.content?.trusted && room.seatOf(session.playerId) && seat.consentCs !== cs)
+      return fail(ERR.PLUGIN_CONSENT);
     const state = ok === false ? 'failed' : 'ready';
     if (seat.content === state) return OK;
     seat.content = state;
-    if (state === 'failed') this.log.warn(`[lobby] ${room.code} ${session.name}: the room's content ${cs.slice(0, 8)} did not load or check on that page`);
+    if (state === 'failed')
+      this.log.warn(
+        `[lobby] ${room.code} ${session.name}: the room's content ${cs.slice(0, 8)} did not load or check on that page`,
+      );
     this.broadcastState(room);
     return OK;
   }
 
   /** Each live session consents only for its own seat and the current cs. Reconnect keeps the seat. */
-  consent(session, {cs,accept}) {
+  consent(session, { cs, accept }) {
     const room = this.roomOf(session);
     if (!room) return fail(ERR.NOT_IN_ROOM);
     const seat = room.seatOf(session.playerId);
@@ -1417,7 +1691,10 @@ export class Lobby {
     const changed = (seat.consentCs === cs) !== accept;
     seat.consentCs = accept ? cs : null;
     if (changed) seat.content = null;
-    if (!accept) { seat.ready = false; seat.content = null; }
+    if (!accept) {
+      seat.ready = false;
+      seat.content = null;
+    }
     this.broadcastState(room);
     return OK;
   }
@@ -1440,14 +1717,18 @@ export class Lobby {
   }
 
   /** Does this server offer the version `id`? @param {unknown} id */
-  versionEnabled(id) { return this.versions ? this.versions.isEnabled(id) : id === DEFAULT_VERSION; }
+  versionEnabled(id) {
+    return this.versions ? this.versions.isEnabled(id) : id === DEFAULT_VERSION;
+  }
 
   /**
    * Can a room play the enabled version `id` now? Another version's data loads on first use (a room of it loads it
    * anyway); a failed load is remembered (server/versions.js available), and such a version is never offered again.
    * @param {string} id
    */
-  versionAvailable(id) { return id === DEFAULT_VERSION || typeof this.versions?.available !== 'function' || this.versions.available(id); }
+  versionAvailable(id) {
+    return id === DEFAULT_VERSION || typeof this.versions?.available !== 'function' || this.versions.available(id);
+  }
 
   /** A room's content base for a version: the vanilla content for 第二期下半, else the version's own. @param {string} v */
   baseContent(v) {
@@ -1465,10 +1746,14 @@ export class Lobby {
   }
 
   /** The official modes of a version's room mode (versions.modesOf), [] without the service. */
-  versionModes(v, mode) { return this.versions?.modesOf?.(v, /** @type {'solo' | 'coop'} */ (mode)) ?? []; }
+  versionModes(v, mode) {
+    return this.versions?.modesOf?.(v, /** @type {'solo' | 'coop'} */ (mode)) ?? [];
+  }
 
   /** Does a room of this version and mode keep its own mode id (规程's solo ladder; versions.laddered)? */
-  laddered(v, mode) { return v !== DEFAULT_VERSION && !!this.versions?.laddered?.(v, /** @type {'solo' | 'coop'} */ (mode)); }
+  laddered(v, mode) {
+    return v !== DEFAULT_VERSION && !!this.versions?.laddered?.(v, /** @type {'solo' | 'coop'} */ (mode));
+  }
 
   /**
    * A laddered room's official mode: `asked` when the version offers it, else the first mode of `difficulty` (sortId
@@ -1477,7 +1762,9 @@ export class Lobby {
    */
   ladderMode(v, mode, difficulty, asked) {
     const list = this.versionModes(v, mode);
-    return list.find((m) => m.id === asked)?.id ?? list.find((m) => m.difficulty === difficulty)?.id ?? list[0]?.id ?? null;
+    return (
+      list.find((m) => m.id === asked)?.id ?? list.find((m) => m.difficulty === difficulty)?.id ?? list[0]?.id ?? null
+    );
   }
 
   /**
@@ -1503,7 +1790,9 @@ export class Lobby {
   fallbackDifficulty(v, mode, d) {
     const offered = this.offered(v, mode);
     if (!offered.length || offered.includes(d)) return d;
-    const below = DIFFICULTIES.slice(0, Math.max(0, DIFFICULTIES.indexOf(d))).reverse().find((x) => offered.includes(x));
+    const below = DIFFICULTIES.slice(0, Math.max(0, DIFFICULTIES.indexOf(d)))
+      .reverse()
+      .find((x) => offered.includes(x));
     return below || offered[0];
   }
 
@@ -1518,20 +1807,23 @@ export class Lobby {
     if (room.hostId !== session.playerId) return fail(ERR.NOT_HOST);
     if (room.match) return fail(ERR.ROOM_STARTED);
     if (!this.versionEnabled(version)) return fail(ERR.VERSION_UNKNOWN);
-    if (!this.offered(version, room.mode).length) return fail(ERR.VERSION_UNSUPPORTED, `${version} has no ${room.mode} rooms`);
+    if (!this.offered(version, room.mode).length)
+      return fail(ERR.VERSION_UNSUPPORTED, `${version} has no ${room.mode} rooms`);
     if (version === room.version) return fail(ERR.ALREADY);
     if (room.versionVote) return fail(ERR.VERSION_VOTE);
     const now = this.now();
     if (now - room.versionProposeAt < this.opts.versionProposeGapMs || now < room.versionRetryAt) return fail(ERR.RATE);
     const humans = room.activeHumans();
     if (humans.some((s) => !s.connected)) return fail(ERR.NOT_READY);
-    if (!this.versionAvailable(version)) return fail(ERR.VERSION_UNSUPPORTED, 'the data of this version is not available');
+    if (!this.versionAvailable(version))
+      return fail(ERR.VERSION_UNSUPPORTED, 'the data of this version is not available');
     room.versionProposeAt = now;
     // the room's plugins must resolve on the target (the server owner's policy, a plugin refused there)
     const ids = (room.content?.plugins || []).filter((p) => !p.auto).map((p) => p.id);
     if (ids.length) {
       const r = this.resolveContent(room, ids, this.pluginSettings(room.content), version);
-      if ('error' in r) return fail(ERR.VERSION_UNSUPPORTED, `the room's plugins do not apply to ${version}: ${r.detail || r.error}`);
+      if ('error' in r)
+        return fail(ERR.VERSION_UNSUPPORTED, `the room's plugins do not apply to ${version}: ${r.detail || r.error}`);
     }
     this.dropReplay(room, session.playerId);
     if (humans.length === 1) return this.applyVersion(room, version, 'alone');
@@ -1539,12 +1831,23 @@ export class Lobby {
     const id = room.versionVoteSeq;
     const ms = Math.max(0, Number(this.opts.versionVoteMs) || 0);
     const timer = setTimeout(() => {
-      const run = () => { if (!room.disposed && room.versionVote?.id === id) this.voidVersionVote(room, 'expired'); };
+      const run = () => {
+        if (!room.disposed && room.versionVote?.id === id) this.voidVersionVote(room, 'expired');
+      };
       // in order with the room's messages when something of the room is still pending (header "Gameplay plugins")
-      if (room.queue.pending > 0) this.queueEvent(room, run); else run();
+      if (room.queue.pending > 0) this.queueEvent(room, run);
+      else run();
     }, ms);
     timer.unref?.();
-    room.versionVote = { id, proposerId: session.playerId, version, voters: humans.map((s) => s.playerId), agreed: new Set([session.playerId]), expiresAt: now + ms, timer };
+    room.versionVote = {
+      id,
+      proposerId: session.playerId,
+      version,
+      voters: humans.map((s) => s.playerId),
+      agreed: new Set([session.playerId]),
+      expiresAt: now + ms,
+      timer,
+    };
     this.log.info(`[lobby] ${room.code} version vote #${id} → ${version} (${humans.length} voters)`);
     this.broadcastState(room);
     return OK;
@@ -1600,20 +1903,30 @@ export class Lobby {
     this.log.info(`[lobby] ${room.code} version vote #${vote.id} ended (${reason})`);
     if (room.disposed) return;
     if (reason !== 'members') this.broadcastState(room);
-    const text = reason === 'declined' ? msg('{name}拒绝了切换版本', { name })
-      : reason === 'expired' ? msg('切换版本投票已超时，房间版本未改变')
-        : reason === 'cancelled' ? msg('创建者取消了切换版本投票')
-          : msg('同盟成员有变动，切换版本投票已取消');
+    const text =
+      reason === 'declined'
+        ? msg('{name}拒绝了切换版本', { name })
+        : reason === 'expired'
+          ? msg('切换版本投票已超时，房间版本未改变')
+          : reason === 'cancelled'
+            ? msg('创建者取消了切换版本投票')
+            : msg('同盟成员有变动，切换版本投票已取消');
     const toast = { t: 'm.toast', kind: reason === 'cancelled' ? 'info' : 'warn', ...wireMessage(text) };
-    if (reason !== 'cancelled') { this.broadcastRoom(room, toast); return; }
-    for (const s of [...room.seats, ...room.spectators]) if (s && !/** @type {any} */ (s).isBot && s.playerId !== room.hostId) this.sendToPlayer(room, s.playerId, toast);
+    if (reason !== 'cancelled') {
+      this.broadcastRoom(room, toast);
+      return;
+    }
+    for (const s of [...room.seats, ...room.spectators])
+      if (s && !(/** @type {any} */ (s).isBot) && s.playerId !== room.hostId)
+        this.sendToPlayer(room, s.playerId, toast);
   }
 
   /** The per-plugin settings of a room content's plugins (to resolve the same choice again). */
   pluginSettings(content) {
     /** @type {Record<string, Record<string, unknown>>} */
     const out = {};
-    for (const p of content?.plugins || []) if (p.settings && typeof p.settings === 'object') out[p.id] = { ...p.settings };
+    for (const p of content?.plugins || [])
+      if (p.settings && typeof p.settings === 'object') out[p.id] = { ...p.settings };
     return out;
   }
 
@@ -1625,7 +1938,10 @@ export class Lobby {
    * @param {Room} room @param {string} version @param {'vote' | 'alone'} how
    */
   applyVersion(room, version, how) {
-    if (room.versionVote) { clearTimeout(room.versionVote.timer); room.versionVote = null; }
+    if (room.versionVote) {
+      clearTimeout(room.versionVote.timer);
+      room.versionVote = null;
+    }
     const before = room.content;
     let next = this.baseContent(version);
     const ids = (before?.plugins || []).filter((p) => !p.auto).map((p) => p.id);
@@ -1636,14 +1952,19 @@ export class Lobby {
         // A changed plugin or a newly full pool during the vote must not silently turn the match vanilla.
         this.broadcastState(room);
         return 'error' in r ? r : fail(ERR.VERSION_UNSUPPORTED);
-      } else this.warnOnce(`[lobby] ${room.code} plugins (${ids.join(', ')}) dropped on the switch to ${version}: ${'error' in r ? r.error : '?'}${'detail' in r && r.detail ? ` (${r.detail})` : ''}`);
+      } else
+        this.warnOnce(
+          `[lobby] ${room.code} plugins (${ids.join(', ')}) dropped on the switch to ${version}: ${'error' in r ? r.error : '?'}${'detail' in r && r.detail ? ` (${r.detail})` : ''}`,
+        );
     }
     room.version = version;
     // 「不限时」 belongs to a timed solo only (header): a co-op room, or a version whose solo is not timed, drops it.
     // Switching between the two 第一期 versions keeps it.
     if (room.mode !== 'solo' || !this.versionSoloTimed(version)) room.soloUnlimited = false;
     room.difficulty = this.fallbackDifficulty(version, room.mode, room.difficulty);
-    room.modeId = this.laddered(version, room.mode) ? this.ladderMode(version, room.mode, room.difficulty, room.modeId) : null;
+    room.modeId = this.laddered(version, room.mode)
+      ? this.ladderMode(version, room.mode, room.difficulty, room.modeId)
+      : null;
     room.content = next;
     this.holdContent(next);
     this.releaseContent(before);
@@ -1661,8 +1982,13 @@ export class Lobby {
     for (const s of room.seats) {
       if (!s || s.isBot) continue;
       if (s.playerId !== room.hostId) s.ready = false;
-      s.loadout = null; s.ops = null; s.notOwned = null; s.diy = null;
-      s.loadoutCs = null; s.notOwnedCs = null; s.diyCs = null;
+      s.loadout = null;
+      s.ops = null;
+      s.notOwned = null;
+      s.diy = null;
+      s.loadoutCs = null;
+      s.notOwnedCs = null;
+      s.diyCs = null;
       if (s.card && !operators.has(s.card)) s.card = null;
     }
     this.log.info(`[lobby] ${room.code} version → ${version} (${how})`);
@@ -1682,7 +2008,8 @@ export class Lobby {
     const used = new Set(room.seats.filter((s) => s && s.isBot).map((s) => s.name));
     const name = BOT_NAMES.find((n) => !used.has(n)) || `AI·${idx + 1}`;
     let playerId;
-    do playerId = 'ai_' + randomBytes(4).toString('hex'); while (room.seatOf(playerId));
+    do playerId = 'ai_' + randomBytes(4).toString('hex');
+    while (room.seatOf(playerId));
     room.seats[idx] = { seat: idx, playerId, name, isBot: true, ready: true, connected: true, left: false };
     this.broadcastState(room);
     return OK;
@@ -1719,7 +2046,10 @@ export class Lobby {
     this.removeMember(room, target.playerId);
     if (wasHere) {
       if (kicked.connected) sendSession(kicked, { t: 'room.closed', reason: 'kicked' });
-      else { kicked.notice = 'kicked'; kicked.pendingResult = replay; }
+      else {
+        kicked.notice = 'kicked';
+        kicked.pendingResult = replay;
+      }
     }
     this.log.info(`[lobby] ${room.code} ${target.name} removed by the host`);
     return OK;
@@ -1732,7 +2062,7 @@ export class Lobby {
     if (room.match) return fail(ERR.ROOM_STARTED);
     if (room.versionVote) return fail(ERR.VERSION_VOTE);
     const humans = room.activeHumans();
-    if (room.content?.trusted && humans.some(s => s.consentCs !== room.content.cs)) return fail(ERR.PLUGIN_CONSENT);
+    if (room.content?.trusted && humans.some((s) => s.consentCs !== room.content.cs)) return fail(ERR.PLUGIN_CONSENT);
     for (const s of humans) {
       if (s.playerId !== room.hostId && (!s.connected || !s.ready)) return fail(ERR.NOT_READY);
     }
@@ -1744,7 +2074,11 @@ export class Lobby {
       return fail(ERR.BAD_MSG, 'invalid seat configuration');
     }
     const key = session.limitKey || null;
-    if (key && this.opts.maxMatchesPerAddr > 0 && this.countRooms((r) => !!r.match && r.matchKey === key) >= this.opts.maxMatchesPerAddr) {
+    if (
+      key &&
+      this.opts.maxMatchesPerAddr > 0 &&
+      this.countRooms((r) => !!r.match && r.matchKey === key) >= this.opts.maxMatchesPerAddr
+    ) {
       this.limitWarn(`match limit (${this.opts.maxMatchesPerAddr}) reached for ${session.addr}`);
       return fail(ERR.RATE, 'too many running matches from your network');
     }
@@ -1761,7 +2095,9 @@ export class Lobby {
     if (room.spectatorOf(session.playerId)) return fail(ERR.SPECTATOR);
     const method = cancel ? 'cancelSetupReroll' : 'requestSetupReroll';
     if (!room.match || typeof room.match[method] !== 'function') return fail(ERR.WRONG_PHASE);
-    return this.callMatch(room, method, session.playerId, cancel ? msg.voteId : msg.setupRevision) || fail(ERR.INTERNAL);
+    return (
+      this.callMatch(room, method, session.playerId, cancel ? msg.voteId : msg.setupRevision) || fail(ERR.INTERNAL)
+    );
   }
 
   /**
@@ -1776,8 +2112,13 @@ export class Lobby {
     const res = checkLoadout(entries, (id) => lookup('chess', id, data));
     if (!res || res.error) return fail(res && isErrCode(res.error) ? res.error : ERR.BAD_MSG, res && res.detail);
     const ids = opsCharIds(data);
-    const resOps = checkLoadoutOps(ops, (id) => ids.has(id), (id) => charPotentialChanges(data, id));
-    if (!resOps || resOps.error) return fail(resOps && isErrCode(resOps.error) ? resOps.error : ERR.BAD_MSG, resOps && resOps.detail);
+    const resOps = checkLoadoutOps(
+      ops,
+      (id) => ids.has(id),
+      (id) => charPotentialChanges(data, id),
+    );
+    if (!resOps || resOps.error)
+      return fail(resOps && isErrCode(resOps.error) ? resOps.error : ERR.BAD_MSG, resOps && resOps.detail);
     const loadout = freezeLoadout(res.loadout);
     const opsSet = freezeOps(resOps.ops);
     const cs = this.settingsCs(room, session.playerId);
@@ -1786,15 +2127,20 @@ export class Lobby {
     session.loadoutCs = cs;
     if (!room) return OK;
     const seat = room.seatOf(session.playerId);
-    if (seat) { seat.loadout = loadout; seat.ops = opsSet; seat.loadoutCs = cs; }
+    if (seat) {
+      seat.loadout = loadout;
+      seat.ops = opsSet;
+      seat.loadoutCs = cs;
+    }
     if (!room.match || !seat) return OK; // a spectator's loadout stays on its session, never reaching the match
     if (typeof room.match.setLoadout !== 'function') return fail(ERR.ROOM_STARTED, 'stored for the next match');
     let r;
     try {
       // Preserve named defaults for prep merging: normalisation drops them, but they mean reset this operator.
-      r = ruleOption(room.content?.rules, 'prepLoadout') === 'prep'
-        ? room.match.setLoadout(session.playerId, entries, ops)
-        : room.match.setLoadout(session.playerId, loadout, opsSet);
+      r =
+        ruleOption(room.content?.rules, 'prepLoadout') === 'prep'
+          ? room.match.setLoadout(session.playerId, entries, ops)
+          : room.match.setLoadout(session.playerId, loadout, opsSet);
     } catch (e) {
       this.log.error(`[lobby] ${room.code} match.setLoadout threw`, e);
       return fail(ERR.INTERNAL);
@@ -1819,7 +2165,10 @@ export class Lobby {
     session.notOwnedCs = cs;
     if (!room) return OK;
     const seat = room.seatOf(session.playerId);
-    if (seat) { seat.notOwned = list; seat.notOwnedCs = cs; }
+    if (seat) {
+      seat.notOwned = list;
+      seat.notOwnedCs = cs;
+    }
     if (room.match && seat) return fail(ERR.ROOM_STARTED, 'stored for the next match');
     return OK;
   }
@@ -1839,7 +2188,10 @@ export class Lobby {
     session.diyCs = cs;
     if (!room) return OK;
     const seat = room.seatOf(session.playerId);
-    if (seat) { seat.diy = kept; seat.diyCs = cs; }
+    if (seat) {
+      seat.diy = kept;
+      seat.diyCs = cs;
+    }
     if (room.match && seat) return fail(ERR.ROOM_STARTED, 'stored for the next match');
     return OK;
   }
@@ -1900,7 +2252,9 @@ export class Lobby {
       try {
         const d = this.plugins?.dataOf?.(room.content.cs);
         if (d) return d;
-      } catch (e) { this.log.error(`[lobby] ${room.code} content data failed`, e); }
+      } catch (e) {
+        this.log.error(`[lobby] ${room.code} content data failed`, e);
+      }
     }
     const v = room ? room.version : this.defaultVersion();
     if (v !== DEFAULT_VERSION) {
@@ -1908,7 +2262,9 @@ export class Lobby {
         const d = this.versions?.data(v);
         if (d) return d;
         this.warnOnce(`[lobby] the data of ${v} is not available`);
-      } catch (e) { this.log.error(`[lobby] ${room?.code ?? '----'} the data of ${v} failed`, e); }
+      } catch (e) {
+        this.log.error(`[lobby] ${room?.code ?? '----'} the data of ${v} failed`, e);
+      }
       return Object.freeze({});
     }
     return this.safeData();
@@ -1920,7 +2276,9 @@ export class Lobby {
       try {
         const k = this.plugins?.kittedOf?.(room.content.cs);
         if (Array.isArray(k)) return k;
-      } catch (e) { this.log.error(`[lobby] ${room.code} content 自选 list failed`, e); }
+      } catch (e) {
+        this.log.error(`[lobby] ${room.code} content 自选 list failed`, e);
+      }
     }
     return KITTED_CHARS;
   }
@@ -1929,7 +2287,9 @@ export class Lobby {
    * The content a setting stored now is checked for: the room's cs, else (outside a room) the server's default version's
    * — the vanilla one unless the server's default is another version. @param {Room | null} room
    */
-  csOf(room) { return room?.content?.cs ?? this.baseContent(this.defaultVersion())?.cs ?? this.vanilla?.cs ?? null; }
+  csOf(room) {
+    return room?.content?.cs ?? this.baseContent(this.defaultVersion())?.cs ?? this.vanilla?.cs ?? null;
+  }
 
   /**
    * The stamp of a setting a player sends now (loadout / ownership / diy): csOf(room) — but in a room whose pages must
@@ -1957,7 +2317,9 @@ export class Lobby {
       if (v) return v;
       const p = this.plugins?.dataOf?.(cs);
       if (p) return p;
-    } catch (e) { this.log.error(`[lobby] the data of content ${String(cs).slice(0, 8)} failed`, e); }
+    } catch (e) {
+      this.log.error(`[lobby] the data of content ${String(cs).slice(0, 8)} failed`, e);
+    }
     return null;
   }
 
@@ -1981,14 +2343,18 @@ export class Lobby {
     let diy = s.diy || null;
     const chess = (id) => lookup('chess', id, data);
     /** the chess ids of `from` whose operator is the room data's too (null `from`: every id) */
-    const sameOperator = (from, id) => !from || (lookup('chess', id, from)?.charId ?? null) === (chess(id)?.charId ?? undefined);
+    const sameOperator = (from, id) =>
+      !from || (lookup('chess', id, from)?.charId ?? null) === (chess(id)?.charId ?? undefined);
     if (loadout && other(s.loadoutCs)) {
       const from = this.dataOfCs(s.loadoutCs ?? vanillaCs);
       const keep = {};
       if (from || !versioned) {
         for (const [id, e] of Object.entries(loadout)) {
           if (!sameOperator(from, id)) continue;
-          const r = checkLoadout({ [id]: { skill: e.skill, ...(e.module != null ? { module: e.module } : {}) } }, chess);
+          const r = checkLoadout(
+            { [id]: { skill: e.skill, ...(e.module != null ? { module: e.module } : {}) } },
+            chess,
+          );
           if (r && !r.error && r.loadout[id]) keep[id] = r.loadout[id];
         }
       }
@@ -1999,7 +2365,8 @@ export class Lobby {
       for (const [id, e] of Object.entries(ops || {})) {
         // a 潜能 that changes nothing on this content's operator (a plugin's char_x_ without a curve) is dropped, its 练度
         // kept — as the page's sanitizeOps does (public/js/ui/loadoutModel.js)
-        const one = changes(id) === false ? { cultivate: e.cultivate } : { potential: e.potential, cultivate: e.cultivate };
+        const one =
+          changes(id) === false ? { cultivate: e.cultivate } : { potential: e.potential, cultivate: e.cultivate };
         const r = checkLoadoutOps({ [id]: one }, (x) => ids.has(x), changes);
         if (r && !r.error && r.ops[id]) keepOps[id] = r.ops[id];
       }
@@ -2007,7 +2374,13 @@ export class Lobby {
     }
     if (notOwned && other(s.notOwnedCs)) {
       const from = this.dataOfCs(s.notOwnedCs ?? vanillaCs);
-      const r = from || !versioned ? checkNotOwned(notOwned.filter((id) => sameOperator(from, id)), chess) : null;
+      const r =
+        from || !versioned
+          ? checkNotOwned(
+              notOwned.filter((id) => sameOperator(from, id)),
+              chess,
+            )
+          : null;
       notOwned = r && !r.error ? Object.freeze(r.notOwned.slice()) : null;
     }
     if (diy && other(s.diyCs)) {
@@ -2035,15 +2408,26 @@ export class Lobby {
     if (!this.vanilla) info = { diyKitted: KITTED_CHARS };
     else {
       let n;
-      try { n = Number(this.plugins?.unofficial?.()) || 0; } catch { n = 0; }
-      info = { diyKitted: KITTED_CHARS, content: n > 0 ? { vanilla: this.vanilla.cs, plugins: n } : { vanilla: this.vanilla.cs } };
+      try {
+        n = Number(this.plugins?.unofficial?.()) || 0;
+      } catch {
+        n = 0;
+      }
+      info = {
+        diyKitted: KITTED_CHARS,
+        content: n > 0 ? { vanilla: this.vanilla.cs, plugins: n } : { vanilla: this.vanilla.cs },
+      };
       // Catalogue metadata, never part of a room or match; omitted when no loaded plugin publishes a notice.
       if (this.plugins?.hasNotices?.()) info.content.notices = true;
     }
     // the official versions (header "Official versions"): only when the server offers more than 第二期下半, so a
     // welcome from a server narrowed to that version alone stays without `versions`
     let versions = null;
-    try { versions = this.versions?.welcome?.() || null; } catch (e) { this.log.error('[lobby] the versions list failed', e); }
+    try {
+      versions = this.versions?.welcome?.() || null;
+    } catch (e) {
+      this.log.error('[lobby] the versions list failed', e);
+    }
     if (versions) info.versions = versions;
     // Omitted when the switch is off, so a welcome from a normal server stays identical.
     if (this.testEnabled === true) info.testMode = true;
@@ -2074,7 +2458,11 @@ export class Lobby {
       // a setting checked for another content is filtered to this room's data (header "Gameplay plugins")
       const own = s.isBot ? null : this.seatSettings(room, s, data);
       return {
-        seat: s.seat, playerId: s.playerId, name: s.name, isBot: s.isBot, connected: s.connected,
+        seat: s.seat,
+        playerId: s.playerId,
+        name: s.name,
+        isBot: s.isBot,
+        connected: s.connected,
         // DESIGN §16: the human's checked operator loadout and (0.2.2) per-operator 潜能 / 练度 (bots fight with the defaults)
         loadout: own ? own.loadout : null,
         ops: own ? own.ops : null,
@@ -2087,9 +2475,21 @@ export class Lobby {
       };
     });
     // lastPublic / results: the latest m.public broadcast and the m.result frames (encoded), kept for the replay.
-    const ctx = { live: true, ended: false, disposed: false, match: null, lastPublic: null, sharedResult: null, results: new Map() };
+    const ctx = {
+      live: true,
+      ended: false,
+      disposed: false,
+      match: null,
+      lastPublic: null,
+      sharedResult: null,
+      results: new Map(),
+    };
     let seed = 0;
-    try { seed = this.seedFn() >>> 0; } catch { seed = randomInt(2 ** 32); }
+    try {
+      seed = this.seedFn() >>> 0;
+    } catch {
+      seed = randomInt(2 ** 32);
+    }
     const modded = room.modded;
     try {
       const opts = {
@@ -2132,28 +2532,37 @@ export class Lobby {
         // one: null keeps every rehearsal on this thread, exactly as before (Match.simPool / MatchRehearsal.poolRehearsal)
         ...(!modded && !versioned && this.simPool ? { simPool: this.simPool } : {}),
         send: (playerId, msg, encoded) => (ctx.live ? this.matchSend(room, ctx, playerId, msg, encoded) : false),
-        broadcast: (msg, encoded) => { if (ctx.live) this.matchBroadcast(room, ctx, msg, encoded); },
+        broadcast: (msg, encoded) => {
+          if (ctx.live) this.matchBroadcast(room, ctx, msg, encoded);
+        },
         onEnd: (summary) => this.onMatchEnd(room, ctx, summary),
       };
       // a room with gameplay plugins plays in its content set's match host, a room of another official version in that
       // version's; every other room here, as always
-      const match = modded && this.hosts ? this.hosts.create(room.content.cs, opts)
-        : versioned && this.versionHosts ? this.versionHosts.create(room.content.cs, opts)
-          : new this.MatchClass(opts);
+      const match =
+        modded && this.hosts
+          ? this.hosts.create(room.content.cs, opts)
+          : versioned && this.versionHosts
+            ? this.versionHosts.create(room.content.cs, opts)
+            : new this.MatchClass(opts);
       ctx.match = match;
       room.match = match;
       room.matchCtx = ctx;
       room.matchKey = key;
       room.replay = null;
       room.matchCount++;
-      this.log.info(`[lobby] ${room.code} match #${room.matchCount} starting (${room.mode}/${room.difficulty}, ${seats.length} seats, seed ${seed}${room.test ? ', test' : ''}${modded ? `, content ${room.content.cs.slice(0, 8)}${match.hosted ? ' in its match host' : ''}` : ''}${versioned ? `, version ${room.version}${match.hosted ? ' in its match host' : ''}` : ''})`);
+      this.log.info(
+        `[lobby] ${room.code} match #${room.matchCount} starting (${room.mode}/${room.difficulty}, ${seats.length} seats, seed ${seed}${room.test ? ', test' : ''}${modded ? `, content ${room.content.cs.slice(0, 8)}${match.hosted ? ' in its match host' : ''}` : ''}${versioned ? `, version ${room.version}${match.hosted ? ' in its match host' : ''}` : ''})`,
+      );
       this.broadcastState(room);
       match.start();
     } catch (e) {
       this.log.error(`[lobby] ${room.code} match failed to start`, e);
       if (room.matchCtx === ctx) {
         resetAiTakeover(room);
-        room.match = null; room.matchCtx = null; room.matchKey = null;
+        room.match = null;
+        room.matchCtx = null;
+        room.matchKey = null;
       }
       this.disposeMatchCtx(ctx);
       this.broadcastState(room);
@@ -2176,12 +2585,18 @@ export class Lobby {
     setImmediate(() => this.disposeMatchCtx(ctx));
     // a match of gameplay plugins, or of an official version, whose match host stopped (header "Gameplay plugins",
     // "Official versions"; its members were told: proxy.js)
-    const why = summary && typeof summary.reason === 'string' && /^(?:plugin|version)-/.test(summary.reason) ? ` (${summary.reason}${summary.detail ? `: ${summary.detail}` : ''})` : '';
+    const why =
+      summary && typeof summary.reason === 'string' && /^(?:plugin|version)-/.test(summary.reason)
+        ? ` (${summary.reason}${summary.detail ? `: ${summary.detail}` : ''})`
+        : '';
     this.log.info(`[lobby] ${room.code} match #${room.matchCount} ended${why}`);
     for (let i = 0; i < room.seats.length; i++) {
       const s = room.seats[i];
       if (!s || s.isBot) continue;
-      if (s.left) { room.seats[i] = null; continue; }
+      if (s.left) {
+        room.seats[i] = null;
+        continue;
+      }
       s.ready = false;
       if (!s.connected) this.startGrace(room, s);
     }
@@ -2255,9 +2670,13 @@ export class Lobby {
     const pid = session.playerId;
     if (coalesce) {
       if (this.resyncTimers.has(pid)) return; // the scheduled resync answers this request too
-      const wait = (Number.isFinite(session.resyncAt) ? session.resyncAt : -Infinity) + this.opts.resyncMinGapMs - this.now();
+      const wait =
+        (Number.isFinite(session.resyncAt) ? session.resyncAt : -Infinity) + this.opts.resyncMinGapMs - this.now();
       if (wait > 0) {
-        const t = setTimeout(() => { this.resyncTimers.delete(pid); this.runResync(session); }, wait);
+        const t = setTimeout(() => {
+          this.resyncTimers.delete(pid);
+          this.runResync(session);
+        }, wait);
         t.unref?.();
         this.resyncTimers.set(pid, t);
         return;
@@ -2274,7 +2693,10 @@ export class Lobby {
     const room = this.roomOf(session);
     if (!room) return;
     // in order with the room's messages when its match runs in a match host (header "Gameplay plugins")
-    if (this.queuedRoom(session)) { this.queueEvent(room, () => this.resyncNow(session)); return; }
+    if (this.queuedRoom(session)) {
+      this.queueEvent(room, () => this.resyncNow(session));
+      return;
+    }
     this.resyncNow(session);
   }
 
@@ -2294,13 +2716,19 @@ export class Lobby {
 
   clearResync(playerId) {
     const t = this.resyncTimers.get(playerId);
-    if (t) { clearTimeout(t); this.resyncTimers.delete(playerId); }
+    if (t) {
+      clearTimeout(t);
+      this.resyncTimers.delete(playerId);
+    }
   }
 
   /** Log a per-network limit refusal without letting a refusal loop flood the log. */
   limitWarn(text) {
     const now = this.now();
-    if (now - this.limitLog.at < 10_000) { this.limitLog.suppressed++; return; }
+    if (now - this.limitLog.at < 10_000) {
+      this.limitLog.suppressed++;
+      return;
+    }
     const more = this.limitLog.suppressed ? ` (+${this.limitLog.suppressed} similar refusals)` : '';
     this.limitLog.at = now;
     this.limitLog.suppressed = 0;
@@ -2344,7 +2772,8 @@ export class Lobby {
       return OK;
     }
     // a spectator only watches (header): nothing else of it ever reaches the match
-    if (msg.t !== 'g.watch' && !(room.test && msg.t === 'g.test') && room.spectatorOf(session.playerId)) return fail(ERR.SPECTATOR);
+    if (msg.t !== 'g.watch' && !(room.test && msg.t === 'g.test') && room.spectatorOf(session.playerId))
+      return fail(ERR.SPECTATOR);
     let res;
     try {
       res = room.match.handle(session.playerId, msg);
@@ -2356,10 +2785,13 @@ export class Lobby {
     if (res && typeof res.then === 'function') {
       // a match in a match host answers later (header "Gameplay plugins"): the reply waits for it
       if (room.match?.hosted === true) {
-        return Promise.resolve(res).then((r) => matchAnswer(r), (e) => {
-          this.log.error(`[lobby] ${room.code} match.handle(${msg.t}) rejected`, e);
-          return fail(ERR.INTERNAL);
-        });
+        return Promise.resolve(res).then(
+          (r) => matchAnswer(r),
+          (e) => {
+            this.log.error(`[lobby] ${room.code} match.handle(${msg.t}) rejected`, e);
+            return fail(ERR.INTERNAL);
+          },
+        );
       }
       // Contract violation (handle must be synchronous): never let the rejection go unhandled.
       this.log.error(`[lobby] ${room.code} match.handle(${msg.t}) returned a Promise; it must be synchronous`);
@@ -2388,11 +2820,20 @@ export class Lobby {
     if (ctx.disposed) return;
     ctx.disposed = true;
     ctx.live = false;
-    try { ctx.match?.dispose?.(); } catch (e) { this.log.error('[lobby] match.dispose threw', e); }
+    try {
+      ctx.match?.dispose?.();
+    } catch (e) {
+      this.log.error('[lobby] match.dispose threw', e);
+    }
   }
 
   safeData() {
-    try { return this.getData(); } catch (e) { this.log.error('[lobby] getData failed', e); return Object.freeze({}); }
+    try {
+      return this.getData();
+    } catch (e) {
+      this.log.error('[lobby] getData failed', e);
+      return Object.freeze({});
+    }
   }
 
   /**
@@ -2421,7 +2862,10 @@ export class Lobby {
     const room = this.rooms.get(session.roomCode);
     const seat = room ? room.seatOf(session.playerId) : null;
     if (room && !seat && room.spectatorOf(session.playerId)) return room; // a spectator seat
-    if (!room || !seat || seat.left || seat.isBot) { session.roomCode = null; return null; }
+    if (!room || !seat || seat.left || seat.isBot) {
+      session.roomCode = null;
+      return null;
+    }
     return room;
   }
 
@@ -2434,7 +2878,13 @@ export class Lobby {
   humanSeat(idx, session, room) {
     const card = session.card && cardCharIds(this.dataFor(room)).has(session.card) ? session.card : null;
     return {
-      seat: idx, playerId: session.playerId, name: session.name, isBot: false, ready: false, connected: session.connected, left: false,
+      seat: idx,
+      playerId: session.playerId,
+      name: session.name,
+      isBot: false,
+      ready: false,
+      connected: session.connected,
+      left: false,
       loadout: session.loadout || null,
       ops: session.ops || null,
       notOwned: session.notOwned || null,
@@ -2530,7 +2980,10 @@ export class Lobby {
 
   clearGrace(playerId) {
     const t = this.graceTimers.get(playerId);
-    if (t) { clearTimeout(t); this.graceTimers.delete(playerId); }
+    if (t) {
+      clearTimeout(t);
+      this.graceTimers.delete(playerId);
+    }
   }
 
   /**
@@ -2541,9 +2994,15 @@ export class Lobby {
     if (room.disposed) return;
     this.peerRelay.clear(room);
     room.disposed = true;
-    if (this.rooms.get(room.code) === room) { this.trustedRuntime?.event('roomClosed',{room:room.toState(this.now())}); this.rooms.delete(room.code); }
+    if (this.rooms.get(room.code) === room) {
+      this.trustedRuntime?.event('roomClosed', { room: room.toState(this.now()) });
+      this.rooms.delete(room.code);
+    }
     // an open version vote ends with the room (its timer)
-    if (room.versionVote) { clearTimeout(room.versionVote.timer); room.versionVote = null; }
+    if (room.versionVote) {
+      clearTimeout(room.versionVote.timer);
+      room.versionVote = null;
+    }
     const ctx = room.matchCtx;
     resetAiTakeover(room);
     room.match = null;
@@ -2606,10 +3065,15 @@ export class Lobby {
     // A version host answers the eligibility read later. Publish once that read has cancelled what it should.
     // An in-process match returns a boolean, so this send stays synchronous.
     if (rec && typeof rec.then === 'function') {
-      rec.then(() => { if (!room.disposed) this.emitRoomState(room); }, (e) => {
-        this.log.error(`[lobby] ${room.code} AI handover reconcile failed`, e);
-        if (!room.disposed) this.emitRoomState(room);
-      });
+      rec.then(
+        () => {
+          if (!room.disposed) this.emitRoomState(room);
+        },
+        (e) => {
+          this.log.error(`[lobby] ${room.code} AI handover reconcile failed`, e);
+          if (!room.disposed) this.emitRoomState(room);
+        },
+      );
       return;
     }
     this.emitRoomState(room);
@@ -2619,13 +3083,14 @@ export class Lobby {
   emitRoomState(room) {
     if (room.disposed) return;
     if (this.trustedRuntime) {
-      const state = room.toState(this.now()), prev = room.trustedPrevious;
-      const event = (name,extra={}) => this.trustedRuntime.event(name,{room:state,...extra});
+      const state = room.toState(this.now()),
+        prev = room.trustedPrevious;
+      const event = (name, extra = {}) => this.trustedRuntime.event(name, { room: state, ...extra });
       if (!prev) event('roomCreated');
-      const before = new Set((prev?.seats || []).filter(Boolean).map(s => s.playerId));
-      const after = new Set(state.seats.filter(Boolean).map(s => s.playerId));
-      for (const id of after) if (!before.has(id)) event('playerJoined',{playerId:id});
-      for (const id of before) if (!after.has(id)) event('playerLeft',{playerId:id});
+      const before = new Set((prev?.seats || []).filter(Boolean).map((s) => s.playerId));
+      const after = new Set(state.seats.filter(Boolean).map((s) => s.playerId));
+      for (const id of after) if (!before.has(id)) event('playerJoined', { playerId: id });
+      for (const id of before) if (!after.has(id)) event('playerLeft', { playerId: id });
       if (state.inMatch && !prev?.inMatch) event('matchStarted');
       room.trustedPrevious = state;
     }
@@ -2660,7 +3125,11 @@ export class Lobby {
     const end = bytes.lastIndexOf('}');
     if (end < 0) return bytes;
     let view;
-    try { view = JSON.parse(bytes); } catch { return bytes; }
+    try {
+      view = JSON.parse(bytes);
+    } catch {
+      return bytes;
+    }
     if (!view || typeof view !== 'object' || Array.isArray(view)) return bytes;
     return `${bytes.slice(0, end)},"deliveryEpoch":${JSON.stringify(epoch)},"deliverySeq":${seq}}`;
   }
@@ -2684,7 +3153,10 @@ export class Lobby {
   broadcastRoom(room, msg, encoded = null) {
     if (room.disposed) return null;
     let data = encoded ?? encode(msg);
-    if (data == null) { this.log.error(`[lobby] ${room.code} unserializable broadcast ${msg && msg.t}`); return null; }
+    if (data == null) {
+      this.log.error(`[lobby] ${room.code} unserializable broadcast ${msg && msg.t}`);
+      return null;
+    }
     const stamped = this.stampPublic(room, msg, data);
     msg = stamped.msg;
     data = stamped.bytes;
@@ -2692,7 +3164,8 @@ export class Lobby {
     // Peer delivery (server/peerRelay.js) takes the relay and its ready receivers out of the loop below: the relay
     // gets the signed frame over its own socket (never compressed into a delta — it forwards these exact bytes) and
     // each ready receiver is served by the channel, with the lobby's watchdog re-sending over WebSocket on timeout.
-    const routed = this.peerRelay.enabled && msg.t === 'm.public' ? this.peerRelay.broadcast(room, members, data) : null;
+    const routed =
+      this.peerRelay.enabled && msg.t === 'm.public' ? this.peerRelay.broadcast(room, members, data) : null;
     // per connection: sendSession runs the state transport, which owns each socket's delta baseline (and the
     // droppable/backpressure rules) - one shared byte string in, one frame per member out
     for (const session of members) {

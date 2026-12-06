@@ -21,8 +21,13 @@ const DATA = new DataSource({
   chess: {
     ...RAW.chess,
     [ALLY]: chessRec({
-      id: ALLY, charId: 'char_b3_ally', profession: 'WARRIOR', position: 'MELEE',
-      rangeGrid: [[0, 0]], skill: null, stats: { atk: 1, maxHp: 5000, def: 0, blockCnt: 0, bat: 5 },
+      id: ALLY,
+      charId: 'char_b3_ally',
+      profession: 'WARRIOR',
+      position: 'MELEE',
+      rangeGrid: [[0, 0]],
+      skill: null,
+      stats: { atk: 1, maxHp: 5000, def: 0, blockCnt: 0, bat: 5 },
     }),
   },
   enemies: {
@@ -58,7 +63,10 @@ function chess(charId, elite = false) {
 }
 
 function close(a, b) {
-  assert.ok(Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-4 * Math.max(1, Math.abs(b)), `${a} vs ${b}`);
+  assert.ok(
+    Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-4 * Math.max(1, Math.abs(b)),
+    `${a} vs ${b}`,
+  );
 }
 
 function op(uid, charId, row, col, { elite = false, skillId = null, sp = 999 } = {}) {
@@ -82,19 +90,31 @@ function fight(t, { units, enemies, timeLimit = 20, seed = 1 }) {
   const outs = [];
   const heals = [];
   const h = makeBattle({
-    data: DATA, seed, timeLimit, autoFinish: false, units, enemies,
+    data: DATA,
+    seed,
+    timeLimit,
+    autoFinish: false,
+    units,
+    enemies,
     setup(b) {
       b.on('damageOutput', (c) => {
         outs.push({
-          source: c.source, target: c.target, amount: c.amount,
-          type: c.dmg && c.dmg.type, tags: c.dmg && c.dmg.tags ? c.dmg.tags.slice() : [],
-          isAttack: !!(c.dmg && c.dmg.isAttack), t: b.time,
+          source: c.source,
+          target: c.target,
+          amount: c.amount,
+          type: c.dmg && c.dmg.type,
+          tags: c.dmg && c.dmg.tags ? c.dmg.tags.slice() : [],
+          isAttack: !!(c.dmg && c.dmg.isAttack),
+          t: b.time,
         });
       });
       b.on('heal', (c) => {
         heals.push({
-          source: c.source, target: c.target, amount: c.amount,
-          regen: !!(c.opts && c.opts.regen), t: b.time,
+          source: c.source,
+          target: c.target,
+          amount: c.amount,
+          regen: !!(c.opts && c.opts.regen),
+          t: b.time,
         });
       });
     },
@@ -470,7 +490,11 @@ test('星极: ASPD stack after one interval, elite fragile on a blocked enemy, S
     });
     const u = h.unit(1);
     assert.ok(h.runUntil(() => of(outs, u).length >= 2, 3));
-    const targets = new Set(of(outs, u).slice(0, 2).map((o) => o.target));
+    const targets = new Set(
+      of(outs, u)
+        .slice(0, 2)
+        .map((o) => o.target),
+    );
     assert.equal(targets.size, 2);
     assert.ok(u.skill.active);
     close(u.s.blockCnt, u.base.blockCnt + num(skillBbOf(chess(id), 'skchr_astesi_2').block_cnt));
@@ -490,7 +514,9 @@ test('海沫: element heal is capped by block, S2 heals a kill in range, and a k
       enemies: [foe('enemy_b3', R, C + 1), foe('enemy_b3', R + 1, C + 1), foe('enemy_b3', R - 1, C + 1)],
     });
     const u = h.unit(1);
-    h.battle.on('skillStart', (c) => { if (c.unit === u) u.elem.neural = u.gaugeMax; });
+    h.battle.on('skillStart', (c) => {
+      if (c.unit === u) u.elem.neural = u.gaugeMax;
+    });
     assert.ok(h.runUntil(() => u.stats.attacks >= 1, 3));
     const mine = of(outs, u, (o) => o.isAttack);
     assert.ok(mine.length > u.s.blockCnt);
@@ -505,7 +531,12 @@ test('海沫: element heal is capped by block, S2 heals a kill in range, and a k
       timeLimit: 8,
     });
     const u = h.unit(1);
-    assert.ok(h.runUntil(() => heals.some((x) => x.target === u && !x.regen && Math.abs(x.amount - u.s.maxHp * num(s2.hp_ratio)) < 1e-4), 3));
+    assert.ok(
+      h.runUntil(
+        () => heals.some((x) => x.target === u && !x.regen && Math.abs(x.amount - u.s.maxHp * num(s2.hp_ratio)) < 1e-4),
+        3,
+      ),
+    );
     assert.ok(u.skill.active);
     close(u.s.dodgePhys, num(s2.prob));
     close(u.s.atk, u.base.atk * (1 + num(s2.atk)));
@@ -542,7 +573,8 @@ test('水灯心: dodge count, S1 bounces then a catch, S2 cuts, module, knock-ou
     const u = h.unit(1);
     const e = h.enemy('enemy_b3');
     assert.equal(u.stats.attacks, 0);
-    for (let i = 0; i < need - 1; i++) h.battle.dealDamage({ source: u, target: e, amount: 1, type: 'phys', isAttack: true });
+    for (let i = 0; i < need - 1; i++)
+      h.battle.dealDamage({ source: u, target: e, amount: 1, type: 'phys', isAttack: true });
     h.battle.dealElementDamage({ source: u, target: e, amount: 5, element: 'neural' });
     assert.equal(u.findBuff('brigid:dodge'), null);
     h.battle.dealDamage({ source: u, target: e, amount: 1, type: 'phys', isAttack: true });
@@ -685,7 +717,10 @@ test('吉星: unique enemies, S1 stack lands with the arrow, S2 cycles one contr
     });
     const u = h.unit(1);
     assert.ok(h.runUntil(() => u.stats.attacks >= 3, 15));
-    const order = h.hooksOf('statusApplied').filter((s) => s.source === u).map((s) => s.status);
+    const order = h
+      .hooksOf('statusApplied')
+      .filter((s) => s.source === u)
+      .map((s) => s.status);
     assert.deepEqual(order.slice(0, 3), ['sluggish', 'bind', 'stun']);
     close(h.hooksOf('statusApplied').find((s) => s.status === 'sluggish').duration, num(s2['attack@sluggish']));
     close(h.hooksOf('statusApplied').find((s) => s.status === 'bind').duration, num(s2['attack@unmoveable']));
@@ -701,10 +736,7 @@ test('阿米娅（医疗）: aura, S1 grid heal, S2 volley then two true-damage 
   const s2 = skillBbOf(chess(id), 'skchr_amiya3_2');
   {
     const { h, heals } = fight(t, {
-      units: [
-        op(1, id, R, C, { skillId: 'skchr_amiya3_1' }),
-        { uid: 2, chessId: ALLY, row: R, col: C - 2 },
-      ],
+      units: [op(1, id, R, C, { skillId: 'skchr_amiya3_1' }), { uid: 2, chessId: ALLY, row: R, col: C - 2 }],
       enemies: [foe('enemy_b3', R, C + 1)],
       timeLimit: 8,
     });

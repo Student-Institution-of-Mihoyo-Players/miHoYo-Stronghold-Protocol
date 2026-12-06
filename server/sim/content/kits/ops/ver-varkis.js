@@ -21,7 +21,10 @@ function pourBarrier(battle, unit, add, capRatio) {
   const cap = unit.s.maxHp * (capRatio > 0 ? capRatio : 1);
   const cur = unit.findBuff(BARRIER);
   const next = Math.min(cap, (cur ? cur.shield : 0) + add);
-  if (cur) { cur.shield = next; return; }
+  if (cur) {
+    cur.shield = next;
+    return;
+  }
   const buff = battle.addBuff(unit, { key: BARRIER, shield: next });
   if (buff && unit.mem.varkisDecay) buff.onTick = (ctx) => decayBarrier(ctx, num(unit.mem.varkisRate));
 }
@@ -57,42 +60,49 @@ function varkis(_bb, chess, def) {
   const tb = traitBb(chess);
   const scale = num(t0.talent_atk_scale, 1);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      id, kind: chargeKind(rec),
-      attack: { atkScale: num(sbb.atk_scale, 1), hits: 3 },
-    };
-    if (id === S2) return {
-      id, kind: 'duration', duration: posDur(rec),
-      attack: {
-        atkScale: num(sbb['attack@s2_atk_scale'], 1),
-        onHit({ battle, unit }) {
-          if (unit.mem.varkisHealT === battle.time) return;
-          unit.mem.varkisHealT = battle.time;
-          const amt = unit.s.maxHp * num(sbb['attack@hp_ratio']);
-          const room = Math.max(0, unit.s.maxHp - unit.hp);
-          battle.heal(unit, unit, amt, { self: true });
-          pourBarrier(battle, unit, amt - room, num(sbb.max_hp_ratio, 1));
+    if (id === S1)
+      return {
+        id,
+        kind: chargeKind(rec),
+        attack: { atkScale: num(sbb.atk_scale, 1), hits: 3 },
+      };
+    if (id === S2)
+      return {
+        id,
+        kind: 'duration',
+        duration: posDur(rec),
+        attack: {
+          atkScale: num(sbb['attack@s2_atk_scale'], 1),
+          onHit({ battle, unit }) {
+            if (unit.mem.varkisHealT === battle.time) return;
+            unit.mem.varkisHealT = battle.time;
+            const amt = unit.s.maxHp * num(sbb['attack@hp_ratio']);
+            const room = Math.max(0, unit.s.maxHp - unit.hp);
+            battle.heal(unit, unit, amt, { self: true });
+            pourBarrier(battle, unit, amt - room, num(sbb.max_hp_ratio, 1));
+          },
         },
-      },
-      onStart({ unit }) {
-        unit.mem.varkisDecay = false;
-        const b = unit.findBuff(BARRIER);
-        if (b) b.onTick = null;
-      },
-      onEnd({ unit }) {
-        unit.mem.varkisDecay = true;
-        unit.mem.varkisRate = num(sbb.dynamic_dec_per_sec);
-        const b = unit.findBuff(BARRIER);
-        if (b) b.onTick = (ctx) => decayBarrier(ctx, num(sbb.dynamic_dec_per_sec));
-      },
-    };
+        onStart({ unit }) {
+          unit.mem.varkisDecay = false;
+          const b = unit.findBuff(BARRIER);
+          if (b) b.onTick = null;
+        },
+        onEnd({ unit }) {
+          unit.mem.varkisDecay = true;
+          unit.mem.varkisRate = num(sbb.dynamic_dec_per_sec);
+          const b = unit.findBuff(BARRIER);
+          if (b) b.onTick = (ctx) => decayBarrier(ctx, num(sbb.dynamic_dec_per_sec));
+        },
+      };
     return { id, kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       installMinos(battle, unit, scale);
-      const gate = num(tb.hp_ratio), cut = num(tb.damage_resistance);
+      const gate = num(tb.hp_ratio),
+        cut = num(tb.damage_resistance);
       if (tb.hp_ratio != null && tb.damage_resistance != null && cut > 0) {
         toggleBuff(battle, unit, GUARD, () => unit.hpRatio > gate, { physTakenMul: 1 - cut });
       }

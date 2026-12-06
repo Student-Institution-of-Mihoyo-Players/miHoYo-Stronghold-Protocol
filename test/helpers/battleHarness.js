@@ -50,9 +50,29 @@ import { TICK } from '../../server/sim/constants.js';
 import { standInRecord, composeUnitRecord, unitForm } from '../../shared/standIn.js';
 
 export const ALL_HOOKS = Object.freeze([
-  'battleStart', 'deploy', 'tick', 'beforeAttack', 'attack', 'hit', 'damaged', 'heal', 'kill', 'death',
-  'skillStart', 'skillEnd', 'ammoUsed', 'spGain', 'statusApplied', 'blocked', 'enemySpawn', 'enemyLeak', 'battleEnd',
-  'fatal', 'layerGain', 'elementBurst', 'dodge',
+  'battleStart',
+  'deploy',
+  'tick',
+  'beforeAttack',
+  'attack',
+  'hit',
+  'damaged',
+  'heal',
+  'kill',
+  'death',
+  'skillStart',
+  'skillEnd',
+  'ammoUsed',
+  'spGain',
+  'statusApplied',
+  'blocked',
+  'enemySpawn',
+  'enemyLeak',
+  'battleEnd',
+  'fatal',
+  'layerGain',
+  'elementBurst',
+  'dodge',
 ]);
 const NOISY = new Set(['tick', 'spGain', 'hit', 'damaged', 'beforeAttack', 'attack', 'heal']);
 
@@ -79,7 +99,15 @@ export function flatStage(opts = {}) {
   rows[12] = '##hrrrrrrrSrrrrrrrS##';
   rows[13] = 'X'.repeat(21);
   for (const [k, v] of Object.entries(opts.rows || {})) rows[+k] = v;
-  const devices = (opts.crates || []).map(([r, c], i) => ({ key: 'trap_1105_accrate', name: '阻隔工事', pos: [r, c], hidden: false, role: 'crate', active: true, alias: `crate#${i}` }));
+  const devices = (opts.crates || []).map(([r, c], i) => ({
+    key: 'trap_1105_accrate',
+    name: '阻隔工事',
+    pos: [r, c],
+    hidden: false,
+    role: 'crate',
+    active: true,
+    alias: `crate#${i}`,
+  }));
   return { id: opts.id ?? 'flat', name: 'flat', rows, devices };
 }
 
@@ -117,23 +145,65 @@ export function flatRoutes(kind = 'normal') {
 export function chessRec(o = {}) {
   const id = o.id ?? o.chessId ?? 'test_chess_a';
   const stats = {
-    maxHp: 2000, atk: 500, def: 200, res: 0, cost: 10, blockCnt: 2, bat: 1, aspd: 100, respawnTime: 20,
-    spRecovery: 1, hpRecoveryPerSec: 0, moveSpeed: 1, tauntLevel: 0, massLevel: 0, ...(o.stats || {}),
+    maxHp: 2000,
+    atk: 500,
+    def: 200,
+    res: 0,
+    cost: 10,
+    blockCnt: 2,
+    bat: 1,
+    aspd: 100,
+    respawnTime: 20,
+    spRecovery: 1,
+    hpRecoveryPerSec: 0,
+    moveSpeed: 1,
+    tauntLevel: 0,
+    massLevel: 0,
+    ...(o.stats || {}),
   };
   const rec = {
-    chessId: id, baseId: o.baseId ?? id, isGolden: !!o.golden, tier: o.tier ?? 1, name: o.name ?? id, charId: o.charId ?? id,
-    profession: o.profession ?? 'WARRIOR', subProfessionId: o.subProfessionId ?? o.subProf ?? null,
+    chessId: id,
+    baseId: o.baseId ?? id,
+    isGolden: !!o.golden,
+    tier: o.tier ?? 1,
+    name: o.name ?? id,
+    charId: o.charId ?? id,
+    profession: o.profession ?? 'WARRIOR',
+    subProfessionId: o.subProfessionId ?? o.subProf ?? null,
     position: o.position ?? (['SNIPER', 'CASTER', 'MEDIC', 'SUPPORT'].includes(o.profession) ? 'RANGED' : 'MELEE'),
-    bonds: o.bonds ?? [], stats, rangeGrid: o.rangeGrid ?? [[0, 0], [0, 1]],
-    dmgType: o.dmgType ?? null, attackKind: o.attackKind ?? null, projectile: o.projectile ?? null,
-    canHitFly: o.canHitFly ?? null, targetPriority: o.targetPriority ?? null,
-    trait: { desc: o.trait ?? '', bb: {} }, talents: o.talents ?? [], tokens: o.tokens ?? [],
+    bonds: o.bonds ?? [],
+    stats,
+    rangeGrid: o.rangeGrid ?? [
+      [0, 0],
+      [0, 1],
+    ],
+    dmgType: o.dmgType ?? null,
+    attackKind: o.attackKind ?? null,
+    projectile: o.projectile ?? null,
+    canHitFly: o.canHitFly ?? null,
+    targetPriority: o.targetPriority ?? null,
+    trait: { desc: o.trait ?? '', bb: {} },
+    talents: o.talents ?? [],
+    tokens: o.tokens ?? [],
     immunities: o.immunities ?? {},
-    skill: o.skill === null ? null : {
-      skillId: 'sk_test', name: 'test skill', skillType: 'MANUAL', durationType: 'NONE', duration: 10,
-      spType: 'INCREASE_WITH_TIME', spCost: 10, initSp: 0, maxChargeTime: 1, bb: {}, trigger: { rule: 'DEFAULT' }, index: 1,
-      ...(o.skill || {}),
-    },
+    skill:
+      o.skill === null
+        ? null
+        : {
+            skillId: 'sk_test',
+            name: 'test skill',
+            skillType: 'MANUAL',
+            durationType: 'NONE',
+            duration: 10,
+            spType: 'INCREASE_WITH_TIME',
+            spCost: 10,
+            initSp: 0,
+            maxChargeTime: 1,
+            bb: {},
+            trigger: { rule: 'DEFAULT' },
+            index: 1,
+            ...(o.skill || {}),
+          },
   };
   return rec;
 }
@@ -142,14 +212,36 @@ export function chessRec(o = {}) {
 export function enemyRec(o = {}) {
   const key = o.key ?? 'enemy_test';
   return {
-    key, name: o.name ?? key, rank: o.rank ?? 'NORMAL', applyWay: o.applyWay ?? ((o.range ?? 0) > 0 ? 'RANGED' : 'MELEE'),
+    key,
+    name: o.name ?? key,
+    rank: o.rank ?? 'NORMAL',
+    applyWay: o.applyWay ?? ((o.range ?? 0) > 0 ? 'RANGED' : 'MELEE'),
     stats: {
-      maxHp: o.hp ?? 5000, atk: o.atk ?? 0, def: o.def ?? 0, res: o.res ?? 0, moveSpeed: o.speed ?? 1, bat: o.bat ?? 2,
-      aspd: o.aspd ?? 100, rangeRadius: o.range ?? 0, blockCnt: o.blockCnt ?? 1, massLevel: o.mass ?? 1, lpr: o.lpr ?? 1,
-      hpRecoveryPerSec: 0, elementRes: 0, elementDmgRes: 0, dmgType: o.dmgType ?? 'phys', motion: o.motion ?? 'WALK',
-      immunities: o.immunities ?? {}, otherImmunities: o.otherImmunities ?? [], tauntLevel: o.taunt ?? 0,
+      maxHp: o.hp ?? 5000,
+      atk: o.atk ?? 0,
+      def: o.def ?? 0,
+      res: o.res ?? 0,
+      moveSpeed: o.speed ?? 1,
+      bat: o.bat ?? 2,
+      aspd: o.aspd ?? 100,
+      rangeRadius: o.range ?? 0,
+      blockCnt: o.blockCnt ?? 1,
+      massLevel: o.mass ?? 1,
+      lpr: o.lpr ?? 1,
+      hpRecoveryPerSec: 0,
+      elementRes: 0,
+      elementDmgRes: 0,
+      dmgType: o.dmgType ?? 'phys',
+      motion: o.motion ?? 'WALK',
+      immunities: o.immunities ?? {},
+      otherImmunities: o.otherImmunities ?? [],
+      tauntLevel: o.taunt ?? 0,
     },
-    notCountInTotal: !!o.notCountInTotal, tags: [], abilities: [], talents: { bb: {} }, skills: [],
+    notCountInTotal: !!o.notCountInTotal,
+    tags: [],
+    abilities: [],
+    talents: { bb: {} },
+    skills: [],
   };
 }
 
@@ -166,22 +258,37 @@ export function standInRec(chessId, sel = {}, data = getDefaultSource()) {
   const chess = data.rawChess(chessId);
   const backups = typeof data.rawBackups === 'function' ? data.rawBackups() : null;
   const b = chess?.backup;
-  if (!b || !backups || chess.chessType !== 'NORMAL') throw new Error(`${chessId}: no 补位 stand-in (PRESET / DIY chess, or no backups.json)`);
+  if (!b || !backups || chess.chessType !== 'NORMAL')
+    throw new Error(`${chessId}: no 补位 stand-in (PRESET / DIY chess, or no backups.json)`);
   const custom = sel && (sel.skillIndex != null || sel.moduleId !== undefined);
-  const rec = !custom ? standInRecord(chess, backups) : composeUnitRecord(chess, backups.units?.[b.charId], unitForm(backups, b.charId, chess.status), {
-    skillIndex: sel.skillIndex ?? b.skillIndex,
-    moduleId: sel.moduleId === undefined ? b.uniEquipId ?? null : (sel.moduleId === 'none' ? null : sel.moduleId),
-    standInFor: chess.charId,
-  });
-  if (!rec || !rec.skill) throw new Error(`${chessId}: stand-in ${b.charId} has no skill ${sel?.skillIndex ?? b.skillIndex}`);
+  const rec = !custom
+    ? standInRecord(chess, backups)
+    : composeUnitRecord(chess, backups.units?.[b.charId], unitForm(backups, b.charId, chess.status), {
+        skillIndex: sel.skillIndex ?? b.skillIndex,
+        moduleId: sel.moduleId === undefined ? (b.uniEquipId ?? null) : sel.moduleId === 'none' ? null : sel.moduleId,
+        standInFor: chess.charId,
+      });
+  if (!rec || !rec.skill)
+    throw new Error(`${chessId}: stand-in ${b.charId} has no skill ${sel?.skillIndex ?? b.skillIndex}`);
   const mod = sel?.moduleId;
-  if (custom && mod && mod !== 'none' && !rec.module?.active) throw new Error(`${chessId}: stand-in ${b.charId} has no module ${mod} at ${chessId}`);
+  if (custom && mod && mod !== 'none' && !rec.module?.active)
+    throw new Error(`${chessId}: stand-in ${b.charId} has no module ${mod} at ${chessId}`);
   return rec;
 }
 
 function buildData(defs) {
   if (!defs) return getDefaultSource();
-  return new DataSource({ chess: defs.chess ?? {}, enemies: defs.enemies ?? {}, tokens: defs.tokens ?? {}, stages: defs.stages ?? {}, waves: defs.waves ?? {}, ...(defs.effects ? { effects: defs.effects } : {}) }, getDefaultSource());
+  return new DataSource(
+    {
+      chess: defs.chess ?? {},
+      enemies: defs.enemies ?? {},
+      tokens: defs.tokens ?? {},
+      stages: defs.stages ?? {},
+      waves: defs.waves ?? {},
+      ...(defs.effects ? { effects: defs.effects } : {}),
+    },
+    getDefaultSource(),
+  );
 }
 
 /**
@@ -212,9 +319,11 @@ function standInDefs(units) {
 export function makeBattle(opts = {}) {
   const kind = opts.kind ?? 'normal';
   const custom = opts.data ? null : standInDefs(opts.units);
-  const data = opts.data ?? buildData(custom ? { ...opts.defs, chess: { ...(opts.defs?.chess ?? {}), ...custom } } : opts.defs);
+  const data =
+    opts.data ?? buildData(custom ? { ...opts.defs, chess: { ...(opts.defs?.chess ?? {}), ...custom } } : opts.defs);
   let stage = opts.stage ?? null;
-  if (!stage) stage = !opts.stageId || opts.stageId === 'flat' ? flatStage(opts.flat || {}) : data.getStage(opts.stageId);
+  if (!stage)
+    stage = !opts.stageId || opts.stageId === 'flat' ? flatStage(opts.flat || {}) : data.getStage(opts.stageId);
   if (!stage) throw new Error(`unknown stage ${opts.stageId}`);
   let routes = opts.routes ?? null;
   let spawns = [];
@@ -225,7 +334,8 @@ export function makeBattle(opts = {}) {
     const conv = spawnsFromTemplate(tpl, { mods: opts.mods ?? null });
     routes = routes ?? conv.routes;
     spawns = conv.spawns;
-    if (timeLimit === undefined && conv.maxPlayTime && kind !== 'boss' && kind !== 'hidden') timeLimit = conv.maxPlayTime;
+    if (timeLimit === undefined && conv.maxPlayTime && kind !== 'boss' && kind !== 'hidden')
+      timeLimit = conv.maxPlayTime;
   }
   routes = routes ?? flatRoutes(kind);
   const extraRoutes = [];
@@ -236,46 +346,97 @@ export function makeBattle(opts = {}) {
     else if (e.route && typeof e.route === 'object') route = e.route;
     else if (e.routeIndex != null) routeIndex = e.routeIndex;
     spawns.push({
-      time: e.time ?? 0, enemyKey: e.key, routeIndex, route, count: e.count ?? 1, interval: e.interval ?? 0,
-      mods: e.mods ?? null, tag: e.tag ?? null, bounty: e.bounty ?? null, sourcePlayerId: e.sourcePlayerId ?? null,
-      ownerPlayerId: e.ownerPlayerId ?? null, pos: e.pos ?? null, countInTotal: e.countInTotal,
+      time: e.time ?? 0,
+      enemyKey: e.key,
+      routeIndex,
+      route,
+      count: e.count ?? 1,
+      interval: e.interval ?? 0,
+      mods: e.mods ?? null,
+      tag: e.tag ?? null,
+      bounty: e.bounty ?? null,
+      sourcePlayerId: e.sourcePlayerId ?? null,
+      ownerPlayerId: e.ownerPlayerId ?? null,
+      pos: e.pos ?? null,
+      countInTotal: e.countInTotal,
     });
   }
   if (extraRoutes.length) routes = routes.concat(extraRoutes);
-  const players = opts.players ?? [{
-    playerId: 'p1', seat: 0, side: 'L', colOffset: 0,
-    units: (opts.units ?? []).map((u, i) => ({ uid: u.uid ?? i + 1, kind: u.kind ?? 'chess', ...diyEntry(u), ...(u.standIn ? { standIn: true } : null) })),
-    bonds: opts.bonds ?? {}, bandId: opts.bandId ?? null, playerEffects: opts.playerEffects ?? [],
-  }];
+  const players = opts.players ?? [
+    {
+      playerId: 'p1',
+      seat: 0,
+      side: 'L',
+      colOffset: 0,
+      units: (opts.units ?? []).map((u, i) => ({
+        uid: u.uid ?? i + 1,
+        kind: u.kind ?? 'chess',
+        ...diyEntry(u),
+        ...(u.standIn ? { standIn: true } : null),
+      })),
+      bonds: opts.bonds ?? {},
+      bandId: opts.bandId ?? null,
+      playerEffects: opts.playerEffects ?? [],
+    },
+  ];
   const hookNames = opts.hooks ?? ALL_HOOKS;
   const captured = Object.create(null);
   const userSetup = opts.setup;
   const battle = new Battle({
-    seed: opts.seed ?? 1, kind, modeId: opts.modeId ?? 'mode_multi_normal', round: opts.round ?? 1, stage, rect: opts.rect,
-    timeLimit: timeLimit ?? (kind === 'boss' || kind === 'hidden' ? Infinity : 60), players, spawns, routes,
-    sharedBoss: opts.sharedBoss ?? null, flags: { startOpCooldown: 0, ...opts.flags }, fieldId: opts.fieldId ?? 'test', data,
-    content: opts.content ?? 'full', recordEvents: opts.recordEvents !== false, logger: opts.logger ?? quietLogger(opts.verbose),
-    quiet: opts.verbose ? false : true, devices: opts.devices,
-    autoFinish: opts.autoFinish ?? spawns.length > 0, kits: opts.kits, extraContent: opts.extraContent,
+    seed: opts.seed ?? 1,
+    kind,
+    modeId: opts.modeId ?? 'mode_multi_normal',
+    round: opts.round ?? 1,
+    stage,
+    rect: opts.rect,
+    timeLimit: timeLimit ?? (kind === 'boss' || kind === 'hidden' ? Infinity : 60),
+    players,
+    spawns,
+    routes,
+    sharedBoss: opts.sharedBoss ?? null,
+    flags: { startOpCooldown: 0, ...opts.flags },
+    fieldId: opts.fieldId ?? 'test',
+    data,
+    content: opts.content ?? 'full',
+    recordEvents: opts.recordEvents !== false,
+    logger: opts.logger ?? quietLogger(opts.verbose),
+    quiet: opts.verbose ? false : true,
+    devices: opts.devices,
+    autoFinish: opts.autoFinish ?? spawns.length > 0,
+    kits: opts.kits,
+    extraContent: opts.extraContent,
     setup: (b) => {
       for (const name of hookNames) {
         captured[name] = [];
-        b.on(name, (ctx) => {
-          if (NOISY.has(name) && !opts.captureNoisy) { captured[name].length++; return; }
-          captured[name].push({ ...ctx, t: b.time });
-        }, { priority: -1000 });
+        b.on(
+          name,
+          (ctx) => {
+            if (NOISY.has(name) && !opts.captureNoisy) {
+              captured[name].length++;
+              return;
+            }
+            captured[name].push({ ...ctx, t: b.time });
+          },
+          { priority: -1000 },
+        );
       }
       if (typeof userSetup === 'function') userSetup(b);
     },
   });
   const events = [];
-  const drain = () => { for (const e of battle.drainEvents()) events.push(e); };
+  const drain = () => {
+    for (const e of battle.drainEvents()) events.push(e);
+  };
   const h = {
     battle,
     b: battle,
     events,
     hooks: captured,
-    step(n = 1) { for (let i = 0; i < n && !battle.finished; i++) battle.step(); drain(); return h; },
+    step(n = 1) {
+      for (let i = 0; i < n && !battle.finished; i++) battle.step();
+      drain();
+      return h;
+    },
     run(seconds) {
       const target = battle.time + seconds - 1e-9;
       while (!battle.finished && battle.time < target) battle.step();
@@ -284,10 +445,16 @@ export function makeBattle(opts = {}) {
     },
     /** Step until pred() is true (or `pred` seconds elapsed when a number). Returns true if pred became true. */
     runUntil(pred, maxSeconds = 300) {
-      if (typeof pred === 'number') { h.run(pred); return true; }
+      if (typeof pred === 'number') {
+        h.run(pred);
+        return true;
+      }
       const limit = battle.time + maxSeconds;
       while (!battle.finished && battle.time < limit) {
-        if (pred(battle)) { drain(); return true; }
+        if (pred(battle)) {
+          drain();
+          return true;
+        }
         battle.step();
       }
       drain();
@@ -302,17 +469,43 @@ export function makeBattle(opts = {}) {
     /** Ally lookup: board uid first, then chessId / baseId, then engine id. */
     unit(q) {
       const L = battle.allyUnits;
-      return L.find((u) => u.uid != null && u.uid === q) ?? L.find((u) => u.defId === q || u.def?.baseId === q) ?? L.find((u) => u.id === q) ?? null;
+      return (
+        L.find((u) => u.uid != null && u.uid === q) ??
+        L.find((u) => u.defId === q || u.def?.baseId === q) ??
+        L.find((u) => u.id === q) ??
+        null
+      );
     },
-    allies() { return battle.allyUnits.filter((u) => u.alive && u.deployed && u.kind !== 'device'); },
-    enemies() { return battle.enemies.filter((e) => e.alive); },
-    enemy(key) { return battle.units.find((u) => u.side === 'enemy' && (key == null || u.defId === key)) ?? null; },
-    spawn(key, o = {}) { const e = battle.spawnEnemy(key, o); drain(); return e; },
-    eventsOf(kind) { drain(); return events.filter((e) => e[0] === kind); },
-    hooksOf(name) { return captured[name] ?? []; },
-    result() { return battle.result(); },
-    snapshot() { return battle.snapshot(); },
-    invariants() { return checkInvariants(battle); },
+    allies() {
+      return battle.allyUnits.filter((u) => u.alive && u.deployed && u.kind !== 'device');
+    },
+    enemies() {
+      return battle.enemies.filter((e) => e.alive);
+    },
+    enemy(key) {
+      return battle.units.find((u) => u.side === 'enemy' && (key == null || u.defId === key)) ?? null;
+    },
+    spawn(key, o = {}) {
+      const e = battle.spawnEnemy(key, o);
+      drain();
+      return e;
+    },
+    eventsOf(kind) {
+      drain();
+      return events.filter((e) => e[0] === kind);
+    },
+    hooksOf(name) {
+      return captured[name] ?? [];
+    },
+    result() {
+      return battle.result();
+    },
+    snapshot() {
+      return battle.snapshot();
+    },
+    invariants() {
+      return checkInvariants(battle);
+    },
     TICK,
   };
   return h;
@@ -326,7 +519,9 @@ function quietLogger(verbose) {
 /** Throws on any invariant violation (no NaN/Infinity, hp ∈ [0,maxHp], positions inside rect, DP bounds). */
 export function checkInvariants(b) {
   const R = b.rect;
-  const bad = (msg, u) => { throw new Error(`invariant: ${msg} ${u ? `${u.kind}#${u.id} ${u.defId}` : ''} t=${b.time.toFixed(3)}`); };
+  const bad = (msg, u) => {
+    throw new Error(`invariant: ${msg} ${u ? `${u.kind}#${u.id} ${u.defId}` : ''} t=${b.time.toFixed(3)}`);
+  };
   for (const u of b.units) {
     for (const k of ['x', 'y', 'hp', 'atkCd']) {
       const v = u[k];
@@ -339,13 +534,15 @@ export function checkInvariants(b) {
     if (u.alive) {
       if (u.hp < 0 || u.hp > s.maxHp + 1e-6) bad(`hp ${u.hp} / ${s.maxHp}`, u);
       if (u.deployed && !u.hidden) {
-        if (u.x < R.c0 - 0.5 - 1e-6 || u.x > R.c1 + 0.5 + 1e-6 || u.y < R.r0 - 0.5 - 1e-6 || u.y > R.r1 + 0.5 + 1e-6) bad(`pos ${u.x},${u.y} outside rect`, u);
+        if (u.x < R.c0 - 0.5 - 1e-6 || u.x > R.c1 + 0.5 + 1e-6 || u.y < R.r0 - 0.5 - 1e-6 || u.y > R.r1 + 0.5 + 1e-6)
+          bad(`pos ${u.x},${u.y} outside rect`, u);
       }
       if (u.skill && !u.skill.noSkill) {
         const sk = u.skill;
         if (!Number.isFinite(sk.sp) || sk.sp < -1e-9 || sk.sp > sk.spCost + 1e-6) bad(`sp ${sk.sp}/${sk.spCost}`, u);
         if (!(sk.charges >= 0 && sk.charges <= sk.maxCharges)) bad(`charges ${sk.charges}/${sk.maxCharges}`, u);
-        if (sk.active && sk.kind === 'duration' && !Number.isFinite(sk.timeLeft)) bad(`skill timeLeft ${sk.timeLeft}`, u);
+        if (sk.active && sk.kind === 'duration' && !Number.isFinite(sk.timeLeft))
+          bad(`skill timeLeft ${sk.timeLeft}`, u);
         if (sk.active && sk.kind === 'ammo' && !Number.isFinite(sk.ammoLeft)) bad(`skill ammoLeft ${sk.ammoLeft}`, u);
       }
       // Ordinary allies own their tile slot. Continuous Leithania pursuers deliberately share coordinates and must
@@ -353,7 +550,8 @@ export function checkInvariants(b) {
       if (u.side === 'ally' && u.deployed) {
         if (u.mem?.lethaniaPursuit) {
           if (b._occ.includes(u)) bad('mobile pursuer occupies a deployment slot', u);
-          if (Math.round(u.x) !== u.tileC || Math.round(u.y) !== u.tileR) bad('mobile pursuer tile does not match its position', u);
+          if (Math.round(u.x) !== u.tileC || Math.round(u.y) !== u.tileR)
+            bad('mobile pursuer tile does not match its position', u);
         } else if (b._occ[u.tileR * 21 + u.tileC] !== u) bad(`occupancy map out of sync at ${u.tileR},${u.tileC}`, u);
       }
     } else if (u.removeReason === 'killed' && u.hp !== 0 && !u.bossPool) bad(`killed with hp ${u.hp}`, u);
@@ -369,10 +567,22 @@ export function checkInvariants(b) {
     }
   }
   for (const p of b.players) if (!(p.dp >= 0 && p.dp <= b.flags.dpMax + 1e-9) || Number.isNaN(p.dp)) bad(`dp ${p.dp}`);
-  for (const pr of b.projectiles.list) if (![pr.x, pr.y, pr.tx, pr.ty].every(Number.isFinite)) bad(`projectile at ${pr.x},${pr.y} → ${pr.tx},${pr.ty}`);
+  for (const pr of b.projectiles.list)
+    if (![pr.x, pr.y, pr.tx, pr.ty].every(Number.isFinite)) bad(`projectile at ${pr.x},${pr.y} → ${pr.tx},${pr.ty}`);
   if (b._emitDepth) bad(`hook emit depth ${b._emitDepth} between steps`);
   for (const pp of Object.values(b._perPlayer ?? {})) {
-    for (const k of ['killed', 'total', 'killedInTotal', 'leakedInTotal', 'coins', 'damageDealt', 'bossDamage', 'healingDone', 'deaths']) if (!Number.isFinite(pp[k])) bad(`result ${k}=${pp[k]}`);
+    for (const k of [
+      'killed',
+      'total',
+      'killedInTotal',
+      'leakedInTotal',
+      'coins',
+      'damageDealt',
+      'bossDamage',
+      'healingDone',
+      'deaths',
+    ])
+      if (!Number.isFinite(pp[k])) bad(`result ${k}=${pp[k]}`);
     // The capsule's counters are attributed differently on purpose: a knock-out goes to the enemy's owner (as its `total`
     // did), while a leak goes to the player whose half the enemy reached (`_recordLeak`) — in a 联防 field an enemy
     // spawned on one half and leaked on the other bills the leaker, so per player only `killedInTotal ≤ total` holds
@@ -380,7 +590,8 @@ export function checkInvariants(b) {
     if (pp.killedInTotal > pp.total) bad(`capsule ${pp.killedInTotal} > ${pp.total}`);
     if (pp.total < 0 || pp.killedInTotal < 0 || pp.leakedInTotal < 0) bad('negative capsule counter');
   }
-  if (b.killedInTotal + b.leakedInTotal > b.total) bad(`battle capsule ${b.killedInTotal}+${b.leakedInTotal} > ${b.total}`);
+  if (b.killedInTotal + b.leakedInTotal > b.total)
+    bad(`battle capsule ${b.killedInTotal}+${b.leakedInTotal} > ${b.total}`);
   return true;
 }
 
@@ -388,6 +599,9 @@ export function checkInvariants(b) {
 export function hashOf(v) {
   const s = JSON.stringify(v);
   let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
   return (h >>> 0).toString(16);
 }

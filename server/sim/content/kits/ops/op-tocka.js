@@ -79,15 +79,19 @@
 
 import { num, talentBb, skillRec, up, giveSp, alliesInGridOf, once } from '../shared/tier1.js';
 
-const S1 = 'skchr_tocka_1', S2 = 'skchr_tocka_2', S3 = 'skchr_tocka_3';
+const S1 = 'skchr_tocka_1',
+  S2 = 'skchr_tocka_2',
+  S3 = 'skchr_tocka_3';
 /** PRTS 冻河 S2 备注 "每0.2秒检测一次": how often a held S2 effect checks whether its holder's skill can open. */
 const S2_POLL = 0.2;
 /** The S1 barrier: one per holder whatever 冻河 gave it ("此技能屏障", PRTS S1 备注) [ASSUMED]. */
 const BARRIER = 'tocka:s1:barrier';
 /** S2's ASPD and S3's ATK bonus on a unit: + her id (two 冻河 never share them). */
-const ASPD = 'tocka:s2:aspd:', ATK = 'tocka:s3:atk:';
+const ASPD = 'tocka:s2:aspd:',
+  ATK = 'tocka:s3:atk:';
 /** 雪的印痕: her armed next attack (on her), and its arts DoT on an enemy (+ her id). */
-const SNOW_READY = 'tocka:snow', SNOW_DOT = 'tocka:snow:';
+const SNOW_READY = 'tocka:snow',
+  SNOW_DOT = 'tocka:snow:';
 /** A projectile lands within its maxAge (projectiles.js: 10 s by default): an older shot record is stale. */
 const SHOT_MAX_AGE = 10;
 
@@ -97,8 +101,11 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** "创建时间最晚" first: the latest deployment (aggroSeq) [ASSUMED], then the later unit. */
 const later = (a, b) => b.aggroSeq - a.aggroSeq || b.id - a.id;
 /** A skill that can become castable: not missing, not passive ("技能类型为“被动”或未携带技能的干员" are never S2's picks). */
-const activeSkill = (u) => !!u.skill && !u.skill.noSkill && u.skill.kind !== 'passive'
-  && String(u.skill.def?.skillType ?? '').toUpperCase() !== 'PASSIVE';
+const activeSkill = (u) =>
+  !!u.skill &&
+  !u.skill.noSkill &&
+  u.skill.kind !== 'passive' &&
+  String(u.skill.def?.skillType ?? '').toUpperCase() !== 'PASSIVE';
 /** "技能可开启时" (PRTS S2 备注): SP ready, no running cast, able to act and not silenced. */
 const castable = (u) => activeSkill(u) && u.skill.ready && !u.skill.active && u.canAct && !u.s.flags.silence;
 /** Trigger rules whose cast asks no target of its own ("不需要目标"): at full SP, a kit's own cast, a hit taken. */
@@ -123,7 +130,8 @@ function targetMet(u) {
  * trigger range, or one it blocks — DEFAULT's enemy part (skills.js `_defaultCondition`), a heal skill's too.
  */
 function enemyInReach(u) {
-  const sk = u.skill, b = sk.battle;
+  const sk = u.skill,
+    b = sk.battle;
   if (b.rangeChanged(u)) b._refreshRange(u);
   const keys = u.baseRangeKeys || u.rangeKeys;
   if (keys && b.enemiesInKeys(keys, u, u.profile).length > 0) return true;
@@ -183,7 +191,8 @@ function syncAutoOpen(u) {
 function installShared(battle) {
   once(battle, 'tocka:effects', () => {
     battle.on('skillStart', ({ unit }) => {
-      for (const b of unit.buffs.slice()) if (b.data && b.data.tockaOn === 'skillStart') fire(battle, unit, b, { reason: 'skillStart' });
+      for (const b of unit.buffs.slice())
+        if (b.data && b.data.tockaOn === 'skillStart') fire(battle, unit, b, { reason: 'skillStart' });
     });
     battle.on('death', ({ unit }) => syncAutoOpen(unit));
   });
@@ -200,13 +209,20 @@ function barrier(battle, holder, amount, dur, source) {
   if (!(total > 0)) return;
   const step = dur > 0 ? total / dur : 0;
   battle.addBuff(holder, {
-    key: BARRIER, shield: total, duration: dur > 0 ? dur : Infinity, source, tags: ['skill'],
+    key: BARRIER,
+    shield: total,
+    duration: dur > 0 ? dur : Infinity,
+    source,
+    tags: ['skill'],
     interval: step > 0 ? 1 : 0,
-    onTick: step > 0 ? ({ battle: b, unit, buff }) => {
-      buff.shield = Math.max(0, buff.shield - step);
-      unit.markDirty();
-      if (!(buff.shield > 1e-9)) b.removeBuff(unit, buff);
-    } : null,
+    onTick:
+      step > 0
+        ? ({ battle: b, unit, buff }) => {
+            buff.shield = Math.max(0, buff.shield - step);
+            unit.markDirty();
+            if (!(buff.shield > 1e-9)) b.removeBuff(unit, buff);
+          }
+        : null,
   });
   battle.fx('shield', { x: holder.x, y: holder.y, id: holder.id });
 }
@@ -215,7 +231,13 @@ function barrier(battle, holder, amount, dur, source) {
 function decayingAtk(battle, u, key, init, dec, dur, source) {
   if (!(init > 0) || !(dur > 0)) return;
   battle.addBuff(u, {
-    key, duration: dur, mods: { atkPct: init }, interval: 1, source, data: { v: init }, tags: ['skill'],
+    key,
+    duration: dur,
+    mods: { atkPct: init },
+    interval: 1,
+    source,
+    data: { v: init },
+    tags: ['skill'],
     onTick: ({ unit, buff }) => {
       buff.data.v = Math.max(0, buff.data.v - dec);
       buff.mods = { atkPct: buff.data.v };
@@ -226,32 +248,54 @@ function decayingAtk(battle, u, key, init, dec, dur, source) {
 
 export default {
   char_4244_tocka: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const kindOf = (id) => (num(skillRec(chess, id)?.maxChargeTime, 1) > 1 ? 'charges' : 'instant');
     const snowRadius = num(t1['attack@projectile_range']);
-    const weakVal = Math.abs(num(t1['attack@t2_atk'])), weakDur = num(t1['attack@t2_buff_duration']);
+    const weakVal = Math.abs(num(t1['attack@t2_atk'])),
+      weakDur = num(t1['attack@t2_buff_duration']);
     const dotScale = num(t1['attack@t2_magic_atk_scale']);
 
     /** Ally operators on her range (no device, hidden or 孤立 unit — tier1 alliesInGridOf). */
     const opsInRange = (battle, unit) => alliesInGridOf(battle, unit).filter(isOp);
     /** S1's picks: not holding her S1 effect; the lowest HP ratio, then the latest created. */
-    const s1Picks = (battle, unit) => opsInRange(battle, unit).filter((a) => !a.findBuff(effectKey('s1', unit)))
-      .sort((a, b) => a.hpRatio - b.hpRatio || later(a, b));
+    const s1Picks = (battle, unit) =>
+      opsInRange(battle, unit)
+        .filter((a) => !a.findBuff(effectKey('s1', unit)))
+        .sort((a, b) => a.hpRatio - b.hpRatio || later(a, b));
     /** S2's picks: anywhere on the field (PRTS S2 备注 above), the latest created first. */
-    const s2Picks = (battle, unit) => battle.alliesFor(unit).filter((a) => isOp(a) && a !== unit && !a.hidden && activeSkill(a)
-      && !a.skill.active && !a.findBuff(effectKey('s2', unit)) && !a.findBuff(ASPD + unit.id)).sort(later);
+    const s2Picks = (battle, unit) =>
+      battle
+        .alliesFor(unit)
+        .filter(
+          (a) =>
+            isOp(a) &&
+            a !== unit &&
+            !a.hidden &&
+            activeSkill(a) &&
+            !a.skill.active &&
+            !a.findBuff(effectKey('s2', unit)) &&
+            !a.findBuff(ASPD + unit.id),
+        )
+        .sort(later);
     /** S3's pick / transfer: another ally operator of her range than `holder`, the highest true SP ratio first. */
-    const byRatio = (battle, unit, holder) => opsInRange(battle, unit).filter((a) => a !== unit && a !== holder)
-      .sort((a, b) => spRatio(b) - spRatio(a) || later(a, b));
+    const byRatio = (battle, unit, holder) =>
+      opsInRange(battle, unit)
+        .filter((a) => a !== unit && a !== holder)
+        .sort((a, b) => spRatio(b) - spRatio(a) || later(a, b));
 
     /** T1 夜的哑然: `sp` SP to her and a heal of heal_scale × her ATK to the most injured ally operator of her range. */
     const night = (battle, tocka) => {
       if (!up(tocka)) return;
       giveSp(tocka, num(t0.sp), 'talent');
       const hs = num(t0.heal_scale);
-      const t = battle.injuredAlliesInKeys(tocka.rangeKeySet ?? tocka.rangeKeys, tocka)
-        .filter((a) => isOp(a) && battle.allySelectable(a, tocka)).sort((a, b) => a.hpRatio - b.hpRatio || later(a, b))[0];
+      const t = battle
+        .injuredAlliesInKeys(tocka.rangeKeySet ?? tocka.rangeKeys, tocka)
+        .filter((a) => isOp(a) && battle.allySelectable(a, tocka))
+        .sort((a, b) => a.hpRatio - b.hpRatio || later(a, b))[0];
       if (t && hs > 0) battle.heal(tocka, t, tocka.s.atk * hs);
     };
 
@@ -260,19 +304,27 @@ export default {
       s1(battle, tocka, holder, ctx) {
         barrier(battle, holder, tocka.s.atk * num(b1.shield_atk_scale), num(b1.shield_time), tocka);
         const src = ctx && ctx.source;
-        if (src && src.alive && src.side === 'enemy') battle.applyStatus(src, 'stun', { duration: num(b1.stun), source: tocka });
+        if (src && src.alive && src.side === 'enemy')
+          battle.applyStatus(src, 'stun', { duration: num(b1.stun), source: tocka });
       },
       s2(battle, tocka, holder) {
         const dur = num(b2.buff_duration);
         if (!(dur > 0)) return;
         battle.addBuff(holder, {
-          key: ASPD + tocka.id, duration: dur, mods: { aspd: num(b2.attack_speed) }, source: tocka, tags: ['skill'],
-          onRemove: ({ unit }) => syncAutoOpen(unit), onExpire: ({ unit }) => syncAutoOpen(unit),
+          key: ASPD + tocka.id,
+          duration: dur,
+          mods: { aspd: num(b2.attack_speed) },
+          source: tocka,
+          tags: ['skill'],
+          onRemove: ({ unit }) => syncAutoOpen(unit),
+          onExpire: ({ unit }) => syncAutoOpen(unit),
         });
         syncAutoOpen(holder);
       },
       s3(battle, tocka, holder) {
-        const init = num(b3.bonus_init_atk), dec = num(b3.bonus_atk_dec_per_sec), dur = num(b3.bonus_duration);
+        const init = num(b3.bonus_init_atk),
+          dec = num(b3.bonus_atk_dec_per_sec),
+          dur = num(b3.bonus_duration);
         decayingAtk(battle, holder, ATK + tocka.id, init, dec, dur, tocka);
         if (!up(tocka)) return;
         decayingAtk(battle, tocka, ATK + tocka.id, init, dec, dur, tocka);
@@ -284,19 +336,31 @@ export default {
     /** Place 冻河 `tocka`'s effect `kind` on `holder`; `applied` (施加, not a 转移) arms 雪的印痕. */
     function place(battle, tocka, holder, kind, applied = true) {
       const buff = {
-        key: effectKey(kind, tocka), source: tocka, tags: ['skill', 'tocka:effect'],
+        key: effectKey(kind, tocka),
+        source: tocka,
+        tags: ['skill', 'tocka:effect'],
         data: {
-          tocka, kind, tockaOn: kind === 's1' ? 'damage' : 'skillStart',
-          fire: (b, h, ctx) => { effects[kind](b, tocka, h, ctx); night(b, tocka); },
+          tocka,
+          kind,
+          tockaOn: kind === 's1' ? 'damage' : 'skillStart',
+          fire: (b, h, ctx) => {
+            effects[kind](b, tocka, h, ctx);
+            night(b, tocka);
+          },
         },
       };
       // S1: 受到攻击时 — every damage instance but 元素伤害 (see the header)
-      if (kind === 's1') buff.observeInjury = (ev) => { if (ev.type !== 'elemental' && ev.target.alive) fire(battle, ev.target, ev.buff, ev); };
+      if (kind === 's1')
+        buff.observeInjury = (ev) => {
+          if (ev.type !== 'elemental' && ev.target.alive) fire(battle, ev.target, ev.buff, ev);
+        };
       // S2: 技能可开启时 — SP ready and its own target condition met, checked every 0.2 s (its skill start: the shared
       // skillStart hook)
       if (kind === 's2') {
         buff.interval = S2_POLL;
-        buff.onTick = ({ battle: b, unit, buff: held }) => { if (castable(unit) && targetMet(unit)) fire(b, unit, held, { reason: 'ready' }); };
+        buff.onTick = ({ battle: b, unit, buff: held }) => {
+          if (castable(unit) && targetMet(unit)) fire(b, unit, held, { reason: 'ready' });
+        };
       }
       battle.addBuff(holder, buff);
       battle.fx('buff', { x: holder.x, y: holder.y, id: holder.id, kind: 'tocka' });
@@ -312,19 +376,39 @@ export default {
       if (snowRadius > 0) {
         for (const e of battle.foesInRadius(main.x, main.y, snowRadius, true)) {
           if (e === main) continue;
-          battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type, isAttack: true, isSplash: true, isSkill: !!hc.isSkill,
-            attackId: hc.attackId, tags: ['talent', 'tocka:snow'] });
+          battle.dealDamage(unit, e, {
+            amount: unit.s.atk * scale,
+            type,
+            isAttack: true,
+            isSplash: true,
+            isSkill: !!hc.isSkill,
+            attackId: hc.attackId,
+            tags: ['talent', 'tocka:snow'],
+          });
           if (e.alive) hit.push(e);
         }
         battle.fx('aoe', { x: main.x, y: main.y, radius: snowRadius, id: unit.id, skill: 'tocka:snow' });
       }
       for (const e of hit) {
-        if (weakVal > 0 && weakDur > 0) battle.applyStatus(e, 'weaken', { duration: weakDur, value: weakVal, source: unit });
+        if (weakVal > 0 && weakDur > 0)
+          battle.applyStatus(e, 'weaken', { duration: weakDur, value: weakVal, source: unit });
         if (dotScale > 0 && weakDur > 0) {
           battle.addBuff(e, {
-            key: SNOW_DOT + unit.id, duration: weakDur, interval: 1, source: unit, tags: ['talent', 'dot'],
-            onTick: ({ battle: b, unit: t }) => b.dealDamage({ source: unit, target: t, amount: unit.s.atk * dotScale, type: 'arts',
-              attackType: 'BUFF', dodgeMode: 'ignore', tags: ['talent', 'dot', 'tocka:snow'] }),
+            key: SNOW_DOT + unit.id,
+            duration: weakDur,
+            interval: 1,
+            source: unit,
+            tags: ['talent', 'dot'],
+            onTick: ({ battle: b, unit: t }) =>
+              b.dealDamage({
+                source: unit,
+                target: t,
+                amount: unit.s.atk * dotScale,
+                type: 'arts',
+                attackType: 'BUFF',
+                dodgeMode: 'ignore',
+                tags: ['talent', 'dot', 'tocka:snow'],
+              }),
           });
         }
         // [ASSUMED] the attack's on-hit stun reaches every victim of its area (the main target has it from the attack)
@@ -335,33 +419,44 @@ export default {
     return {
       skills: {
         [S1]: {
-          kind: kindOf(S1), trigger: 'NEVER', // cast by the kit at full SP with a legal target (install)
+          kind: kindOf(S1),
+          trigger: 'NEVER', // cast by the kit at full SP with a legal target (install)
           onStart({ battle, unit }) {
-            for (const a of s1Picks(battle, unit).slice(0, Math.max(1, Math.floor(num(b1.max_target, 1))))) place(battle, unit, a, 's1');
+            for (const a of s1Picks(battle, unit).slice(0, Math.max(1, Math.floor(num(b1.max_target, 1)))))
+              place(battle, unit, a, 's1');
           },
         },
         [S2]: {
-          kind: kindOf(S2), trigger: 'NEVER',
+          kind: kindOf(S2),
+          trigger: 'NEVER',
           onStart({ battle, unit }) {
-            for (const a of s2Picks(battle, unit).slice(0, Math.max(1, Math.floor(num(b2.max_target, 1))))) place(battle, unit, a, 's2');
+            for (const a of s2Picks(battle, unit).slice(0, Math.max(1, Math.floor(num(b2.max_target, 1)))))
+              place(battle, unit, a, 's2');
           },
         },
         [S3]: {
           kind: 'duration',
           mods: { aspd: num(b3.attack_speed) },
           targeting: { maxTargets: Math.max(1, Math.floor(num(b3['attack@max_target'], 1))) },
-          attack: { atkScale: num(b3['attack@atk_scale'], 1), onHitStatus: { key: 'stun', duration: num(b3['attack@stun']) } },
+          attack: {
+            atkScale: num(b3['attack@atk_scale'], 1),
+            onHitStatus: { key: 'stun', duration: num(b3['attack@stun']) },
+          },
           onStart({ battle, unit }) {
             unit.mem.tockaSpAcc = 0;
             const held = heldEffect(battle, unit, 's3');
-            if (held) { fire(battle, held.holder, held.buff, { reason: 'tocka' }); return; }
+            if (held) {
+              fire(battle, held.holder, held.buff, { reason: 'tocka' });
+              return;
+            }
             const a = byRatio(battle, unit, null)[0];
             if (a) place(battle, unit, a, 's3');
           },
           // 冻河技能期间拥有该效果的干员每秒获得1点技力
           onTick({ battle, unit, dt }) {
             unit.mem.tockaSpAcc = (unit.mem.tockaSpAcc ?? 0) + dt;
-            while (unit.mem.tockaSpAcc >= 1 - 1e-9) { // loop-cap: one-second step
+            while (unit.mem.tockaSpAcc >= 1 - 1e-9) {
+              // loop-cap: one-second step
               unit.mem.tockaSpAcc -= 1;
               const held = heldEffect(battle, unit, 's3');
               if (held) giveSp(held.holder, num(b3.bonus_sp), 'skill');
@@ -370,25 +465,39 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 雪的印痕: the armed attack's shots are queued at launch, burst when they land (trait)
-          battle.on('attack', ({ attacker, targets }) => {
-            if (attacker !== unit || !targets.length) return;
-            const snow = !!unit.findBuff(SNOW_READY);
-            if (snow) battle.removeBuff(unit, SNOW_READY);
-            const q = unit.mem.tockaShots ?? (unit.mem.tockaShots = new Map());
-            for (const t of targets) {
-              if (!q.has(t.id)) q.set(t.id, []);
-              q.get(t.id).push({ snow, t: battle.time });
-            }
-          }, { owner: unit });
-          battle.on('death', ({ unit: e }) => { if (e.side === 'enemy') unit.mem.tockaShots?.delete(e.id); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 雪的印痕: the armed attack's shots are queued at launch, burst when they land (trait)
+            battle.on(
+              'attack',
+              ({ attacker, targets }) => {
+                if (attacker !== unit || !targets.length) return;
+                const snow = !!unit.findBuff(SNOW_READY);
+                if (snow) battle.removeBuff(unit, SNOW_READY);
+                const q = unit.mem.tockaShots ?? (unit.mem.tockaShots = new Map());
+                for (const t of targets) {
+                  if (!q.has(t.id)) q.set(t.id, []);
+                  q.get(t.id).push({ snow, t: battle.time });
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              ({ unit: e }) => {
+                if (e.side === 'enemy') unit.mem.tockaShots?.delete(e.id);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       trait: {
         // her arrow landed on its target: the shot it was (its queue's first record) — the armed attack's arrows burst
         onEachHit(battle, unit, victim, hc) {
           if (hc.kind !== 'main' || !victim) return;
-          const shots = unit.mem.tockaShots, q = shots && shots.get(victim.id);
+          const shots = unit.mem.tockaShots,
+            q = shots && shots.get(victim.id);
           if (!q) return;
           while (q.length && q[0].t < battle.time - SHOT_MAX_AGE) q.shift(); // loop-cap: shrinks the queue
           const shot = q.shift();
@@ -401,12 +510,16 @@ export default {
         const sid = unit.skill?.id;
         if (sid !== S1 && sid !== S2) return;
         // the AUTO skills: at full SP, with at least one legal target, no enemy needed (see the header)
-        battle.on('tick', () => {
-          const sk = unit.skill;
-          if (!up(unit) || !unit.canAct || !sk || !sk.ready || sk.active || unit.s.flags.silence) return;
-          if (battle.time < sk.nextCastAt - 1e-9) return;
-          if ((sid === S1 ? s1Picks(battle, unit) : s2Picks(battle, unit)).length) sk.activate('SP_FULL');
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            const sk = unit.skill;
+            if (!up(unit) || !unit.canAct || !sk || !sk.ready || sk.active || unit.s.flags.silence) return;
+            if (battle.time < sk.nextCastAt - 1e-9) return;
+            if ((sid === S1 ? s1Picks(battle, unit) : s2Picks(battle, unit)).length) sk.activate('SP_FULL');
+          },
+          { owner: unit },
+        );
       },
     };
   },

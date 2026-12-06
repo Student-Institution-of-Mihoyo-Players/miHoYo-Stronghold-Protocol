@@ -22,10 +22,26 @@ function fakeNet() {
   const handlers = new Map();
   const n = {
     sent: [],
-    on(t, fn) { if (!handlers.has(t)) handlers.set(t, new Set()); handlers.get(t).add(fn); return () => handlers.get(t).delete(fn); },
-    emit(t, msg) { for (const fn of handlers.get(t) || []) fn({ t, ...msg }); },
-    send(t, fields) { const msg = { ...fields, t }; assert.equal(validateC2S(msg), null, `invalid ${t}`); n.sent.push(msg); return true; },
-    request(t, fields) { const msg = { ...fields, t, rid: 1 }; assert.equal(validateC2S(msg), null, `invalid ${t}`); n.sent.push(msg); return Promise.resolve({ t: 'ok' }); },
+    on(t, fn) {
+      if (!handlers.has(t)) handlers.set(t, new Set());
+      handlers.get(t).add(fn);
+      return () => handlers.get(t).delete(fn);
+    },
+    emit(t, msg) {
+      for (const fn of handlers.get(t) || []) fn({ t, ...msg });
+    },
+    send(t, fields) {
+      const msg = { ...fields, t };
+      assert.equal(validateC2S(msg), null, `invalid ${t}`);
+      n.sent.push(msg);
+      return true;
+    },
+    request(t, fields) {
+      const msg = { ...fields, t, rid: 1 };
+      assert.equal(validateC2S(msg), null, `invalid ${t}`);
+      n.sent.push(msg);
+      return Promise.resolve({ t: 'ok' });
+    },
   };
   return n;
 }
@@ -40,11 +56,19 @@ function rig({ hidden = false, combatMetrics = true, pinMetrics = true, createHo
   // Existing cases pin the meter on, which is what the PR asserted. pinMetrics false leaves the production default
   // (off) so a test can drive setCombatMetrics. createHost stands in for a Worker sim.
   const deps = {
-    net, store, doc,
+    net,
+    store,
+    doc,
     now: () => t,
-    raf: (fn) => { frames.push(fn); return frames.length; },
+    raf: (fn) => {
+      frames.push(fn);
+      return frames.length;
+    },
     caf: () => {},
-    setInterval: (fn) => { intervals.push(fn); return intervals.length; },
+    setInterval: (fn) => {
+      intervals.push(fn);
+      return intervals.length;
+    },
     clearInterval: () => {},
     loadSim: async () => ({ spec: specMod, ds: DS }),
     logger: { error() {}, warn() {}, info() {}, debug() {} },
@@ -57,26 +81,50 @@ function rig({ hidden = false, combatMetrics = true, pinMetrics = true, createHo
   runner.on('ev', (e) => feed.evs.push(e));
   runner.on('field', (f) => feed.fields.push(f));
   const r = {
-    runner, net, store, doc, feed,
-    get t() { return t; },
+    runner,
+    net,
+    store,
+    doc,
+    feed,
+    get t() {
+      return t;
+    },
     /** advance the clock by `ms` in animation frames of `step` ms (or pump intervals when hidden) */
     advance(ms, step = 1000 / 60) {
       const end = t + ms;
       while (t < end) {
         t = Math.min(end, t + step);
-        if (doc.hidden) { for (const fn of intervals) fn(); continue; }
+        if (doc.hidden) {
+          for (const fn of intervals) fn();
+          continue;
+        }
         const q = frames.splice(0);
         for (const fn of q) fn(t);
       }
     },
-    async settle() { for (let i = 0; i < 50; i++) { await new Promise((res) => setImmediate(res)); const q = frames.splice(0); for (const fn of q) fn(t); } },
+    async settle() {
+      for (let i = 0; i < 50; i++) {
+        await new Promise((res) => setImmediate(res));
+        const q = frames.splice(0);
+        for (const fn of q) fn(t);
+      }
+    },
   };
   return r;
 }
 
 /** A real b.start of round 2 (a board with operators) from a client-combat match. */
 function realStart(seed = 7301) {
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed, captureFrames: false, clientCombat: true, clients: false });
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 1,
+    bots: 1,
+    seed,
+    captureFrames: false,
+    clientCombat: true,
+    clients: false,
+  });
   h.autoHumans();
   h.m.start();
   h.run(() => h.m.phase === PHASE.COMBAT && h.m.round === 1);
@@ -99,7 +147,10 @@ test('authoritative battle: 2× pacing, ≤ max(8, 4·speed) ticks per frame, b.
   assert.equal(field.local, true);
   assert.equal(field.battleId, start.battleId);
   assert.ok(Array.isArray(field.units), 'unit infos (none deployed before the first tick)');
-  assert.deepEqual(r.store.get().match.battle && [r.store.get().match.battle.authoritative, r.store.get().match.battle.own], [true, true]);
+  assert.deepEqual(
+    r.store.get().match.battle && [r.store.get().match.battle.authoritative, r.store.get().match.battle.own],
+    [true, true],
+  );
   const e = r.runner._entries.get(start.battleId);
   r.advance(1000);
   assert.ok(Math.abs(e.battle.tickCount - 60) <= 2, `60 ticks per real second at 2× (${e.battle.tickCount})`);
@@ -109,8 +160,15 @@ test('authoritative battle: 2× pacing, ≤ max(8, 4·speed) ticks per frame, b.
   assert.equal(snap.fieldId, start.fieldId);
   assert.equal(typeof snap.gt, 'number');
   assert.ok(r.feed.evs.every((x) => x.t === 'b.ev' && Array.isArray(x.ev) && typeof x.gt === 'number'));
-  const spawnedOf = () => r.feed.evs.flatMap((x) => x.ev).filter((x) => x[0] === 'spawn').map((x) => x[1]);
-  assert.ok(spawnedOf().some((u) => u.side === 'ally' && /^chess_/.test(u.defId)), 'the board arrives as spawn events at the first tick');
+  const spawnedOf = () =>
+    r.feed.evs
+      .flatMap((x) => x.ev)
+      .filter((x) => x[0] === 'spawn')
+      .map((x) => x[1]);
+  assert.ok(
+    spawnedOf().some((u) => u.side === 'ally' && /^chess_/.test(u.defId)),
+    'the board arrives as spawn events at the first tick',
+  );
   // a slow frame never steps more than the cap
   const before = e.battle.tickCount;
   r.advance(100, 100);
@@ -118,19 +176,31 @@ test('authoritative battle: 2× pacing, ≤ max(8, 4·speed) ticks per frame, b.
   // run to the end
   for (let i = 0; i < 400 && !e.done; i++) r.advance(1000, 50);
   assert.ok(e.done, 'finished');
-  assert.ok(spawnedOf().some((u) => u.side === 'enemy'), 'the enemies arrive as spawn events');
+  assert.ok(
+    spawnedOf().some((u) => u.side === 'enemy'),
+    'the enemies arrive as spawn events',
+  );
   await r.settle();
   const prog = r.net.sent.filter((x) => x.t === 'b.progress');
   const secs = e.battle.time / 2;
-  assert.ok(prog.length >= secs * 0.8 && prog.length <= secs + 3, `~1 progress per real second (${prog.length} over ${secs.toFixed(1)} s)`);
+  assert.ok(
+    prog.length >= secs * 0.8 && prog.length <= secs + 3,
+    `~1 progress per real second (${prog.length} over ${secs.toFixed(1)} s)`,
+  );
   assert.equal(prog[prog.length - 1].done, true);
   const res = r.net.sent.filter((x) => x.t === 'b.result');
   assert.equal(res.length, 1);
-  const server = runHeadless(specMod.createBattleFromSpec(start.spec, DS, { recordEvents: false }), { players: start.spec.players.map((p) => p.playerId) }).result;
+  const server = runHeadless(specMod.createBattleFromSpec(start.spec, DS, { recordEvents: false }), {
+    players: start.spec.players.map((p) => p.playerId),
+  }).result;
   const a = validateClientResult(start.spec, res[0].result, {});
   const b = validateClientResult(start.spec, specMod.compactResult(server), {});
   assert.ok(a.ok && b.ok);
-  assert.equal(specMod.resultDigest(a.result).hash, specMod.resultDigest(b.result).hash, 'the browser result equals the server simulation');
+  assert.equal(
+    specMod.resultDigest(a.result).hash,
+    specMod.resultDigest(b.result).hash,
+    'the browser result equals the server simulation',
+  );
   const metrics = r.runner.combatMetrics();
   const hpDamage = e.battle.allyUnits.reduce((n, u) => n + u.stats.dmg, 0);
   assert.ok(Math.abs(metrics.damage - hpDamage) < 1e-6, 'local accounting matches unrounded simulation totals');
@@ -153,8 +223,10 @@ test('fast-forward to `elapsed` before showing; display replicas never report; b
   await r.settle();
   const e = r.runner._entries.get(start.battleId);
   assert.ok(e.battle.time >= 19.8, `caught up to the field clock (${e.battle.time})`);
-  assert.ok(Math.abs(r.runner.combatMetrics().damage - e.battle.allyUnits.reduce((n, u) => n + u.stats.dmg, 0)) < 1e-6,
-    'initial silent catch-up records all damage');
+  assert.ok(
+    Math.abs(r.runner.combatMetrics().damage - e.battle.allyUnits.reduce((n, u) => n + u.stats.dmg, 0)) < 1e-6,
+    'initial silent catch-up records all damage',
+  );
   assert.equal(r.feed.fields.length, 1, 'shown once, after the catch-up');
   r.advance(3000);
   assert.equal(r.net.sent.length, 0, 'a display replica never reports');
@@ -183,8 +255,10 @@ test('fast-forward to `elapsed` before showing; display replicas never report; b
   const snaps = r3.feed.snaps.length;
   r3.advance(2000, 1000);
   assert.ok(e3.battle.tickCount >= 110, `pumped while hidden (${e3.battle.tickCount})`);
-  assert.ok(Math.abs(r3.runner.combatMetrics().damage - e3.battle.allyUnits.reduce((n, u) => n + u.stats.dmg, 0)) < 1e-6,
-    'hidden-tab damage is recorded before visual events are discarded');
+  assert.ok(
+    Math.abs(r3.runner.combatMetrics().damage - e3.battle.allyUnits.reduce((n, u) => n + u.stats.dmg, 0)) < 1e-6,
+    'hidden-tab damage is recorded before visual events are discarded',
+  );
   assert.equal(r3.feed.snaps.length, snaps, 'nothing rendered while hidden');
   r3.runner.dispose();
 });
@@ -223,7 +297,11 @@ test('own battle statistics stay available when viewing a teammate; owner filter
   teammate.watch = true;
   for (const player of teammate.spec.players) player.playerId = 'metrics-teammate';
   await r.runner.onStart(teammate);
-  assert.deepEqual(r.runner.combatMetrics({ scope: 'battle', ownerId }), own, 'own field is selected instead of the watched field');
+  assert.deepEqual(
+    r.runner.combatMetrics({ scope: 'battle', ownerId }),
+    own,
+    'own field is selected instead of the watched field',
+  );
   assert.ok(r.runner.combatMetrics({ scope: 'battle', ownerId }).rows.every((row) => row.ownerId === ownerId));
   assert.deepEqual(r.runner.combatMetrics({ scope: 'match', ownerId }), own, 'match view remains restricted to self');
   assert.equal(r.runner.combatMetrics({ scope: 'battle', ownerId: 'unavailable-player' }).rows.length, 0);
@@ -240,7 +318,10 @@ test('evicted observed battles keep match totals; replaying one replaces its sna
     await r.runner.onStart({ ...start, battleId, authoritative: false, watch: true });
     r.advance(10000, 50);
     const b = r.runner._entries.get(battleId).battle;
-    recorded.set(battleId, b.allyUnits.reduce((n, u) => n + u.stats.dmg, 0));
+    recorded.set(
+      battleId,
+      b.allyUnits.reduce((n, u) => n + u.stats.dmg, 0),
+    );
   }
   assert.ok(!r.runner._entries.has('metrics-replica-0'), 'first replica was evicted');
   const expected = [...recorded.values()].reduce((n, v) => n + v, 0);
@@ -251,7 +332,10 @@ test('evicted observed battles keep match totals; replaying one replaces its sna
   r.advance(12000, 50);
   const replay = r.runner._entries.get('metrics-replica-0').battle;
   const updated = expected - recorded.get('metrics-replica-0') + replay.allyUnits.reduce((n, u) => n + u.stats.dmg, 0);
-  assert.ok(Math.abs(r.runner.combatMetrics().damage - updated) < 1e-6, 'same battle contributes only its newer snapshot');
+  assert.ok(
+    Math.abs(r.runner.combatMetrics().damage - updated) < 1e-6,
+    'same battle contributes only its newer snapshot',
+  );
   r.runner.dispose();
 });
 
@@ -271,7 +355,11 @@ test('上一场战斗: the most recent ended battle, never the running one; rese
   const secondLive = structuredClone(r.runner.combatMetrics({ scope: 'battle' }));
   assert.deepEqual(r.runner.combatMetrics({ scope: 'last' }), first, 'a running battle is 当前战斗, not 上一场');
   r.store.patch('match', { public: { phase: PHASE.RESULT, round: 3 } });
-  assert.deepEqual(r.runner.combatMetrics({ scope: 'last' }), secondLive, 'the battle RESULT just dropped replaces 上一场');
+  assert.deepEqual(
+    r.runner.combatMetrics({ scope: 'last' }),
+    secondLive,
+    'the battle RESULT just dropped replaces 上一场',
+  );
   r.store.patch('match', { public: { phase: PHASE.PREP, round: 4 } });
   assert.deepEqual(r.runner.combatMetrics({ scope: 'last' }), secondLive, '上一场 survives the next round prep');
   assert.ok(r.runner.combatMetrics({ scope: 'match' }).damage >= r.runner.combatMetrics({ scope: 'last' }).damage);
@@ -301,18 +389,32 @@ test('上一场战斗 with ownerId skips a watched battle that never included th
   await r.runner.onStart(watched);
   r.advance(3000, 50);
   r.store.patch('match', { public: { phase: PHASE.PREP, round: 4 } });
-  assert.deepEqual(r.runner.combatMetrics({ scope: 'last', ownerId }), own,
-    'the watched replica does not replace the own 上一场');
+  assert.deepEqual(
+    r.runner.combatMetrics({ scope: 'last', ownerId }),
+    own,
+    'the watched replica does not replace the own 上一场',
+  );
   assert.ok(r.runner.combatMetrics({ scope: 'match', ownerId }).rows.every((row) => row.ownerId === ownerId));
   r.runner.dispose();
 });
 
 test('boss field: the local pool follows b.pool (server hp − unacknowledged local damage); progress carries bossDmg / by / leaks at 4 Hz', async () => {
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 7304, captureFrames: false, clientCombat: true, clients: false });
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 7304,
+    captureFrames: false,
+    clientCombat: true,
+    clients: false,
+  });
   h.autoHumans();
   h.m.start();
   h.run(() => h.ended != null || h.m.phase === PHASE.FINAL_ASSAULT, { maxSteps: 5e6 });
-  if (h.m.phase !== PHASE.FINAL_ASSAULT) { h.m.dispose(); return; } // (the seed did not reach the boss round)
+  if (h.m.phase !== PHASE.FINAL_ASSAULT) {
+    h.m.dispose();
+    return;
+  } // (the seed did not reach the boss round)
   const start = h.lastTo('p_0', 'b.start');
   h.m.dispose();
   assert.equal(start.kind, 'boss');
@@ -325,7 +427,10 @@ test('boss field: the local pool follows b.pool (server hp − unacknowledged lo
   // reported by the next one)
   const cumAtSend = [];
   const send = r.net.send;
-  r.net.send = (t, fields) => { if (t === 'b.progress') cumAtSend.push(pool.cum); return send(t, fields); };
+  r.net.send = (t, fields) => {
+    if (t === 'b.progress') cumAtSend.push(pool.cum);
+    return send(t, fields);
+  };
   r.advance(3000);
   const first = r.net.sent.filter((x) => x.t === 'b.progress');
   assert.ok(first.length >= 10 && first.length <= 14, `4 Hz (${first.length} in 3 s)`);
@@ -459,7 +564,10 @@ test('solo pause: m.public.paused freezes every local battle clock (no ticks, no
   r.store.patch('match', { public: { phase: 'COMBAT', paused: false } });
   assert.equal(r.runner.state().paused, false);
   r.advance(1000);
-  assert.ok(Math.abs(e.battle.tickCount - (t1 + 60)) <= 2, `resumed on the same clock, no catch-up burst (${e.battle.tickCount})`);
+  assert.ok(
+    Math.abs(e.battle.tickCount - (t1 + 60)) <= 2,
+    `resumed on the same clock, no catch-up burst (${e.battle.tickCount})`,
+  );
   r.runner.dispose();
 });
 
@@ -471,7 +579,7 @@ function leakingStart(seed = 7307) {
   return { ...start, spec };
 }
 
-test('live leaks (user playtest #3 item 2): state().leaks carries the own field\'s counted leaks as they happen — authoritative or display — published in the frame of each leak; the settle rule\'s count at the end', async () => {
+test("live leaks (user playtest #3 item 2): state().leaks carries the own field's counted leaks as they happen — authoritative or display — published in the frame of each leak; the settle rule's count at the end", async () => {
   const start = leakingStart();
   const r = rig();
   const seen = [];
@@ -483,7 +591,11 @@ test('live leaks (user playtest #3 item 2): state().leaks carries the own field\
   r.net.emit('b.start', start);
   await r.settle();
   const e = r.runner._entries.get(start.battleId);
-  assert.deepEqual(r.store.get().match.battle.leaks, { [start.fieldId]: 0 }, 'published with the field, 0 before any leak');
+  assert.deepEqual(
+    r.store.get().match.battle.leaks,
+    { [start.fieldId]: 0 },
+    'published with the field, 0 before any leak',
+  );
   // step frame by frame: whenever the battle recorded a counted leak, the store has it after that same frame
   for (let i = 0; i < 200 * 60 && !e.done; i++) {
     r.advance(1000 / 60);
@@ -492,11 +604,21 @@ test('live leaks (user playtest #3 item 2): state().leaks carries the own field\
   }
   assert.ok(e.done, 'finished');
   const res = e.battle.result();
-  const counted = Object.values(res.perPlayer).reduce((n, pp) => n + pp.leaked.filter((l) => l && l.counted !== false).length, 0);
+  const counted = Object.values(res.perPlayer).reduce(
+    (n, pp) => n + pp.leaked.filter((l) => l && l.counted !== false).length,
+    0,
+  );
   assert.ok(counted >= 3, `the empty board leaks (${counted})`);
-  assert.equal(r.store.get().match.battle.leaks[start.fieldId], counted, 'the settle rule\'s count (Match.settle: counted !== false)');
+  assert.equal(
+    r.store.get().match.battle.leaks[start.fieldId],
+    counted,
+    "the settle rule's count (Match.settle: counted !== false)",
+  );
   assert.equal(seen[seen.length - 1], counted, 'the last publish carries the final count');
-  assert.ok(seen.every((n, i) => i === 0 || n > seen[i - 1]), `one publish per new count, increasing (${seen})`);
+  assert.ok(
+    seen.every((n, i) => i === 0 || n > seen[i - 1]),
+    `one publish per new count, increasing (${seen})`,
+  );
   r.runner.dispose();
 
   // a display replica of the own field (the server simulates it: reconnect after a takeover) counts the same
@@ -504,13 +626,21 @@ test('live leaks (user playtest #3 item 2): state().leaks carries the own field\
   r2.net.emit('b.start', { ...start, authoritative: false, watch: false, elapsed: 30 });
   await r2.settle();
   const e2 = r2.runner._entries.get(start.battleId);
-  assert.equal(r2.store.get().match.battle.leaks[start.fieldId], specMod.battleProgress(e2.battle).leaks, 'counted during the silent catch-up');
+  assert.equal(
+    r2.store.get().match.battle.leaks[start.fieldId],
+    specMod.battleProgress(e2.battle).leaks,
+    'counted during the silent catch-up',
+  );
   for (let i = 0; i < 200 && !e2.done; i++) r2.advance(1000, 50);
   assert.equal(r2.store.get().match.battle.leaks[start.fieldId], counted);
   assert.equal(r2.net.sent.length, 0, 'still never reports');
   // the round moves on: the next prep drops the battles and their counts
   r2.store.patch('match', { public: { phase: 'SETTLE' } });
-  assert.equal(r2.store.get().match.battle.leaks[start.fieldId], counted, 'kept through SETTLE (the top bar resets on the settled m.private)');
+  assert.equal(
+    r2.store.get().match.battle.leaks[start.fieldId],
+    counted,
+    'kept through SETTLE (the top bar resets on the settled m.private)',
+  );
   r2.store.patch('match', { public: { phase: 'PREP' } });
   assert.equal(r2.store.get().match.battle, null);
   r2.runner.dispose();
@@ -527,8 +657,15 @@ test('live leaks: a boss field is not counted (the merged team LP moves through 
   const e = r.runner._entries.get(start.battleId);
   assert.ok(e.done);
   const res = e.battle.result();
-  const counted = Object.values(res.perPlayer).reduce((n, pp) => n + pp.leaked.filter((l) => l && l.counted !== false).length, 0);
-  assert.equal(r.store.get().match.battle.leaks[start.fieldId], counted, 'timeout leaks (the enemies left on the field) are counted at once');
+  const counted = Object.values(res.perPlayer).reduce(
+    (n, pp) => n + pp.leaked.filter((l) => l && l.counted !== false).length,
+    0,
+  );
+  assert.equal(
+    r.store.get().match.battle.leaks[start.fieldId],
+    counted,
+    'timeout leaks (the enemies left on the field) are counted at once',
+  );
   r.runner.dispose();
   const r2 = rig();
   r2.net.emit('b.start', { ...start, kind: 'boss', fieldId: 'b1', battleId: `${start.battleId}x` });
@@ -537,7 +674,7 @@ test('live leaks: a boss field is not counted (the merged team LP moves through 
   r2.runner.dispose();
 });
 
-test('live unit stats (user playtest #4 item 7): unitStats(id) reads the battle on screen — the sim\'s last computed stats, never unit.s (no recompute from the UI)', async () => {
+test("live unit stats (user playtest #4 item 7): unitStats(id) reads the battle on screen — the sim's last computed stats, never unit.s (no recompute from the UI)", async () => {
   const start = realStart(7305);
   const r = rig();
   r.net.emit('b.start', start);
@@ -548,7 +685,12 @@ test('live unit stats (user playtest #4 item 7): unitStats(id) reads the battle 
   assert.ok(ally, 'a deployed operator');
   // a trap on the lazy getter: reading the live stats must not recompute them (it would move the sim's floats)
   const s = ally._s;
-  Object.defineProperty(ally, 's', { configurable: true, get() { throw new Error('unit.s read by the UI'); } });
+  Object.defineProperty(ally, 's', {
+    configurable: true,
+    get() {
+      throw new Error('unit.s read by the UI');
+    },
+  });
   const got = r.runner.unitStats(ally.id);
   delete ally.s;
   assert.ok(got, 'the unit of the battle on screen');
@@ -571,7 +713,7 @@ test('live unit stats (user playtest #4 item 7): unitStats(id) reads the battle 
   // an own board piece's card left open into the battle: its unit by uid and owner
   assert.equal(r.runner.unitIdOf(ally.uid, ally.ownerId), ally.id);
   assert.equal(r.runner.unitIdOf(ally.uid, ally.ownerId, start.fieldId), ally.id);
-  assert.equal(r.runner.unitIdOf(ally.uid, 'someone_else'), null, 'another player\'s piece');
+  assert.equal(r.runner.unitIdOf(ally.uid, 'someone_else'), null, "another player's piece");
   assert.equal(r.runner.unitIdOf(ally.uid, ally.ownerId, 'n:someone_else'), null, 'another field');
   assert.equal(r.runner.unitIdOf(null, ally.ownerId), null);
   assert.equal(r.runner.unitStats('x'), null);
@@ -580,9 +722,17 @@ test('live unit stats (user playtest #4 item 7): unitStats(id) reads the battle 
   const saved = ally.items;
   ally.items = ['chess_item_6_09_e_a', 'chess_item_1_01_e_a'];
   const op = r.runner.ownerOps(ally.ownerId, start.fieldId).find((o) => o.defId === ally.defId);
-  assert.deepEqual(op, { kind: 'op', ownerId: ally.ownerId, defId: ally.defId, items: ['chess_item_6_09_e_a', 'chess_item_1_01_e_a'] });
+  assert.deepEqual(op, {
+    kind: 'op',
+    ownerId: ally.ownerId,
+    defId: ally.defId,
+    items: ['chess_item_6_09_e_a', 'chess_item_1_01_e_a'],
+  });
   ally.items = [];
-  assert.deepEqual(r.runner.ownerOps(ally.ownerId, start.fieldId).find((o) => o.defId === ally.defId), { kind: 'op', ownerId: ally.ownerId, defId: ally.defId });
+  assert.deepEqual(
+    r.runner.ownerOps(ally.ownerId, start.fieldId).find((o) => o.defId === ally.defId),
+    { kind: 'op', ownerId: ally.ownerId, defId: ally.defId },
+  );
   ally.items = saved;
   assert.deepEqual(r.runner.ownerOps(ally.ownerId, 'n:someone_else'), [], 'another field');
   // enemies too, once one is out
@@ -590,7 +740,7 @@ test('live unit stats (user playtest #4 item 7): unitStats(id) reads the battle 
   const foe = e.battle.enemies.find((x) => x.alive);
   if (foe) {
     const fs = r.runner.unitStats(foe.id);
-    assert.ok(fs && fs.maxHp > 0 && fs.base.maxHp > 0, 'an enemy\'s live stats');
+    assert.ok(fs && fs.maxHp > 0 && fs.base.maxHp > 0, "an enemy's live stats");
     assert.equal(fs.moveSpeed, Math.round((foe._s || foe.base).moveSpeed * 100) / 100);
   }
   r.runner.clear();
@@ -611,8 +761,16 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   const eOn = on.runner._entries.get(start.battleId);
   assert.equal(eOff.combatMetrics, null, 'default off does not attach');
   assert.equal(typeof eOn.combatMetrics, 'function');
-  assert.equal(eOff.battle._hooks.damaged.length + 1, eOn.battle._hooks.damaged.length, 'no damaged hook when the meter is off');
-  assert.equal(Object.prototype.hasOwnProperty.call(eOff.battle, 'heal'), false, 'heal is not wrapped when the meter is off');
+  assert.equal(
+    eOff.battle._hooks.damaged.length + 1,
+    eOn.battle._hooks.damaged.length,
+    'no damaged hook when the meter is off',
+  );
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(eOff.battle, 'heal'),
+    false,
+    'heal is not wrapped when the meter is off',
+  );
   off.advance(1000);
   assert.equal(off.runner.combatMetrics().rows.length, 0);
   // turning it on does not backfill the battle already prepared
@@ -653,13 +811,23 @@ test('the combat meter stays off unless the setting asks, and turning it off det
 test('a Worker host never attaches the combat meter, even when the setting is on', async () => {
   let hooked = 0;
   const battle = {
-    finished: true, time: 0, tickCount: 0, leakedCount: 0, flags: {}, allyUnits: [],
+    finished: true,
+    time: 0,
+    tickCount: 0,
+    leakedCount: 0,
+    flags: {},
+    allyUnits: [],
     snapshot: () => ({ t: 0 }),
     drainEvents: () => [],
     fieldMeta: () => ({ units: [] }),
     getPlayer: () => null,
-    on() { hooked += 1; throw new Error('trackCombat must not attach to a Worker battle'); },
-    heal() { return 0; },
+    on() {
+      hooked += 1;
+      throw new Error('trackCombat must not attach to a Worker battle');
+    },
+    heal() {
+      return 0;
+    },
   };
   const host = {
     remote: true,
@@ -676,7 +844,14 @@ test('a Worker host never attaches the combat meter, even when the setting is on
   };
   const r = rig({ createHost: () => host });
   const spec = { fieldId: 'n:worker', kind: 'normal', players: [{ playerId: 'p_0' }] };
-  r.net.emit('b.start', { battleId: 'worker-1', fieldId: 'n:worker', kind: 'normal', spec, authoritative: true, speed: 2 });
+  r.net.emit('b.start', {
+    battleId: 'worker-1',
+    fieldId: 'n:worker',
+    kind: 'normal',
+    spec,
+    authoritative: true,
+    speed: 2,
+  });
   await r.settle();
   const e = r.runner._entries.get('worker-1');
   assert.ok(e && !e.failed, 'the Worker battle was prepared');
@@ -702,7 +877,16 @@ test('settings expose 作战统计 off by default and the match hides the button
   assert.match(game, /const showMetrics = metricsSetting && !modRoom && !spectator/);
   assert.match(game, /data-ui-slot="hud\.right"/);
   const state = { me: {}, room: null, match: { public: null, battle: null }, connection: { status: 'online' } };
-  const line = (s) => buildDiagnostics({ state, env: {}, settings: s }).split('\n').find((l) => l.startsWith('settings:'));
-  assert.equal(line({ quality: 'high', damageNumbers: true, combatMetrics: true }), 'settings: quality high | damage numbers | combat metrics');
-  assert.equal(line({ quality: 'high', damageNumbers: true, combatMetrics: false }), 'settings: quality high | damage numbers');
+  const line = (s) =>
+    buildDiagnostics({ state, env: {}, settings: s })
+      .split('\n')
+      .find((l) => l.startsWith('settings:'));
+  assert.equal(
+    line({ quality: 'high', damageNumbers: true, combatMetrics: true }),
+    'settings: quality high | damage numbers | combat metrics',
+  );
+  assert.equal(
+    line({ quality: 'high', damageNumbers: true, combatMetrics: false }),
+    'settings: quality high | damage numbers',
+  );
 });

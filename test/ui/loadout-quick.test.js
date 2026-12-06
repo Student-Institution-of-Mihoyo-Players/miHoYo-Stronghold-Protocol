@@ -41,7 +41,10 @@ test('deployment skills have no SP cycle, while permanent passives remain passiv
 });
 
 test('ammo and infinite skills keep their duration semantics', () => {
-  assert.equal(quickSkillTags({ skillType: 'MANUAL', spType: 'INCREASE_WITH_TIME', durationType: 'AMMO' }).duration, '弹药');
+  assert.equal(
+    quickSkillTags({ skillType: 'MANUAL', spType: 'INCREASE_WITH_TIME', durationType: 'AMMO' }).duration,
+    '弹药',
+  );
   assert.equal(quickSkillTags({ skillType: 'MANUAL', spType: 'INCREASE_WITH_TIME', duration: -1 }).duration, '∞');
   assert.equal(quickSkillTags(null).recovery, '—');
 });
@@ -49,21 +52,32 @@ test('ammo and infinite skills keep their duration semantics', () => {
 test('loadout attributes use the in-match block and keep obtain/rest triggers for both forms', async () => {
   globalThis.fetch = async (url) => {
     try {
-      const value = JSON.parse(readFileSync(new URL(`../../data/${String(url).split('/').pop()}`, import.meta.url), 'utf8'));
+      const value = JSON.parse(
+        readFileSync(new URL(`../../data/${String(url).split('/').pop()}`, import.meta.url), 'utf8'),
+      );
       return { ok: true, json: async () => value };
-    } catch { return { ok: false, status: 404 }; }
+    } catch {
+      return { ok: false, status: 404 };
+    }
   };
   const { data } = await import('../../public/js/data.js');
   const { LoadoutGarrisons } = await import('../../public/js/screens/loadout.js');
   const { GarrisonBlock } = await import('../../public/js/ui/detailPanel.js');
   await data.loadAll('chess', 'garrisons');
   function* walk(v) {
-    if (Array.isArray(v)) { for (const n of v) yield* walk(n); return; }
+    if (Array.isArray(v)) {
+      for (const n of v) yield* walk(n);
+      return;
+    }
     if (!v || typeof v !== 'object') return;
     yield v;
     yield* walk(v.props?.children);
   }
-  for (const [name, trigger] of [['空弦', '<进入休整期时>'], ['星熊', '<获得时>'], ['缄默德克萨斯', '<进入休整期时>']]) {
+  for (const [name, trigger] of [
+    ['空弦', '<进入休整期时>'],
+    ['星熊', '<获得时>'],
+    ['缄默德克萨斯', '<进入休整期时>'],
+  ]) {
     const base = operator(name);
     for (const rec of [base, chess[base.goldenId]]) {
       const nodes = [...walk(LoadoutGarrisons({ chess: rec, m: null }))].filter((n) => n.type === GarrisonBlock);

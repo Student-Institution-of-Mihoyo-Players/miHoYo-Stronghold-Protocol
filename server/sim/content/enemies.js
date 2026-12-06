@@ -127,9 +127,38 @@ import { REGULATION_KITS } from './enemies/regulation.js';
 import { hypot } from '../detmath.js';
 
 export {
-  EROSION, EROSION_BURST, HUSK_REBIRTH, nthOf, abOf, attach, T, silenced, canCast, unbalancedNow, elem, hurt, alliesInTiles,
-  targetsNear, allTargets, areaAllies, areaAlliesInTiles, fieldAllies, auraAllies, targetAndArea, byPriority, zone,
-  remainingRoute, stayRoute, spawnChildren, stepToward, setHits, hitCount, isHitCount, setForm, lpLoss, expose,
+  EROSION,
+  EROSION_BURST,
+  HUSK_REBIRTH,
+  nthOf,
+  abOf,
+  attach,
+  T,
+  silenced,
+  canCast,
+  unbalancedNow,
+  elem,
+  hurt,
+  alliesInTiles,
+  targetsNear,
+  allTargets,
+  areaAllies,
+  areaAlliesInTiles,
+  fieldAllies,
+  auraAllies,
+  targetAndArea,
+  byPriority,
+  zone,
+  remainingRoute,
+  stayRoute,
+  spawnChildren,
+  stepToward,
+  setHits,
+  hitCount,
+  isHitCount,
+  setForm,
+  lpLoss,
+  expose,
   castSlot,
 } from './enemies/helpers.js';
 export { TRANSLATOR_CHANGE } from './enemies/leaders.js';
@@ -150,27 +179,58 @@ export function ensureInstalled(b) {
   b.on('hit', (c) => onHitIn(b, c), { priority: -500 });
   b.on('damaged', (c) => onDamaged(b, c), { priority: 50 });
   b.on('beforeAttack', (c) => onBeforeAttack(b, c), { priority: 50 });
-  b.on('attack', (c) => { if (c.attacker && c.attacker.side === 'enemy') dispatch(b, c.attacker, 'attack', c); }, { priority: 50 });
+  b.on(
+    'attack',
+    (c) => {
+      if (c.attacker && c.attacker.side === 'enemy') dispatch(b, c.attacker, 'attack', c);
+    },
+    { priority: 50 },
+  );
   b.on('blocked', (c) => dispatch(b, c.enemy, 'blocked', c), { priority: 50 });
   b.on('kill', (c) => onKill(b, c), { priority: 1000 });
   b.on('death', (c) => onDeath(b, c), { priority: 50 });
-  b.on('beforeStatus', (c) => {
-    const ab = c.target && c.target.mem && c.target.mem.ab;
-    if (!ab) return;
-    if (ab.immune && ab.immune.has(c.status)) c.cancel = true;
-  }, { priority: 50 });
-  b.on('statusApplied', (c) => { if (c.target && c.target.side === 'enemy') dispatch(b, c.target, 'status', c); }, { priority: 50 });
-  b.on('heal', (c) => {
-    // 逐腐兽 bleeding ends when the target receives healing (natural regeneration excluded)
-    if (c.amount > 0 && c.target && c.target.side === 'ally' && !(c.opts && c.opts.regen) && c.target.findBuff('ab:bleed')) b.removeBuff(c.target, 'ab:bleed');
-  }, { priority: -50 });
+  b.on(
+    'beforeStatus',
+    (c) => {
+      const ab = c.target && c.target.mem && c.target.mem.ab;
+      if (!ab) return;
+      if (ab.immune && ab.immune.has(c.status)) c.cancel = true;
+    },
+    { priority: 50 },
+  );
+  b.on(
+    'statusApplied',
+    (c) => {
+      if (c.target && c.target.side === 'enemy') dispatch(b, c.target, 'status', c);
+    },
+    { priority: 50 },
+  );
+  b.on(
+    'heal',
+    (c) => {
+      // 逐腐兽 bleeding ends when the target receives healing (natural regeneration excluded)
+      if (
+        c.amount > 0 &&
+        c.target &&
+        c.target.side === 'ally' &&
+        !(c.opts && c.opts.regen) &&
+        c.target.findBuff('ab:bleed')
+      )
+        b.removeBuff(c.target, 'ab:bleed');
+    },
+    { priority: -50 },
+  );
   b.on('elementBurst', (c) => onBurst(b, c), { priority: 50 });
   b.on('tick', (c) => onTick(b, c.dt), { priority: 50 });
-  b.on('battleEnd', ({ result }) => { if (st.lpLoss > 0 && result) result.lpLoss = (result.lpLoss ?? 0) + st.lpLoss; });
+  b.on('battleEnd', ({ result }) => {
+    if (st.lpLoss > 0 && result) result.lpLoss = (result.lpLoss ?? 0) + st.lpLoss;
+  });
   return st;
 }
 
-export function install(battle) { ensureInstalled(battle); }
+export function install(battle) {
+  ensureInstalled(battle);
+}
 
 export function registerMeta() {}
 
@@ -259,12 +319,16 @@ const attackCdAfter = (e, a) => Math.max(e.s.interval, a.clip > 0 ? a.clip : 0);
 export function attackTurnSkill(b, e, ownOnly = false) {
   const ab = e.mem.ab;
   if (!ab) return null;
-  let ready = null, top = -Infinity;
+  let ready = null,
+    top = -Infinity;
   for (const a of ab.list) {
     if (!a || !a.atk || !a.fire || a.cd == null || a.left > 1e-9 || (ownOnly && !a.own)) continue;
     if (!canCast(e, a.sil, b) || (a.cond && !safe(b, e, () => a.cond(b, e, a)))) continue;
     const pr = a.pr ?? ((a.sk && a.sk.pr) || 0);
-    if (pr > top) { top = pr; ready = [a]; } else if (pr === top) ready.push(a);
+    if (pr > top) {
+      top = pr;
+      ready = [a];
+    } else if (pr === top) ready.push(a);
   }
   if (!ready) return null;
   const a = ready.length > 1 ? b.rng.pick(ready) : ready[0];
@@ -295,19 +359,30 @@ function onDeath(b, c) {
   const u = c.unit;
   const st = stOf(b);
   if (u && u.side === 'enemy' && u.mem.ab) dispatch(b, u, 'death', c);
-  if (st.deathWatch.size) for (const w of [...st.deathWatch]) { if (!w.alive) { st.deathWatch.delete(w); continue; } dispatch(b, w, 'otherDeath', c); }
+  if (st.deathWatch.size)
+    for (const w of [...st.deathWatch]) {
+      if (!w.alive) {
+        st.deathWatch.delete(w);
+        continue;
+      }
+      dispatch(b, w, 'otherDeath', c);
+    }
 }
 
 function onBurst(b, c) {
   const t = c.target;
   if (!t) return;
-  if (t.side === 'enemy') { if (t.mem.ab) dispatch(b, t, 'burst', c); return; }
+  if (t.side === 'enemy') {
+    if (t.mem.ab) dispatch(b, t, 'burst', c);
+    return;
+  }
   // 假想敌：淤困 parasite: the host's burst spreads the same element to the 4 neighbouring allies — PRTS 天赋 "（中点判定，
   // 无视目标可选性，不受迷彩制约）": every ally there, 隐匿 / untargetable / airborne 起飞 ones included (`ignoreSelect`)
   const par = t.findBuff('ab:parasite');
   if (par && par.data && par.data.src) {
     const src = par.data.src;
-    for (const o of alliesInTiles(b, t.tileR, t.tileC, 'plus', 1)) if (o !== t) elem(b, src, o, c.element, par.data.spread, { ignoreSelect: true });
+    for (const o of alliesInTiles(b, t.tileR, t.tileC, 'plus', 1))
+      if (o !== t) elem(b, src, o, c.element, par.data.spread, { ignoreSelect: true });
   }
 }
 
@@ -327,14 +402,18 @@ function onTick(b, dt) {
           else {
             a._acc = (a._acc ?? 0) + dt;
             let k = 0;
-            while (a._acc >= a.iv - 1e-9 && k++ < 4 && e.alive) { a._acc -= a.iv; safe(b, e, () => a.tick(b, e, a, a.iv)); } // loop-cap: at most 4 ability ticks
+            while (a._acc >= a.iv - 1e-9 && k++ < 4 && e.alive) {
+              a._acc -= a.iv;
+              safe(b, e, () => a.tick(b, e, a, a.iv));
+            } // loop-cap: at most 4 ability ticks
           }
         }
       }
       if (a.fire && a.cd != null) {
         a.left -= dt;
         // an attack-class skill (`atk`) waits for the attack's turn instead (attackSlotSkill)
-        if (!a.atk && a.left <= 1e-9 && canCast(e, a.sil, b) && (!a.cond || safe(b, e, () => a.cond(b, e, a)))) castNow(b, e, a);
+        if (!a.atk && a.left <= 1e-9 && canCast(e, a.sil, b) && (!a.cond || safe(b, e, () => a.cond(b, e, a))))
+          castNow(b, e, a);
       }
     }
     // An attack-class skill with a trigger selector of its own (`own`: 卢西恩 / 不祥幻影's aoe, 「仅在半径2范围内存在我方单位时
@@ -344,8 +423,15 @@ function onTick(b, dt) {
     // (attackCdAfter, DESIGN §35.54). [ASSUMED] the effect comes at once (no wind-up: no swing), and the refusals of a
     // normal attack hold (恐惧 / 缴械 / 战栗 while blocked); an enemy that makes no normal attack (`profile.noAttack`) has
     // none to give up, its cooldown still running out.
-    if (ab.ownTurn && e.alive && !e.swing && !(e.atkCd > 0)
-      && !e.s.flags.fear && !e.s.flags.disarm && !(e.s.flags.tremble && e.blockedBy)) {
+    if (
+      ab.ownTurn &&
+      e.alive &&
+      !e.swing &&
+      !(e.atkCd > 0) &&
+      !e.s.flags.fear &&
+      !e.s.flags.disarm &&
+      !(e.s.flags.tremble && e.blockedBy)
+    ) {
       const a = attackTurnSkill(b, e, true);
       if (a) e.atkCd = attackCdAfter(e, a);
     }
@@ -369,19 +455,44 @@ export const KITS = Object.freeze({
 
 /** Keys deliberately left to their data stats (reason). */
 export const STATS_ONLY = Object.freeze({
-  enemy_1000_gopro_2: 'plain melee', enemy_1001_bigbo: 'plain leader (bounty)', enemy_1005_yokai: 'FLY, no attack (engine)',
-  enemy_1005_yokai_2: 'FLY ranged (engine)', enemy_1005_yokai_3: 'FLY ranged (engine)', enemy_1006_shield: 'heavy defender',
-  enemy_1006_shield_2: 'heavy defender', enemy_1006_shield_3: 'heavy defender', enemy_1007_slime: 'plain',
-  enemy_1010_demon: 'plain', enemy_1010_demon_2: 'plain', enemy_1041_lazerd: 'FLY arts (engine)', enemy_1041_lazerd_2: 'FLY arts (engine)',
-  enemy_1043_zomsbr: 'regen is data (hpRecoveryPerSec 80)', enemy_1061_zomshd: 'regen is data (hpRecoveryPerSec 200)',
-  enemy_1046_agent: 'plain', enemy_1071_dftman: 'plain', enemy_1092_mdgint: 'plain (bounty)',
-  enemy_1251_lysyta: 'R-series armour interaction absent', enemy_1251_lysyta_2: 'same',
-  enemy_1252_lysytb_2: 'same', enemy_1254_lypa_2: 'no listed ability', enemy_1325_cbgpro: 'plain', enemy_1325_cbgpro_2: 'plain',
-  enemy_1381_winman: 'plain', enemy_1381_winman_2: 'plain', enemy_1387_winshd: '封冻/供暖器 zones absent', enemy_1415_mmkabi_2: 'chains absent',
-  enemy_1433_dsbasi: 'plain', enemy_1433_dsbasi_2: 'plain', enemy_1438_dspred: '赘生甲壳 absent',
-  enemy_2002_bearmi: 'plain', enemy_2002_bearmi_2: 'plain',
-  enemy_9012_acloon: '炎佑 is a bond summon (bonds.js)', enemy_10040_cnvbln: '狂欢时刻 absent', enemy_10043_sailor: 'bridges/cannons absent',
-  enemy_10073_mpcar: 'plain', enemy_10124_uashld_2: 'taunt is data; 矿工游击队 absent',
+  enemy_1000_gopro_2: 'plain melee',
+  enemy_1001_bigbo: 'plain leader (bounty)',
+  enemy_1005_yokai: 'FLY, no attack (engine)',
+  enemy_1005_yokai_2: 'FLY ranged (engine)',
+  enemy_1005_yokai_3: 'FLY ranged (engine)',
+  enemy_1006_shield: 'heavy defender',
+  enemy_1006_shield_2: 'heavy defender',
+  enemy_1006_shield_3: 'heavy defender',
+  enemy_1007_slime: 'plain',
+  enemy_1010_demon: 'plain',
+  enemy_1010_demon_2: 'plain',
+  enemy_1041_lazerd: 'FLY arts (engine)',
+  enemy_1041_lazerd_2: 'FLY arts (engine)',
+  enemy_1043_zomsbr: 'regen is data (hpRecoveryPerSec 80)',
+  enemy_1061_zomshd: 'regen is data (hpRecoveryPerSec 200)',
+  enemy_1046_agent: 'plain',
+  enemy_1071_dftman: 'plain',
+  enemy_1092_mdgint: 'plain (bounty)',
+  enemy_1251_lysyta: 'R-series armour interaction absent',
+  enemy_1251_lysyta_2: 'same',
+  enemy_1252_lysytb_2: 'same',
+  enemy_1254_lypa_2: 'no listed ability',
+  enemy_1325_cbgpro: 'plain',
+  enemy_1325_cbgpro_2: 'plain',
+  enemy_1381_winman: 'plain',
+  enemy_1381_winman_2: 'plain',
+  enemy_1387_winshd: '封冻/供暖器 zones absent',
+  enemy_1415_mmkabi_2: 'chains absent',
+  enemy_1433_dsbasi: 'plain',
+  enemy_1433_dsbasi_2: 'plain',
+  enemy_1438_dspred: '赘生甲壳 absent',
+  enemy_2002_bearmi: 'plain',
+  enemy_2002_bearmi_2: 'plain',
+  enemy_9012_acloon: '炎佑 is a bond summon (bonds.js)',
+  enemy_10040_cnvbln: '狂欢时刻 absent',
+  enemy_10043_sailor: 'bridges/cannons absent',
+  enemy_10073_mpcar: 'plain',
+  enemy_10124_uashld_2: 'taunt is data; 矿工游击队 absent',
 });
 
 // 圣杯 damage sharing (PRTS 愧悔魂灵圣杯: "令半径1.7范围内…行动方式为地面的敌方单位受到的伤害降低至5%…以此减少的伤害以真实
@@ -393,7 +504,15 @@ function chaliceShare(b, c) {
   const st = stOf(b);
   if (!(st.chalices > 0)) return;
   const t = c.target;
-  if (!t || t.side !== 'enemy' || t.isFlying || c.dmg.cancel || c.dmg.type === 'element' || (c.dmg.tags && c.dmg.tags.includes('chalice'))) return;
+  if (
+    !t ||
+    t.side !== 'enemy' ||
+    t.isFlying ||
+    c.dmg.cancel ||
+    c.dmg.type === 'element' ||
+    (c.dmg.tags && c.dmg.tags.includes('chalice'))
+  )
+    return;
   for (const o of b.enemies) {
     if (!o.alive || o === t || o.defId !== 'enemy_1430_lrrook' || !o.mem.ab) continue;
     const a = o.mem.ab.list[0];
@@ -402,7 +521,13 @@ function chaliceShare(b, c) {
     const part = c.dmg.amount - kept;
     c.dmg.amount = kept;
     // a 无来源 burst's share stays 无来源, credited like the burst (attack/element.js)
-    b.dealDamage(c.dmg.sourceless ? c.credit : c.source, o, { amount: part, type: 'true', canDodge: false, sourceless: c.dmg.sourceless, tags: [...(c.dmg.tags || []), 'chalice'] });
+    b.dealDamage(c.dmg.sourceless ? c.credit : c.source, o, {
+      amount: part,
+      type: 'true',
+      canDodge: false,
+      sourceless: c.dmg.sourceless,
+      tags: [...(c.dmg.tags || []), 'chalice'],
+    });
     break;
   }
 }

@@ -4,7 +4,7 @@
 const RETAINED_BUFFS = new Set(['gain_band_skill_from_pool_in_prep']);
 const PROGRESS_BUFFS = new Set(['refresh_shop_count_gain_coin_bond_char_chess']);
 
-const rowsOf = (bands) => Array.isArray(bands) ? bands : Object.values(bands || {});
+const rowsOf = (bands) => (Array.isArray(bands) ? bands : Object.values(bands || {}));
 const record = (v) => (v && typeof v === 'object' ? v : null);
 
 /**
@@ -18,13 +18,23 @@ const record = (v) => (v && typeof v === 'object' ? v : null);
  *   progress?: object|null, commandType?: string, bonds?: object, bondStates?: object, effectOverrides?: Record<string, string> }} [opts]
  * @returns {any[]|null} null when this is not a command-chain view; an empty list is never returned.
  */
-export function commandDisplayEffects({ bands, originalBandId, commandEffectId, effectOf = null, progress = null, commandType = null,
-  bonds = {}, bondStates = {}, effectOverrides = {} } = {}) {
+export function commandDisplayEffects({
+  bands,
+  originalBandId,
+  commandEffectId,
+  effectOf = null,
+  progress = null,
+  commandType = null,
+  bonds = {},
+  bondStates = {},
+  effectOverrides = {},
+} = {}) {
   if (typeof originalBandId !== 'string' || typeof commandEffectId !== 'string') return null;
   const allBands = rowsOf(bands).filter(record);
   const originalBand = allBands.find((b) => b.bandId === originalBandId) || null;
   if (!Array.isArray(originalBand?.skills) || !originalBand.skills.length) return null;
-  const commandBand = allBands.find((b) => Array.isArray(b.skills) && b.skills.some((s) => s?.effectId === commandEffectId)) || null;
+  const commandBand =
+    allBands.find((b) => Array.isArray(b.skills) && b.skills.some((s) => s?.effectId === commandEffectId)) || null;
   const skill = commandBand?.skills?.find((s) => s?.effectId === commandEffectId) || null;
   if (!commandBand || !skill) return null;
 
@@ -76,16 +86,17 @@ export function commandDisplayEffects({ bands, originalBandId, commandEffectId, 
   // Before the first draft the retained passive is itself the current row, so do not render it twice.
   if (keepsPrepDraft && typeof retainedId === 'string' && retainedId !== commandEffectId) {
     const retained = record(getEffect(retainedId));
-    if (retained) out.push({
-      viewKey: `retained:${originalBandId}:${retainedId}`,
-      id: retainedId,
-      name: retained.name || originalBand.effectName || originalBand.name || retainedId,
-      desc: retained.descRaw || retained.desc || '',
-      descRef: { kind: 'effect', effectId: retainedId },
-      iconKind: 'band',
-      iconId: originalBand.iconId || originalBandId,
-      command: false,
-    });
+    if (retained)
+      out.push({
+        viewKey: `retained:${originalBandId}:${retainedId}`,
+        id: retainedId,
+        name: retained.name || originalBand.effectName || originalBand.name || retainedId,
+        desc: retained.descRaw || retained.desc || '',
+        descRef: { kind: 'effect', effectId: retainedId },
+        iconKind: 'band',
+        iconId: originalBand.iconId || originalBandId,
+        command: false,
+      });
   }
   return out;
 }

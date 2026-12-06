@@ -48,7 +48,8 @@ export const UI_API = 1;
  * [ASSUMED] see the header — inline scripts run; a separate script file may not, under an opaque origin.
  * `navigate-to` is intentionally absent: it was not measured here, and it is not the navigation fix.
  */
-export const UI_FRAME_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+export const UI_FRAME_CSP =
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
 
 /** [ASSUMED] see the header. */
 export const UI_LIMITS = Object.freeze({
@@ -85,7 +86,18 @@ export const UI_ERRORS = Object.freeze({
 /** Plugin → host, postMessage API v1. Anything else is refused. `stats` is a read of the battle on screen, never `g.unitStats`. */
 export const UI_PLUGIN_MESSAGES = Object.freeze(['ready', 'slot', 'resize', 'storage', 'notice', 'stats']);
 /** Host → plugin, postMessage API v1. */
-export const UI_HOST_MESSAGES = Object.freeze(['welcome', 'state', 'battle', 'stats', 'storage', 'limit', 'slot', 'rejected', 'result', 'net']);
+export const UI_HOST_MESSAGES = Object.freeze([
+  'welcome',
+  'state',
+  'battle',
+  'stats',
+  'storage',
+  'limit',
+  'slot',
+  'rejected',
+  'result',
+  'net',
+]);
 const PLUGIN_TYPES = new Set(UI_PLUGIN_MESSAGES);
 const HOST_TYPES = new Set(UI_HOST_MESSAGES);
 
@@ -94,7 +106,11 @@ const HOST_TYPES = new Set(UI_HOST_MESSAGES);
  * The unit test asserts every current C2S key matches.
  * @param {unknown} s
  */
-export const isIntentType = (s) => typeof s === 'string' && /^(?:hello|ping|room\.[A-Za-z][A-Za-z0-9]*|g\.[A-Za-z][A-Za-z0-9]*|b\.[A-Za-z][A-Za-z0-9]*|p2p\.[A-Za-z][A-Za-z0-9]*)$/.test(s);
+export const isIntentType = (s) =>
+  typeof s === 'string' &&
+  /^(?:hello|ping|room\.[A-Za-z][A-Za-z0-9]*|g\.[A-Za-z][A-Za-z0-9]*|b\.[A-Za-z][A-Za-z0-9]*|p2p\.[A-Za-z][A-Za-z0-9]*)$/.test(
+    s,
+  );
 
 /**
  * Whether `value` is, or carries, a match intent. A plugin must not send one (no auto-play, no cheat).
@@ -129,7 +145,11 @@ const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : null);
 export function validatePluginMessage(raw) {
   if (!isObj(raw)) return { ok: false, reason: 'shape' };
   let size = 0;
-  try { size = JSON.stringify(raw).length; } catch { return { ok: false, reason: 'shape' }; }
+  try {
+    size = JSON.stringify(raw).length;
+  } catch {
+    return { ok: false, reason: 'shape' };
+  }
   if (size > UI_LIMITS.messageBytes) return { ok: false, reason: 'size' };
   if (isMatchIntent(raw)) return { ok: false, reason: 'intent' };
   if (raw.v !== UI_API) return { ok: false, reason: 'version' };
@@ -142,7 +162,8 @@ export function validatePluginMessage(raw) {
     return { ok: true, msg: { v: 1, t } };
   }
   if (t === 'slot') {
-    if (!allow(['v', 't', 'slot']) || typeof raw.slot !== 'string' || !UI_SLOT_IDS.includes(raw.slot)) return { ok: false, reason: 'shape' };
+    if (!allow(['v', 't', 'slot']) || typeof raw.slot !== 'string' || !UI_SLOT_IDS.includes(raw.slot))
+      return { ok: false, reason: 'shape' };
     return { ok: true, msg: { v: 1, t, slot: raw.slot } };
   }
   if (t === 'resize') {
@@ -157,12 +178,17 @@ export function validatePluginMessage(raw) {
     if (!allow(['v', 't', 'unitId', 'fieldId'])) return { ok: false, reason: 'shape' };
     if (!Number.isInteger(raw.unitId)) return { ok: false, reason: 'shape' };
     if (raw.fieldId !== undefined && typeof raw.fieldId !== 'string') return { ok: false, reason: 'shape' };
-    return { ok: true, msg: { v: 1, t, unitId: raw.unitId, fieldId: typeof raw.fieldId === 'string' ? raw.fieldId : null } };
+    return {
+      ok: true,
+      msg: { v: 1, t, unitId: raw.unitId, fieldId: typeof raw.fieldId === 'string' ? raw.fieldId : null },
+    };
   }
   if (!allow(['v', 't', 'op', 'key', 'value'])) return { ok: false, reason: 'shape' };
-  if (raw.op !== 'get' && raw.op !== 'set' && raw.op !== 'delete' && raw.op !== 'keys') return { ok: false, reason: 'shape' };
+  if (raw.op !== 'get' && raw.op !== 'set' && raw.op !== 'delete' && raw.op !== 'keys')
+    return { ok: false, reason: 'shape' };
   if (raw.op !== 'keys' && raw.key !== undefined && typeof raw.key !== 'string') return { ok: false, reason: 'shape' };
-  if ((raw.op === 'get' || raw.op === 'set' || raw.op === 'delete') && typeof raw.key !== 'string') return { ok: false, reason: 'shape' };
+  if ((raw.op === 'get' || raw.op === 'set' || raw.op === 'delete') && typeof raw.key !== 'string')
+    return { ok: false, reason: 'shape' };
   if (raw.op === 'set' && !Object.prototype.hasOwnProperty.call(raw, 'value')) return { ok: false, reason: 'shape' };
   return { ok: true, msg: { v: 1, t, op: raw.op, key: raw.key, value: raw.op === 'set' ? raw.value : undefined } };
 }
@@ -190,7 +216,9 @@ export function createRateLimiter({ rate = UI_LIMITS.rate, burst = UI_LIMITS.bur
       return true;
     },
     /** @param {string} id */
-    reset(id) { buckets.delete(id); },
+    reset(id) {
+      buckets.delete(id);
+    },
   };
 }
 
@@ -220,14 +248,22 @@ export function createNoticeLimiter({ intervalMs = UI_LIMITS.noticeIntervalMs, n
       return true;
     },
     /** @param {string} id */
-    reset(id) { last.delete(id); },
+    reset(id) {
+      last.delete(id);
+    },
   };
 }
 
 /** @param {unknown} key */
 export function storageKeyOk(key) {
-  return typeof key === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(key)
-    && key !== '__proto__' && key !== 'prototype' && key !== 'constructor' && !key.includes('..');
+  return (
+    typeof key === 'string' &&
+    /^[A-Za-z0-9._-]{1,64}$/.test(key) &&
+    key !== '__proto__' &&
+    key !== 'prototype' &&
+    key !== 'constructor' &&
+    !key.includes('..')
+  );
 }
 
 /**
@@ -251,13 +287,19 @@ export function checkStorageWrite(entries, key, value) {
   if (!storageKeyOk(key)) return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE };
   if (isMatchIntent(value)) return { ok: false, error: UI_ERRORS.PLUGIN_INTENT };
   let text;
-  try { text = JSON.stringify(value); } catch { return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE }; }
-  if (typeof text !== 'string' || utf8Bytes(text) > UI_LIMITS.storageValueBytes) return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE };
+  try {
+    text = JSON.stringify(value);
+  } catch {
+    return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE };
+  }
+  if (typeof text !== 'string' || utf8Bytes(text) > UI_LIMITS.storageValueBytes)
+    return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE };
   const keys = new Set(Object.keys(entries).filter((k) => storageKeyOk(k) && k !== key));
   keys.add(key);
   let bytes = 0;
   for (const k of keys) bytes += utf8Bytes(k) + utf8Bytes(k === key ? text : String(entries[k]));
-  if (keys.size > UI_LIMITS.storageKeys || bytes > UI_LIMITS.storageBytes) return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE };
+  if (keys.size > UI_LIMITS.storageKeys || bytes > UI_LIMITS.storageBytes)
+    return { ok: false, error: UI_ERRORS.PLUGIN_STORAGE };
   return { ok: true, text };
 }
 
@@ -273,7 +315,8 @@ export function createSlotTable() {
   const bySlot = new Map();
   return {
     request(pluginId, slot, allowed) {
-      if (!UI_SLOT_IDS.includes(slot) || !Array.isArray(allowed) || !allowed.includes(slot)) return { ok: false, error: UI_ERRORS.PLUGIN_SLOT };
+      if (!UI_SLOT_IDS.includes(slot) || !Array.isArray(allowed) || !allowed.includes(slot))
+        return { ok: false, error: UI_ERRORS.PLUGIN_SLOT };
       const cur = byPlugin.get(pluginId);
       if (cur === slot) return { ok: true, slot };
       const holder = bySlot.get(slot);
@@ -324,10 +367,12 @@ const str = (v, max = 64) => (typeof v === 'string' ? v.slice(0, max) : null);
  */
 export function subsetPublic(pub) {
   if (!isObj(pub)) return null;
-  const players = Array.isArray(pub.players) ? pub.players.slice(0, 8).map((p) => {
-    const row = pick(p, ['playerId', 'seat', 'name', 'alive', 'lp', 'shopLevel']);
-    return row || {};
-  }) : [];
+  const players = Array.isArray(pub.players)
+    ? pub.players.slice(0, 8).map((p) => {
+        const row = pick(p, ['playerId', 'seat', 'name', 'alive', 'lp', 'shopLevel']);
+        return row || {};
+      })
+    : [];
   return {
     phase: str(pub.phase, 32),
     round: num(pub.round),
@@ -351,10 +396,14 @@ const cardOf = (c) => {
  */
 export function subsetPrivate(priv) {
   if (!isObj(priv)) return null;
-  const shop = isObj(priv.shop) ? {
-    level: num(priv.shop.level),
-    slots: Array.isArray(priv.shop.slots) ? priv.shop.slots.slice(0, 16).map((s) => pick(s, ['kind', 'id', 'price', 'sold']) || {}) : [],
-  } : null;
+  const shop = isObj(priv.shop)
+    ? {
+        level: num(priv.shop.level),
+        slots: Array.isArray(priv.shop.slots)
+          ? priv.shop.slots.slice(0, 16).map((s) => pick(s, ['kind', 'id', 'price', 'sold']) || {})
+          : [],
+      }
+    : null;
   const stats = pick(priv.stats, ['dmgDealt', 'kills', 'leaks', 'gold']);
   return {
     playerId: str(priv.playerId),
@@ -368,7 +417,9 @@ export function subsetPrivate(priv) {
     hand: Array.isArray(priv.hand) ? priv.hand.slice(0, 16).map(cardOf) : [],
     board: Array.isArray(priv.board) ? priv.board.slice(0, 32).map(cardOf) : [],
     stats,
-    bonds: Array.isArray(priv.bonds) ? priv.bonds.slice(0, 32).map((b) => pick(b, ['bondId', 'count', 'tier']) || {}) : [],
+    bonds: Array.isArray(priv.bonds)
+      ? priv.bonds.slice(0, 32).map((b) => pick(b, ['bondId', 'count', 'tier']) || {})
+      : [],
   };
 }
 
@@ -438,10 +489,16 @@ export function sanitizeEvent(ev) {
  */
 function plainClone(v, depth, seen, flag) {
   if (v == null) return undefined;
-  if (depth > 4) { flag.truncated = true; return undefined; }
+  if (depth > 4) {
+    flag.truncated = true;
+    return undefined;
+  }
   const kind = typeof v;
   if (typeof v === 'string') {
-    if (v.length > 120) { flag.truncated = true; return v.slice(0, 120); }
+    if (v.length > 120) {
+      flag.truncated = true;
+      return v.slice(0, 120);
+    }
     return v;
   }
   if (kind === 'number') return Number.isFinite(v) ? v : undefined;
@@ -464,7 +521,10 @@ function plainClone(v, depth, seen, flag) {
   for (const k of Object.keys(v)) {
     if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
     kept += 1;
-    if (kept > 24) { flag.truncated = true; break; }
+    if (kept > 24) {
+      flag.truncated = true;
+      break;
+    }
     const c = plainClone(v[k], depth + 1, seen, flag);
     if (c !== undefined) o[k] = c;
   }
@@ -487,16 +547,23 @@ export function battlePayload({ fieldId, gt, events, snap }) {
     const cloned = plainClone(snap, 0, new WeakSet(), flag);
     if (cloned && typeof cloned === 'object' && !Array.isArray(cloned) && cloned.t === 'b.snap') delete cloned.t;
     let text = '';
-    try { text = JSON.stringify(cloned); } catch { text = ''; }
+    try {
+      text = JSON.stringify(cloned);
+    } catch {
+      text = '';
+    }
     if (text && text.length <= UI_LIMITS.snapshotBytes) snapOut = cloned;
     else truncated = true;
     if (flag.truncated) truncated = true;
   }
   return {
-    v: UI_API, t: 'battle',
+    v: UI_API,
+    t: 'battle',
     fieldId: typeof fieldId === 'string' ? fieldId.slice(0, 64) : null,
     gt: finite(gt),
-    events: list, snap: snapOut, truncated,
+    events: list,
+    snap: snapOut,
+    truncated,
   };
 }
 
@@ -533,12 +600,32 @@ export function frameLoadDecision(loadCount) {
  */
 export function frameEntryAllowed(id, entry) {
   if (!isPluginId(id) || typeof entry !== 'string') return false;
-  if (entry.includes('\\') || entry.includes('..') || entry.includes('?') || entry.includes('#') || entry.includes('//') || /\s/.test(entry)) return false;
+  if (
+    entry.includes('\\') ||
+    entry.includes('..') ||
+    entry.includes('?') ||
+    entry.includes('#') ||
+    entry.includes('//') ||
+    /\s/.test(entry)
+  )
+    return false;
   const m = /^\/p\/([a-z0-9][a-z0-9-]{1,31})\/([0-9a-f]{8})\/(.+\.html)$/.exec(entry);
   return !!m && m[1] === id && isPackPath(m[3]);
 }
 
-const RESULT_STATS = ['dmgDealt', 'bossDamage', 'kills', 'leaks', 'lpLost', 'merges', 'itemsEquipped', 'activatedLayers', 'refreshes', 'perfectRounds', 'gold'];
+const RESULT_STATS = [
+  'dmgDealt',
+  'bossDamage',
+  'kills',
+  'leaks',
+  'lpLost',
+  'merges',
+  'itemsEquipped',
+  'activatedLayers',
+  'refreshes',
+  'perfectRounds',
+  'gold',
+];
 
 /**
  * Room seats, content identity and plugin ids. Null holes stay, so a 4-seat room reports length 4.
@@ -563,7 +650,8 @@ export function subsetRoom(room) {
   if (!hasSeats && !plugins) return null;
   /** @type {Record<string, unknown>} */
   const out = {};
-  if (isObj(room.content) && typeof room.content.cs === 'string' && /^[0-9a-f]{64}$/.test(room.content.cs)) out.cs = room.content.cs;
+  if (isObj(room.content) && typeof room.content.cs === 'string' && /^[0-9a-f]{64}$/.test(room.content.cs))
+    out.cs = room.content.cs;
   if (hasSeats) {
     out.seats = room.seats.slice(0, 8).map((s) => {
       if (!isObj(s)) return null;
@@ -589,36 +677,38 @@ export function subsetRoom(room) {
  */
 export function subsetResult(result) {
   if (!isObj(result)) return null;
-  const players = Array.isArray(result.players) ? result.players.slice(0, 8).map((p) => {
-    if (!isObj(p)) return {};
-    const statsIn = isObj(p.stats) ? p.stats : {};
-    /** @type {Record<string, number>} */
-    const stats = {};
-    for (const k of RESULT_STATS) {
-      const n = num(statsIn[k]);
-      if (n != null) stats[k] = n;
-    }
-    /** @type {Record<string, unknown>} */
-    const row = {
-      playerId: str(p.playerId, 64),
-      seat: num(p.seat),
-      name: str(p.name, 64),
-      isBot: p.isBot === true,
-      left: p.left === true,
-      alive: p.alive === true,
-      victory: p.victory === true,
-      roundsPassed: num(p.roundsPassed),
-      creditedKills: num(p.creditedKills),
-      eliminatedRound: num(p.eliminatedRound),
-      lp: num(p.lp),
-      bandId: str(p.bandId, 64),
-      stats,
-    };
-    if (typeof p.title === 'string') row.title = p.title.slice(0, 64);
-    if (num(p.trophies) != null) row.trophies = num(p.trophies);
-    if (num(p.reward) != null) row.reward = num(p.reward);
-    return row;
-  }) : [];
+  const players = Array.isArray(result.players)
+    ? result.players.slice(0, 8).map((p) => {
+        if (!isObj(p)) return {};
+        const statsIn = isObj(p.stats) ? p.stats : {};
+        /** @type {Record<string, number>} */
+        const stats = {};
+        for (const k of RESULT_STATS) {
+          const n = num(statsIn[k]);
+          if (n != null) stats[k] = n;
+        }
+        /** @type {Record<string, unknown>} */
+        const row = {
+          playerId: str(p.playerId, 64),
+          seat: num(p.seat),
+          name: str(p.name, 64),
+          isBot: p.isBot === true,
+          left: p.left === true,
+          alive: p.alive === true,
+          victory: p.victory === true,
+          roundsPassed: num(p.roundsPassed),
+          creditedKills: num(p.creditedKills),
+          eliminatedRound: num(p.eliminatedRound),
+          lp: num(p.lp),
+          bandId: str(p.bandId, 64),
+          stats,
+        };
+        if (typeof p.title === 'string') row.title = p.title.slice(0, 64);
+        if (num(p.trophies) != null) row.trophies = num(p.trophies);
+        if (num(p.reward) != null) row.reward = num(p.reward);
+        return row;
+      })
+    : [];
   return {
     victory: result.victory === true,
     roundsPassed: num(result.roundsPassed),
@@ -668,7 +758,10 @@ export function hostWelcome(id, slots, info) {
   if (typeof info.lang === 'string' && info.lang) msg.lang = info.lang.slice(0, 16);
   if (typeof info.cs === 'string' && /^[0-9a-f]{64}$/.test(info.cs)) msg.cs = info.cs;
   if (Array.isArray(info.plugins)) {
-    msg.plugins = info.plugins.filter((x) => typeof x === 'string' && !isIntentType(x)).slice(0, 32).map((x) => x.slice(0, 64));
+    msg.plugins = info.plugins
+      .filter((x) => typeof x === 'string' && !isIntentType(x))
+      .slice(0, 32)
+      .map((x) => x.slice(0, 64));
   }
   if (isObj(info.prefs)) {
     /** @type {Record<string, string | number | boolean>} */
@@ -676,7 +769,8 @@ export function hostWelcome(id, slots, info) {
     let n = 0;
     for (const k of Object.keys(info.prefs)) {
       if (n >= 32) break;
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype' || k.includes('..') || isIntentType(k)) continue;
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype' || k.includes('..') || isIntentType(k))
+        continue;
       if (!/^[A-Za-z0-9._-]{1,64}$/.test(k)) continue;
       const v = scalarPref(info.prefs[k]);
       if (v === undefined) continue;
@@ -711,10 +805,12 @@ export const hostResult = (result) => ({ v: UI_API, t: 'result', result: subsetR
  */
 export function hostNet(conn) {
   const c = isObj(conn) ? conn : {};
-  const err = isObj(c.lastError) ? {
-    code: typeof c.lastError.code === 'string' ? c.lastError.code.slice(0, 64) : '',
-    text: typeof c.lastError.text === 'string' ? c.lastError.text.slice(0, 120) : '',
-  } : null;
+  const err = isObj(c.lastError)
+    ? {
+        code: typeof c.lastError.code === 'string' ? c.lastError.code.slice(0, 64) : '',
+        text: typeof c.lastError.text === 'string' ? c.lastError.text.slice(0, 120) : '',
+      }
+    : null;
   return {
     v: UI_API,
     t: 'net',
@@ -737,7 +833,8 @@ export const hostLimit = (reason, text) => ({ v: UI_API, t: 'limit', reason, ...
  * @returns {{ ok: true } | { ok: false, reason: string }}
  */
 export function validateHostMessage(raw) {
-  if (!isObj(raw) || raw.v !== UI_API || typeof raw.t !== 'string' || !HOST_TYPES.has(raw.t)) return { ok: false, reason: 'shape' };
+  if (!isObj(raw) || raw.v !== UI_API || typeof raw.t !== 'string' || !HOST_TYPES.has(raw.t))
+    return { ok: false, reason: 'shape' };
   if (isMatchIntent(raw)) return { ok: false, reason: 'intent' };
   return { ok: true };
 }

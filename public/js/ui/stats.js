@@ -84,7 +84,9 @@ export function liftToWhite(hex, share = DIFFICULTY_INK_SHARE) {
 }
 /** Each difficulty's name as ink on the Astral statistics table where color-mix() is missing (Safari before 16.2): its
  *  colour lifted toward white, as the color-mix() rule lifts it toward the theme's --text-hi (the raw reds read 3.1–4.5:1). */
-export const DIFFICULTY_INKS = Object.freeze(Object.fromEntries(Object.entries(DIFFICULTY_COLORS).map(([d, c]) => [d, liftToWhite(c)])));
+export const DIFFICULTY_INKS = Object.freeze(
+  Object.fromEntries(Object.entries(DIFFICULTY_COLORS).map(([d, c]) => [d, liftToWhite(c)])),
+);
 
 /** @returns {{ v: number, records: Array }} a fresh empty envelope */
 export const emptyStats = () => ({ v: STATS_VERSION, records: [] });
@@ -100,8 +102,15 @@ const vsOf = (v) => (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v) ? v : nul
 export function contentOf(c) {
   if (!isObj(c) || c.vanilla === true || !vsOf(c.cs)) return null;
   const list = (Array.isArray(c.plugins) ? c.plugins : [])
-    .map((p) => (typeof p === 'string' ? p : isObj(p) && typeof p.id === 'string' ? `${p.id}@${typeof p.version === 'string' ? p.version : '?'}` : null))
-    .filter((x) => typeof x === 'string' && x.length <= 80).slice(0, 32);
+    .map((p) =>
+      typeof p === 'string'
+        ? p
+        : isObj(p) && typeof p.id === 'string'
+          ? `${p.id}@${typeof p.version === 'string' ? p.version : '?'}`
+          : null,
+    )
+    .filter((x) => typeof x === 'string' && x.length <= 80)
+    .slice(0, 32);
   return { cs: c.cs, plugins: list };
 }
 /** Did the record's match play gameplay plugins (unofficial)? @param {any} rec */
@@ -200,7 +209,14 @@ function fnv1a(s) {
  */
 export function recordId(res, myId) {
   const r = isObj(res) ? res : {};
-  const parts = [r.seed ?? '-', r.durationMs ?? '-', r.modeId ?? '-', r.roundsPassed ?? '-', r.victory ? 1 : 0, myId ?? '-'];
+  const parts = [
+    r.seed ?? '-',
+    r.durationMs ?? '-',
+    r.modeId ?? '-',
+    r.roundsPassed ?? '-',
+    r.victory ? 1 : 0,
+    myId ?? '-',
+  ];
   // A test result must not collide with a real match of the same seed. The suffix is absent otherwise, so a
   // normal id stays byte-identical.
   if (r.test === true) parts.push('test');
@@ -218,23 +234,42 @@ function normalizePlayerRow(raw, quit = false) {
   const p = isObj(raw) ? raw : {};
   // the page and the replay read the title record from the game data by id: the sent texts are not kept
   const title = isObj(p.title) && str(p.title.id) ? { id: str(p.title.id) } : null;
-  const lineup = (Array.isArray(p.lineup) ? p.lineup : []).filter(isObj).slice(0, MAX_LINEUP).map((u) => {
-    // ids only — the tile position (row/col) is replay detail, not a statistic; items kept (配发装备统计); a 自选
-    // pick and a 补位 stand-in kept too, or the replayed card would draw the plain operator
-    const e = {
-      id: str(u.id) || '', golden: bool(u.golden), tier: int(u.tier, 0),
-      items: (Array.isArray(u.items) ? u.items : []).filter((i) => typeof i === 'string' && i.length).slice(0, MAX_ITEMS).map((i) => i.slice(0, 64)),
-    };
-    if (u.kind === 'token') e.kind = 'token';
-    if (isObj(u.diy) && str(u.diy.charId)) {
-      e.diy = { charId: str(u.diy.charId), skillIndex: Number.isInteger(u.diy.skillIndex) ? u.diy.skillIndex : 0, uniEquipId: str(u.diy.uniEquipId) };
-    }
-    if (str(u.standInFor)) e.standInFor = str(u.standInFor);
-    return e;
-  }).filter((u) => u.id);
-  const bonds = (Array.isArray(p.bonds) ? p.bonds : []).filter(isObj).slice(0, MAX_BONDS).map((b) => ({
-    bondId: str(b.bondId) || str(b.id) || '', layers: int(b.layers, 0), active: bool(b.active),
-  })).filter((b) => b.bondId);
+  const lineup = (Array.isArray(p.lineup) ? p.lineup : [])
+    .filter(isObj)
+    .slice(0, MAX_LINEUP)
+    .map((u) => {
+      // ids only — the tile position (row/col) is replay detail, not a statistic; items kept (配发装备统计); a 自选
+      // pick and a 补位 stand-in kept too, or the replayed card would draw the plain operator
+      const e = {
+        id: str(u.id) || '',
+        golden: bool(u.golden),
+        tier: int(u.tier, 0),
+        items: (Array.isArray(u.items) ? u.items : [])
+          .filter((i) => typeof i === 'string' && i.length)
+          .slice(0, MAX_ITEMS)
+          .map((i) => i.slice(0, 64)),
+      };
+      if (u.kind === 'token') e.kind = 'token';
+      if (isObj(u.diy) && str(u.diy.charId)) {
+        e.diy = {
+          charId: str(u.diy.charId),
+          skillIndex: Number.isInteger(u.diy.skillIndex) ? u.diy.skillIndex : 0,
+          uniEquipId: str(u.diy.uniEquipId),
+        };
+      }
+      if (str(u.standInFor)) e.standInFor = str(u.standInFor);
+      return e;
+    })
+    .filter((u) => u.id);
+  const bonds = (Array.isArray(p.bonds) ? p.bonds : [])
+    .filter(isObj)
+    .slice(0, MAX_BONDS)
+    .map((b) => ({
+      bondId: str(b.bondId) || str(b.id) || '',
+      layers: int(b.layers, 0),
+      active: bool(b.active),
+    }))
+    .filter((b) => b.bondId);
   return {
     playerId: str(p.playerId) || '',
     seat: int(p.seat, 0),
@@ -245,7 +280,9 @@ function normalizePlayerRow(raw, quit = false) {
     alive: bool(p.alive, true),
     victory: bool(p.victory), // server semantics: team won AND this player was still in at the end
     roundsPassed: quit ? num(p.roundsPassed) : int(p.roundsPassed, 0),
-    ...(Number.isInteger(p.creditedKills) && p.creditedKills >= 0 && p.creditedKills <= 1e9 ? { creditedKills: p.creditedKills } : {}),
+    ...(Number.isInteger(p.creditedKills) && p.creditedKills >= 0 && p.creditedKills <= 1e9
+      ? { creditedKills: p.creditedKills }
+      : {}),
     eliminatedRound: num(p.eliminatedRound),
     lp: num(p.lp),
     bandId: str(p.bandId),
@@ -271,7 +308,10 @@ export function normalizeRecord(raw) {
   // a record IS a played match — no usable players array, no record
   if (!Array.isArray(r.players)) return null;
   const quit = r.end === 'quit';
-  const players = r.players.filter(isObj).slice(0, MAX_PLAYERS).map((p) => normalizePlayerRow(p, quit));
+  const players = r.players
+    .filter(isObj)
+    .slice(0, MAX_PLAYERS)
+    .map((p) => normalizePlayerRow(p, quit));
   if (!players.length) return null;
   const rec = {
     id: str(r.id),
@@ -305,7 +345,8 @@ export function normalizeRecord(raw) {
   // Only the literal true. A hand-edited string cannot mark a real match as a test, and a missing key leaves
   // the content id of a normal record unchanged.
   if (r.test === true) rec.test = true;
-  if (rec.test === true && Number.isInteger(r.testActions) && r.testActions >= 0 && r.testActions <= 1e6) rec.testActions = r.testActions;
+  if (rec.test === true && Number.isInteger(r.testActions) && r.testActions >= 0 && r.testActions <= 1e6)
+    rec.testActions = r.testActions;
   if (r.compact === true) rec.compact = true;
   // an id-less (hand-made) record gets a content id, so both copies of it land on the same key (`vs` and `content` left
   // out: the id of a record from before 0.3.0 stays the same)
@@ -323,14 +364,17 @@ export function normalizeRecord(raw) {
  * @type {Record<number, (stats: any) => any>}
  */
 export const MIGRATIONS = {
-  1: (stats) => ({ v: 2, records: (Array.isArray(stats.records) ? stats.records : []).map((r) => (isObj(r) ? { ...r, content: null } : r)) }),
+  1: (stats) => ({
+    v: 2,
+    records: (Array.isArray(stats.records) ? stats.records : []).map((r) => (isObj(r) ? { ...r, content: null } : r)),
+  }),
   // 2 → 3 (0.3.2, DESIGN §35.23): records name another official version (`version`); one without played 第二期下半 —
   // nothing to rewrite, the version keeps an older build from stripping the field
   2: (stats) => ({ v: 3, records: Array.isArray(stats.records) ? stats.records : [] }),
 };
 
 /** Newest first (the stored order): by time, then id. */
-const newestFirst = (a, b) => (b.t - a.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const newestFirst = (a, b) => b.t - a.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /**
  * Bring any stored / imported envelope to the current version.
@@ -340,7 +384,8 @@ const newestFirst = (a, b) => (b.t - a.t) || (a.id < b.id ? -1 : a.id > b.id ? 1
  *   `dropped` = rows that were not salvageable, repeated a record or went beyond MAX_RECORDS: gone from `stats`.
  */
 export function migrateStats(raw) {
-  if (!isObj(raw) || !Array.isArray(raw.records)) return { stats: emptyStats(), changed: false, newer: false, dropped: 0 };
+  if (!isObj(raw) || !Array.isArray(raw.records))
+    return { stats: emptyStats(), changed: false, newer: false, dropped: 0 };
   if ((raw.v ?? 0) > STATS_VERSION) {
     return { stats: { v: raw.v, records: raw.records }, changed: false, newer: true, dropped: 0 };
   }
@@ -357,7 +402,10 @@ export function migrateStats(raw) {
   const seen = new Set(); // a record listed twice (hand-merged data) counts once: the first copy
   for (const r of records) {
     const rec = normalizeRecord(r);
-    if (rec && rec.test !== true && !seen.has(rec.id)) { seen.add(rec.id); normalized.push(rec); }
+    if (rec && rec.test !== true && !seen.has(rec.id)) {
+      seen.add(rec.id);
+      normalized.push(rec);
+    }
   }
   normalized.sort(newestFirst);
   const kept = normalized.slice(0, MAX_RECORDS);
@@ -369,7 +417,11 @@ export function migrateStats(raw) {
 
 /** Read the raw stored string (null when absent or unreadable). */
 function readRaw() {
-  try { return globalThis.localStorage?.getItem(FULL_KEY) ?? null; } catch { return null; }
+  try {
+    return globalThis.localStorage?.getItem(FULL_KEY) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -381,10 +433,19 @@ export function loadStats() {
   const raw = readRaw();
   if (raw == null) return { ...emptyStats(), newer: false, dropped: 0, damaged: false };
   let parsed;
-  try { parsed = JSON.parse(raw); } catch { parsed = undefined; }
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
   if (!isObj(parsed) || !Array.isArray(parsed.records)) {
     // keep the bad value where a person can find it; if even that write fails the next save simply replaces it
-    try { globalThis.localStorage?.setItem(DAMAGED_KEY, raw); globalThis.localStorage?.removeItem(FULL_KEY); } catch { /* keep it in place */ }
+    try {
+      globalThis.localStorage?.setItem(DAMAGED_KEY, raw);
+      globalThis.localStorage?.removeItem(FULL_KEY);
+    } catch {
+      /* keep it in place */
+    }
     return { ...emptyStats(), newer: false, dropped: 0, damaged: true };
   }
   const { stats, changed, newer, dropped } = migrateStats(parsed);
@@ -401,7 +462,11 @@ export function peekStatsRecords() {
   const raw = readRaw();
   if (raw == null) return [];
   let parsed;
-  try { parsed = JSON.parse(raw); } catch { return []; }
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
   if (!isObj(parsed) || !Array.isArray(parsed.records)) return [];
   const { stats, newer } = migrateStats(parsed);
   return newer ? [] : stats.records;
@@ -409,8 +474,28 @@ export function peekStatsRecords() {
 
 // ---- compaction + the storage budget ---------------------------------------------------------------------------
 
-const COMPACT_FRAME = ['id', 'v', 't', 'end', 'victory', 'roundsPassed', 'lastRound', 'hiddenReached', 'hiddenCleared', 'reason', 'modeId',
-  'difficulty', 'roomMode', 'durationMs', 'selfId', 'vs', 'content', 'version', 'test', 'testActions'];
+const COMPACT_FRAME = [
+  'id',
+  'v',
+  't',
+  'end',
+  'victory',
+  'roundsPassed',
+  'lastRound',
+  'hiddenReached',
+  'hiddenCleared',
+  'reason',
+  'modeId',
+  'difficulty',
+  'roomMode',
+  'durationMs',
+  'selfId',
+  'vs',
+  'content',
+  'version',
+  'test',
+  'testActions',
+];
 
 /**
  * The compact form of a record: the frame and the player's OWN row without lineup, bonds and name — everything the
@@ -424,15 +509,27 @@ export function compactRecord(rec) {
   const out = {};
   for (const k of COMPACT_FRAME) if (rec[k] != null) out[k] = rec[k];
   out.compact = true;
-  out.players = self ? [{
-    playerId: self.playerId, seat: self.seat, alive: self.alive, victory: self.victory, roundsPassed: self.roundsPassed,
-    eliminatedRound: self.eliminatedRound, bandId: self.bandId, title: self.title, left: self.left, stats: self.stats,
-    ...(Number.isInteger(self.aiTakeoverRound) ? { aiTakeoverRound: self.aiTakeoverRound } : {}),
-    trophies: self.trophies,
-    reward: self.reward,
-    ...(usedBondIds.length ? { usedBondIds } : {}),
-    ...(self.creditedKills != null ? { creditedKills: self.creditedKills } : {}),
-  }] : [];
+  out.players = self
+    ? [
+        {
+          playerId: self.playerId,
+          seat: self.seat,
+          alive: self.alive,
+          victory: self.victory,
+          roundsPassed: self.roundsPassed,
+          eliminatedRound: self.eliminatedRound,
+          bandId: self.bandId,
+          title: self.title,
+          left: self.left,
+          stats: self.stats,
+          ...(Number.isInteger(self.aiTakeoverRound) ? { aiTakeoverRound: self.aiTakeoverRound } : {}),
+          trophies: self.trophies,
+          reward: self.reward,
+          ...(usedBondIds.length ? { usedBondIds } : {}),
+          ...(self.creditedKills != null ? { creditedKills: self.creditedKills } : {}),
+        },
+      ]
+    : [];
   return out;
 }
 
@@ -480,14 +577,16 @@ export function highestBondRecord(records) {
  */
 export function saveStats(stats) {
   if (stats.newer) return false;
-  let recs = fitToBudget(stats.records.filter(r => r.test !== true));
+  let recs = fitToBudget(stats.records.filter((r) => r.test !== true));
   for (;;) {
     try {
       const ls = globalThis.localStorage;
       if (!ls) return false; // no storage at all (disabled by the browser)
       ls.setItem(FULL_KEY, JSON.stringify({ v: STATS_VERSION, records: recs }));
       return true;
-    } catch { /* quota or storage disabled — fall through to shrinking */ }
+    } catch {
+      /* quota or storage disabled — fall through to shrinking */
+    }
     if (recs.length <= 8) return false; // a small history that still does not fit is foreign quota pressure
     recs = recs.slice(0, Math.max(8, Math.ceil(recs.length / 2)));
   }
@@ -572,7 +671,8 @@ export const liveMatch = createLiveMatch();
  */
 export function observeMatch(live, state, now = Date.now()) {
   const pub = state?.match?.public;
-  const inMatch = !!pub && !!pub.phase && pub.phase !== PHASE.LOBBY && pub.phase !== PHASE.RESULT && !state.match.result;
+  const inMatch =
+    !!pub && !!pub.phase && pub.phase !== PHASE.LOBBY && pub.phase !== PHASE.RESULT && !state.match.result;
   if (!inMatch) {
     live.active = false;
     if (!pub && state?.room?.test !== true) live.test = false;
@@ -621,14 +721,27 @@ export function buildQuitRecord(state, ctx = {}) {
   const now = int(ctx.now, Date.now());
   const pub = state?.match?.public;
   const myId = str(state?.me?.playerId);
-  if (pub?.test === true || state.room?.test === true || live.test === true || !pub || !myId || state.match.result || !live.active) return null;
+  if (
+    pub?.test === true ||
+    state.room?.test === true ||
+    live.test === true ||
+    !pub ||
+    !myId ||
+    state.match.result ||
+    !live.active
+  )
+    return null;
   const row = Array.isArray(pub.players) ? pub.players.find((p) => isObj(p) && p.playerId === myId) : null;
   if (!row) return null; // a spectator seat is no player of the match
   const alive = row.alive !== false;
   const round = Number(pub.round) || 0;
   // alive: the rounds cleared so far; already eliminated: the round it was seen alive in, less one (unknown when the
   // page never saw it alive — a reload after the elimination)
-  const roundsPassed = alive ? clearedRounds(pub.phase, round) : (live.aliveRound != null ? Math.max(0, live.aliveRound - 1) : null);
+  const roundsPassed = alive
+    ? clearedRounds(pub.phase, round)
+    : live.aliveRound != null
+      ? Math.max(0, live.aliveRound - 1)
+      : null;
   return normalizeRecord({
     v: STATS_VERSION,
     t: now,
@@ -653,12 +766,23 @@ export function buildQuitRecord(state, ctx = {}) {
     vs: vsOf(state.room?.content?.vs),
     content: contentOf(state.room?.content),
     // the room's version, else the frames' (m.public `version`; absent = 第二期下半, as versions.js matchFrameVersion)
-    version: state.room ? state.room.version ?? null : str(pub.version) ?? null,
-    players: [{
-      playerId: myId, seat: row.seat, name: row.name, isBot: false, left: true, alive, victory: false, roundsPassed,
-      ...(Number.isInteger(row.aiTakeoverRound) ? { aiTakeoverRound: row.aiTakeoverRound } : {}),
-      eliminatedRound: alive ? null : live.aliveRound, lp: row.lp, bandId: row.bandId,
-    }],
+    version: state.room ? (state.room.version ?? null) : (str(pub.version) ?? null),
+    players: [
+      {
+        playerId: myId,
+        seat: row.seat,
+        name: row.name,
+        isBot: false,
+        left: true,
+        alive,
+        victory: false,
+        roundsPassed,
+        ...(Number.isInteger(row.aiTakeoverRound) ? { aiTakeoverRound: row.aiTakeoverRound } : {}),
+        eliminatedRound: alive ? null : live.aliveRound,
+        lp: row.lp,
+        bandId: row.bandId,
+      },
+    ],
   });
 }
 
@@ -809,7 +933,19 @@ export function exportStats(stats) {
 
 // ---- aggregation (what the page shows; records may hold more than any view uses) ------------------------------------
 
-const SELF_STATS = ['dmgDealt', 'kills', 'bossDamage', 'activatedLayers', 'merges', 'itemsEquipped', 'gold', 'perfectRounds', 'refreshes', 'leaks', 'lpLost'];
+const SELF_STATS = [
+  'dmgDealt',
+  'kills',
+  'bossDamage',
+  'activatedLayers',
+  'merges',
+  'itemsEquipped',
+  'gold',
+  'perfectRounds',
+  'refreshes',
+  'leaks',
+  'lpLost',
+];
 
 /**
  * The row that "is me" in a record: selfId, else the only human, else seat 0 — records written by
@@ -819,10 +955,7 @@ const SELF_STATS = ['dmgDealt', 'kills', 'bossDamage', 'activatedLayers', 'merge
  */
 export function selfRowOf(rec) {
   const ps = Array.isArray(rec?.players) ? rec.players : [];
-  return ps.find((p) => p.playerId && p.playerId === rec.selfId)
-    || ps.find((p) => !p.isBot)
-    || ps[0]
-    || null;
+  return ps.find((p) => p.playerId && p.playerId === rec.selfId) || ps.find((p) => !p.isBot) || ps[0] || null;
 }
 
 /** Whether this record counts as a win for its self player (per-row victory = team won AND still in). */
@@ -858,22 +991,38 @@ export function countsTowardStats(rec) {
 
 /** Active settlement bonds, deduplicated per player and bounded like imported bond rows. */
 function usedBondIdsOf(player) {
-  const ids = Array.isArray(player?.usedBondIds) ? player.usedBondIds
+  const ids = Array.isArray(player?.usedBondIds)
+    ? player.usedBondIds
     : (Array.isArray(player?.bonds) ? player.bonds : []).filter((b) => b?.active === true).map((b) => b.bondId);
-  return [...new Set(ids.filter((id) => typeof id === 'string' && id.length).map((id) => id.slice(0, 64)))].slice(0, MAX_BONDS);
+  return [...new Set(ids.filter((id) => typeof id === 'string' && id.length).map((id) => id.slice(0, 64)))].slice(
+    0,
+    MAX_BONDS,
+  );
 }
 
 /** Strategy corner badges use official band victorCount thresholds; training awards no progress. */
 export function strategyBadgeIds(records, bands) {
   const clears = new Map();
   for (const rec of Array.isArray(records) ? records : []) {
-    if (!rec || rec.end === 'quit' || rec.test === true || rec.difficulty === 'TRAINING' || rec.modeId === 'mode_training_1') continue;
+    if (
+      !rec ||
+      rec.end === 'quit' ||
+      rec.test === true ||
+      rec.difficulty === 'TRAINING' ||
+      rec.modeId === 'mode_training_1'
+    )
+      continue;
     const self = selfRowOf(rec);
     if (!self?.bandId || Number.isInteger(self.aiTakeoverRound) || !selfWon(rec, self)) continue;
     clears.set(self.bandId, (clears.get(self.bandId) || 0) + 1);
   }
-  return Object.values(bands || {}).filter((band) => Number.isInteger(band.victorCount) && band.victorCount > 0
-    && (clears.get(band.bandId) || 0) >= band.victorCount)
+  return Object.values(bands || {})
+    .filter(
+      (band) =>
+        Number.isInteger(band.victorCount) &&
+        band.victorCount > 0 &&
+        (clears.get(band.bandId) || 0) >= band.victorCount,
+    )
     .sort((a, b) => (a.sortId || 0) - (b.sortId || 0) || a.bandId.localeCompare(b.bandId))
     .map((band) => band.bandId);
 }
@@ -895,14 +1044,21 @@ export function aggregateStats(records, { modded: withModded = false } = {}) {
   const official = withModded ? countable : countable.filter((r) => !isModdedRecord(r));
   const rs = official.filter(countsTowardStats);
   const out = {
-    total: all.length, count: rs.length, excluded: official.length - rs.length, modded: countable.length - official.length, test: testN, wins: 0,
+    total: all.length,
+    count: rs.length,
+    excluded: official.length - rs.length,
+    modded: countable.length - official.length,
+    test: testN,
+    wins: 0,
     rounds: { total: 0, max: 0 },
     duration: { totalMs: 0 },
     hidden: { reached: 0, cleared: 0 },
     trophies: 0,
     byDifficulty: {},
     byMode: { solo: { games: 0, wins: 0, hiddenCleared: 0 }, coop: { games: 0, wins: 0, hiddenCleared: 0 } },
-    titles: {}, bands: {}, sums: {},
+    titles: {},
+    bands: {},
+    sums: {},
     bonds: Object.create(null),
     maxima: { gold: null, merges: null, kills: null },
   };
@@ -924,7 +1080,8 @@ export function aggregateStats(records, { modded: withModded = false } = {}) {
     if (rec.hiddenReached) out.hidden.reached++;
     if (rec.hiddenCleared) out.hidden.cleared++;
     // Sum the actual settlement award, including defeats, rather than teammates' or solo-mode trophies.
-    if (rec.end !== 'quit' && rec.roomMode === 'coop' && Number.isFinite(self?.trophies)) out.trophies += Math.max(0, self.trophies);
+    if (rec.end !== 'quit' && rec.roomMode === 'coop' && Number.isFinite(self?.trophies))
+      out.trophies += Math.max(0, self.trophies);
 
     const d = rec.difficulty || 'UNKNOWN';
     const bd = (out.byDifficulty[d] ||= { games: 0, wins: 0, hiddenCleared: 0 });
@@ -973,19 +1130,26 @@ export function aggregateStats(records, { modded: withModded = false } = {}) {
 /** Highest earned trophy tier from the official config, independent of the order of its medal rows. */
 export function trophyMedalOf(total, medals) {
   const count = Number.isFinite(total) ? Math.max(0, total) : 0;
-  return (Array.isArray(medals) ? medals : []).reduce((best, medal) =>
-    Number.isFinite(medal?.count) && medal.count >= 0 && medal.count <= count && (!best || medal.count > best.count) ? medal : best, null);
+  return (Array.isArray(medals) ? medals : []).reduce(
+    (best, medal) =>
+      Number.isFinite(medal?.count) && medal.count >= 0 && medal.count <= count && (!best || medal.count > best.count)
+        ? medal
+        : best,
+    null,
+  );
 }
 
 /** All season members of TOP1, independent of the player's recruitment history. */
 export function bondMemberChess(chess, bondId) {
   if (!bondId) return [];
   const seen = new Set();
-  return (Array.isArray(chess) ? chess : []).filter((c) => {
-    if (!c || c.isGolden || c.isHidden || c.isDiy || c.visible === false || !c.bonds?.includes(bondId)) return false;
-    const key = `${c.charId}#${c.tier}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).sort((a, b) => a.tier - b.tier || (a.shopSortId || 0) - (b.shopSortId || 0) || a.chessId.localeCompare(b.chessId));
+  return (Array.isArray(chess) ? chess : [])
+    .filter((c) => {
+      if (!c || c.isGolden || c.isHidden || c.isDiy || c.visible === false || !c.bonds?.includes(bondId)) return false;
+      const key = `${c.charId}#${c.tier}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.tier - b.tier || (a.shopSortId || 0) - (b.shopSortId || 0) || a.chessId.localeCompare(b.chessId));
 }

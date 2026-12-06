@@ -55,7 +55,28 @@ import { readmeOf } from './readme.js';
  */
 
 /** @type {readonly StudioTemplate[]} every template, in the studio's order */
-export const TEMPLATES = Object.freeze([art, spine, voice, audio, numbers, operator, dsl, meta, mode, ui, script, bond, item, trait, offers, rules, theme, notices, fx, skins]);
+export const TEMPLATES = Object.freeze([
+  art,
+  spine,
+  voice,
+  audio,
+  numbers,
+  operator,
+  dsl,
+  meta,
+  mode,
+  ui,
+  script,
+  bond,
+  item,
+  trait,
+  offers,
+  rules,
+  theme,
+  notices,
+  fx,
+  skins,
+]);
 
 /** The template of an id, or null. @param {unknown} id */
 export const templateById = (id) => TEMPLATES.find((t) => t.id === id) || null;
@@ -89,12 +110,30 @@ export function entryOverlay(target, value = {}) {
  *   lang?: string, options?: any, data?: any, publicDir?: string, previous?: boolean }} opts
  * @returns {{ manifest: Record<string, any>, files: Record<string, string | Uint8Array>, authoring?: any }}
  */
-export function createPlugin(template, { id, name = '', target = null, authors = [], license = '', credits = '', lang = 'zh', options = {}, data = null, publicDir = undefined, previous = false }) {
+export function createPlugin(
+  template,
+  {
+    id,
+    name = '',
+    target = null,
+    authors = [],
+    license = '',
+    credits = '',
+    lang = 'zh',
+    options = {},
+    data = null,
+    publicDir = undefined,
+    previous = false,
+  },
+) {
   if (!isPluginId(id)) throw Object.assign(new Error(`${id} is not a plugin id`), { code: 'PLUGIN_ID' });
   /** A text the author gave (a string; anything else is none). @param {unknown} v @param {number} max */
   const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const text = str(name, 60) || id;
-  const who = (Array.isArray(authors) ? authors : [authors]).map((a) => str(a, 200)).filter(Boolean).slice(0, 32);
+  const who = (Array.isArray(authors) ? authors : [authors])
+    .map((a) => str(a, 200))
+    .filter(Boolean)
+    .slice(0, 32);
   /** @type {Record<string, any>} */
   const manifest = {
     $schema: '../../schemas/plugin.schema.json',
@@ -113,23 +152,35 @@ export function createPlugin(template, { id, name = '', target = null, authors =
     if (template.class !== 'cosmetic') data ||= readStudioData(DATA_DIR);
     const made = template.build({ id, name: text, target, options, data, publicDir, previous });
     if (data) rememberOfficialBounds(data);
-    const check = result => {
+    const check = (result) => {
       if (result.ok) return;
       const p = result.problems[0];
       throw new StudioError(p.code, 400, { where: p.path, detail: p.zh });
     };
     for (const rel of made.manifest.operators || []) {
       const doc = JSON.parse(made.files[rel]);
-      for (const rec of Array.isArray(doc) ? doc : [doc]) if (rec.kit?.dsl !== undefined) {
-        const spec = rec.kit.dsl;
-        if (spec?.pluginId !== undefined && spec.pluginId !== id) throw new StudioError('PLUGIN_DSL_PLUGIN_ID', 400);
-        check(validateDsl(spec, { bounds: true }));
-      }
+      for (const rec of Array.isArray(doc) ? doc : [doc])
+        if (rec.kit?.dsl !== undefined) {
+          const spec = rec.kit.dsl;
+          if (spec?.pluginId !== undefined && spec.pluginId !== id) throw new StudioError('PLUGIN_DSL_PLUGIN_ID', 400);
+          check(validateDsl(spec, { bounds: true }));
+        }
     }
     for (const rel of made.manifest.dsl || []) check(validatePrepSpec(JSON.parse(made.files[rel]), id));
     Object.assign(manifest, made.manifest);
-    const authoring = { template: template.id, target: target ? `${target.kind}:${target.key}` : '', options: made.options || options };
-    return { manifest, files: { ...made.files, 'README.md': `# ${text}\n\nPlugin: ${id} (${template.id}).\n\nOpen /studio/ to edit and try a battle.\n\nSelf-check: schema → node tools/plugin.mjs check ${id} --strict → trial / node tools/plugin.mjs test ${id} → node tools/plugin.mjs pack ${id} --zip.\n\nSee docs/PLUGIN-GUIDE.md and docs/PLUGINS.md. Official kit references follow future official kit fixes. No game art is included.\n` }, authoring };
+    const authoring = {
+      template: template.id,
+      target: target ? `${target.kind}:${target.key}` : '',
+      options: made.options || options,
+    };
+    return {
+      manifest,
+      files: {
+        ...made.files,
+        'README.md': `# ${text}\n\nPlugin: ${id} (${template.id}).\n\nOpen /studio/ to edit and try a battle.\n\nSelf-check: schema → node tools/plugin.mjs check ${id} --strict → trial / node tools/plugin.mjs test ${id} → node tools/plugin.mjs pack ${id} --zip.\n\nSee docs/PLUGIN-GUIDE.md and docs/PLUGINS.md. Official kit references follow future official kit fixes. No game art is included.\n`,
+      },
+      authoring,
+    };
   }
   manifest.permissions = ['assets.override'];
   manifest.assets = template.overlay(target);
@@ -145,7 +196,8 @@ export function createPlugin(template, { id, name = '', target = null, authors =
       for (const key of slot.at.slice(0, -1)) node = node[key] ??= {};
       node[slot.at.at(-1)] = slot.kind === 'track' ? { loop: rel } : rel;
       files[rel] = fs.readFileSync(new URL(`../../../plugins/_template/cosmetic/media/sample.${ext}`, import.meta.url));
-      files['README.md'] += '\nOriginal CC0 sample included: a 32×32 checkerboard or a 0.15-second synthesized sine tone. Replace it in the studio.\n';
+      files['README.md'] +=
+        '\nOriginal CC0 sample included: a 32×32 checkerboard or a 0.15-second synthesized sine tone. Replace it in the studio.\n';
     }
   }
   return { manifest, files };

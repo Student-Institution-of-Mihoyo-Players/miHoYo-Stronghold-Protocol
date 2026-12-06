@@ -34,8 +34,15 @@ export const CORE_PLATE_MS = 2500;
 export const END_PLATE_MS = 2500;
 const LEAVE_MS = 250;
 
-const ART = ['settle/round_info_boss_icon', 'settle/round_info_boss_icon_sp', 'settle/round_info_boss_complete',
-  'settle/round_info_boss_complete_sp', 'settle/settlemen_personal_fail', 'hudPanel/icon_hp', 'hudPanel/icon_warn'];
+const ART = [
+  'settle/round_info_boss_icon',
+  'settle/round_info_boss_icon_sp',
+  'settle/round_info_boss_complete',
+  'settle/round_info_boss_complete_sp',
+  'settle/settlemen_personal_fail',
+  'hudPanel/icon_hp',
+  'hudPanel/icon_warn',
+];
 
 /** Whether every sprite has loaded (preloadBossPlateArt): null = not fetched yet, false = missing or still loading. */
 let plateArt = null;
@@ -52,14 +59,22 @@ function preloadHdCrests() {
   let left = urls.length;
   for (const src of urls) {
     const img = new Image();
-    img.onload = () => { left -= 1; if (left === 0) hdArt = true; };
-    img.onerror = () => { left = -1; };
+    img.onload = () => {
+      left -= 1;
+      if (left === 0) hdArt = true;
+    };
+    img.onerror = () => {
+      left = -1;
+    };
     img.src = src;
   }
 }
 
 /** True once the sprites are all in: without them screens/game.js keeps the 0.3.0 banners and result box. */
-export const bossPlateArtReady = () => { preloadHdCrests(); return plateArt === true; };
+export const bossPlateArtReady = () => {
+  preloadHdCrests();
+  return plateArt === true;
+};
 
 /** Fetch the sprites when the match screen opens (screens/game.js, once per page). A missing pack never turns ready. */
 export function preloadBossPlateArt() {
@@ -71,8 +86,13 @@ export function preloadBossPlateArt() {
   let left = urls.length;
   for (const src of urls) {
     const img = new Image();
-    img.onload = () => { left -= 1; if (left === 0) plateArt = true; };
-    img.onerror = () => { left = -1; };
+    img.onload = () => {
+      left -= 1;
+      if (left === 0) plateArt = true;
+    };
+    img.onerror = () => {
+      left = -1;
+    };
     img.src = src;
   }
 }
@@ -114,7 +134,9 @@ export function endPlateOf(phase, pub) {
  * @returns {{ rows: { player: any, lp: number }[], total: number }}
  */
 export function finalPlateRows(pub) {
-  const rows = sortedPlayers(pub).filter((p) => p && p.alive !== false).map((p) => ({ player: p, lp: Math.max(0, Number(p.lp) || 0) }));
+  const rows = sortedPlayers(pub)
+    .filter((p) => p && p.alive !== false)
+    .map((p) => ({ player: p, lp: Math.max(0, Number(p.lp) || 0) }));
   const sum = rows.reduce((s, r) => s + r.lp, 0);
   return { rows, total: Number.isFinite(pub?.teamLp) ? Math.max(0, pub.teamLp) : sum };
 }
@@ -145,7 +167,8 @@ function Art({ k, class: cls }) {
  */
 function Crest({ core = false, class: cls }) {
   const hd = hdArt === true ? localAsset('ui/battle', core ? HD.core : HD.leader) : null;
-  if (!hd) return html`<${Art} k=${core ? 'settle/round_info_boss_icon_sp' : 'settle/round_info_boss_icon'} class=${cls} />`;
+  if (!hd)
+    return html`<${Art} k=${core ? 'settle/round_info_boss_icon_sp' : 'settle/round_info_boss_icon'} class=${cls} />`;
   if (core) return html`<img class=${cx(cls, 'is-hd')} src=${hd} alt="" draggable="false" />`;
   return html`<i class=${cx(cls, 'is-hd', 'bpl__crest--tint')} style=${`--crest: url("${hd}")`}></i>`;
 }
@@ -156,7 +179,10 @@ function useTimedLeave(ms, onDone) {
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), ms);
     const b = setTimeout(() => onDone?.(), ms + LEAVE_MS);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
   }, []);
   return leaving;
 }
@@ -165,9 +191,14 @@ function useTimedLeave(ms, onDone) {
 function useCountUp(to, delay, ms) {
   const [n, setN] = useState(() => (reducedMotion() ? to : 0));
   useEffect(() => {
-    if (reducedMotion()) { setN(to); return undefined; }
+    if (reducedMotion()) {
+      setN(to);
+      return undefined;
+    }
     const steps = 9;
-    const ids = Array.from({ length: steps }, (_, i) => setTimeout(() => setN(Math.round((to * (i + 1)) / steps)), delay + (ms * (i + 1)) / steps));
+    const ids = Array.from({ length: steps }, (_, i) =>
+      setTimeout(() => setN(Math.round((to * (i + 1)) / steps)), delay + (ms * (i + 1)) / steps),
+    );
     return () => ids.forEach(clearTimeout);
   }, [to]);
   return n;
@@ -202,10 +233,12 @@ export function FinalAssaultPlate({ rows, total, bossId = null, myId = null, onD
             return html`<g key=${i} style=${`--i:${i}`}><path class="fa__line" d=${d} pathLength="1" /><path class="fa__comet" d=${d} pathLength="1" /></g>`;
           })}
         </svg>
-        ${rows.map((r, i) => html`<div key=${r.player?.playerId ?? i} class="fa__row" style=${`top:${px(ys[i] - 45)};--i:${i}`}>
+        ${rows.map(
+          (r, i) => html`<div key=${r.player?.playerId ?? i} class="fa__row" style=${`top:${px(ys[i] - 45)};--i:${i}`}>
           <${PlayerAvatar} player=${r.player} self=${r.player?.playerId === myId} class="fa__ava" />
           <span class="fa__lp num">${r.lp}</span>
-        </div>`)}
+        </div>`,
+        )}
         <div class="fa__node" aria-hidden="true">
           <i class="fa__ring fa__ring--o"></i><i class="fa__ring fa__ring--i"></i>
           <span class="fa__box"><${Art} k="hudPanel/icon_hp" class="fa__rook" /><b class="fa__total num">${shown}</b></span>

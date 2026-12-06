@@ -14,8 +14,18 @@ export default {
   chess_char_2_01_a: (bb, chess) => ({
     skill: { kind: 'duration', mods: { batPct: batMod(bb.base_attack_time, chess) }, attack: { hits: 2 } },
     skills: {
-      skchr_excu_1: { kind: 'duration', mods: { atkPct: num(bb.atk) }, attack: { dmgMul: (battle, u) => num(u.profile?.frontScale, 1.5) } },
+      skchr_excu_1: {
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk) },
+        attack: { dmgMul: (battle, u) => num(u.profile?.frontScale, 1.5) },
+      },
     },
-    talents: [{ install(battle, unit) { statBuff(battle, unit, 'talent:excu', { defIgnoreFlat: num(talentBb(chess, 0).def_penetrate_fixed) }); } }],
+    talents: [
+      {
+        install(battle, unit) {
+          statBuff(battle, unit, 'talent:excu', { defIgnoreFlat: num(talentBb(chess, 0).def_penetrate_fixed) });
+        },
+      },
+    ],
   }),
 };

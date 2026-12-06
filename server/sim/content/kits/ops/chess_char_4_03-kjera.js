@@ -14,16 +14,27 @@ export default withDefaults({
     const rel = kjeraRelease(bb, { restart: true, announce: true });
     return {
       skill: rel.skill,
-      talents: [{ install(battle, unit) { // 低眉: ATK +10 %, +16 % with ≥ 2 ground tiles in range
-        battle.on('deploy', (c) => {
-          if (c.unit !== unit) return;
-          let low = 0;
-          for (const k of unit.rangeKeys || []) if (battle.grid.isLow((k / COLS) | 0, k % COLS)) low++;
-          const v = low >= num(t0.cnt, 2) ? num(t0['kjera_t_1[high].atk'], num(t0.atk)) : num(t0.atk);
-          battle.addBuff(unit, { key: 'kjera:t1', mods: { atkPct: v } });
-        }, { owner: unit });
-      } }],
-      install(battle, unit) { rel.install(battle, unit); },
+      talents: [
+        {
+          install(battle, unit) {
+            // 低眉: ATK +10 %, +16 % with ≥ 2 ground tiles in range
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                let low = 0;
+                for (const k of unit.rangeKeys || []) if (battle.grid.isLow((k / COLS) | 0, k % COLS)) low++;
+                const v = low >= num(t0.cnt, 2) ? num(t0['kjera_t_1[high].atk'], num(t0.atk)) : num(t0.atk);
+                battle.addBuff(unit, { key: 'kjera:t1', mods: { atkPct: v } });
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
+      install(battle, unit) {
+        rel.install(battle, unit);
+      },
     };
   },
 });

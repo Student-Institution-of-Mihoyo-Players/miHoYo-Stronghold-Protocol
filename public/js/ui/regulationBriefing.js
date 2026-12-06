@@ -6,7 +6,14 @@
 
 import { html, Button, Icon } from './components.js';
 import { StepHeader, ExitModal } from './matchChrome.js';
-import { MatchBondGroups, MatchBondRow, BannedByBond, MatchBondDialog, regulationCoreAbsent, RegulationHead } from './matchInfo.js';
+import {
+  MatchBondGroups,
+  MatchBondRow,
+  BannedByBond,
+  MatchBondDialog,
+  regulationCoreAbsent,
+  RegulationHead,
+} from './matchInfo.js';
 import { MatchEnemies } from './matchEnemies.js';
 import { LoadoutButton } from '../screens/loadout.js';
 import { UnofficialMark, VersionTag } from './pluginTag.js';
@@ -29,7 +36,25 @@ export function regulationBriefingLayout(config) {
  *   myId: string|null, exit: boolean, setExit: Function, busy: boolean, bondId: string|null, setBondId: Function,
  *   ready: Function, pickGroup: Function, priv: any }} props
  */
-export function RegulationBriefing({ pub, gd, room, solo, info, players, me, readyN, myId, exit, setExit, busy, bondId, setBondId, ready, pickGroup, priv }) {
+export function RegulationBriefing({
+  pub,
+  gd,
+  room,
+  solo,
+  info,
+  players,
+  me,
+  readyN,
+  myId,
+  exit,
+  setExit,
+  busy,
+  bondId,
+  setBondId,
+  ready,
+  pickGroup,
+  priv,
+}) {
   const stage = pub?.stageId && gd.stage ? gd.stage(pub.stageId) : null;
   const localGroups = data.get('local')?.groups || null;
   const choice = stagePreviewChoice({ ui: gd.m?.ui, localGroups }, pub?.stageId);

@@ -100,7 +100,9 @@ const skillOn = (unit, id) => !!(unit.skill && unit.skill.active && unit.skill.i
 const isProstsOf = (t, unit) => !!t && t.kind === 'token' && t.defId === PROSTS && t.ownerUnit === unit;
 const prostsOf = (battle, unit) => battle.allyUnits.filter((t) => isProstsOf(t, unit));
 /** Her 重构体 standing inside her current attack range. */
-const prostsInRange = (battle, unit) => prostsOf(battle, unit).find((t) => up(t) && !!unit.rangeKeySet && unit.rangeKeySet.has(t.tileR * COLS + t.tileC)) ?? null;
+const prostsInRange = (battle, unit) =>
+  prostsOf(battle, unit).find((t) => up(t) && !!unit.rangeKeySet && unit.rangeKeySet.has(t.tileR * COLS + t.tileC)) ??
+  null;
 /** `a` stands on the 3×3 around `b` (x-4: a heal jump's reach, the 重构体's aura). */
 const nearX4 = (a, b) => Math.abs(a.tileR - b.tileR) <= 1 && Math.abs(a.tileC - b.tileC) <= 1;
 
@@ -118,14 +120,17 @@ function chainFrom(battle, unit, main, base, { count, step, extra, mainDone = fa
   let calm = free(main) ? 1 + extra : 0;
   const seen = new Set([main.id]);
   let cur = main;
-  while (counted < count) { // loop-cap: chain stops when the next ally is missing
+  while (counted < count) {
+    // loop-cap: chain stops when the next ally is missing
     const next = chainHealNext(battle, unit, cur, seen);
     if (!next) break;
     seen.add(next.id);
-    if (calm > 0) calm--; else amount *= step;
+    if (calm > 0) calm--;
+    else amount *= step;
     battle._ev(['atk', cur.id, next.id, 'chainHeal']);
     battle.heal(unit, next, amount, HEAL_OPTS);
-    if (free(next)) calm = 1 + extra; else counted++;
+    if (free(next)) calm = 1 + extra;
+    else counted++;
     cur = next;
   }
 }
@@ -138,32 +143,74 @@ function prostsKit(owner, { atk }) {
     trait: { noAttack: true },
     install(battle, t) {
       const dps = num(t.def?.traitBb?.damage_per_second, 80);
-      battle.addBuff(t, { key: PROSTS_ABN_KEY, flags: { noHeal: true, noBlock: true }, mods: { taunt: -1 }, persist: true, allowDead: true });
-      if (atk > 0) installAura(battle, t, { key: PROSTS_ATK_KEY, select: (a) => a !== t && nearX4(a, t), mods: { atkPct: atk }, value: atk, interval: PROSTS_AURA_IV });
-      battle.on('deploy', (c) => {
-        if (c.unit !== t) return;
-        const seq = t.deploySeq;
-        battle.after(PROSTS_BLEED_FIRST, () => {
-          if (t.deploySeq !== seq || !up(t)) return;
-          battle.every(PROSTS_BLEED_IV, (b, sched) => {
-            if (t.deploySeq !== seq || !up(t)) { sched.cancel(); return; }
-            b.loseHp(t, dps * PROSTS_BLEED_IV, { source: t, tags: [TAG_PROSTS_BLEED] });
-          }, { owner: t, immediate: true });
-        }, { owner: t });
-      }, { owner: t });
+      battle.addBuff(t, {
+        key: PROSTS_ABN_KEY,
+        flags: { noHeal: true, noBlock: true },
+        mods: { taunt: -1 },
+        persist: true,
+        allowDead: true,
+      });
+      if (atk > 0)
+        installAura(battle, t, {
+          key: PROSTS_ATK_KEY,
+          select: (a) => a !== t && nearX4(a, t),
+          mods: { atkPct: atk },
+          value: atk,
+          interval: PROSTS_AURA_IV,
+        });
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== t) return;
+          const seq = t.deploySeq;
+          battle.after(
+            PROSTS_BLEED_FIRST,
+            () => {
+              if (t.deploySeq !== seq || !up(t)) return;
+              battle.every(
+                PROSTS_BLEED_IV,
+                (b, sched) => {
+                  if (t.deploySeq !== seq || !up(t)) {
+                    sched.cancel();
+                    return;
+                  }
+                  b.loseHp(t, dps * PROSTS_BLEED_IV, { source: t, tags: [TAG_PROSTS_BLEED] });
+                },
+                { owner: t, immediate: true },
+              );
+            },
+            { owner: t },
+          );
+        },
+        { owner: t },
+      );
       // gone (destroyed or withdrawn): the piece stays and comes back on its tile once ready, while she stands
-      battle.on('death', (c) => {
-        if (c.unit !== t || battle.finished) return;
-        t.removed = false;
-        t.mem.readyAt = battle.time + Math.max(0, num(t.base.respawnTime));
-        if (t.mem.retry) return;
-        t.mem.retry = battle.every(RETRY, (b, sched) => {
-          const stop = () => { sched.cancel(); t.mem.retry = null; };
-          if (t.alive || t.removed || b.finished) { stop(); return; }
-          if (!up(owner) || b.time + 1e-9 < t.mem.readyAt) return;
-          if (b.redeploy(t, { free: false })) stop();
-        }, { owner: t });
-      }, { owner: t, priority: -10 });
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit !== t || battle.finished) return;
+          t.removed = false;
+          t.mem.readyAt = battle.time + Math.max(0, num(t.base.respawnTime));
+          if (t.mem.retry) return;
+          t.mem.retry = battle.every(
+            RETRY,
+            (b, sched) => {
+              const stop = () => {
+                sched.cancel();
+                t.mem.retry = null;
+              };
+              if (t.alive || t.removed || b.finished) {
+                stop();
+                return;
+              }
+              if (!up(owner) || b.time + 1e-9 < t.mem.readyAt) return;
+              if (b.redeploy(t, { free: false })) stop();
+            },
+            { owner: t },
+          );
+        },
+        { owner: t, priority: -10 },
+      );
     },
   };
 }
@@ -178,11 +225,14 @@ function s2CanAttack(battle, unit) {
 
 export default {
   char_4179_monstr: (bb, chess) => {
-    const tb = traitBb(chess);       // attack@chain.max_target (3), attack@chain.atk_scale (0.75; XAH-X 0.85)
-    const t0 = talentBb(chess, 0);   // 自我修复: cnt, atk (XAH-X stage 3: 0.3 + attack@chain.extra_cnt 1)
-    const t1 = talentBb(chess, 1);   // 战术协同: buff_duration, attack_speed
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1 = skillRec(chess, S1), s3 = skillRec(chess, S3);
+    const tb = traitBb(chess); // attack@chain.max_target (3), attack@chain.atk_scale (0.75; XAH-X 0.85)
+    const t0 = talentBb(chess, 0); // 自我修复: cnt, atk (XAH-X stage 3: 0.3 + attack@chain.extra_cnt 1)
+    const t1 = talentBb(chess, 1); // 战术协同: buff_duration, attack_speed
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1 = skillRec(chess, S1),
+      s3 = skillRec(chess, S3);
     const chain = {
       count: Math.max(1, Math.floor(num(tb['attack@chain.max_target'], 3))),
       step: num(tb['attack@chain.atk_scale'], 0.75),
@@ -194,25 +244,51 @@ export default {
       // the chain is chainFrom's (heal mode single: no profession chain); her 重构体 is selectable through its 禁疗
       trait: { heal: { mode: 'single' }, healThrough: (healer, a) => isProstsOf(a, healer) },
       skills: {
-        [S1]: { kind: num(s1?.maxChargeTime, 1) > 1 ? 'charges' : 'instant', attack: { healScale: num(b1.heal_scale, 1) } },
+        [S1]: {
+          kind: num(s1?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
+          attack: { healScale: num(b1.heal_scale, 1) },
+        },
         [S2]: { kind: 'duration', attack: { canAttack: (battle, unit) => s2CanAttack(battle, unit) } },
         [S3]: {
           kind: 'duration',
-          mods: { atkPct: num(b3.atk), batPct: batMod(b3.base_attack_time, chess), blockCnt: num(b3.block_cnt), hpFlat: num(b3.max_hp) },
+          mods: {
+            atkPct: num(b3.atk),
+            batPct: batMod(b3.base_attack_time, chess),
+            blockCnt: num(b3.block_cnt),
+            hpFlat: num(b3.max_hp),
+          },
           targeting: s3?.rangeGrid ? { rangeGrid: s3.rangeGrid } : undefined,
-          attack: { dmgType: 'true', attack: 'melee', projectile: 'none', canHitFly: false, groundOnly: true, hitAllBlocked: true },
+          attack: {
+            dmgType: 'true',
+            attack: 'melee',
+            projectile: 'none',
+            canHitFly: false,
+            groundOnly: true,
+            hitAllBlocked: true,
+          },
           onStart({ battle, unit, skill }) {
             const r = prostsOf(battle, unit).find(up);
-            if (!r) { skill.end('noToken'); skill.addCharge(1); return; }   // (refused before: the activate guard)
+            if (!r) {
+              skill.end('noToken');
+              skill.addCharge(1);
+              return;
+            } // (refused before: the activate guard)
             const home = { r: unit.tileR, c: unit.tileC, dir: unit.dir };
             const to = [r.tileR, r.tileC];
-            battle.retreat(r, { reason: 'retreat', permanent: true });   // 撤退场上的重构体（返回待部署区）
-            const fromX = unit.x, fromY = unit.y;
-            if (!battle.moveRedeploy(unit, to[0], to[1])) { skill.end('blocked'); skill.addCharge(1); return; }   // 强制结束技能并返还技力
+            battle.retreat(r, { reason: 'retreat', permanent: true }); // 撤退场上的重构体（返回待部署区）
+            const fromX = unit.x,
+              fromY = unit.y;
+            if (!battle.moveRedeploy(unit, to[0], to[1])) {
+              skill.end('blocked');
+              skill.addCharge(1);
+              return;
+            } // 强制结束技能并返还技力
             unit.mem.mHome = home;
             battle.fx('teleport', { x: unit.x, y: unit.y, id: unit.id, fromX, fromY });
           },
-          onTick({ unit, skill }) { if (unit.mem.mFatal) skill.end('fatal'); },   // 受到致命伤害结算后立即结束技能
+          onTick({ unit, skill }) {
+            if (unit.mem.mFatal) skill.end('fatal');
+          }, // 受到致命伤害结算后立即结束技能
           onEnd({ battle, unit }) {
             const h = unit.mem.mHome;
             unit.mem.mHome = null;
@@ -220,74 +296,114 @@ export default {
             battle.removeBuff(unit, S3_UNDEAD_KEY);
             if (!h || !unit.alive || !unit.deployed) return;
             // 【返回】 to the tile she left: SP emptied (S3_Restore ModifySp −100 %), 1 s 不死
-            const fromX = unit.x, fromY = unit.y, dir0 = unit.dir;
+            const fromX = unit.x,
+              fromY = unit.y,
+              dir0 = unit.dir;
             unit.dir = h.dir;
-            if (battle.moveRedeploy(unit, h.r, h.c, { clearSp: true })) battle.fx('teleport', { x: unit.x, y: unit.y, id: unit.id, fromX, fromY });
+            if (battle.moveRedeploy(unit, h.r, h.c, { clearSp: true }))
+              battle.fx('teleport', { x: unit.x, y: unit.y, id: unit.id, fromX, fromY });
             else unit.dir = dir0;
             unit.mem.mUndeadUntil = battle.time + RETURN_UNDEAD;
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 自我修复: her pieces run the 重构体's kit; withdrawn when she leaves; readied by her deployment
-          for (const t of battle.allyUnits) {
-            if (!isProstsOf(t, unit) || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, prostsKit(unit, { atk: num(t0.atk) }));
-          }
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of prostsOf(battle, unit)) if (t.alive) battle.retreat(t, { reason: 'retreat', permanent: true });
-          }, { owner: unit });
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit || c.move) return;
-            for (const t of prostsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 战术协同: every heal of hers ⇒ target and herself ASPD + (×talent_scale under S2)
-          const d = num(t1.buff_duration), v0 = num(t1.attack_speed);
-          if (!(d > 0) || !(v0 > 0)) return;
-          battle.on('heal', (c) => {
-            if (c.source !== unit || c.opts?.regen || !c.target || c.target.side !== 'ally' || !(c.amount > 0)) return;
-            const v = v0 * (skillOn(unit, S2) ? num(b2.talent_scale, 1) : 1);
-            const give = (x) => battle.applyStrongest(x, T2_KEY, { duration: d, value: v, mods: (a) => ({ aspd: a }), source: unit });
-            give(c.target);
-            if (c.target !== unit && unit.alive) give(unit);
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 自我修复: her pieces run the 重构体's kit; withdrawn when she leaves; readied by her deployment
+            for (const t of battle.allyUnits) {
+              if (!isProstsOf(t, unit) || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, prostsKit(unit, { atk: num(t0.atk) }));
+            }
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of prostsOf(battle, unit))
+                  if (t.alive) battle.retreat(t, { reason: 'retreat', permanent: true });
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit || c.move) return;
+                for (const t of prostsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 战术协同: every heal of hers ⇒ target and herself ASPD + (×talent_scale under S2)
+            const d = num(t1.buff_duration),
+              v0 = num(t1.attack_speed);
+            if (!(d > 0) || !(v0 > 0)) return;
+            battle.on(
+              'heal',
+              (c) => {
+                if (c.source !== unit || c.opts?.regen || !c.target || c.target.side !== 'ally' || !(c.amount > 0))
+                  return;
+                const v = v0 * (skillOn(unit, S2) ? num(b2.talent_scale, 1) : 1);
+                const give = (x) =>
+                  battle.applyStrongest(x, T2_KEY, { duration: d, value: v, mods: (a) => ({ aspd: a }), source: unit });
+                give(c.target);
+                if (c.target !== unit && unit.alive) give(unit);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // the chain heals: after each heal attack of hers a chain from its target(s); under S3 every attack starts one on her
-        battle.on('attack', (c) => {
-          if (c.attacker !== unit || !unit.alive) return;
-          const prof = battle.effectiveProfile(unit);
-          if (prof.heal && prof.dmgType === 'heal') {
-            const sk = unit.skill;
-            const s1on = !!(sk && sk.id === S1 && sk.active && sk.pending);
-            const s2on = skillOn(unit, S2);
-            const base = unit.s.atk * (prof.atkScale ?? 1) * (prof.healScale ?? 1) * unit.s.atkScaleMul;
-            for (const t of c.targets || []) {
-              if (!t || t.side !== 'ally') continue;
-              chainFrom(battle, unit, t, base, { ...chain, count: s1on ? s1Count : chain.count, mainDone: true });
-              // S2: 0.6 s after her attack healed her 重构体, a second chain on it (her ATK × 1)
-              if (s2on && isProstsOf(t, unit)) {
-                battle.after(S2_EXTRA_DELAY, () => {
-                  if (!unit.alive || !up(t)) return;
-                  chainFrom(battle, unit, t, unit.s.atk * unit.s.atkScaleMul, chain);
-                }, { owner: unit });
+        battle.on(
+          'attack',
+          (c) => {
+            if (c.attacker !== unit || !unit.alive) return;
+            const prof = battle.effectiveProfile(unit);
+            if (prof.heal && prof.dmgType === 'heal') {
+              const sk = unit.skill;
+              const s1on = !!(sk && sk.id === S1 && sk.active && sk.pending);
+              const s2on = skillOn(unit, S2);
+              const base = unit.s.atk * (prof.atkScale ?? 1) * (prof.healScale ?? 1) * unit.s.atkScaleMul;
+              for (const t of c.targets || []) {
+                if (!t || t.side !== 'ally') continue;
+                chainFrom(battle, unit, t, base, { ...chain, count: s1on ? s1Count : chain.count, mainDone: true });
+                // S2: 0.6 s after her attack healed her 重构体, a second chain on it (her ATK × 1)
+                if (s2on && isProstsOf(t, unit)) {
+                  battle.after(
+                    S2_EXTRA_DELAY,
+                    () => {
+                      if (!unit.alive || !up(t)) return;
+                      chainFrom(battle, unit, t, unit.s.atk * unit.s.atkScaleMul, chain);
+                    },
+                    { owner: unit },
+                  );
+                }
               }
+            } else if (skillOn(unit, S3) && unit.mem.mHome && !unit.mem.mFatal) {
+              chainFrom(battle, unit, unit, unit.s.atk * num(b3['attack@heal_scale'], 0.5) * unit.s.atkScaleMul, {
+                ...chain,
+                selfFree: true,
+              });
             }
-          } else if (skillOn(unit, S3) && unit.mem.mHome && !unit.mem.mFatal) {
-            chainFrom(battle, unit, unit, unit.s.atk * num(b3['attack@heal_scale'], 0.5) * unit.s.atkScaleMul, { ...chain, selfFree: true });
-          }
-        }, { owner: unit });
+          },
+          { owner: unit },
+        );
         // S2: her 重构体 inside her range is the heal target
         if (picked === S2) {
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit || !skillOn(unit, S2) || !c.profile || c.profile.dmgType !== 'heal') return;
-            const r = prostsInRange(battle, unit);
-            if (r) c.targets = [r];
-          }, { owner: unit, priority: 10 });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              if (c.attacker !== unit || !skillOn(unit, S2) || !c.profile || c.profile.dmgType !== 'heal') return;
+              const r = prostsInRange(battle, unit);
+              if (r) c.targets = [r];
+            },
+            { owner: unit, priority: 10 },
+          );
         }
         if (picked !== S3) return;
         // S3 `_onlyAvailableWhenTokenValid`: every activation path is refused while her 重构体 is not on the field
@@ -295,30 +411,46 @@ export default {
         if (sk && sk.id === S3 && !Object.prototype.hasOwnProperty.call(sk, 'activate')) {
           const activate = sk.activate;
           Object.defineProperty(sk, 'activate', {
-            configurable: true, writable: true, enumerable: false,
-            value(reason, opts) { return prostsOf(battle, unit).some(up) ? activate.call(this, reason, opts) : false; },
+            configurable: true,
+            writable: true,
+            enumerable: false,
+            value(reason, opts) {
+              return prostsOf(battle, unit).some(up) ? activate.call(this, reason, opts) : false;
+            },
           });
         }
         // S3's 流失
-        battle.every(S3_BLEED_IV, () => {
-          if (!skillOn(unit, S3) || !unit.mem.mHome || unit.mem.mFatal || !up(unit)) return;
-          battle.loseHp(unit, num(b3.damage_per_second) * S3_BLEED_IV, { source: unit, tags: [TAG_S3_BLEED] });
-        }, { owner: unit });
+        battle.every(
+          S3_BLEED_IV,
+          () => {
+            if (!skillOn(unit, S3) || !unit.mem.mHome || unit.mem.mFatal || !up(unit)) return;
+            battle.loseHp(unit, num(b3.damage_per_second) * S3_BLEED_IV, { source: unit, tags: [TAG_S3_BLEED] });
+          },
+          { owner: unit },
+        );
         // S3 不死; the 1 s 不死 after the return
-        battle.on('fatal', (c) => {
-          if (c.unit !== unit) return;
-          if (skillOn(unit, S3) && unit.mem.mHome) {
-            c.prevented = true;
-            if (!unit.mem.mFatal) {
-              unit.mem.mFatal = true;
-              battle.addBuff(unit, { key: S3_UNDEAD_KEY, flags: { untargetable: true, noBlock: true }, tags: ['skill'] });
-              battle.releaseBlocked(unit);
-              battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
+        battle.on(
+          'fatal',
+          (c) => {
+            if (c.unit !== unit) return;
+            if (skillOn(unit, S3) && unit.mem.mHome) {
+              c.prevented = true;
+              if (!unit.mem.mFatal) {
+                unit.mem.mFatal = true;
+                battle.addBuff(unit, {
+                  key: S3_UNDEAD_KEY,
+                  flags: { untargetable: true, noBlock: true },
+                  tags: ['skill'],
+                });
+                battle.releaseBlocked(unit);
+                battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
+              }
+              return;
             }
-            return;
-          }
-          if (battle.time < num(unit.mem.mUndeadUntil, -Infinity) - 1e-9) c.prevented = true;
-        }, { owner: unit, priority: 10 });
+            if (battle.time < num(unit.mem.mUndeadUntil, -Infinity) - 1e-9) c.prevented = true;
+          },
+          { owner: unit, priority: 10 },
+        );
       },
     };
   },

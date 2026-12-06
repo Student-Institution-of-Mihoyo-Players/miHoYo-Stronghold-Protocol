@@ -32,10 +32,20 @@ const coverStore = createStore({ floating: false });
  */
 export function versionVoteOf(room) {
   const v = room?.versionVote;
-  if (!isObj(v) || !Number.isInteger(v.id) || typeof v.version !== 'string' || !Array.isArray(v.voters) || !Array.isArray(v.agreed)) return null;
+  if (
+    !isObj(v) ||
+    !Number.isInteger(v.id) ||
+    typeof v.version !== 'string' ||
+    !Array.isArray(v.voters) ||
+    !Array.isArray(v.agreed)
+  )
+    return null;
   return {
-    id: v.id, version: v.version, proposerId: v.proposerId ?? null,
-    voters: v.voters.filter((x) => typeof x === 'string'), agreed: v.agreed.filter((x) => typeof x === 'string'),
+    id: v.id,
+    version: v.version,
+    proposerId: v.proposerId ?? null,
+    voters: v.voters.filter((x) => typeof x === 'string'),
+    agreed: v.agreed.filter((x) => typeof x === 'string'),
     remainingMs: Number.isFinite(v.remainingMs) && v.remainingMs > 0 ? v.remainingMs : 0,
   };
 }
@@ -56,7 +66,11 @@ export function versionVoteFacts(room, myId) {
     host: room?.hostId != null && room.hostId === myId,
     total: vote.voters.length,
     yes: vote.agreed.filter((id) => vote.voters.includes(id)).length,
-    chips: vote.voters.map((id) => ({ id, name: seats.find((s) => s && s.playerId === id)?.name || t('博士'), agreed: vote.agreed.includes(id) })),
+    chips: vote.voters.map((id) => ({
+      id,
+      name: seats.find((s) => s && s.playerId === id)?.name || t('博士'),
+      agreed: vote.agreed.includes(id),
+    })),
   };
 }
 
@@ -71,7 +85,19 @@ export const secondsLeft = (deadline, now) => Math.max(0, Math.ceil((deadline - 
  * @param {{ facts: ReturnType<typeof versionVoteFacts>, seconds: number, busy?: boolean, online?: boolean, class?: string,
  *   floating?: boolean, covered?: boolean, boxRef?: any, onAgree: () => void, onDecline: () => void, onCancel: () => void }} props
  */
-export function VersionVoteView({ facts, seconds, busy = false, online = true, class: cls = '', floating = false, covered = false, boxRef = undefined, onAgree, onDecline, onCancel }) {
+export function VersionVoteView({
+  facts,
+  seconds,
+  busy = false,
+  online = true,
+  class: cls = '',
+  floating = false,
+  covered = false,
+  boxRef = undefined,
+  onAgree,
+  onDecline,
+  onCancel,
+}) {
   if (!facts) return null;
   const { vote: v } = facts;
   return html`<section ref=${boxRef} class=${`vervote ${cls}`} role=${floating ? 'alertdialog' : undefined} tabindex=${floating ? '-1' : undefined}
@@ -83,8 +109,12 @@ export function VersionVoteView({ facts, seconds, busy = false, online = true, c
       <div class="vervote__players">${facts.chips.map((c) => html`<span key=${c.id} class=${c.agreed ? 'is-agreed' : ''}>${c.name} · ${c.agreed ? t('已同意') : t('待同意')}</span>`)}</div>
     </div>
     <div class="vervote__actions">
-      ${facts.voter && !facts.agreed ? html`<${Button} variant="primary" size="sm" loading=${busy} disabled=${!online} data-testid="version-agree" onClick=${onAgree}>${t('同意切换')}<//>
-        <${Button} variant="danger" size="sm" disabled=${busy || !online} data-testid="version-decline" onClick=${onDecline}>${t('拒绝切换')}<//>` : null}
+      ${
+        facts.voter && !facts.agreed
+          ? html`<${Button} variant="primary" size="sm" loading=${busy} disabled=${!online} data-testid="version-agree" onClick=${onAgree}>${t('同意切换')}<//>
+        <${Button} variant="danger" size="sm" disabled=${busy || !online} data-testid="version-decline" onClick=${onDecline}>${t('拒绝切换')}<//>`
+          : null
+      }
       ${facts.host ? html`<${Button} size="sm" disabled=${busy || !online} data-testid="version-cancel" onClick=${onCancel}>${t('取消投票')}<//>` : null}
     </div>
   </section>`;
@@ -138,7 +168,8 @@ export function VersionVote({ room, floating = false, class: cls = '' }) {
     return () => {
       // (the strip may be gone already: then the focus fell back to the body)
       const a = document.activeElement;
-      if ((!a || a === document.body || el.contains(a)) && prev && prev !== document.body && prev.isConnected) prev.focus?.({ preventScroll: true });
+      if ((!a || a === document.body || el.contains(a)) && prev && prev !== document.body && prev.isConnected)
+        prev.focus?.({ preventScroll: true });
     };
   }, [shownId]);
   if (!facts) return null;
@@ -146,7 +177,14 @@ export function VersionVote({ room, floating = false, class: cls = '' }) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
-    try { await fn(); } catch (err) { toastError(err); } finally { pending.current = false; setBusy(false); }
+    try {
+      await fn();
+    } catch (err) {
+      toastError(err);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
   };
   const id = facts.vote.id;
   return html`<${VersionVoteView} facts=${facts} seconds=${secondsLeft(deadline, now)} busy=${busy} online=${online} class=${cls}

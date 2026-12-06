@@ -6,7 +6,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bgmKeyFor, resolveBgm, playbackBgmKey, SfxLimiter, AudioManager, normalAttackSfx, installAudio, audio, combatTrackFor, COMBAT_TRACK_SWITCH_ROUND, VoiceGate, resultSpeaker, resultVoiceSlot, VOICE_PRIORITY, VOICE_COOLDOWN_MS, voiceLine, VOICE_TREES, LOCAL_BGM } from '../../public/js/audio.js';
+import {
+  bgmKeyFor,
+  resolveBgm,
+  playbackBgmKey,
+  SfxLimiter,
+  AudioManager,
+  normalAttackSfx,
+  installAudio,
+  audio,
+  combatTrackFor,
+  COMBAT_TRACK_SWITCH_ROUND,
+  VoiceGate,
+  resultSpeaker,
+  resultVoiceSlot,
+  VOICE_PRIORITY,
+  VOICE_COOLDOWN_MS,
+  voiceLine,
+  VOICE_TREES,
+  LOCAL_BGM,
+} from '../../public/js/audio.js';
 import { musicSeason } from '../../public/js/versions.js';
 import { selectRoute } from '../../public/js/store.js';
 import { mediaUrl } from '../../public/js/media.js';
@@ -39,12 +58,19 @@ describe('bgm selection', () => {
     // 开战 BGM: the round's own track (combatTrackFor) indexes the manifest's `bgm.combatAlts`
     assert.equal(bgmKeyFor('game', { phase: PHASE.COMBAT }, 0), 'combat:0');
     assert.equal(bgmKeyFor('game', { phase: PHASE.COMBAT }, 1), 'combat:1');
-    assert.equal(bgmKeyFor('game', { phase: PHASE.UNITE }, 1), 'unite', '联防 keeps its own track, not the round index');
+    assert.equal(
+      bgmKeyFor('game', { phase: PHASE.UNITE }, 1),
+      'unite',
+      '联防 keeps its own track, not the round index',
+    );
     assert.equal(bgmKeyFor('game', { phase: PHASE.PREP }, 1), 'prep');
     assert.equal(bgmKeyFor('game', { phase: PHASE.FINAL_ASSAULT, bossId: 'boss_4' }, 1), 'boss:boss_4');
     assert.equal(bgmKeyFor('game', { phase: PHASE.FINAL_ASSAULT, bossId: 'boss_4' }), 'boss:boss_4');
     assert.equal(bgmKeyFor('game', { phase: PHASE.FINAL_ASSAULT }), 'boss');
-    assert.equal(bgmKeyFor('game', { phase: PHASE.HIDDEN_CORE, bossId: 'boss_1', hiddenBossId: 'boss_9' }, 1), 'boss:boss_9');
+    assert.equal(
+      bgmKeyFor('game', { phase: PHASE.HIDDEN_CORE, bossId: 'boss_1', hiddenBossId: 'boss_9' }, 1),
+      'boss:boss_9',
+    );
     assert.equal(bgmKeyFor('game', { phase: PHASE.RESULT }), 'lobby');
     assert.equal(bgmKeyFor('weird', null), null);
   });
@@ -96,48 +122,67 @@ describe('bgm selection', () => {
     assert.equal(resolveBgm(manifest, null), null);
     assert.equal(resolveBgm(manifest, 'nope'), null);
   });
-  test('installAudio: the round\'s own 开战 track, fixed per round and the same on every client', () => {
+  test("installAudio: the round's own 开战 track, fixed per round and the same on every client", () => {
     const calls = [];
     const origPlay = audio.playBgm;
-    audio.playBgm = (k) => { calls.push(k); };
+    audio.playBgm = (k) => {
+      calls.push(k);
+    };
     try {
       const pub = (o) => ({ phase: PHASE.PREP, round: 1, stageId: 'st1', players: [{ playerId: 'p1' }], ...o });
       const state = { route: 'game', match: { public: pub({}) } };
       let fire = null;
       /** One client: its own store subscription (the expected keys below are what its own round yields — the point of
        * the test is that the track follows the round, never moves inside a battle and never differs between clients). */
-      const wire = () => installAudio({
-        getManifest: () => manifest, getState: () => state, selectRoute: (s) => s.route,
-        subscribe: (fn) => { fire = fn; return () => {}; },
-      });
+      const wire = () =>
+        installAudio({
+          getManifest: () => manifest,
+          getState: () => state,
+          selectRoute: (s) => s.route,
+          subscribe: (fn) => {
+            fire = fn;
+            return () => {};
+          },
+        });
       wire();
       assert.equal(calls.at(-1), 'prep', 'the prep keeps the shop track');
       // round 1 ⇒ 无畏者 (combatAlts[1])
       state.match.public = pub({ phase: PHASE.COMBAT });
-      fire(state, {}); assert.equal(calls.at(-1), 'combat:1');
+      fire(state, {});
+      assert.equal(calls.at(-1), 'combat:1');
       // a re-render / teammate view inside the same battle never moves
-      fire(state, {}); assert.equal(calls.at(-1), 'combat:1');
+      fire(state, {});
+      assert.equal(calls.at(-1), 'combat:1');
       // 联防 has its OWN track (#110, the official escaped levels' `bgmEvent = corrosion`) — it does not inherit the
       // round's 开战 track
       state.match.public = pub({ phase: PHASE.UNITE });
-      fire(state, {}); assert.equal(calls.at(-1), 'unite');
+      fire(state, {});
+      assert.equal(calls.at(-1), 'unite');
       // …and back to the round's own track in the 作战
       state.match.public = pub({ phase: PHASE.COMBAT });
-      fire(state, {}); assert.equal(calls.at(-1), 'combat:1', "back to the round's own track");
+      fire(state, {});
+      assert.equal(calls.at(-1), 'combat:1', "back to the round's own track");
       // a second client of the same room hears the same track (its own installAudio, same round)
-      calls.length = 0; wire();
+      calls.length = 0;
+      wire();
       assert.deepEqual(calls, ['combat:1'], 'every client of the match hears the same track');
       // round 7 is the last on 无畏者, round 8 switches to 骑士之日 (combatAlts[0]) — whoever sits in seat 1
       state.match.public = pub({ round: 7, phase: PHASE.COMBAT });
-      fire(state, {}); assert.equal(calls.at(-1), 'combat:1');
+      fire(state, {});
+      assert.equal(calls.at(-1), 'combat:1');
       state.match.public = pub({ round: 8, phase: PHASE.COMBAT });
-      fire(state, {}); assert.equal(calls.at(-1), 'combat:0');
+      fire(state, {});
+      assert.equal(calls.at(-1), 'combat:0');
       state.match.public = pub({ round: 8, phase: PHASE.COMBAT, players: [{ playerId: 'p2' }] });
-      fire(state, {}); assert.equal(calls.at(-1), 'combat:0', 'the track does not depend on the seats');
+      fire(state, {});
+      assert.equal(calls.at(-1), 'combat:0', 'the track does not depend on the seats');
       // the boss rounds keep their own tracks
       state.match.public = pub({ phase: PHASE.FINAL_ASSAULT, bossId: 'boss_4' });
-      fire(state, {}); assert.equal(calls.at(-1), 'boss:boss_4');
-    } finally { audio.playBgm = origPlay; }
+      fire(state, {});
+      assert.equal(calls.at(-1), 'boss:boss_4');
+    } finally {
+      audio.playBgm = origPlay;
+    }
   });
 });
 
@@ -179,7 +224,12 @@ function seasonManifest() {
 
 describe('per-season BGM', () => {
   const seasonal = seasonManifest();
-  const versions = [{ id: 'act2autochess' }, { id: 'act1autochess' }, { id: 'act1autochess@V1_1' }, { id: 'act3autochess@V3_1' }];
+  const versions = [
+    { id: 'act2autochess' },
+    { id: 'act1autochess' },
+    { id: 'act1autochess@V1_1' },
+    { id: 'act3autochess@V3_1' },
+  ];
 
   test('resolveBgm prefers the season, then the old chain; an old manifest has no seasons', () => {
     assert.equal(resolveBgm(seasonal, 'lobby', 'act1autochess').loop, '/act1/lobby.mp3');
@@ -189,19 +239,40 @@ describe('per-season BGM', () => {
     assert.equal(resolveBgm(seasonal, 'combat:0', 'act1autochess').loop, '/act1/late.mp3');
     assert.equal(resolveBgm(seasonal, 'combat:1', 'act1autochess').loop, '/act1/early.mp3');
     assert.equal(resolveBgm(seasonal, 'combat:1', 'act1autochess').intro, '/act1/early-intro.mp3');
-    assert.equal(resolveBgm(seasonal, 'combat:9', 'act1autochess').loop, '/shop.mp3', 'an index the season lacks uses the top-level combat track');
+    assert.equal(
+      resolveBgm(seasonal, 'combat:9', 'act1autochess').loop,
+      '/shop.mp3',
+      'an index the season lacks uses the top-level combat track',
+    );
     assert.equal(resolveBgm(seasonal, 'prep', 'act1autochess').loop, '/shop.mp3', 'seasons do not carry prep');
-    assert.equal(resolveBgm(seasonal, 'unite', 'act1autochess'), null, 'explicit unite: null does not fall through to corrosion');
+    assert.equal(
+      resolveBgm(seasonal, 'unite', 'act1autochess'),
+      null,
+      'explicit unite: null does not fall through to corrosion',
+    );
     assert.equal(resolveBgm(seasonal, 'unite', 'act3autochess').loop, '/act3/corrosion.mp3');
     assert.equal(resolveBgm(seasonal, 'boss:boss_1', 'act1autochess').loop, '/ancestor.mp3');
-    assert.equal(resolveBgm(seasonal, 'boss:boss_4', 'act1autochess').loop, '/act2/boss4.mp3', 'an id the season lacks uses the top-level boss track');
+    assert.equal(
+      resolveBgm(seasonal, 'boss:boss_4', 'act1autochess').loop,
+      '/act2/boss4.mp3',
+      'an id the season lacks uses the top-level boss track',
+    );
     assert.equal(resolveBgm(seasonal, 'boss:nope', 'act3autochess').loop, '/generic-boss.mp3');
     assert.equal(resolveBgm(seasonal, 'boss:boss_11', 'act3autochess').loop, '/act3/boss.mp3');
     assert.equal(resolveBgm(seasonal, 'boss:boss_14', 'act3autochess').loop, '/act3/hide.mp3');
     assert.equal(resolveBgm(seasonal, 'lobby').loop, '/act2/lobby.mp3', 'no season is the top-level track');
-    assert.equal(resolveBgm(seasonal, 'lobby', DEFAULT_VERSION).loop, '/act2/lobby.mp3', 'the default season has no table');
+    assert.equal(
+      resolveBgm(seasonal, 'lobby', DEFAULT_VERSION).loop,
+      '/act2/lobby.mp3',
+      'the default season has no table',
+    );
     assert.equal(resolveBgm(seasonal, 'unite', 'act9missing').loop, '/corrosion.mp3');
-    const old = { audio: { bgm: { combat: { loop: '/shop.mp3' }, unite: { loop: '/old-unite.mp3' }, boss: { loop: '/boss.mp3' } }, bossBgm: { boss_4: { loop: '/b4.mp3' } } } };
+    const old = {
+      audio: {
+        bgm: { combat: { loop: '/shop.mp3' }, unite: { loop: '/old-unite.mp3' }, boss: { loop: '/boss.mp3' } },
+        bossBgm: { boss_4: { loop: '/b4.mp3' } },
+      },
+    };
     assert.equal(resolveBgm(old, 'unite', 'act1autochess').loop, '/old-unite.mp3');
     assert.equal(resolveBgm(old, 'boss:boss_4', 'act3autochess').loop, '/b4.mp3');
     assert.equal(resolveBgm(old, 'combat:0', 'act1autochess').loop, '/shop.mp3');
@@ -214,17 +285,25 @@ describe('per-season BGM', () => {
     assert.match(resolveBgm(manifest, 'combat:1', 'act1autochess').loop, /\/m_bat1_act35side_loop\.mp3$/);
     assert.match(resolveBgm(manifest, 'boss:boss_11', 'act3autochess').loop, /\/m_boss1_act3autochess_loop\.mp3$/);
     assert.match(resolveBgm(manifest, 'boss:boss_14', 'act3autochess').loop, /\/m_boss2_act3autochess_loop\.mp3$/);
-    assert.equal(resolveBgm(manifest, 'unite', 'act1autochess'), null, '第一期\'s 联防 names no music');
-    assert.equal(resolveBgm(manifest, 'combat:1').loop, manifest.audio.bgm.combatAlts[1].loop, 'the default keeps its tracks');
+    assert.equal(resolveBgm(manifest, 'unite', 'act1autochess'), null, "第一期's 联防 names no music");
+    assert.equal(
+      resolveBgm(manifest, 'combat:1').loop,
+      manifest.audio.bgm.combatAlts[1].loop,
+      'the default keeps its tracks',
+    );
   });
 
-  test('unite: null plays the round\'s 开战 key; a named unite stays unite', () => {
+  test("unite: null plays the round's 开战 key; a named unite stays unite", () => {
     const pub = (round) => ({ phase: PHASE.UNITE, round });
     assert.equal(playbackBgmKey('game', pub(3), combatTrackFor(3), seasonal, 'act1autochess'), 'combat:1');
     assert.equal(playbackBgmKey('game', pub(9), combatTrackFor(9), seasonal, 'act1autochess'), 'combat:0');
     assert.equal(playbackBgmKey('game', { phase: PHASE.UNITE }, null, seasonal, 'act1autochess'), 'combat');
     assert.equal(playbackBgmKey('game', pub(3), 1, seasonal, 'act3autochess'), 'unite');
-    assert.equal(playbackBgmKey('game', pub(3), 1, manifest, 'act1autochess'), 'combat:1', 'the committed manifest: 第一期 names no 联防 music');
+    assert.equal(
+      playbackBgmKey('game', pub(3), 1, manifest, 'act1autochess'),
+      'combat:1',
+      'the committed manifest: 第一期 names no 联防 music',
+    );
     assert.equal(playbackBgmKey('game', pub(3), 1, manifest, 'act3autochess'), 'unite');
     assert.equal(bgmKeyFor('game', pub(3), 1), 'unite', 'the screen key does not change');
   });
@@ -232,39 +311,87 @@ describe('per-season BGM', () => {
   test('musicSeason: the title follows the start-up version; lobby, room, spectators, replays follow the screen', () => {
     const base = { versions, lobbyVersion: 'act3autochess@V3_1' };
     // the owner, 2026-11-13: a first start opens on 规程, a later one on the version the lobby was left on
-    assert.equal(musicSeason({ ...base, session: {} }), 'act3autochess', 'the title of a 规程 lobby is 规程\'s');
+    assert.equal(musicSeason({ ...base, session: {} }), 'act3autochess', "the title of a 规程 lobby is 规程's");
     assert.equal(musicSeason({ versions, lobbyVersion: null, session: {} }), 'act3autochess', 'a first start: 规程');
-    assert.equal(musicSeason({ versions, lobbyVersion: 'act2autochess', session: {} }), DEFAULT_VERSION, 'a 盟约 lobby: 盟约\'s title (and film)');
-    assert.equal(musicSeason({ versions, lobbyVersion: 'gone@X', session: {} }), 'act3autochess', 'an unknown stored id: 规程');
+    assert.equal(
+      musicSeason({ versions, lobbyVersion: 'act2autochess', session: {} }),
+      DEFAULT_VERSION,
+      "a 盟约 lobby: 盟约's title (and film)",
+    );
+    assert.equal(
+      musicSeason({ versions, lobbyVersion: 'gone@X', session: {} }),
+      'act3autochess',
+      'an unknown stored id: 规程',
+    );
     assert.equal(musicSeason({ ...base, session: { entered: true } }), 'act3autochess');
     assert.equal(musicSeason({ ...base, session: { entered: true }, lobbyVersion: 'act2autochess' }), DEFAULT_VERSION);
     const room = { version: 'act1autochess@V1_1', spectators: [{ playerId: 'sp' }] };
-    assert.equal(musicSeason({ ...base, session: { entered: true }, room }), 'act1autochess', 'a room of another version than the lobby, spectators included');
-    assert.equal(musicSeason({
-      ...base, session: { entered: true }, room: { version: 'act1autochess', inMatch: true },
-      match: { public: { phase: PHASE.COMBAT, version: 'act3autochess@V3_1' } },
-    }), 'act1autochess', 'the seated match uses the room, not the frames');
-    assert.equal(musicSeason({
-      ...base, session: { entered: true }, lobbyVersion: 'act2autochess',
-      match: { public: { phase: PHASE.RESULT, version: 'act3autochess@V3_1' } },
-    }), 'act3autochess', 'settlement after the room is gone');
-    assert.equal(musicSeason({ ...base, session: { entered: true }, lobbyVersion: 'act2autochess', replayVersion: 'act1autochess@V1_1' }), 'act1autochess');
-    assert.equal(musicSeason({ ...base, session: { entered: true }, replayVersion: 'act1autochess', room: { version: 'act3autochess@V3_1' } }), 'act3autochess');
+    assert.equal(
+      musicSeason({ ...base, session: { entered: true }, room }),
+      'act1autochess',
+      'a room of another version than the lobby, spectators included',
+    );
+    assert.equal(
+      musicSeason({
+        ...base,
+        session: { entered: true },
+        room: { version: 'act1autochess', inMatch: true },
+        match: { public: { phase: PHASE.COMBAT, version: 'act3autochess@V3_1' } },
+      }),
+      'act1autochess',
+      'the seated match uses the room, not the frames',
+    );
+    assert.equal(
+      musicSeason({
+        ...base,
+        session: { entered: true },
+        lobbyVersion: 'act2autochess',
+        match: { public: { phase: PHASE.RESULT, version: 'act3autochess@V3_1' } },
+      }),
+      'act3autochess',
+      'settlement after the room is gone',
+    );
+    assert.equal(
+      musicSeason({
+        ...base,
+        session: { entered: true },
+        lobbyVersion: 'act2autochess',
+        replayVersion: 'act1autochess@V1_1',
+      }),
+      'act1autochess',
+    );
+    assert.equal(
+      musicSeason({
+        ...base,
+        session: { entered: true },
+        replayVersion: 'act1autochess',
+        room: { version: 'act3autochess@V3_1' },
+      }),
+      'act3autochess',
+    );
   });
 
   test('installAudio follows the season, the title on the start-up version', () => {
     const calls = [];
     const origPlay = audio.playBgm;
     const prev = { season: audio.season, combatTrack: audio.combatTrack, lastBgmKey: audio.lastBgmKey };
-    audio.playBgm = (k) => { calls.push(k); };
+    audio.playBgm = (k) => {
+      calls.push(k);
+    };
     try {
       let state = { session: {}, versions, lobbyVersion: 'act3autochess@V3_1' };
       let fire = null;
       installAudio({
-        getManifest: () => seasonal, getState: () => state, selectRoute, seasonOf: musicSeason,
-        subscribe: (fn) => { fire = fn; return () => {}; },
+        getManifest: () => seasonal,
+        getState: () => state,
+        selectRoute,
+        seasonOf: musicSeason,
+        subscribe: (fn) => {
+          fire = fn;
+          return () => {};
+        },
       });
-      assert.equal(audio.season, 'act3autochess', 'the title of a 规程 lobby plays 规程\'s season');
+      assert.equal(audio.season, 'act3autochess', "the title of a 规程 lobby plays 规程's season");
       assert.equal(calls.at(-1), 'lobby');
       const entered = { ...state, session: { entered: true } };
       fire(entered, state);
@@ -278,7 +405,12 @@ describe('per-season BGM', () => {
       const n = calls.length;
       fire({ ...state, ui: { x: 1 } }, state);
       assert.equal(calls.length, n, 'an unrelated store tick does not re-sync');
-      const settled = { session: { entered: true }, versions, lobbyVersion: 'act2autochess', match: { public: { phase: PHASE.RESULT, version: 'act3autochess@V3_1' } } };
+      const settled = {
+        session: { entered: true },
+        versions,
+        lobbyVersion: 'act2autochess',
+        match: { public: { phase: PHASE.RESULT, version: 'act3autochess@V3_1' } },
+      };
       fire(settled, state);
       assert.equal(audio.season, 'act3autochess');
       assert.equal(calls.at(-1), 'lobby');
@@ -325,16 +457,18 @@ describe('per-season BGM', () => {
       const held = fw.made.started;
       a.setSeason('act1autochess');
       await tick();
-      assert.equal(a.bgm.loopUrl, LOCAL_BGM + 'mine', 'the player\'s lobby file replaces every season');
+      assert.equal(a.bgm.loopUrl, LOCAL_BGM + 'mine', "the player's lobby file replaces every season");
       assert.equal(fw.made.started, held);
       a.setLobbyTrack(null);
       a.combatTrack = 1;
       a.playBgm('unite');
       await tick();
       assert.equal(a.lastBgmKey, 'unite');
-      assert.equal(a.bgm.loopUrl, '/act1/early.mp3', 'unite: null continues the round\'s 开战 track');
+      assert.equal(a.bgm.loopUrl, '/act1/early.mp3', "unite: null continues the round's 开战 track");
       assert.equal(a.bgm.key, 'combat:1');
-    } finally { globalThis.fetch = origFetch; }
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 
   test('a manifest that arrives during 联防 remaps the remembered unite key', async () => {
@@ -358,14 +492,19 @@ describe('per-season BGM', () => {
       await tick();
       assert.equal(a.lastBgmKey, 'unite');
       assert.equal(a.bgm.loopUrl, '/act1/early.mp3');
-    } finally { globalThis.fetch = origFetch; }
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 
-  test('muted and zero BGM volume do not fetch a season\'s track', async () => {
+  test("muted and zero BGM volume do not fetch a season's track", async () => {
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
     const urls = [];
-    globalThis.fetch = async (u) => { urls.push(String(u)); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(String(u));
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     const tick = () => new Promise((r) => setTimeout(r, 20));
     try {
       const a = new AudioManager({ win: fw.win, getManifest: () => seasonManifest() });
@@ -386,7 +525,9 @@ describe('per-season BGM', () => {
       a.setVolumes({ bgm: 0.6 });
       await tick();
       assert.equal(a.bgm.loopUrl, '/act3/boss.mp3');
-    } finally { globalThis.fetch = origFetch; }
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });
 
@@ -399,7 +540,11 @@ describe('SfxLimiter', () => {
     assert.equal(l.tryAcquire(0, 4, 'd'), false);
     l.release();
     assert.ok(l.tryAcquire(0, 4, 'd'));
-    l.release(); l.release(); l.release(); l.release(); l.release();
+    l.release();
+    l.release();
+    l.release();
+    l.release();
+    l.release();
     assert.equal(l.active, 0, 'never negative');
   });
   test('per-unit cooldown and per-url gap', () => {
@@ -431,37 +576,75 @@ describe('operator battle voice', () => {
     assert.equal(resultVoiceSlot({ perfect: true, hard: true }), 'resultFour', '绝境 / 终极 报 完成高难行动');
     assert.equal(resultVoiceSlot({ perfect: false, leaked: 2, killed: 10, total: 12 }), 'resultTwo');
     assert.equal(resultVoiceSlot({ perfect: false, leaked: 0, killed: 0, total: 12 }), 'resultLose');
-    assert.equal(resultVoiceSlot({ perfect: false, leaked: 0, killed: 5, total: 5 }), 'resultThree', 'no leak ⇒ the 完美 line');
+    assert.equal(
+      resultVoiceSlot({ perfect: false, leaked: 0, killed: 5, total: 5 }),
+      'resultThree',
+      'no leak ⇒ the 完美 line',
+    );
     assert.equal(resultVoiceSlot(), 'resultThree');
   });
 
   test('resultSpeaker: the operators of THAT battle (survivors first), never the field on screen', () => {
     // `mine.unitsEnd` of the finished own battle: operators (char_*) and the board's summon pieces (token_*, no voice)
-    const mine = { unitsEnd: [
-      { defId: 'char_fallen', alive: false },
-      { defId: 'token_1001', alive: true },
-      { defId: 'char_a', alive: true },
-      { defId: 'char_b', alive: true },
-    ] };
-    assert.equal(resultSpeaker(mine, () => 0), 'char_a');
-    assert.equal(resultSpeaker(mine, () => 0.999), 'char_b', 'a drawn operator, still only the ones standing');
-    assert.equal(resultSpeaker(mine, () => 0.4), 'char_a');
+    const mine = {
+      unitsEnd: [
+        { defId: 'char_fallen', alive: false },
+        { defId: 'token_1001', alive: true },
+        { defId: 'char_a', alive: true },
+        { defId: 'char_b', alive: true },
+      ],
+    };
+    assert.equal(
+      resultSpeaker(mine, () => 0),
+      'char_a',
+    );
+    assert.equal(
+      resultSpeaker(mine, () => 0.999),
+      'char_b',
+      'a drawn operator, still only the ones standing',
+    );
+    assert.equal(
+      resultSpeaker(mine, () => 0.4),
+      'char_a',
+    );
     const drawn = new Set([0, 0.2, 0.4, 0.6, 0.8, 1].map((r) => resultSpeaker(mine, () => r)));
     assert.deepEqual([...drawn].sort(), ['char_a', 'char_b'], 'a fallen operator or a summon never speaks');
     // the whole squad fell: only then does a fallen operator report the result
-    const wiped = { unitsEnd: [{ defId: 'char_fallen', alive: false }, { defId: 'char_also', alive: false }] };
-    assert.equal(resultSpeaker(wiped, () => 0), 'char_fallen');
-    assert.equal(resultSpeaker(wiped, () => 0.999), 'char_also');
+    const wiped = {
+      unitsEnd: [
+        { defId: 'char_fallen', alive: false },
+        { defId: 'char_also', alive: false },
+      ],
+    };
+    assert.equal(
+      resultSpeaker(wiped, () => 0),
+      'char_fallen',
+    );
+    assert.equal(
+      resultSpeaker(wiped, () => 0.999),
+      'char_also',
+    );
     // no operator on that field at all — summons only, an empty list, or a payload without `unitsEnd` (an older
     // server): no line. There is deliberately NO fallback to the operators currently tracked for the field on screen —
     // that fallback is what made a watched team-mate's operator say the viewer's line (review on #73).
-    assert.equal(resultSpeaker({ unitsEnd: [{ defId: 'token_1', alive: true }] }, () => 0), null);
+    assert.equal(
+      resultSpeaker({ unitsEnd: [{ defId: 'token_1', alive: true }] }, () => 0),
+      null,
+    );
     assert.equal(resultSpeaker({ unitsEnd: [] }), null);
     assert.equal(resultSpeaker({}), null);
     assert.equal(resultSpeaker(null), null);
     assert.equal(resultSpeaker(undefined), null);
-    assert.equal(resultSpeaker({ unitsEnd: [{ alive: true }] }, () => 0), null, 'a unit without a defId');
-    assert.equal(resultSpeaker({ unitsEnd: [{ defId: 'enemy_1007_slime', alive: true }] }, () => 0), null, 'an enemy');
+    assert.equal(
+      resultSpeaker({ unitsEnd: [{ alive: true }] }, () => 0),
+      null,
+      'a unit without a defId',
+    );
+    assert.equal(
+      resultSpeaker({ unitsEnd: [{ defId: 'enemy_1007_slime', alive: true }] }, () => 0),
+      null,
+      'an enemy',
+    );
   });
 
   test('resultSpeaker on a real battle result: unitsEnd names the chess, the chess record gives the speaking operator', () => {
@@ -470,16 +653,36 @@ describe('operator battle voice', () => {
     const chessTable = JSON.parse(readFileSync(path.join(ROOT, 'data', 'chess.json'), 'utf8'));
     const id = 'chess_char_1_01_a';
     assert.equal(chessTable[id]?.charId, 'char_498_inside');
-    const h = makeBattle({ defs: { chess: { [id]: chessRec({ id }) } }, units: [{ chessId: id, row: 10, col: 4 }], content: 'none' });
+    const h = makeBattle({
+      defs: { chess: { [id]: chessRec({ id }) } },
+      units: [{ chessId: id, row: 10, col: 4 }],
+      content: 'none',
+    });
     const mine = Object.values(h.runToEnd(30).perPlayer)[0];
     assert.equal(mine.unitsEnd[0].defId, id, 'the result carries the chess id, not the charId');
-    assert.equal(resultSpeaker(mine, () => 0), null, 'no chess → charId step: silent (the 0.1.4 bug)');
-    assert.equal(resultSpeaker(mine, () => 0, (defId) => chessTable[defId]?.charId ?? null), 'char_498_inside');
+    assert.equal(
+      resultSpeaker(mine, () => 0),
+      null,
+      'no chess → charId step: silent (the 0.1.4 bug)',
+    );
+    assert.equal(
+      resultSpeaker(
+        mine,
+        () => 0,
+        (defId) => chessTable[defId]?.charId ?? null,
+      ),
+      'char_498_inside',
+    );
   });
 
   test('VoiceGate: one line at a time, a global gap, per-unit cooldowns, higher priority takes over', () => {
-    assert.ok(VOICE_PRIORITY.start > VOICE_PRIORITY.skill1 && VOICE_PRIORITY.skill1 > VOICE_PRIORITY.place, 'the official order');
-    assert.ok(VOICE_PRIORITY.resultThree > VOICE_PRIORITY.skill1 && VOICE_PRIORITY.resultThree < VOICE_PRIORITY.faceEnemy);
+    assert.ok(
+      VOICE_PRIORITY.start > VOICE_PRIORITY.skill1 && VOICE_PRIORITY.skill1 > VOICE_PRIORITY.place,
+      'the official order',
+    );
+    assert.ok(
+      VOICE_PRIORITY.resultThree > VOICE_PRIORITY.skill1 && VOICE_PRIORITY.resultThree < VOICE_PRIORITY.faceEnemy,
+    );
     assert.equal(VOICE_COOLDOWN_MS.skill1, 10000, 'official SKILL_ACTIVE 10 s');
     const g = new VoiceGate({ gapMs: 1000 });
     assert.equal(g.request('start', 1, 0), 'play');
@@ -512,14 +715,20 @@ describe('operator battle voice', () => {
     assert.doesNotMatch(game, /voice=\$\{combat\}/);
     assert.equal(VOICE_PRIORITY.select, 10, 'official FOCUS_CHAR priority');
     assert.equal(VOICE_COOLDOWN_MS.select, 0, 'official FOCUS_CHAR cooldown 0');
-    const g = new VoiceGate();                     // the real 1.2 s global gap
+    const g = new VoiceGate(); // the real 1.2 s global gap
     assert.equal(g.request('select', null, 0), 'play');
-    g.start('select', null, 0); g.release();       // tap A, its line ended
+    g.start('select', null, 0);
+    g.release(); // tap A, its line ended
     assert.equal(g.request('select', null, 300), 'play', 'an idle channel: the global gap never drops a tap');
-    g.start('select', 'u1', 300); g.release();
+    g.start('select', 'u1', 300);
+    g.release();
     assert.equal(g.request('select', 'u1', 400), 'play', 'no cooldown either, keyed or not');
     g.start('select', null, 400);
-    assert.equal(g.request('select', null, 600), 'preempt', 'a newer tap replaces the 选中 line on air (overlapIfSamePriority)');
+    assert.equal(
+      g.request('select', null, 600),
+      'preempt',
+      'a newer tap replaces the 选中 line on air (overlapIfSamePriority)',
+    );
     g.start('select', null, 600);
     assert.equal(g.request('place', 'u2', 700), 'preempt', '部署 (20) still takes the channel from 选中 (10)');
     g.start('place', 'u2', 700);
@@ -531,13 +740,20 @@ describe('operator battle voice', () => {
     // a tap starts no gap of its own (review of fb7-voices): a 部署 at 0 holds the battle lines until 1200; a tap at 500
     // answers, its short line ends at 944, and a 作战中 the battle asks for once at 1300 still plays (it was dropped: the
     // tap had moved the gap's start to 500)
-    g.start('place', 'u4', 0); g.release();
+    g.start('place', 'u4', 0);
+    g.release();
     assert.equal(g.request('select', null, 500), 'play');
-    g.start('select', null, 500); g.release();
+    g.start('select', null, 500);
+    g.release();
     assert.equal(g.request('skill1', 'u5', 1100), 'drop', 'inside the 部署 gap a battle line still waits');
-    assert.equal(g.request('skill1', 'u5', 1300), 'play', 'the gap ends where the 部署 put it: the tap did not restart it');
+    assert.equal(
+      g.request('skill1', 'u5', 1300),
+      'play',
+      'the gap ends where the 部署 put it: the tap did not restart it',
+    );
     g.reset();
-    g.start('select', null, 0); g.release();
+    g.start('select', null, 0);
+    g.release();
     assert.equal(g.request('place', 'u6', 100), 'play', 'a battle line right after a tap: no gap behind a 选中 line');
     g.reset();
     // the manager: two taps 0.3 s apart in the prep (no battle, the real gate) both speak, the second replacing the first
@@ -545,7 +761,12 @@ describe('operator battle voice', () => {
     const origFetch = globalThis.fetch;
     globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
     try {
-      const vm = { audio: { sfx: { ui: {}, battle: {}, units: {} }, voice: { char_a: { select: '/v/a_sel.mp3' }, char_b: { select: '/v/b_sel.mp3' } } } };
+      const vm = {
+        audio: {
+          sfx: { ui: {}, battle: {}, units: {} },
+          voice: { char_a: { select: '/v/a_sel.mp3' }, char_b: { select: '/v/b_sel.mp3' } },
+        },
+      };
       const a = new AudioManager({ win: fw.win, getManifest: () => vm });
       a.install();
       fw.fire('pointerdown');
@@ -556,7 +777,7 @@ describe('operator battle voice', () => {
       assert.equal(a.voice('char_b', 'select'), true, 'tap B while A still speaks');
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(a.voiceNode?.url, '/v/b_sel.mp3', 'B replaced A');
-      a._stopVoice();                              // B ended
+      a._stopVoice(); // B ended
       assert.equal(a.voice('char_a', 'select'), true, 'tap A again right after: no gap');
     } finally {
       globalThis.fetch = origFetch;
@@ -565,20 +786,59 @@ describe('operator battle voice', () => {
 
   test('语音语言 (0.2.2): 日本語 plays audio.voiceJp — the same slots and file names — and falls back to the Chinese line per slot and per line', async () => {
     const audioM = {
-      voice: { char_a: { select: ['/a/voice/cn/char_a/cn_021.mp3', '/a/voice/cn/char_a/cn_022.mp3'], place: '/a/voice/cn/char_a/cn_023.mp3', start: '/a/voice/cn/char_a/cn_019.mp3' } },
-      voiceJp: { char_a: { select: ['/a/voice/jp/char_a/cn_021.mp3', '/a/voice/jp/char_a/cn_022.mp3'], place: '/a/voice/jp/char_a/cn_023.mp3' } },
+      voice: {
+        char_a: {
+          select: ['/a/voice/cn/char_a/cn_021.mp3', '/a/voice/cn/char_a/cn_022.mp3'],
+          place: '/a/voice/cn/char_a/cn_023.mp3',
+          start: '/a/voice/cn/char_a/cn_019.mp3',
+        },
+      },
+      voiceJp: {
+        char_a: {
+          select: ['/a/voice/jp/char_a/cn_021.mp3', '/a/voice/jp/char_a/cn_022.mp3'],
+          place: '/a/voice/jp/char_a/cn_023.mp3',
+        },
+      },
     };
-    assert.deepEqual(voiceLine(audioM, 'char_a', 'place'), { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null }, '中文 by default');
-    assert.deepEqual(voiceLine(audioM, 'char_a', 'place', 'cn'), { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null });
-    assert.deepEqual(voiceLine(audioM, 'char_a', 'place', 'jp'), { url: '/a/voice/jp/char_a/cn_023.mp3', fallback: '/a/voice/cn/char_a/cn_023.mp3' });
+    assert.deepEqual(
+      voiceLine(audioM, 'char_a', 'place'),
+      { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null },
+      '中文 by default',
+    );
+    assert.deepEqual(voiceLine(audioM, 'char_a', 'place', 'cn'), {
+      url: '/a/voice/cn/char_a/cn_023.mp3',
+      fallback: null,
+    });
+    assert.deepEqual(voiceLine(audioM, 'char_a', 'place', 'jp'), {
+      url: '/a/voice/jp/char_a/cn_023.mp3',
+      fallback: '/a/voice/cn/char_a/cn_023.mp3',
+    });
     // a drawn line keeps its Chinese twin as the fallback (选中干员2 ⇒ 选中干员2)
-    assert.deepEqual(voiceLine(audioM, 'char_a', 'select', 'jp', () => 0.99), { url: '/a/voice/jp/char_a/cn_022.mp3', fallback: '/a/voice/cn/char_a/cn_022.mp3' });
-    assert.deepEqual(voiceLine(audioM, 'char_a', 'select', 'jp', () => 0), { url: '/a/voice/jp/char_a/cn_021.mp3', fallback: '/a/voice/cn/char_a/cn_021.mp3' });
-    assert.deepEqual(voiceLine(audioM, 'char_a', 'start', 'jp'), { url: '/a/voice/cn/char_a/cn_019.mp3', fallback: null }, 'a slot the JP tree lacks: the Chinese line');
-    assert.equal(voiceLine(audioM, 'char_zz', 'select', 'jp'), null, 'an operator no dub voices (stand-ins, 盟约·辅助干员, summons) stays silent');
+    assert.deepEqual(
+      voiceLine(audioM, 'char_a', 'select', 'jp', () => 0.99),
+      { url: '/a/voice/jp/char_a/cn_022.mp3', fallback: '/a/voice/cn/char_a/cn_022.mp3' },
+    );
+    assert.deepEqual(
+      voiceLine(audioM, 'char_a', 'select', 'jp', () => 0),
+      { url: '/a/voice/jp/char_a/cn_021.mp3', fallback: '/a/voice/cn/char_a/cn_021.mp3' },
+    );
+    assert.deepEqual(
+      voiceLine(audioM, 'char_a', 'start', 'jp'),
+      { url: '/a/voice/cn/char_a/cn_019.mp3', fallback: null },
+      'a slot the JP tree lacks: the Chinese line',
+    );
+    assert.equal(
+      voiceLine(audioM, 'char_zz', 'select', 'jp'),
+      null,
+      'an operator no dub voices (stand-ins, 盟约·辅助干员, summons) stays silent',
+    );
     assert.equal(voiceLine({ voice: {} }, 'char_a', 'select', 'jp'), null);
     assert.equal(voiceLine(null, 'char_a', 'select', 'jp'), null);
-    assert.deepEqual(voiceLine({ voice: audioM.voice }, 'char_a', 'place', 'jp'), { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null }, 'a manifest without voiceJp');
+    assert.deepEqual(
+      voiceLine({ voice: audioM.voice }, 'char_a', 'place', 'jp'),
+      { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null },
+      'a manifest without voiceJp',
+    );
     // the real manifest: every operator with a Chinese line has its Japanese twin
     const real = voiceLine(manifest.audio, 'char_263_skadi', 'select', 'jp', () => 0);
     assert.match(real.url, /^\/assets\/audio\/voice\/jp\/char_263_skadi\/cn_021\.mp3$/);
@@ -589,11 +849,17 @@ describe('operator battle voice', () => {
     const origFetch = globalThis.fetch;
     const urls = [];
     const missing = new Set(['/a/voice/jp/char_a/cn_023.mp3', mediaUrl('/a/voice/jp/char_a/cn_023.mp3')]);
-    globalThis.fetch = async (u) => { urls.push(u); return missing.has(u) ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return missing.has(u) ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     const tick = () => new Promise((r) => setTimeout(r, 10));
     try {
-      const a = new AudioManager({ win: fw.win, getManifest: () => ({ audio: { sfx: { ui: {}, battle: {}, units: {} }, ...audioM } }) });
-      a.voiceGate = new VoiceGate({ gapMs: 0 });   // the gap itself is covered above
+      const a = new AudioManager({
+        win: fw.win,
+        getManifest: () => ({ audio: { sfx: { ui: {}, battle: {}, units: {} }, ...audioM } }),
+      });
+      a.voiceGate = new VoiceGate({ gapMs: 0 }); // the gap itself is covered above
       a.install();
       fw.fire('pointerdown');
       await tick();
@@ -605,9 +871,14 @@ describe('operator battle voice', () => {
       assert.match(a.voiceNode?.url ?? '', /^\/a\/voice\/jp\/char_a\/cn_02[12]\.mp3$/, '日本語: the JP line');
       a._stopVoice();
       assert.equal(a.voice('char_a', 'place', { unitKey: 1 }), true);
-      await tick(); await tick();
+      await tick();
+      await tick();
       assert.ok(asked(urls, '/a/voice/jp/char_a/cn_023.mp3'), 'the JP file was asked for first');
-      assert.equal(a.voiceNode?.url, '/a/voice/cn/char_a/cn_023.mp3', 'the host lacks it: the Chinese line of the same name plays');
+      assert.equal(
+        a.voiceNode?.url,
+        '/a/voice/cn/char_a/cn_023.mp3',
+        'the host lacks it: the Chinese line of the same name plays',
+      );
       assert.equal(a.voice('char_a', 'place', { unitKey: 2 }), false, 'the fallback holds the channel like any line');
       a._stopVoice();
       a.setVoiceLang('cn');
@@ -638,18 +909,37 @@ describe('operator battle voice', () => {
       voiceKr: { [id]: { place: '/a/voice/kr/char_a/cn_023.mp3' } },
       voiceNative: { [id]: { select: '/a/voice/native/char_a_ita/cn_021.mp3' } },
     };
-    assert.deepEqual(voiceLine(audioM, id, 'select', 'en'), { url: '/a/voice/en/char_a/cn_021.mp3', fallback: '/a/voice/cn/char_a/cn_021.mp3' });
-    assert.deepEqual(voiceLine(audioM, id, 'place', 'kr'), { url: '/a/voice/kr/char_a/cn_023.mp3', fallback: '/a/voice/cn/char_a/cn_023.mp3' });
-    assert.deepEqual(voiceLine(audioM, id, 'select', 'native'), { url: '/a/voice/native/char_a_ita/cn_021.mp3', fallback: '/a/voice/cn/char_a/cn_021.mp3' });
-    assert.deepEqual(voiceLine(audioM, id, 'place', 'en'), { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null }, 'a slot the EN tree lacks: the Chinese line');
-    assert.deepEqual(voiceLine(audioM, id, 'place', 'native'), { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null });
+    assert.deepEqual(voiceLine(audioM, id, 'select', 'en'), {
+      url: '/a/voice/en/char_a/cn_021.mp3',
+      fallback: '/a/voice/cn/char_a/cn_021.mp3',
+    });
+    assert.deepEqual(voiceLine(audioM, id, 'place', 'kr'), {
+      url: '/a/voice/kr/char_a/cn_023.mp3',
+      fallback: '/a/voice/cn/char_a/cn_023.mp3',
+    });
+    assert.deepEqual(voiceLine(audioM, id, 'select', 'native'), {
+      url: '/a/voice/native/char_a_ita/cn_021.mp3',
+      fallback: '/a/voice/cn/char_a/cn_021.mp3',
+    });
+    assert.deepEqual(
+      voiceLine(audioM, id, 'place', 'en'),
+      { url: '/a/voice/cn/char_a/cn_023.mp3', fallback: null },
+      'a slot the EN tree lacks: the Chinese line',
+    );
+    assert.deepEqual(voiceLine(audioM, id, 'place', 'native'), {
+      url: '/a/voice/cn/char_a/cn_023.mp3',
+      fallback: null,
+    });
 
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
     globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
     const tick = () => new Promise((r) => setTimeout(r, 10));
     try {
-      const a = new AudioManager({ win: fw.win, getManifest: () => ({ audio: { sfx: { ui: {}, battle: {}, units: {} }, ...audioM } }) });
+      const a = new AudioManager({
+        win: fw.win,
+        getManifest: () => ({ audio: { sfx: { ui: {}, battle: {}, units: {} }, ...audioM } }),
+      });
       a.voiceGate = new VoiceGate({ gapMs: 60_000 });
       a.install();
       fw.fire('pointerdown');
@@ -662,7 +952,7 @@ describe('operator battle voice', () => {
       assert.equal(a.voiceNode?.url, '/a/voice/en/char_a/cn_021.mp3');
       a.setVoiceLang('cn', { [id]: 'native' });
       a.setVoiceNative(false);
-      assert.equal(a.previewVoice(id), true, 'no lang: the operator\'s own choice');
+      assert.equal(a.previewVoice(id), true, "no lang: the operator's own choice");
       await tick();
       assert.equal(a.voiceNode?.url, '/a/voice/native/char_a_ita/cn_021.mp3');
       a.setVoiceLang('kr', {});
@@ -678,28 +968,47 @@ describe('operator battle voice', () => {
   });
 
   test('Hysilens speaks on a hostile basic attack and selects from both cast lines', () => {
-    const { assets: { audio }, operators } = JSON.parse(readFileSync(path.join(ROOT, 'plugins/hsr-hysilens/plugin.json')));
+    const {
+      assets: { audio },
+      operators,
+    } = JSON.parse(readFileSync(path.join(ROOT, 'plugins/hsr-hysilens/plugin.json')));
     const { charId } = JSON.parse(readFileSync(path.join(ROOT, 'plugins/hsr-hysilens', operators[0])));
     const manager = new AudioManager({ getManifest: () => ({ audio }) });
     manager.ctx = {};
     manager.voiceGain = {};
     const played = [];
     manager._playVoice = (url) => played.push(url);
-    manager.setFieldUnits([{ id: 1, side: 'ally', spine: charId }, { id: 2, side: 'enemy', spine: 'target' }]);
-    manager.handleBattleEvents([['atk', 1, 1, 'none'], ['atk', 1, 2, 'none'], ['atk', 1, 2, 'none']]);
+    manager.setFieldUnits([
+      { id: 1, side: 'ally', spine: charId },
+      { id: 2, side: 'enemy', spine: 'target' },
+    ]);
+    manager.handleBattleEvents([
+      ['atk', 1, 1, 'none'],
+      ['atk', 1, 2, 'none'],
+      ['atk', 1, 2, 'none'],
+    ]);
     assert.deepEqual(played, ['voice/basic-attack.mp3']);
-    manager.handleBattleEvents([['skill', 1, 1], ['atk', 1, 2, 'none'], ['dmg', 2, 50, 'phys']]);
+    manager.handleBattleEvents([
+      ['skill', 1, 1],
+      ['atk', 1, 2, 'none'],
+      ['dmg', 2, 50, 'phys'],
+    ]);
     const bank = audio.voice[charId].skill1;
     assert.equal(played.length, 2);
     assert.ok(bank.includes(played[1]));
-    assert.deepEqual([0, 0.999].map((roll) => voiceLine(audio, charId, 'skill1', 'cn', () => roll).url),
-      ['voice/tide-strings-01.mp3', 'voice/tide-strings-02.mp3']);
+    assert.deepEqual(
+      [0, 0.999].map((roll) => voiceLine(audio, charId, 'skill1', 'cn', () => roll).url),
+      ['voice/tide-strings-01.mp3', 'voice/tide-strings-02.mp3'],
+    );
   });
 
   test('each HSR operator speaks its downed line through the voice channel', () => {
     for (const id of ['anaxa-test', 'evernight-test', 'hysilens', 'march-test', 'mydei', 'welt']) {
       const dir = path.join(ROOT, 'plugins/hsr-' + id);
-      const { assets: { audio }, operators } = JSON.parse(readFileSync(path.join(dir, 'plugin.json')));
+      const {
+        assets: { audio },
+        operators,
+      } = JSON.parse(readFileSync(path.join(dir, 'plugin.json')));
       const { charId, art } = JSON.parse(readFileSync(path.join(dir, operators[0])));
       const voiceId = art?.assets?.voice ?? charId;
       const line = voiceLine(audio, voiceId, 'die', 'cn').url;
@@ -712,7 +1021,7 @@ describe('operator battle voice', () => {
       manager.setVoiceLang('cn');
       manager._playUnitUrl = () => {};
       const played = [];
-      manager._playVoice = url => played.push(url);
+      manager._playVoice = (url) => played.push(url);
       manager.setFieldUnits([{ id: 1, side: 'ally', spine: charId, voice: voiceId, kind: 'op' }]);
       manager.handleBattleEvents([['die', 1]]);
       assert.deepEqual(played, [line], id);
@@ -722,7 +1031,10 @@ describe('operator battle voice', () => {
   test('each HSR operator provides select, place, attack and skill1 lines through the voice channel', () => {
     for (const id of ['anaxa-test', 'evernight-test', 'hysilens', 'march-test', 'mydei', 'welt']) {
       const dir = path.join(ROOT, 'plugins/hsr-' + id);
-      const { assets: { audio }, operators } = JSON.parse(readFileSync(path.join(dir, 'plugin.json')));
+      const {
+        assets: { audio },
+        operators,
+      } = JSON.parse(readFileSync(path.join(dir, 'plugin.json')));
       const { charId, art } = JSON.parse(readFileSync(path.join(dir, operators[0])));
       const voiceId = art?.assets?.voice ?? charId;
       const lockFiles = JSON.parse(readFileSync(path.join(dir, 'plugin.lock.json'))).files;
@@ -790,7 +1102,10 @@ describe('operator battle voice', () => {
   });
 
   test('Evernight selects Chinese or English lines, including her downed voice', () => {
-    const { assets: { audio }, operators } = JSON.parse(readFileSync(path.join(ROOT, 'plugins/hsr-evernight-test/plugin.json')));
+    const {
+      assets: { audio },
+      operators,
+    } = JSON.parse(readFileSync(path.join(ROOT, 'plugins/hsr-evernight-test/plugin.json')));
     const { charId } = JSON.parse(readFileSync(path.join(ROOT, 'plugins/hsr-evernight-test', operators[0])));
     for (const lang of ['cn', 'en']) {
       const expected = `voice/${lang}/downed.ogg`;
@@ -814,14 +1129,27 @@ describe('operator battle voice', () => {
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
     const urls = [];
-    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     try {
-      const vm = { audio: { sfx: { ui: {}, battle: {}, units: {} }, voice: {
-        char_a: { start: '/v/a_start.mp3', place: ['/v/a_p1.mp3', '/v/a_p2.mp3'], skill3: '/v/a_s3.mp3', faceEnemy: '/v/a_face.mp3' },
-        char_b: { place: '/v/b_p1.mp3', skill1: '/v/b_s1.mp3' },
-      } } };
+      const vm = {
+        audio: {
+          sfx: { ui: {}, battle: {}, units: {} },
+          voice: {
+            char_a: {
+              start: '/v/a_start.mp3',
+              place: ['/v/a_p1.mp3', '/v/a_p2.mp3'],
+              skill3: '/v/a_s3.mp3',
+              faceEnemy: '/v/a_face.mp3',
+            },
+            char_b: { place: '/v/b_p1.mp3', skill1: '/v/b_s1.mp3' },
+          },
+        },
+      };
       const a = new AudioManager({ win: fw.win, getManifest: () => vm });
-      a.voiceGate = new VoiceGate({ gapMs: 0 });   // the gap itself is covered above
+      a.voiceGate = new VoiceGate({ gapMs: 0 }); // the gap itself is covered above
       a.install();
       assert.equal(a.voice('char_a', 'place'), false, 'locked: nothing is requested');
       assert.equal(urls.length, 0);
@@ -838,28 +1166,39 @@ describe('operator battle voice', () => {
       assert.ok(asked(urls, '/v/a_p1.mp3') || asked(urls, '/v/a_p2.mp3'), 'a drawn 部署 line');
       assert.equal(a.voice('char_a', 'nope', { unitKey: 1 }), false, 'unknown slot');
       assert.equal(a.voice('char_zz', 'place', { unitKey: 1 }), false, 'unknown operator');
-      a._stopVoice(); a.voiceGate.reset();
+      a._stopVoice();
+      a.voiceGate.reset();
       // the battle events drive the lines: 行动出发 (the first deploy), 部署 (the rest), 行动开始, 作战中N
-      a.setFieldUnits([{ id: 11, side: 'ally', spine: 'model_other', voice: 'char_a', kind: 'op', skillIndex: 2 }, { id: 12, side: 'ally', spine: 'char_b', kind: 'op' }]);
+      a.setFieldUnits([
+        { id: 11, side: 'ally', spine: 'model_other', voice: 'char_a', kind: 'op', skillIndex: 2 },
+        { id: 12, side: 'ally', spine: 'char_b', kind: 'op' },
+      ]);
       a.handleBattleEvents([['deploy', 11]]);
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(a.voiceNode?.url, '/v/a_start.mp3', 'the first operator deployed says 行动出发');
       a.handleBattleEvents([['deploy', 12]]);
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(a.voiceNode?.url, '/v/a_start.mp3', 'a 部署 line never interrupts it (lower priority)');
-      a._stopVoice(); a.voiceGate.reset();
-      a.handleBattleEvents([['engage', 11], ['skill', 12, 1]]);
+      a._stopVoice();
+      a.voiceGate.reset();
+      a.handleBattleEvents([
+        ['engage', 11],
+        ['skill', 12, 1],
+      ]);
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(a.voiceNode?.url, '/v/a_face.mp3', '首次接敌 ⇒ 行动开始 (a 作战中 line never interrupts it)');
-      a._stopVoice(); a.voiceGate.reset();
+      a._stopVoice();
+      a.voiceGate.reset();
       a.handleBattleEvents([['skill', 11, 1]]);
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(a.voiceNode?.url, '/v/a_s3.mp3', '作战中N follows the unit skillIndex (2 ⇒ 作战中3)');
-      a._stopVoice(); a.voiceGate.reset();
+      a._stopVoice();
+      a.voiceGate.reset();
       a.handleBattleEvents([['skill', 12, 1]]);
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(a.voiceNode?.url, '/v/b_s1.mp3', 'a unit without skillIndex falls back to 作战中1');
-      a._stopVoice(); a.voiceGate.reset();
+      a._stopVoice();
+      a.voiceGate.reset();
       a.setFieldUnits([{ id: 21, side: 'ally', spine: 'char_a', kind: 'op' }]);
       a.handleBattleEvents([['deploy', 21]]);
       await new Promise((r) => setTimeout(r, 10));
@@ -879,40 +1218,58 @@ describe('operator battle voice', () => {
     globalThis.fetch = async (u) => {
       if (fail.has(u)) return { ok: false, status: 404 };
       const h = held.get(u);
-      if (h) { held.delete(u); await h; }   // the manager caches per URL, so only the first call waits
+      if (h) {
+        held.delete(u);
+        await h;
+      } // the manager caches per URL, so only the first call waits
       return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
     };
     const tick = () => new Promise((r) => setTimeout(r, 10));
     try {
-      const vm = { audio: { sfx: { ui: {}, battle: {}, units: {} }, voice: {
-        char_a: { place: '/v/a_p1.mp3', start: '/v/a_start.mp3', faceEnemy: '/v/a_face.mp3', select: '/v/a_sel.mp3' },
-      } } };
+      const vm = {
+        audio: {
+          sfx: { ui: {}, battle: {}, units: {} },
+          voice: {
+            char_a: {
+              place: '/v/a_p1.mp3',
+              start: '/v/a_start.mp3',
+              faceEnemy: '/v/a_face.mp3',
+              select: '/v/a_sel.mp3',
+            },
+          },
+        },
+      };
       const a = new AudioManager({ win: fw.win, getManifest: () => vm });
-      a.voiceGate = new VoiceGate({ gapMs: 0 });   // the gap itself is covered above
+      a.voiceGate = new VoiceGate({ gapMs: 0 }); // the gap itself is covered above
       a.install();
       fw.fire('pointerdown');
       await tick();
       // 部署 (20) starts with its LOAD HELD OPEN, so 行动出发 (100) takes the channel over while it is still loading
       let openA;
-      held.set('/v/a_p1.mp3', new Promise((r) => { openA = r; }));
+      held.set(
+        '/v/a_p1.mp3',
+        new Promise((r) => {
+          openA = r;
+        }),
+      );
       assert.equal(a.voice('char_a', 'place', { unitKey: 1 }), true);
       assert.equal(a.voice('char_a', 'start', { unitKey: 2 }), true, 'a higher priority line takes the channel over');
       await tick();
       assert.equal(a.voiceNode?.url, '/v/a_start.mp3', 'the replacement is on air');
-      openA();                                     // the preempted line's load finally finishes
+      openA(); // the preempted line's load finally finishes
       await tick();
       assert.equal(a.voiceNode?.url, '/v/a_start.mp3', 'a stale callback never starts its own line');
       assert.equal(a.voice('char_a', 'place', { unitKey: 3 }), false, 'and never freed the channel it lost');
 
       // the safety timer / onended of a line that was STOPPED must not free the line that replaced it either
-      const ringing = a.voiceNode;                 // 行动出发 on air
-      a._stopVoice();                              // the stop path releases the gate itself and moves the token on
+      const ringing = a.voiceNode; // 行动出发 on air
+      a._stopVoice(); // the stop path releases the gate itself and moves the token on
       assert.equal(a.voice('char_a', 'place', { unitKey: 4 }), true, 'the channel is free again');
       await tick();
       const now = a.voiceNode;
       assert.equal(now?.url, '/v/a_p1.mp3');
-      ringing.src.onended?.();                     // the stopped line's own end lands late (or its safety timer fires)
-      ringing.src.onended?.();                     // …and a second time, like timer + onended both firing
+      ringing.src.onended?.(); // the stopped line's own end lands late (or its safety timer fires)
+      ringing.src.onended?.(); // …and a second time, like timer + onended both firing
       await tick();
       assert.equal(a.voiceNode, now, 'the line on air is untouched');
       assert.equal(a.voice('char_a', 'place', { unitKey: 5 }), false, 'and its channel is still held');
@@ -921,11 +1278,19 @@ describe('operator battle voice', () => {
       fail.add('/v/a_sel.mp3');
       a._stopVoice();
       assert.equal(a.voice('char_a', 'select', { unitKey: 6 }), true);
-      assert.equal(a.voice('char_a', 'place', { unitKey: 7 }), true, 'a higher priority line takes over while it loads');
+      assert.equal(
+        a.voice('char_a', 'place', { unitKey: 7 }),
+        true,
+        'a higher priority line takes over while it loads',
+      );
       await tick();
       assert.equal(a.voiceNode?.url, '/v/a_p1.mp3');
       await tick();
-      assert.equal(a.voice('char_a', 'place', { unitKey: 8 }), false, 'the failed load kept out of the newest line\'s way');
+      assert.equal(
+        a.voice('char_a', 'place', { unitKey: 8 }),
+        false,
+        "the failed load kept out of the newest line's way",
+      );
     } finally {
       globalThis.fetch = origFetch;
     }
@@ -937,27 +1302,79 @@ describe('operator battle voice', () => {
 function fakeWindow() {
   const listeners = new Map();
   const made = { sources: 0, started: 0 };
-  class Param { constructor() { this.value = 1; } setValueAtTime(v) { this.value = v; } linearRampToValueAtTime(v) { this.value = v; } setTargetAtTime(v) { this.value = v; } cancelScheduledValues() {} }
-  class Node { connect() {} disconnect() {} }
-  class Gain extends Node { constructor() { super(); this.gain = new Param(); } }
-  class Src extends Node { constructor() { super(); this.playbackRate = new Param(); made.sources++; } start() { made.started++; } stop() {} }
+  class Param {
+    constructor() {
+      this.value = 1;
+    }
+    setValueAtTime(v) {
+      this.value = v;
+    }
+    linearRampToValueAtTime(v) {
+      this.value = v;
+    }
+    setTargetAtTime(v) {
+      this.value = v;
+    }
+    cancelScheduledValues() {}
+  }
+  class Node {
+    connect() {}
+    disconnect() {}
+  }
+  class Gain extends Node {
+    constructor() {
+      super();
+      this.gain = new Param();
+    }
+  }
+  class Src extends Node {
+    constructor() {
+      super();
+      this.playbackRate = new Param();
+      made.sources++;
+    }
+    start() {
+      made.started++;
+    }
+    stop() {}
+  }
   class Ctx {
-    constructor() { this.currentTime = 0; this.state = 'running'; this.destination = new Node(); }
-    createGain() { return new Gain(); }
-    createBufferSource() { return new Src(); }
-    decodeAudioData(ab, ok) { ok({ duration: 1.5 }); }
-    resume() { return Promise.resolve(); }
-    suspend() { return Promise.resolve(); }
+    constructor() {
+      this.currentTime = 0;
+      this.state = 'running';
+      this.destination = new Node();
+    }
+    createGain() {
+      return new Gain();
+    }
+    createBufferSource() {
+      return new Src();
+    }
+    decodeAudioData(ab, ok) {
+      ok({ duration: 1.5 });
+    }
+    resume() {
+      return Promise.resolve();
+    }
+    suspend() {
+      return Promise.resolve();
+    }
   }
   return {
     made,
     win: {
       AudioContext: Ctx,
       document: { hidden: false, addEventListener() {} },
-      addEventListener(t, fn) { listeners.set(t, fn); },
-      removeEventListener(t) { listeners.delete(t); },
+      addEventListener(t, fn) {
+        listeners.set(t, fn);
+      },
+      removeEventListener(t) {
+        listeners.delete(t);
+      },
     },
-    fire(t) { listeners.get(t)?.(); },
+    fire(t) {
+      listeners.get(t)?.();
+    },
   };
 }
 
@@ -979,10 +1396,14 @@ describe('AudioManager', () => {
     const origFetch = globalThis.fetch;
     let finishRequest;
     let markRequested;
-    const requested = new Promise((resolve) => { markRequested = resolve; });
+    const requested = new Promise((resolve) => {
+      markRequested = resolve;
+    });
     globalThis.fetch = () => {
       markRequested();
-      return new Promise((resolve) => { finishRequest = resolve; });
+      return new Promise((resolve) => {
+        finishRequest = resolve;
+      });
     };
     try {
       const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
@@ -1004,7 +1425,10 @@ describe('AudioManager', () => {
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
     const urls = [];
-    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     try {
       const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
       a.install();
@@ -1024,9 +1448,20 @@ describe('AudioManager', () => {
       await new Promise((r) => setTimeout(r, 10));
       assert.equal(fw.made.started, before, 'prep → combat shares the loop');
       // battle events map to unit sounds (UnitInfo.spine = char id)
-      const charId = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('char_') && normalAttackSfx(k, manifest.audio.sfx.units[k].attack));
-      a.setFieldUnits([{ id: 1, side: 'ally', spine: charId }, { id: 2, side: 'enemy', spine: 'enemy_nope' }]);
-      a.handleBattleEvents([['atk', 1, 2, 'arrow'], ['dmg', 2, 100, 'phys'], ['die', 2], ['spawn', { id: 3, side: 'enemy', spine: 'x' }], ['bounty', 'p', 1]]);
+      const charId = Object.keys(manifest.audio.sfx.units).find(
+        (k) => k.startsWith('char_') && normalAttackSfx(k, manifest.audio.sfx.units[k].attack),
+      );
+      a.setFieldUnits([
+        { id: 1, side: 'ally', spine: charId },
+        { id: 2, side: 'enemy', spine: 'enemy_nope' },
+      ]);
+      a.handleBattleEvents([
+        ['atk', 1, 2, 'arrow'],
+        ['dmg', 2, 100, 'phys'],
+        ['die', 2],
+        ['spawn', { id: 3, side: 'enemy', spine: 'x' }],
+        ['bounty', 'p', 1],
+      ]);
       await new Promise((r) => setTimeout(r, 10));
       assert.ok(asked(urls, manifest.audio.sfx.units[charId].attack));
       assert.ok(asked(urls, manifest.audio.sfx.battle.enemyDie), 'fallback death sound');
@@ -1043,7 +1478,10 @@ describe('AudioManager', () => {
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
     const urls = [];
-    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     const tick = () => new Promise((r) => setTimeout(r, 10));
     const lobby = manifest.audio.bgm.lobby.loop;
     const prep = manifest.audio.bgm.prep.loop;
@@ -1057,7 +1495,10 @@ describe('AudioManager', () => {
       await tick();
       assert.equal(a.unlocked, true);
       assert.equal(a.bgmSilent, true);
-      assert.ok(!asked(urls, lobby) && !asked(urls, manifest.audio.bgm.lobby.intro), 'muted: nothing fetched at unlock');
+      assert.ok(
+        !asked(urls, lobby) && !asked(urls, manifest.audio.bgm.lobby.intro),
+        'muted: nothing fetched at unlock',
+      );
       a.playBgm('prep');
       await tick();
       assert.ok(!asked(urls, prep), 'muted: a phase change fetches nothing');
@@ -1099,10 +1540,14 @@ describe('AudioManager', () => {
   test('fetch failures are swallowed', async () => {
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
-    globalThis.fetch = async () => { throw new Error('offline'); };
+    globalThis.fetch = async () => {
+      throw new Error('offline');
+    };
     const origWarn = console.warn;
     let warns = 0;
-    console.warn = () => { warns++; };
+    console.warn = () => {
+      warns++;
+    };
     try {
       const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
       a.install();
@@ -1117,14 +1562,19 @@ describe('AudioManager', () => {
       console.warn = origWarn;
     }
   });
-  test('a served manifest\'s content-hashed audio URL is fetched as /media/~<hash>/…, falling back to the hashed .mp3 URL', async () => {
+  test("a served manifest's content-hashed audio URL is fetched as /media/~<hash>/…, falling back to the hashed .mp3 URL", async () => {
     const H = '0123456789abcdef';
     const raw = manifest.audio.bgm.prep.loop.replace(/^\/assets\//, `/assets/~${H}/`);
     const served = { ...manifest, audio: { ...manifest.audio, bgm: { ...manifest.audio.bgm, prep: { loop: raw } } } };
     const fw = fakeWindow();
     const urls = [];
     const origFetch = globalThis.fetch;
-    globalThis.fetch = async (u) => { urls.push(u); return u.startsWith('/media/') ? { ok: false, status: 404 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return u.startsWith('/media/')
+        ? { ok: false, status: 404 }
+        : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     try {
       const a = new AudioManager({ win: fw.win, getManifest: () => served });
       a.install();
@@ -1163,7 +1613,9 @@ describe('AudioManager', () => {
         assert.ok(first !== -1, '先试无扩展名路径');
         assert.ok(fallback !== -1, '404 后回退到原地址');
         assert.ok(first < fallback, '顺序必须是先 /media/ 再原地址');
-      } finally { globalThis.fetch = origFetch; }
+      } finally {
+        globalThis.fetch = origFetch;
+      }
     }
 
     // 第一发 200：不该再去碰带扩展名的地址（否则白白多一次请求，也正是 IDM 会拦的那个 URL）
@@ -1171,7 +1623,10 @@ describe('AudioManager', () => {
       const fw = fakeWindow();
       const urls = [];
       const origFetch = globalThis.fetch;
-      globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+      globalThis.fetch = async (u) => {
+        urls.push(u);
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+      };
       try {
         const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
         a.install();
@@ -1180,7 +1635,9 @@ describe('AudioManager', () => {
         await new Promise((r) => setTimeout(r, 25));
         assert.ok(urls.includes(media), '走了 /media/');
         assert.ok(!urls.includes(raw), '/media/ 成功就不该再请求 .mp3 地址');
-      } finally { globalThis.fetch = origFetch; }
+      } finally {
+        globalThis.fetch = origFetch;
+      }
     }
 
     // 第一发 200 但内容不是音频：有些静态托管对不存在的路径回 200 + index.html，解码会静默失败，也要回退。
@@ -1196,7 +1653,11 @@ describe('AudioManager', () => {
           ok: true,
           status: 200,
           headers: { get: (n) => (n.toLowerCase() === 'content-type' ? 'text/html; charset=utf-8' : null) },
-          body: { cancel: async () => { cancelled += 1; } },
+          body: {
+            cancel: async () => {
+              cancelled += 1;
+            },
+          },
           arrayBuffer: async () => new ArrayBuffer(8),
         };
       };
@@ -1208,7 +1669,9 @@ describe('AudioManager', () => {
         await new Promise((r) => setTimeout(r, 25));
         assert.ok(urls.includes(raw), '内容不是音频时回退到原地址');
         assert.equal(cancelled, 1, '丢掉那个用不上的响应，别把连接挂着');
-      } finally { globalThis.fetch = origFetch; }
+      } finally {
+        globalThis.fetch = origFetch;
+      }
     }
 
     // /media/ 直接给出 audio/*（服务端真实行为）：不回退，也不去 cancel 一个能用的响应
@@ -1223,7 +1686,11 @@ describe('AudioManager', () => {
           ok: true,
           status: 200,
           headers: { get: (n) => (n.toLowerCase() === 'content-type' ? 'audio/mpeg' : null) },
-          body: { cancel: async () => { cancelled += 1; } },
+          body: {
+            cancel: async () => {
+              cancelled += 1;
+            },
+          },
           arrayBuffer: async () => new ArrayBuffer(8),
         };
       };
@@ -1236,7 +1703,9 @@ describe('AudioManager', () => {
         assert.ok(urls.includes(media));
         assert.ok(!urls.includes(raw), 'audio/* 就是成功，不该再回退');
         assert.equal(cancelled, 0);
-      } finally { globalThis.fetch = origFetch; }
+      } finally {
+        globalThis.fetch = origFetch;
+      }
     }
   });
 
@@ -1245,13 +1714,23 @@ describe('AudioManager', () => {
   // same batch, or the next — so `handleBattleEvents` used to skip the cue for good: that first cast was silent and every
   // later one played. The cue is held and answered once, when the unit is tracked (`_track`); it never outlives its field.
   test('a cast that arrives before its unit is known is held and plays once when the unit is tracked', () => {
-    const vm = { audio: { sfx: { ui: {}, battle: {}, units: { char_a: { skill: '/s/a_skill.mp3' } } },
-      voice: { char_a: { skill3: '/v/a_s3.mp3' } } } };
+    const vm = {
+      audio: {
+        sfx: { ui: {}, battle: {}, units: { char_a: { skill: '/s/a_skill.mp3' } } },
+        voice: { char_a: { skill3: '/v/a_s3.mp3' } },
+      },
+    };
     const a = new AudioManager({ win: null, getManifest: () => vm });
-    a.ctx = {};                                   // unlocked: every path below is the real one
-    const played = [], voiced = [];
-    a._play = (url) => { played.push(url); };     // the cue itself, and the 作战中 line that goes with it
-    a.voice = (charId, slot, o) => { voiced.push([charId, slot, o.unitKey]); return true; };
+    a.ctx = {}; // unlocked: every path below is the real one
+    const played = [],
+      voiced = [];
+    a._play = (url) => {
+      played.push(url);
+    }; // the cue itself, and the 作战中 line that goes with it
+    a.voice = (charId, slot, o) => {
+      voiced.push([charId, slot, o.unitKey]);
+      return true;
+    };
     /** UnitInfo of the operator `char_a` (spine = the sfx.units key; skillIndex picks its 作战中N slot). */
     const info = (id, skillIndex) => ({ id, side: 'ally', spine: 'char_a', kind: 'op', skillIndex });
 
@@ -1261,11 +1740,18 @@ describe('AudioManager', () => {
     a.handleBattleEvents([['spawn', info(8, 2)]]);
     assert.deepEqual(played, ['/s/a_skill.mp3'], 'the held cast plays as soon as the unit is tracked');
     assert.deepEqual(voiced, [['char_a', 'skill3', 8]], 'with the 作战中N line its skillIndex picks');
-    a.handleBattleEvents([['skill', 7, 1], ['atk', 7, 8, 'none'], ['spawn', info(7, 0)]]);
+    a.handleBattleEvents([
+      ['skill', 7, 1],
+      ['atk', 7, 8, 'none'],
+      ['spawn', info(7, 0)],
+    ]);
     assert.equal(played.length, 2, 'the same batch: the cast waits for the spawn of its own batch');
     assert.deepEqual(voiced.at(-1), ['char_a', 'skill1', 7]);
     // (2) once: a unit that is told about again (a repeated spawn) never replays it; a later cast plays directly
-    a.handleBattleEvents([['spawn', info(8, 2)], ['spawn', info(7, 0)]]);
+    a.handleBattleEvents([
+      ['spawn', info(8, 2)],
+      ['spawn', info(7, 0)],
+    ]);
     assert.equal(played.length, 2, 'no second cue for the held cast');
     a.handleBattleEvents([['skill', 8, 1]]);
     assert.equal(played.length, 3, 'a later cast of a known unit plays through');
@@ -1282,15 +1768,17 @@ describe('AudioManager', () => {
     const a = new AudioManager({ win: null, getManifest: () => vm });
     a.ctx = {};
     const played = [];
-    a._play = (url) => { played.push(url); };
+    a._play = (url) => {
+      played.push(url);
+    };
     a.voice = () => true;
     const info = (id) => ({ id, side: 'ally', spine: 'char_a', kind: 'op' });
-    a.handleBattleEvents([['skill', 9, 1]]);          // a cast whose unit never appeared on this field
+    a.handleBattleEvents([['skill', 9, 1]]); // a cast whose unit never appeared on this field
     assert.equal(a.pendingSkill.size, 1);
-    a.setFieldUnits([info(9)]);                       // another battle: unit ids are per battle, 9 is a different unit
+    a.setFieldUnits([info(9)]); // another battle: unit ids are per battle, 9 is a different unit
     assert.equal(a.pendingSkill.size, 0, 'the field change drops the hold');
     a.handleBattleEvents([['spawn', info(9)]]);
-    assert.deepEqual(played, [], 'the old field\'s cast never sounds in the new one');
+    assert.deepEqual(played, [], "the old field's cast never sounds in the new one");
     // the hold is bounded: casts of units that never appear cannot pile up
     for (let id = 100; id < 400; id++) a.handleBattleEvents([['skill', id, 1]]);
     assert.ok(a.pendingSkill.size <= 64, `${a.pendingSkill.size} holds`);
@@ -1302,13 +1790,16 @@ describe('AudioManager', () => {
     // `sim/battle/deploy.js` runs `skill.reset()` (→ `activate` → `['skill', id, 1]`) BEFORE it emits
     // `['spawn', unitInfo]` — three events earlier in 宴's case (a status and an fx come between). Fed to the audio as
     // the socket delivers it, that cast used to be dropped for good.
-    const chessId = 'chess_char_1_18_a';   // 宴 (char_337_utage): a deploy-timed skill with a skill sound
+    const chessId = 'chess_char_1_18_a'; // 宴 (char_337_utage): a deploy-timed skill with a skill sound
     const h = makeBattle({ seed: 7, autoFinish: false, timeLimit: 5, units: [{ chessId, row: 9, col: 5 }] });
     h.step(3);
     const ev = h.events;
     const iCast = ev.findIndex((e) => e[0] === 'skill' && e[2]);
     const iSpawn = ev.findIndex((e) => e[0] === 'spawn');
-    assert.ok(iCast >= 0 && iSpawn > iCast, `the sim emits the deploy-tick cast before the unit info (${iCast} < ${iSpawn})`);
+    assert.ok(
+      iCast >= 0 && iSpawn > iCast,
+      `the sim emits the deploy-tick cast before the unit info (${iCast} < ${iSpawn})`,
+    );
     // the cast's sound, resolved as `unit()` does (the equipped skill's own ON_SKILL_START file, else its `skill`)
     const info = ev[iSpawn][1];
     const rec = manifest.audio.sfx.units[info.spine];
@@ -1317,7 +1808,9 @@ describe('AudioManager', () => {
     const played = [];
     const a = new AudioManager({ win: null, getManifest: () => manifest });
     a.ctx = {};
-    a._play = (u) => { played.push(u); };
+    a._play = (u) => {
+      played.push(u);
+    };
     a.voice = () => true;
     a.handleBattleEvents(ev);
     assert.equal(played.filter((u) => u === url).length, 1, 'the cast of the deployment is heard, exactly once');
@@ -1333,13 +1826,23 @@ describe('impact sounds (user playtest #4 item 6)', () => {
     const fw = fakeWindow();
     const urls = [];
     const origFetch = globalThis.fetch;
-    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
     a.install();
     fw.fire('pointerdown');
     a.setFieldUnits(units);
     const settle = () => new Promise((r) => setTimeout(r, 5));
-    return { a, urls, settle, restore: () => { globalThis.fetch = origFetch; } };
+    return {
+      a,
+      urls,
+      settle,
+      restore: () => {
+        globalThis.fetch = origFetch;
+      },
+    };
   }
 
   test('an operator never plays a skill-mode file (_d / _h / _s) as its normal attack or impact; enemies keep their _h', () => {
@@ -1358,40 +1861,66 @@ describe('impact sounds (user playtest #4 item 6)', () => {
   });
 
   test('a heal never makes the healer the author of the next damage on the healed ally', async () => {
-    const enemyId = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('enemy_') && manifest.audio.sfx.units[k].hit);
+    const enemyId = Object.keys(manifest.audio.sfx.units).find(
+      (k) => k.startsWith('enemy_') && manifest.audio.sfx.units[k].hit,
+    );
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: AGOAT2 }, { id: 2, side: 'ally', kind: 'chess', spine: 'char_x' },
+      { id: 1, side: 'ally', kind: 'chess', spine: AGOAT2 },
+      { id: 2, side: 'ally', kind: 'chess', spine: 'char_x' },
       { id: 3, side: 'enemy', kind: 'enemy', spine: enemyId },
     ]);
     try {
       // 她的技能形态（_s）文件：这条断言要盯住它们一个都没响，所以先确认音效表里真的有 _s ——
       // 否则集合为空，断言会永远成立、形同虚设。
-      const ownSkill = Object.values(manifest.audio.sfx.units[AGOAT2]).filter((x) => typeof x === 'string' && /_s\.mp3$/.test(x));
+      const ownSkill = Object.values(manifest.audio.sfx.units[AGOAT2]).filter(
+        (x) => typeof x === 'string' && /_s\.mp3$/.test(x),
+      );
       assert.ok(ownSkill.length > 0, '前提：她的音效表里确实有 _s（技能形态）文件');
-      a.handleBattleEvents([['atk', 1, 2, 'orb'], ['heal', 2, 300], ['dmg', 2, 120, 'phys'], ['dmg', 2, 80, 'arts']]);
+      a.handleBattleEvents([
+        ['atk', 1, 2, 'orb'],
+        ['heal', 2, 300],
+        ['dmg', 2, 120, 'phys'],
+        ['dmg', 2, 80, 'arts'],
+      ]);
       await settle();
       assert.ok(asked(urls, manifest.audio.sfx.units[AGOAT2].attack), 'her cast sound');
       assert.ok(!asked(urls, manifest.audio.sfx.units[AGOAT2].hit), 'no impact sound of hers on the ally');
       assert.ok(!ownSkill.some((p) => asked(urls, p)), 'nothing of her S3');
       // a hostile attack still authors its impact — once, and only for a real hit (not an element gauge fill)
-      a.handleBattleEvents([['atk', 3, 2, 'none'], ['dmg', 2, 900, 'burn']]);
+      a.handleBattleEvents([
+        ['atk', 3, 2, 'none'],
+        ['dmg', 2, 900, 'burn'],
+      ]);
       await settle();
       assert.ok(!asked(urls, manifest.audio.sfx.units[enemyId].hit), 'a gauge fill is no impact');
       a.handleBattleEvents([['dmg', 2, 200, 'phys']]);
       await settle();
       assert.equal(askedCount(urls, manifest.audio.sfx.units[enemyId].hit), 1, 'the impact');
-      a.limiter.lastByUnit.clear(); a.limiter.lastByUrl.clear();
+      a.limiter.lastByUnit.clear();
+      a.limiter.lastByUrl.clear();
       a.handleBattleEvents([['dmg', 2, 50, 'phys']]);
       await settle();
-      assert.equal(askedCount(urls, manifest.audio.sfx.units[enemyId].hit), 1, 'a later tick is not the same attack\'s impact');
-    } finally { restore(); }
+      assert.equal(
+        askedCount(urls, manifest.audio.sfx.units[enemyId].hit),
+        1,
+        "a later tick is not the same attack's impact",
+      );
+    } finally {
+      restore();
+    }
   });
 
   test('a chain bounce plays no attack sound of the previous target; a stale attack is no impact', async () => {
-    const enemyId = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('enemy_') && manifest.audio.sfx.units[k].attack && manifest.audio.sfx.units[k].hit);
-    const charId = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('char_') && normalAttackSfx(k, manifest.audio.sfx.units[k].hit) && manifest.audio.sfx.units[k].hit);
+    const enemyId = Object.keys(manifest.audio.sfx.units).find(
+      (k) => k.startsWith('enemy_') && manifest.audio.sfx.units[k].attack && manifest.audio.sfx.units[k].hit,
+    );
+    const charId = Object.keys(manifest.audio.sfx.units).find(
+      (k) =>
+        k.startsWith('char_') && normalAttackSfx(k, manifest.audio.sfx.units[k].hit) && manifest.audio.sfx.units[k].hit,
+    );
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: charId }, { id: 5, side: 'enemy', kind: 'enemy', spine: enemyId },
+      { id: 1, side: 'ally', kind: 'chess', spine: charId },
+      { id: 5, side: 'enemy', kind: 'enemy', spine: enemyId },
       { id: 6, side: 'enemy', kind: 'enemy', spine: enemyId },
     ]);
     const perf = globalThis.performance;
@@ -1405,8 +1934,11 @@ describe('impact sounds (user playtest #4 item 6)', () => {
       fakeNow += 4000;
       a.handleBattleEvents([['dmg', 5, 100, 'phys']]);
       await settle();
-      assert.ok(!asked(urls, manifest.audio.sfx.units[charId].hit), '4 s later: not that attack\'s impact');
-    } finally { globalThis.performance = perf; restore(); }
+      assert.ok(!asked(urls, manifest.audio.sfx.units[charId].hit), "4 s later: not that attack's impact");
+    } finally {
+      globalThis.performance = perf;
+      restore();
+    }
   });
 });
 
@@ -1415,36 +1947,57 @@ describe('impact sounds (user playtest #4 item 6)', () => {
 // pickModeAttacks). 赤刃明霄陈's S3 slashes are the other half of the same idea: the mode's IMPACT differs too (`hits`,
 // pickModeHits) — without it her S3 still landed with p_imp_hljdswd_n, i.e. it sounded like her normal attack. Both
 // tables play only while that skill is active (the ['skill', id, 1] / 0 events).
-describe('the running skill\'s own attack / impact sound (sfx.units[id].attacks / hits)', () => {
+describe("the running skill's own attack / impact sound (sfx.units[id].attacks / hits)", () => {
   const LEIZI2 = 'char_1043_leizi2';
   const CHEN3 = 'char_1050_chen3';
-  const enemyId = () => Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('enemy_') && manifest.audio.sfx.units[k].attack);
+  const enemyId = () =>
+    Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('enemy_') && manifest.audio.sfx.units[k].attack);
   async function rig(units) {
     const fw = fakeWindow();
     const urls = [];
     const origFetch = globalThis.fetch;
-    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
     a.install();
     fw.fire('pointerdown');
     a.setFieldUnits(units);
     const settle = () => new Promise((r) => setTimeout(r, 5));
-    return { a, urls, settle, restore: () => { globalThis.fetch = origFetch; } };
+    return {
+      a,
+      urls,
+      settle,
+      restore: () => {
+        globalThis.fetch = origFetch;
+      },
+    };
   }
-  const clear = (a) => { a.limiter.lastByUnit.clear(); a.limiter.lastByUrl.clear(); };
+  const clear = (a) => {
+    a.limiter.lastByUnit.clear();
+    a.limiter.lastByUrl.clear();
+  };
   // …and forget the decoded buffers too: these assertions count REQUESTS, and a sound the manager already holds is
   // played from the cache without a second fetch (a real battle hears it either way).
-  const fresh = (a) => { clear(a); a.buffers.clear(); };
+  const fresh = (a) => {
+    clear(a);
+    a.buffers.clear();
+  };
   /** One attack plus the impact that belongs to it (the dmg inside IMPACT_WINDOW_MS). */
-  const swingAndHit = (a) => a.handleBattleEvents([['atk', 1, 2, 'none'], ['dmg', 2, 120, 'phys']]);
+  const swingAndHit = (a) =>
+    a.handleBattleEvents([
+      ['atk', 1, 2, 'none'],
+      ['dmg', 2, 120, 'phys'],
+    ]);
 
-
-  test('司霆惊蛰 S3: her attack rings the S3 mode\'s file while the skill runs, and only then', async () => {
+  test("司霆惊蛰 S3: her attack rings the S3 mode's file while the skill runs, and only then", async () => {
     const u = manifest.audio.sfx.units[LEIZI2];
     assert.equal(u.attack, undefined, '前提：她没有普通形态的攻击音（这正是那次「没有音效」）');
     assert.ok(u.attacks['2'] && /_s\.mp3$/.test(u.attacks['2']), '前提：清单带 S3 形态的攻击音');
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: LEIZI2, skillIndex: 2 }, { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
+      { id: 1, side: 'ally', kind: 'chess', spine: LEIZI2, skillIndex: 2 },
+      { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
     ]);
     try {
       // 技能没开（解放者本就不攻击，模拟里也不会发 atk；真发了也仍然是静的）
@@ -1469,14 +2022,19 @@ describe('the running skill\'s own attack / impact sound (sfx.units[id].attacks 
       a.handleBattleEvents([['atk', 1, 2, 'none']]);
       await settle();
       assert.equal(askedCount(urls, u.attacks['2']), before + 1, '技能结束后又静音');
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 
   test('a unit with both banks: the mode file inside the skill, its normal attack outside it', async () => {
-    const id = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('char_') && manifest.audio.sfx.units[k].attack && manifest.audio.sfx.units[k].attacks?.['2']);
+    const id = Object.keys(manifest.audio.sfx.units).find(
+      (k) => k.startsWith('char_') && manifest.audio.sfx.units[k].attack && manifest.audio.sfx.units[k].attacks?.['2'],
+    );
     const u = manifest.audio.sfx.units[id];
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: id, skillIndex: 2 }, { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
+      { id: 1, side: 'ally', kind: 'chess', spine: id, skillIndex: 2 },
+      { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
     ]);
     try {
       a.handleBattleEvents([['atk', 1, 2, 'none']]);
@@ -1489,28 +2047,39 @@ describe('the running skill\'s own attack / impact sound (sfx.units[id].attacks 
       await settle();
       assert.equal(askedCount(urls, u.attacks['2']), 1, `${id}: 技能期间响形态音`);
       assert.equal(askedCount(urls, u.attack), 1, `${id}: 形态音取代、而不是叠加普通攻击音`);
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 
   test('a unit whose manifest has no attacks table for that slot keeps its normal bank (and no crash)', async () => {
-    const id = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('char_') && manifest.audio.sfx.units[k].attack && !manifest.audio.sfx.units[k].attacks?.['2']);
+    const id = Object.keys(manifest.audio.sfx.units).find(
+      (k) => k.startsWith('char_') && manifest.audio.sfx.units[k].attack && !manifest.audio.sfx.units[k].attacks?.['2'],
+    );
     const u = manifest.audio.sfx.units[id];
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: id, skillIndex: 2 }, { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
+      { id: 1, side: 'ally', kind: 'chess', spine: id, skillIndex: 2 },
+      { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
     ]);
     try {
       a.handleBattleEvents([['skill', 1, 1]]);
       a.handleBattleEvents([['atk', 1, 2, 'none']]);
       await settle();
       assert.equal(askedCount(urls, u.attack), 1, `${id}: 没有形态音就用普通攻击音`);
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 
   test('赤刃明霄陈 S3: 挥砍与斩击都用 S3 的 `_s` 对，技能外回到普通 `_n` 对', async () => {
     const u = manifest.audio.sfx.units[CHEN3];
-    assert.ok(u.attacks['2'] && u.hits['2'] && /_s\.mp3$/.test(u.attacks['2']) && /_s\.mp3$/.test(u.hits['2']), '前提：清单带 S3 的挥砍与斩击');
+    assert.ok(
+      u.attacks['2'] && u.hits['2'] && /_s\.mp3$/.test(u.attacks['2']) && /_s\.mp3$/.test(u.hits['2']),
+      '前提：清单带 S3 的挥砍与斩击',
+    );
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: CHEN3, skillIndex: 2 }, { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
+      { id: 1, side: 'ally', kind: 'chess', spine: CHEN3, skillIndex: 2 },
+      { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
     ]);
     try {
       fresh(a);
@@ -1519,7 +2088,7 @@ describe('the running skill\'s own attack / impact sound (sfx.units[id].attacks 
       assert.equal(askedCount(urls, u.attack), 1, '技能外：普通挥砍');
       assert.equal(askedCount(urls, u.hit), 1, '技能外：普通命中');
       fresh(a);
-      a.handleBattleEvents([['skill', 1, 1]]);       // S3 开启
+      a.handleBattleEvents([['skill', 1, 1]]); // S3 开启
       swingAndHit(a);
       await settle();
       assert.equal(askedCount(urls, u.attacks['2']), 1, 'S3：挥砍换成 S3 的');
@@ -1527,20 +2096,23 @@ describe('the running skill\'s own attack / impact sound (sfx.units[id].attacks 
       assert.equal(askedCount(urls, u.attack), 1, 'S3：没有叠加普通挥砍');
       assert.equal(askedCount(urls, u.hit), 1, 'S3：没有叠加普通命中');
       fresh(a);
-      a.handleBattleEvents([['skill', 1, 0]]);       // S3 结束
+      a.handleBattleEvents([['skill', 1, 0]]); // S3 结束
       swingAndHit(a);
       await settle();
       assert.equal(askedCount(urls, u.attack), 2, '技能结束：普通挥砍回来了');
       assert.equal(askedCount(urls, u.hit), 2, '技能结束：普通命中回来了');
       assert.equal(askedCount(urls, u.hits['2']), 1, '技能结束：不再用 S3 的斩击');
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 
-  test('a mode without a hits entry keeps the unit\'s normal impact while the skill runs', async () => {
+  test("a mode without a hits entry keeps the unit's normal impact while the skill runs", async () => {
     const u = manifest.audio.sfx.units[LEIZI2];
     assert.ok(u.attacks['2'] && !u.hits?.['2'], '前提：她的 S3 有挥砍、没有命中 bank（官方就没有）');
     const { a, urls, settle, restore } = await rig([
-      { id: 1, side: 'ally', kind: 'chess', spine: LEIZI2, skillIndex: 2 }, { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
+      { id: 1, side: 'ally', kind: 'chess', spine: LEIZI2, skillIndex: 2 },
+      { id: 2, side: 'enemy', kind: 'enemy', spine: enemyId() },
     ]);
     try {
       a.handleBattleEvents([['skill', 1, 1]]);
@@ -1548,7 +2120,9 @@ describe('the running skill\'s own attack / impact sound (sfx.units[id].attacks 
       await settle();
       assert.equal(askedCount(urls, u.attacks['2']), 1, 'S3 的挥砍');
       assert.equal(askedCount(urls, u.hit), 1, '命中仍是普通的那条');
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -1567,12 +2141,23 @@ describe('漏怪 sound', () => {
     const fw = fakeWindow();
     const urls = [];
     const origFetch = globalThis.fetch;
-    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    globalThis.fetch = async (u) => {
+      urls.push(u);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
     const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
     a.install();
     fw.fire('pointerdown');
     const settle = () => new Promise((r) => setTimeout(r, 10));
-    return { a, fw, urls, settle, restore: () => { globalThis.fetch = origFetch; } };
+    return {
+      a,
+      fw,
+      urls,
+      settle,
+      restore: () => {
+        globalThis.fetch = origFetch;
+      },
+    };
   }
 
   test('an escaped enemy plays the original stage exit alarm — and no death sound (a leak is not a `die`)', async () => {
@@ -1585,7 +2170,9 @@ describe('漏怪 sound', () => {
       await settle();
       assert.ok(asked(urls, url), `漏怪 plays ${url}`);
       assert.equal(askedCount(urls, manifest.audio.sfx.battle.enemyDie), 0, 'a leak is not a death — no death sound');
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 
   test('leaks of one disaster are ONE alarm (the cue is 1.44 s long), a later one rings again', async () => {
@@ -1598,7 +2185,14 @@ describe('漏怪 sound', () => {
       // the plays themselves, not the fetches: the buffer is cached after the first one
       const before = fw.made.started;
       // six more at once — a wiped board, or a 联防 the helpers could not hold
-      a.handleBattleEvents([['leak', 2], ['leak', 3], ['leak', 4], ['leak', 5], ['leak', 6], ['leak', 7]]);
+      a.handleBattleEvents([
+        ['leak', 2],
+        ['leak', 3],
+        ['leak', 4],
+        ['leak', 5],
+        ['leak', 6],
+        ['leak', 7],
+      ]);
       await settle();
       assert.equal(fw.made.started - before, 0, 'one disaster never stacks alarms (the official bank allows 1)');
       // a genuine later leak is a new disaster and rings again, once the cue (1.44 s) has finished
@@ -1607,6 +2201,8 @@ describe('漏怪 sound', () => {
       await settle();
       assert.equal(fw.made.started - before, 1, 'a later leak rings again');
       assert.ok(a.limiter.active <= a.limiter.maxVoices);
-    } finally { restore(); }
+    } finally {
+      restore();
+    }
   });
 });

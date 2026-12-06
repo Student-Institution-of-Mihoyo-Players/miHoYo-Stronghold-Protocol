@@ -12,10 +12,15 @@ function setup(t, reply) {
   store.set({ ...initialState, room, match });
   t.after(() => store.set(previous));
   const sent = [];
-  t.mock.method(net, 'request', async (type) => { sent.push(type); return reply(type); });
+  t.mock.method(net, 'request', async (type) => {
+    sent.push(type);
+    return reply(type);
+  });
   return { room, match, sent };
 }
-const refuse = (code) => { throw Object.assign(new Error(code), { code }); };
+const refuse = (code) => {
+  throw Object.assign(new Error(code), { code });
+};
 
 test('a timed-out match leave keeps the current match and does not proceed to room leave', async (t) => {
   const s = setup(t, () => refuse('TIMEOUT'));
@@ -36,7 +41,10 @@ test('offline is a failed request, not evidence that the server already released
 test('failed room leave after WRONG_PHASE preserves the latest waiting-room state', async (t) => {
   const waiting = { code: 'QTES', mode: 'solo', inMatch: false };
   const s = setup(t, (type) => {
-    if (type === 'g.leave') { store.set({ room: waiting, match: emptyMatch() }); return refuse('WRONG_PHASE'); }
+    if (type === 'g.leave') {
+      store.set({ room: waiting, match: emptyMatch() });
+      return refuse('WRONG_PHASE');
+    }
     return refuse('TIMEOUT');
   });
   await quitMatch();
@@ -62,7 +70,7 @@ test('already absent server context remains an idempotent successful exit', asyn
 });
 
 test('wrong match phase followed by an accepted room leave still clears context', async (t) => {
-  const s = setup(t, type => type === 'g.leave' ? refuse('WRONG_PHASE') : { t: 'ok' });
+  const s = setup(t, (type) => (type === 'g.leave' ? refuse('WRONG_PHASE') : { t: 'ok' }));
   await quitMatch();
   assert.equal(store.get().room, null);
   assert.equal(store.get().match.public, null);
@@ -70,7 +78,7 @@ test('wrong match phase followed by an accepted room leave still clears context'
 });
 
 test('an acknowledged departure is conclusive even when a redundant request would disconnect', async (t) => {
-  const s = setup(t, type => type === 'g.leave' ? { t: 'ok' } : refuse('DISCONNECTED'));
+  const s = setup(t, (type) => (type === 'g.leave' ? { t: 'ok' } : refuse('DISCONNECTED')));
   await quitMatch();
   assert.equal(store.get().room, null);
   assert.equal(store.get().match.public, null);

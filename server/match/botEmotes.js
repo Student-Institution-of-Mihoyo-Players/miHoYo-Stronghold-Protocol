@@ -18,9 +18,15 @@ export function sendEmote(m, p, id) {
 }
 export function onHumanEmote(m, senderId, id) {
   if (!BOT_EMOTES_ON || !hasHumans(m) || !m.order.some((p) => p.playerId === senderId && !p.isBot)) return false;
-  const replies = { [E('thanks')]: E('noproblem'), [E('sorry')]: E('noproblem'),
-    [E('nice_cooperate')]: E('thanks'), [E('happy')]: E('happy'), [E('call')]: E('playingcool'),
-    [E('playingcool')]: E('happy'), [E('sad')]: E('sad') };
+  const replies = {
+    [E('thanks')]: E('noproblem'),
+    [E('sorry')]: E('noproblem'),
+    [E('nice_cooperate')]: E('thanks'),
+    [E('happy')]: E('happy'),
+    [E('call')]: E('playingcool'),
+    [E('playingcool')]: E('happy'),
+    [E('sad')]: E('sad'),
+  };
   const reply = replies[id];
   if (!reply) return false;
   return m.order.some((p) => p.isBot && sendEmote(m, p, reply)); // at most one reply, skipping cooling bots
@@ -34,10 +40,14 @@ export function onStartUnite(m, plan) {
 export function pickSettleEmote(m, p) {
   const r = m.lastResults.get(p.playerId);
   if (!r) return null;
-  const ranked = m.alivePlayers().filter((q) => m.lastResults.has(q.playerId)).sort((a, b) => {
-    const ar = m.lastResults.get(a.playerId), br = m.lastResults.get(b.playerId);
-    return (br.killed || 0) - (ar.killed || 0) || (br.damageDealt || 0) - (ar.damageDealt || 0);
-  });
+  const ranked = m
+    .alivePlayers()
+    .filter((q) => m.lastResults.has(q.playerId))
+    .sort((a, b) => {
+      const ar = m.lastResults.get(a.playerId),
+        br = m.lastResults.get(b.playerId);
+      return (br.killed || 0) - (ar.killed || 0) || (br.damageDealt || 0) - (ar.damageDealt || 0);
+    });
   if (ranked.length > 1 && ranked[0] === p && r.killed > 0) return E('call');
   const leaks = (r.leaked || []).filter((l) => l && l.counted !== false).length;
   if (leaks > 0) return E('scared');
@@ -49,21 +59,26 @@ export function onSettle(m) {
   if (!BOT_EMOTES_ON || !hasHumans(m) || m._botEmotesSettledRound === m.round) return false;
   m._botEmotesSettledRound = m.round;
   let sent = false;
-  for (const p of m.alivePlayers()) if (p.isBot) {
-    if (sendEmote(m, p, pickSettleEmote(m, p))) sent = true;
-  }
+  for (const p of m.alivePlayers())
+    if (p.isBot) {
+      if (sendEmote(m, p, pickSettleEmote(m, p))) sent = true;
+    }
   return sent;
 }
 export function onMerge(m, p, info) {
   if (!BOT_EMOTES_ON || !hasHumans(m) || !p?.isBot || !p.alive || info?.kind !== 'chess') return false;
-  const counts = m._botEmotesMerges ??= new Map();
+  const counts = (m._botEmotesMerges ??= new Map());
   const n = (counts.get(p.playerId) || 0) + 1;
   counts.set(p.playerId, n);
   return n === 3 && sendEmote(m, p, E('scared'));
 }
 export function onGiftTicker(m, recipient, fromPlayerId) {
   // Display names are not unique identities; use the trusted source player id.
-  return !!m.order.some((p) => p.playerId === fromPlayerId && !p.isBot && p !== recipient)
-    && sendEmote(m, recipient, E('thanks'));
+  return (
+    !!m.order.some((p) => p.playerId === fromPlayerId && !p.isBot && p !== recipient) &&
+    sendEmote(m, recipient, E('thanks'))
+  );
 }
-export function resetRoundCounters(m) { m._botEmotesMerges?.clear(); }
+export function resetRoundCounters(m) {
+  m._botEmotesMerges?.clear();
+}

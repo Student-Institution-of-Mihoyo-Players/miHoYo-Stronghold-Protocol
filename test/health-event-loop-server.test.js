@@ -10,8 +10,14 @@ import assert from 'node:assert/strict';
 import { startServer } from '../server/index.js';
 
 let savedSample;
-beforeEach(() => { savedSample = process.env.SP_LOOP_SAMPLE; process.env.SP_LOOP_SAMPLE = '1'; });
-afterEach(() => { if (savedSample === undefined) delete process.env.SP_LOOP_SAMPLE; else process.env.SP_LOOP_SAMPLE = savedSample; });
+beforeEach(() => {
+  savedSample = process.env.SP_LOOP_SAMPLE;
+  process.env.SP_LOOP_SAMPLE = '1';
+});
+afterEach(() => {
+  if (savedSample === undefined) delete process.env.SP_LOOP_SAMPLE;
+  else process.env.SP_LOOP_SAMPLE = savedSample;
+});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -22,7 +28,9 @@ test('a real server samples the loop with no worker pool and leaves /healthz alo
       const line = a.join(' ');
       if (line.startsWith('[loop]')) lines.push(line);
     },
-    warn: () => {}, error: () => {}, debug: () => {},
+    warn: () => {},
+    error: () => {},
+    debug: () => {},
   };
   const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, log, loopSample: { windowMs: 40 } });
   try {
@@ -33,13 +41,25 @@ test('a real server samples the loop with no worker pool and leaves /healthz alo
     while (lines.length < 2 && performance.now() < deadline) await sleep(40);
     assert.ok(lines.length >= 2, `the window line is printed (${lines.length})`);
     const [line] = lines;
-    for (const field of ['p50=', 'p95=', 'p99=', 'max=', 'cpu=', 'mem=', 'rooms=', 'humans=', 'matches=', 'spectators=']) {
+    for (const field of [
+      'p50=',
+      'p95=',
+      'p99=',
+      'max=',
+      'cpu=',
+      'mem=',
+      'rooms=',
+      'humans=',
+      'matches=',
+      'spectators=',
+    ]) {
       assert.ok(line.includes(field), `the line carries ${field}: ${line}`);
     }
     // it is a local log, not a new public field
     const health = await (await fetch(`${srv.url}/healthz`)).json();
     assert.equal(health.ok, true);
-    for (const key of ['loop', 'eventLoop', 'p99', 'delay']) assert.equal(health[key], undefined, `/healthz has no ${key}`);
+    for (const key of ['loop', 'eventLoop', 'p99', 'delay'])
+      assert.equal(health[key], undefined, `/healthz has no ${key}`);
   } finally {
     await srv.close();
   }
@@ -54,17 +74,26 @@ test('SP_LOOP_SAMPLE=0 switches the sampler off', async () => {
   try {
     assert.equal(srv.eventLoop, null, 'no sampler at all');
     await sleep(120);
-    assert.deepEqual(lines.filter((l) => l.startsWith('[loop]')), [], 'and no loop lines');
+    assert.deepEqual(
+      lines.filter((l) => l.startsWith('[loop]')),
+      [],
+      'and no loop lines',
+    );
   } finally {
     await srv.close();
-    if (saved == null) delete process.env.SP_LOOP_SAMPLE; else process.env.SP_LOOP_SAMPLE = saved;
+    if (saved == null) delete process.env.SP_LOOP_SAMPLE;
+    else process.env.SP_LOOP_SAMPLE = saved;
   }
 });
 
 test('the sampler reports a phase for the window it is asked about', async () => {
   const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, loopSample: { windowMs: 5000 } });
   try {
-    srv.lobby.rooms.set('phase-test', { seats: [], spectators: [], match: { phase: 'BATTLE', _rehearsalTasks: new Map([['x', {}]]) } });
+    srv.lobby.rooms.set('phase-test', {
+      seats: [],
+      spectators: [],
+      match: { phase: 'BATTLE', _rehearsalTasks: new Map([['x', {}]]) },
+    });
     const record = srv.eventLoop.report();
     srv.lobby.rooms.delete('phase-test');
     assert.equal(record.phase, 'BATTLE');
@@ -87,9 +116,12 @@ test('closing the server stops the sampler', async () => {
   assert.equal(sampler.running, false, 'no timer survives close');
 });
 
-
 test('an unset sample setting allocates no monitor', async () => {
   delete process.env.SP_LOOP_SAMPLE;
   const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
-  try { assert.equal(srv.eventLoop, null); } finally { await srv.close(); }
+  try {
+    assert.equal(srv.eventLoop, null);
+  } finally {
+    await srv.close();
+  }
 });

@@ -8,7 +8,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BANNER_KEYS, COLOR_KEYS, UNWIRED_IMAGE_SLOTS, VOICE_TRIGGERS, WIRED_IMAGE_SLOTS, assessTheme,
+  BANNER_KEYS,
+  COLOR_KEYS,
+  UNWIRED_IMAGE_SLOTS,
+  VOICE_TRIGGERS,
+  WIRED_IMAGE_SLOTS,
+  assessTheme,
 } from '../../shared/uiTheme.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -28,11 +33,15 @@ function walk(dir, prefix = '') {
 
 /** Width and height from a PNG or WebP header (what the browser's decode measures on import). */
 function imageSize(buf) {
-  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47)
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
   if (buf.length > 30 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
     const kind = buf.toString('ascii', 12, 16);
     if (kind === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
-    if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return { width: 1 + (b & 0x3fff), height: 1 + ((b >>> 14) & 0x3fff) }; }
+    if (kind === 'VP8L') {
+      const b = buf.readUInt32LE(21);
+      return { width: 1 + (b & 0x3fff), height: 1 + ((b >>> 14) & 0x3fff) };
+    }
     if (kind === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
   }
   return null;
@@ -40,12 +49,14 @@ function imageSize(buf) {
 
 test('the example pack imports whole: every key it writes is used, nothing refused, no stray file', () => {
   const jsonText = readFileSync(join(DEMO, 'theme.json'), 'utf8');
-  const files = walk(DEMO).filter((f) => f !== 'theme.json').map((path) => {
-    const buf = readFileSync(join(DEMO, path));
-    const dim = /\.(png|webp)$/i.test(path) ? imageSize(buf) : null;
-    if (/\.(png|webp)$/i.test(path)) assert.ok(dim, `${path}: a readable image header`);
-    return dim ? { path, size: buf.length, ...dim, measured: true } : { path, size: buf.length };
-  });
+  const files = walk(DEMO)
+    .filter((f) => f !== 'theme.json')
+    .map((path) => {
+      const buf = readFileSync(join(DEMO, path));
+      const dim = /\.(png|webp)$/i.test(path) ? imageSize(buf) : null;
+      if (/\.(png|webp)$/i.test(path)) assert.ok(dim, `${path}: a readable image header`);
+      return dim ? { path, size: buf.length, ...dim, measured: true } : { path, size: buf.length };
+    });
   const r = assessTheme({ jsonText, files });
   assert.equal(r.ok, true, r.code);
   assert.equal(r.id, 'neon-dusk-demo');
@@ -54,10 +65,20 @@ test('the example pack imports whole: every key it writes is used, nothing refus
   assert.deepEqual(r.unused.images, []);
   assert.deepEqual(r.unused.banners, []);
   assert.deepEqual(r.unused.keys, []);
-  assert.deepEqual(Object.keys(r.images).sort(), ['chess_frame_normal', 'countdown', 'hud_player_info', 'prep_ready', 'shop_main']);
+  assert.deepEqual(Object.keys(r.images).sort(), [
+    'chess_frame_normal',
+    'countdown',
+    'hud_player_info',
+    'prep_ready',
+    'shop_main',
+  ]);
   assert.deepEqual(r.images.prep_ready.slice, [16, 16, 16, 16]);
   assert.deepEqual(Object.keys(r.banners).sort(), ['battleEnd', 'coop']);
-  assert.deepEqual(r.character.spine, { skel: 'character/neon.json', atlas: 'character/neon.atlas', textures: ['character/neon.png'] });
+  assert.deepEqual(r.character.spine, {
+    skel: 'character/neon.json',
+    atlas: 'character/neon.atlas',
+    textures: ['character/neon.png'],
+  });
   const total = files.reduce((n, f) => n + f.size, 0);
   assert.ok(total < 64 * 1024, `the example stays small (${total} bytes)`);
 });
@@ -68,7 +89,11 @@ test('the example Spine: a 3.8 skeleton with Idle / Happy / Talk, every attachme
   const atlas = readFileSync(join(DEMO, 'character/neon.atlas'), 'utf8').split(/\r?\n/);
   assert.match(skel.skeleton.spine, /^3\.8\./);
   assert.deepEqual(Object.keys(skel.animations).sort(), ['Happy', 'Idle', 'Talk']);
-  assert.equal(atlas.find((l) => l.trim()), 'neon.png', 'the page is the texture theme.json lists');
+  assert.equal(
+    atlas.find((l) => l.trim()),
+    'neon.png',
+    'the page is the texture theme.json lists',
+  );
   const regions = new Set(atlas.filter((l) => l && !l.startsWith(' ') && !l.includes(':') && !l.endsWith('.png')));
   for (const skin of skel.skins) {
     for (const [slot, byName] of Object.entries(skin.attachments)) {
@@ -77,7 +102,8 @@ test('the example Spine: a 3.8 skeleton with Idle / Happy / Talk, every attachme
   }
   const bones = new Set(skel.bones.map((b) => b.name));
   for (const slot of skel.slots) assert.ok(bones.has(slot.bone), `slot ${slot.name} hangs on a bone`);
-  for (const anim of Object.values(skel.animations)) for (const bone of Object.keys(anim.bones || {})) assert.ok(bones.has(bone));
+  for (const anim of Object.values(skel.animations))
+    for (const bone of Object.keys(anim.bones || {})) assert.ok(bones.has(bone));
 });
 
 test('the guide names every colour key, image slot, banner and voice trigger the client accepts', () => {
@@ -86,7 +112,13 @@ test('the guide names every colour key, image slot, banner and voice trigger the
     const range = /^(.*_)\d$/.exec(key); // shop_level_3 → `shop_level_1` … `shop_level_6`
     return !!range && GUIDE.includes(`\`${range[1]}1\``) && GUIDE.includes(`\`${range[1]}6\``);
   };
-  const keys = [...COLOR_KEYS, ...WIRED_IMAGE_SLOTS, ...UNWIRED_IMAGE_SLOTS, ...BANNER_KEYS, ...Object.keys(VOICE_TRIGGERS)];
+  const keys = [
+    ...COLOR_KEYS,
+    ...WIRED_IMAGE_SLOTS,
+    ...UNWIRED_IMAGE_SLOTS,
+    ...BANNER_KEYS,
+    ...Object.keys(VOICE_TRIGGERS),
+  ];
   const missing = keys.filter((k) => !named(k));
   assert.deepEqual(missing, [], 'docs/THEME-GUIDE.md lists them (update its tables with docs/THEMES.md)');
   assert.ok(GUIDE.includes('](examples/ui-theme-demo/theme.json)'), 'the guide links its example pack');

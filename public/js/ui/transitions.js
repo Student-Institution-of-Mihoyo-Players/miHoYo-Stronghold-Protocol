@@ -19,7 +19,10 @@ export function useRise(value, ms = 700, fresh = false) {
   useEffect(() => {
     const was = prev.current;
     prev.current = !!value;
-    if (!value) { setOn(false); return undefined; }
+    if (!value) {
+      setOn(false);
+      return undefined;
+    }
     if (was || reducedMotion()) return undefined;
     setOn(true);
     const id = setTimeout(() => setOn(false), ms);

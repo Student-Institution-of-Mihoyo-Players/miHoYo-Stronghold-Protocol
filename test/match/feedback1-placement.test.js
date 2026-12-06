@@ -18,12 +18,25 @@
 // that covers the enemy road; every other melee unit stays on the ground.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDeployMap, canPlace as boardCanPlace, legalTiles, positionClass, placeClass, tileKey, ownerRangeKeys } from '../../server/match/board.js';
+import {
+  buildDeployMap,
+  canPlace as boardCanPlace,
+  legalTiles,
+  positionClass,
+  placeClass,
+  tileKey,
+  ownerRangeKeys,
+} from '../../server/match/board.js';
 import { PLACE_ON_RANGED, meleeOnHighGround } from '../../shared/highGround.js';
 import { ERR } from '../../shared/constants.js';
 import { DATA, makeMatch, give, giveItem, checkInvariants, chessOfTier } from './harness.js';
 import { botPrep, planLayout, fieldModel } from '../../server/match/bot.js';
-import { placementContext, canPlace as clientCanPlace, boardTargets, deployMap as clientDeployMap } from '../../public/js/ui/gameLogic.js';
+import {
+  placementContext,
+  canPlace as clientCanPlace,
+  boardTargets,
+  deployMap as clientDeployMap,
+} from '../../public/js/ui/gameLogic.js';
 import { makeBattle } from '../helpers/battleHarness.js';
 import { renderMessage } from '../../shared/i18n.js';
 
@@ -50,15 +63,21 @@ function prep(stageId = STAGE, seed = 11) {
 const move = (m, uid, to, dir) => m.handle('p_0', { t: 'g.move', uid, to, ...(dir ? { dir } : {}) });
 const board = (r, c) => ({ area: 'board', row: r, col: c });
 const stackOf = (ps, id) => [...ps.hand, ...ps.temp].find((p) => p && p.kind === 'token' && p.id === id) ?? null;
-const clientCtx = (m, ps, field = 'normal') => placementContext({
-  priv: ps.privateView(), stage: m.stage, editable: true, field,
-  getChess: (id) => DATA.chess[id] ?? null, getToken: (id) => DATA.tokens[id] ?? null, getItem: (id) => DATA.items[id] ?? null,
-});
+const clientCtx = (m, ps, field = 'normal') =>
+  placementContext({
+    priv: ps.privateView(),
+    stage: m.stage,
+    editable: true,
+    field,
+    getChess: (id) => DATA.chess[id] ?? null,
+    getToken: (id) => DATA.tokens[id] ?? null,
+    getItem: (id) => DATA.items[id] ?? null,
+  });
 
 // ---------------------------------------------------------------------------------------------------------------------
 // #3 the pool
 
-test('#3 board.js: no deploy class on 战场#08\'s 深水区 — normal field, both boss halves; the client\'s map agrees', () => {
+test("#3 board.js: no deploy class on 战场#08's 深水区 — normal field, both boss halves; the client's map agrees", () => {
   const st = DATA.stages[STAGE];
   const n = buildDeployMap(st);
   for (const k of WATER) assert.equal(n.get(k), undefined, `normal ${k}`);
@@ -74,8 +93,16 @@ test('#3 board.js: no deploy class on 战场#08\'s 深水区 — normal field, b
 
 test('#3 g.move: neither a melee nor a ranged operator nor a summon goes into the water (BAD_TILE); the client refuses and never lights it', () => {
   const { m, ps } = prep();
-  const melee = give(m, ps, chessOfTier(1, MELEE).find((x) => m.pool.has(x)));
-  const ranged = give(m, ps, chessOfTier(1, RANGED).find((x) => m.pool.has(x)));
+  const melee = give(
+    m,
+    ps,
+    chessOfTier(1, MELEE).find((x) => m.pool.has(x)),
+  );
+  const ranged = give(
+    m,
+    ps,
+    chessOfTier(1, RANGED).find((x) => m.pool.has(x)),
+  );
   for (const k of WATER) {
     const [r, c] = k.split(',').map(Number);
     assert.equal(move(m, melee.uid, board(r, c)).error, ERR.BAD_TILE, `melee ${k}`);
@@ -103,7 +130,9 @@ test('#3 g.move: neither a melee nor a ranged operator nor a summon goes into th
 test('#3 act1 m05 (season 1, inactive): a 特制水上平台 makes its 深水区 deployable for any unit; the raw level files agree', () => {
   const st = DATA.stages.act1autochess_m05;
   const map = buildDeployMap(st);
-  const platforms = st.devices.filter((d) => d.role === 'waterPlatform' && d.active).map((d) => tileKey(d.pos[0], d.pos[1]));
+  const platforms = st.devices
+    .filter((d) => d.role === 'waterPlatform' && d.active)
+    .map((d) => tileKey(d.pos[0], d.pos[1]));
   for (const k of platforms) {
     const [r, c] = k.split(',').map(Number);
     if (r < 9 || r > 12 || c < 2 || c > 10) continue;
@@ -121,7 +150,10 @@ test('#3 bots never put a piece into the water (layout planner and full bot prep
     for (const ps of h.m.players.values()) {
       if (!ps.isBot || !ps.alive) continue;
       if (!ps.ready) botPrep(h.m, ps);
-      for (const k of ps.board.keys()) { pieces++; assert.ok(!WATER.includes(k), `R${round} ${ps.playerId}: a piece on ${k}`); }
+      for (const k of ps.board.keys()) {
+        pieces++;
+        assert.ok(!WATER.includes(k), `R${round} ${ps.playerId}: a piece on ${k}`);
+      }
       const plan = planLayout(h.m, ps, ps.allChess());
       for (const k of plan.values()) assert.ok(!WATER.includes(k), `plan on ${k}`);
     }
@@ -137,10 +169,11 @@ test('#3 bots never put a piece into the water (layout planner and full bot prep
 test('#9 data: 狼群 and 流形 are owner-range summons (token text "只能部署在召唤者攻击范围内"), no other hand summon is', () => {
   assert.equal(DATA.tokens[WOLF].ownerRange, true);
   assert.equal(DATA.tokens[MANIFOLD].ownerRange, true);
-  for (const t of Object.values(DATA.tokens)) if (t.placeable && t.tokenId !== WOLF && t.tokenId !== MANIFOLD) assert.ok(!t.ownerRange, t.name);
+  for (const t of Object.values(DATA.tokens))
+    if (t.placeable && t.tokenId !== WOLF && t.tokenId !== MANIFOLD) assert.ok(!t.ownerRange, t.name);
 });
 
-test('#9 g.move: 伺夜\'s 狼群 only on a tile of her attack range (rotated grid of her tile + facing); outside → BAD_TILE', () => {
+test("#9 g.move: 伺夜's 狼群 only on a tile of her attack range (rotated grid of her tile + facing); outside → BAD_TILE", () => {
   const { m, ps } = prep();
   const vigil = give(m, ps, VIGIL);
   assert.deepEqual(move(m, vigil.uid, board(10, 4), 'RIGHT'), { ok: true });
@@ -148,7 +181,13 @@ test('#9 g.move: 伺夜\'s 狼群 only on a tile of her attack range (rotated gr
   const range = ownerRangeKeys(DATA.chess[VIGIL].rangeGrid, 10, 4, 'RIGHT');
   assert.ok(range.has('11,5') && range.has('9,7') && !range.has('10,3') && !range.has('12,4'));
   // behind her / two rows down: outside the 3-row, 4-column range
-  for (const [r, c] of [[10, 3], [12, 4], [12, 5], [9, 8]]) assert.equal(move(m, wolf.uid, board(r, c)).error, ERR.BAD_TILE, `outside ${r},${c}`);
+  for (const [r, c] of [
+    [10, 3],
+    [12, 4],
+    [12, 5],
+    [9, 8],
+  ])
+    assert.equal(move(m, wolf.uid, board(r, c)).error, ERR.BAD_TILE, `outside ${r},${c}`);
   assert.ok(stackOf(ps, WOLF), 'still in the hand');
   assert.deepEqual(move(m, wolf.uid, board(11, 5)), { ok: true }, 'inside the range');
   const placed = ps.board.get('11,5');
@@ -190,9 +229,14 @@ test('#9 full visible bench: a re-orientation is refused (HAND_FULL); moving the
   assert.equal(stackOf(ps, WOLF), null, 'its only copy is placed: no stack left to return onto');
   const toasts = [];
   const toast = m.toast.bind(m);
-  m.toast = (p, kind, text) => { toasts.push(renderMessage(text)); return toast(p, kind, text); }; // string or msg()
+  m.toast = (p, kind, text) => {
+    toasts.push(renderMessage(text));
+    return toast(p, kind, text);
+  }; // string or msg()
   // One distinct golden per empty slot: goldens do not merge, and each base stays within its shared cap.
-  const fillers = Object.values(DATA.items).filter((r) => r.isGolden && r.itemType === 'EQUIP' && (m.gd.itemPoolCopies(r.id) ?? 0) >= 2).map((r) => r.id);
+  const fillers = Object.values(DATA.items)
+    .filter((r) => r.isGolden && r.itemType === 'EQUIP' && (m.gd.itemPoolCopies(r.id) ?? 0) >= 2)
+    .map((r) => r.id);
   let n = 0;
   while (ps.hand.includes(null)) giveItem(m, ps, fillers[n++]);
   while (ps.temp.includes(null)) giveItem(m, ps, fillers[n++], 'temp');
@@ -236,9 +280,17 @@ test('#9 swaps: a summon dragged onto its tactician, or an operator onto the sum
   assert.equal(ps.board.get('10,4'), wolf);
   assert.equal(ps.board.get('11,4'), vigil);
   // another operator dragged onto the wolf would send the wolf to that operator's tile: outside → refused
-  const other = give(m, ps, chessOfTier(1, MELEE).find((x) => m.pool.has(x)));
+  const other = give(
+    m,
+    ps,
+    chessOfTier(1, MELEE).find((x) => m.pool.has(x)),
+  );
   assert.deepEqual(move(m, other.uid, board(12, 3)), { ok: true });
-  assert.equal(move(m, other.uid, board(10, 4)).error, ERR.BAD_TILE, '(12,3) is outside 伺夜\'s range (she stands on (11,4) now)');
+  assert.equal(
+    move(m, other.uid, board(10, 4)).error,
+    ERR.BAD_TILE,
+    "(12,3) is outside 伺夜's range (she stands on (11,4) now)",
+  );
   assert.deepEqual(move(m, other.uid, board(12, 5)), { ok: true });
   assert.deepEqual(move(m, other.uid, board(10, 4)), { ok: true }, '(12,5) is inside: the wolf moves there');
   assert.equal(ps.board.get('12,5'), wolf);
@@ -246,21 +298,29 @@ test('#9 swaps: a summon dragged onto its tactician, or an operator onto the sum
   m.dispose();
 });
 
-test('#9 the client mirrors it: the drag highlights of 狼群 / 流形 are exactly the free legal tiles of the owner\'s range', () => {
+test("#9 the client mirrors it: the drag highlights of 狼群 / 流形 are exactly the free legal tiles of the owner's range", () => {
   const { m, ps } = prep();
   const vigil = give(m, ps, VIGIL);
   assert.deepEqual(move(m, vigil.uid, board(10, 4), 'RIGHT'), { ok: true });
   const mly = give(m, ps, MLYSS);
   assert.deepEqual(move(m, mly.uid, board(12, 8), 'LEFT'), { ok: true });
   const map = buildDeployMap(m.stage);
-  for (const [owner, tid, dir, at] of [[vigil, WOLF, 'RIGHT', [10, 4]], [mly, MANIFOLD, 'LEFT', [12, 8]]]) {
+  for (const [owner, tid, dir, at] of [
+    [vigil, WOLF, 'RIGHT', [10, 4]],
+    [mly, MANIFOLD, 'LEFT', [12, 8]],
+  ]) {
     const ctx = clientCtx(m, ps);
     const tok = stackOf(ps, tid);
     assert.ok(tok, tid);
     const range = ownerRangeKeys(DATA.chess[owner.id].rangeGrid, at[0], at[1], dir);
     const pos = positionClass(DATA.tokens[tid]);
-    const want = legalTiles(map, pos).map(([r, c]) => tileKey(r, c)).filter((k) => range.has(k) && !ps.board.has(k)).sort();
-    const lit = boardTargets(ctx, tok.uid).legal.map(([r, c]) => tileKey(r, c)).sort();
+    const want = legalTiles(map, pos)
+      .map(([r, c]) => tileKey(r, c))
+      .filter((k) => range.has(k) && !ps.board.has(k))
+      .sort();
+    const lit = boardTargets(ctx, tok.uid)
+      .legal.map(([r, c]) => tileKey(r, c))
+      .sort();
     assert.deepEqual(lit, want, `${tid} highlights`);
     assert.ok(want.length > 0);
     // every lit tile is accepted by the server, every other deployable tile refused
@@ -279,7 +339,7 @@ test('#9 the client mirrors it: the drag highlights of 狼群 / 流形 are exact
   m.dispose();
 });
 
-test('#9 bots place 狼群 / 流形 only inside their owner\'s range', () => {
+test("#9 bots place 狼群 / 流形 only inside their owner's range", () => {
   let placed = 0;
   for (const seed of [3, 8, 21]) {
     const h = makeMatch({ mode: 'coop', humans: 1, bots: 1, seed }).start();
@@ -332,33 +392,59 @@ const toHand = (m, ps, p) => move(m, p.uid, { area: 'hand', idx: ps.hand.findInd
  * hidden this season (never in the pool): a player cannot set their loadout (shared/protocol.js checkLoadout), so they
  * are tried with their defaults (elite: HOK-X / PUS-X).
  */
-const loadoutsOf = (id) => (DATA.chess[DATA.chess[id].baseId].isHidden ? [null]
-  : [null, 'none', ...(DATA.chess[DATA.chess[id].baseId].goldenId ? DATA.chess[DATA.chess[DATA.chess[id].baseId].goldenId].modules : []).map((x) => x.uniEquipId)]);
+const loadoutsOf = (id) =>
+  DATA.chess[DATA.chess[id].baseId].isHidden
+    ? [null]
+    : [
+        null,
+        'none',
+        ...(DATA.chess[DATA.chess[id].baseId].goldenId
+          ? DATA.chess[DATA.chess[DATA.chess[id].baseId].goldenId].modules
+          : []
+        ).map((x) => x.uniEquipId),
+      ];
 
 test('高台 data: no chess stores placement; 「可以放置于远程位」 is the trait of exactly the six 钩索师 / 推击手 records, and every module keeps it', () => {
-  assert.equal(Object.values(DATA.chess).some((c) => c.placement !== undefined), false);
+  assert.equal(
+    Object.values(DATA.chess).some((c) => c.placement !== undefined),
+    false,
+  );
   for (const t of Object.values(DATA.tokens)) assert.equal(t.placement, undefined, t.tokenId);
-  const widened = Object.values(DATA.chess).filter((c) => meleeOnHighGround(c)).map((c) => c.chessId).sort();
+  const widened = Object.values(DATA.chess)
+    .filter((c) => meleeOnHighGround(c))
+    .map((c) => c.chessId)
+    .sort();
   assert.deepEqual(widened, HOLDERS.slice().sort());
-  const flagged = Object.values(DATA.chess).filter((c) => c.placeOnRanged === true).map((c) => c.chessId).sort();
+  const flagged = Object.values(DATA.chess)
+    .filter((c) => c.placeOnRanged === true)
+    .map((c) => c.chessId)
+    .sort();
   assert.deepEqual(flagged, HOLDERS.slice().sort(), 'placeOnRanged is exactly those six');
   for (const id of HOLDERS) {
     const c = DATA.chess[id];
     assert.equal(c.position, 'MELEE', id);
     assert.ok(['钩索师', '推击手'].includes(c.subProfessionName), id);
-    for (const x of c.modules || []) assert.ok(x.traitOverride.desc.includes(PLACE_ON_RANGED), `${id} ${x.typeName} keeps the line`);
+    for (const x of c.modules || [])
+      assert.ok(x.traitOverride.desc.includes(PLACE_ON_RANGED), `${id} ${x.typeName} keeps the line`);
   }
   // the module text never adds the line to anybody else (教官 Y "可以额外部署在远程位" is a talent, not the trait)
   for (const c of Object.values(DATA.chess)) {
     if (HOLDERS.includes(c.chessId)) continue;
-    for (const x of c.modules || []) assert.ok(!(x.traitOverride?.desc || '').includes(PLACE_ON_RANGED), `${c.chessId} ${x.typeName}`);
+    for (const x of c.modules || [])
+      assert.ok(!(x.traitOverride?.desc || '').includes(PLACE_ON_RANGED), `${c.chessId} ${x.typeName}`);
   }
   assert.equal(DATA.chess[GLAD_E].modules.find((x) => x.uniEquipId === HOK_Y).typeName, 'HOK-Y');
 });
 
 test('高台 table: every trait holder, normal and elite, with its default, no module or any module, may take each 高台; a 重装 is refused; ranged unchanged', () => {
   const { m, ps } = prep(HIGH_STAGE);
-  assert.deepEqual([...ps.deployMap()].filter(([, cls]) => cls === 'ranged').map(([k]) => k).sort(), HIGH);
+  assert.deepEqual(
+    [...ps.deployMap()]
+      .filter(([, cls]) => cls === 'ranged')
+      .map(([k]) => k)
+      .sort(),
+    HIGH,
+  );
   for (const id of HOLDERS) {
     const p = give(m, ps, id);
     for (const module of loadoutsOf(id)) {
@@ -376,15 +462,27 @@ test('高台 table: every trait holder, normal and elite, with its default, no m
     }
     ps.setLoadout({});
   }
-  const tank = give(m, ps, chessOfTier(1, TANK).find((x) => m.pool.has(x)));
-  const ranged = give(m, ps, chessOfTier(1, RANGED).find((x) => m.pool.has(x)));
+  const tank = give(
+    m,
+    ps,
+    chessOfTier(1, TANK).find((x) => m.pool.has(x)),
+  );
+  const ranged = give(
+    m,
+    ps,
+    chessOfTier(1, RANGED).find((x) => m.pool.has(x)),
+  );
   for (const k of HIGH) {
     const [r, c] = rc(k);
     assert.equal(move(m, tank.uid, board(r, c)).error, ERR.BAD_TILE, `重装 → ${k}`);
   }
   assert.deepEqual(move(m, tank.uid, board(9, 3)), { ok: true }, 'the 重装 on the ground');
   assert.deepEqual(move(m, ranged.uid, board(10, 4)), { ok: true }, 'ranged on the 高台');
-  assert.deepEqual(move(m, ranged.uid, board(9, 4)), { ok: true }, 'ranged on the ground (there is no ground-only tile)');
+  assert.deepEqual(
+    move(m, ranged.uid, board(9, 4)),
+    { ok: true },
+    'ranged on the ground (there is no ground-only tile)',
+  );
   assert.equal(move(m, ranged.uid, board(9, 6)).error, ERR.BAD_TILE, 'ranged refused on a non-deployable tile');
   checkInvariants(m);
   m.dispose();
@@ -393,15 +491,36 @@ test('高台 table: every trait holder, normal and elite, with its default, no m
 test('高台 client: drag highlights = the server for every trait holder under any module; a 重装 keeps "近战单位只能部署在地面"', () => {
   const { m, ps } = prep(HIGH_STAGE);
   const holders = HOLDERS.map((id) => give(m, ps, id));
-  const tank = give(m, ps, chessOfTier(1, TANK).find((x) => m.pool.has(x)));
-  const ranged = give(m, ps, chessOfTier(1, RANGED).find((x) => m.pool.has(x)));
+  const tank = give(
+    m,
+    ps,
+    chessOfTier(1, TANK).find((x) => m.pool.has(x)),
+  );
+  const ranged = give(
+    m,
+    ps,
+    chessOfTier(1, RANGED).find((x) => m.pool.has(x)),
+  );
   const map = ps.deployMap();
-  for (const loadout of [{}, { [GLAD_N]: { module: HOK_Y } }, { [GLAD_N]: { module: HOK_X } }, { [GLAD_N]: { module: 'none' } }]) {
+  for (const loadout of [
+    {},
+    { [GLAD_N]: { module: HOK_Y } },
+    { [GLAD_N]: { module: HOK_X } },
+    { [GLAD_N]: { module: 'none' } },
+  ]) {
     assert.equal(ps.setLoadout(loadout), true);
     const ctx = clientCtx(m, ps);
     for (const p of [...holders, tank, ranged]) {
-      const lit = boardTargets(ctx, p.uid).legal.map(([r, c]) => tileKey(r, c)).sort();
-      assert.deepEqual(lit, legalTiles(map, placeClass(ps, DATA.chess[p.id])).map(([r, c]) => tileKey(r, c)).sort(), `${p.id}: highlights = the server`);
+      const lit = boardTargets(ctx, p.uid)
+        .legal.map(([r, c]) => tileKey(r, c))
+        .sort();
+      assert.deepEqual(
+        lit,
+        legalTiles(map, placeClass(ps, DATA.chess[p.id]))
+          .map(([r, c]) => tileKey(r, c))
+          .sort(),
+        `${p.id}: highlights = the server`,
+      );
     }
     for (const k of HIGH) {
       const [r, c] = rc(k);
@@ -418,8 +537,16 @@ test('高台 client: drag highlights = the server for every trait holder under a
 test('高台 swaps: 歌蕾蒂娅 (normal, no module) trades with a ranged operator, not with a 重装', () => {
   const { m, ps } = prep(HIGH_STAGE);
   const glad = give(m, ps, GLAD_N);
-  const tank = give(m, ps, chessOfTier(1, TANK).find((x) => m.pool.has(x)));
-  const ranged = give(m, ps, chessOfTier(1, RANGED).find((x) => m.pool.has(x)));
+  const tank = give(
+    m,
+    ps,
+    chessOfTier(1, TANK).find((x) => m.pool.has(x)),
+  );
+  const ranged = give(
+    m,
+    ps,
+    chessOfTier(1, RANGED).find((x) => m.pool.has(x)),
+  );
   assert.deepEqual(move(m, glad.uid, board(10, 4), 'DOWN'), { ok: true });
   assert.deepEqual(move(m, tank.uid, board(9, 3)), { ok: true });
   assert.deepEqual(move(m, ranged.uid, board(11, 4)), { ok: true });
@@ -450,17 +577,28 @@ test('高台 battle input: 歌蕾蒂娅 is fielded on (10,4) and blocks nothing 
   assert.deepEqual([u0.row, u0.col, u0.dir], [10, 4, 'DOWN']);
   m.dispose();
   // position stays MELEE either way: she attacks the lane from the 高台 and blocks nothing there
-  for (const [r, c, dir, high] of [[10, 4, 'DOWN', true], [9, 5, 'RIGHT', false]]) {
+  for (const [r, c, dir, high] of [
+    [10, 4, 'DOWN', true],
+    [9, 5, 'RIGHT', false],
+  ]) {
     const h = makeBattle({
-      stageId: HIGH_STAGE, seed: 3, timeLimit: 60, autoFinish: false,
+      stageId: HIGH_STAGE,
+      seed: 3,
+      timeLimit: 60,
+      autoFinish: false,
       units: [{ chessId: GLAD_N, row: r, col: c, dir, carryState: { sp: 0 } }],
       enemies: [{ key: 'enemy_1422_lrsldr', route: 0, time: 1, mods: { hpMul: 50 } }],
     });
     const u = h.unit(GLAD_N);
     let hits = 0;
     let blocked = false;
-    h.b.on('damaged', (x) => { if (x.source === u) hits++; });
-    for (let i = 0; i < 30 * 30; i++) { h.step(1); if (u.blocking.length) blocked = true; }
+    h.b.on('damaged', (x) => {
+      if (x.source === u) hits++;
+    });
+    for (let i = 0; i < 30 * 30; i++) {
+      h.step(1);
+      if (u.blocking.length) blocked = true;
+    }
     assert.ok(u.deployed, `deployed on ${r},${c}`);
     assert.equal(u.ground, !high, `${r},${c}: ground unit`);
     assert.ok(hits > 0, `attacks from ${r},${c}`);
@@ -482,20 +620,31 @@ test('高台 bots: every trait holder, normal and elite, takes a 高台 that cov
       assert.equal(map.get(k), 'ranged', `${id} ${module || 'default'}: planned on a 高台 with the road open (${k})`);
       const [r, c] = rc(k);
       const cover = ownerRangeKeys(DATA.chess[id].rangeGrid, r, c, plan.dirOf(p.uid));
-      assert.ok([...cover].some((t) => road.has(t)), `${id}: its range from ${k} covers the road`);
+      assert.ok(
+        [...cover].some((t) => road.has(t)),
+        `${id}: its range from ${k} covers the road`,
+      );
       assert.deepEqual(move(m, p.uid, board(r, c), plan.dirOf(p.uid)), { ok: true });
       assert.deepEqual(toHand(m, ps, p), { ok: true });
     }
   }
   ps.setLoadout({});
   // a plain melee operator (a 重装) stays on an enemy road tile, and a 高台 is no fallback for it once the ground is full
-  const tank = give(m, ps, chessOfTier(1, TANK).find((x) => m.pool.has(x)));
+  const tank = give(
+    m,
+    ps,
+    chessOfTier(1, TANK).find((x) => m.pool.has(x)),
+  );
   const k = planLayout(m, ps, [tank]).get(tank.uid);
   assert.equal(map.get(k), 'melee', `the 重装 on a ground tile (${k})`);
   assert.ok(road.has(k), `the 重装 on an enemy road tile (${k})`);
   assert.equal(move(m, tank.uid, board(10, 4)).error, ERR.BAD_TILE, 'the 重装 deploy refused');
   const melee = new Set([...map].filter(([, cls]) => cls === 'melee').map(([key]) => key));
-  assert.equal(planLayout(m, ps, [tank], undefined, { occupied: melee }).get(tank.uid), undefined, 'no ground left: no plan');
+  assert.equal(
+    planLayout(m, ps, [tank], undefined, { occupied: melee }).get(tank.uid),
+    undefined,
+    'no ground left: no plan',
+  );
   const glad = give(m, ps, GLAD_E);
   const hk = planLayout(m, ps, [glad], undefined, { occupied: melee }).get(glad.uid);
   assert.equal(map.get(hk), 'ranged', `elite 歌蕾蒂娅 still gets a 高台 (${hk})`);

@@ -9,7 +9,11 @@ export const WORKER_LOAD_TIMEOUT_MS = 15000;
 const failure = (code, message) => Object.assign(new Error(message), { code });
 
 export class InPageSimHost {
-  constructor({ loadSim = loadBrowserSim } = {}) { this.loadSim = loadSim; this.remote = false; this.battle = null; }
+  constructor({ loadSim = loadBrowserSim } = {}) {
+    this.loadSim = loadSim;
+    this.remote = false;
+    this.battle = null;
+  }
   async load(cs = null, content = null) {
     this.sim = await this.loadSim(content ? { ...content, cs } : undefined);
     return this;
@@ -32,10 +36,24 @@ export class InPageSimHost {
       }
     }
     // Lazy reads keep the vanilla runner's snapshot/event timing unchanged.
-    return { get snap() { return b.snapshot(); }, get ev() { return b.drainEvents() || []; }, state: b, ticks, slices };
+    return {
+      get snap() {
+        return b.snapshot();
+      },
+      get ev() {
+        return b.drainEvents() || [];
+      },
+      state: b,
+      ticks,
+      slices,
+    };
   }
-  progress() { return this.sim.spec.battleProgress(this.battle); }
-  uniteLeft() { return this.sim.spec.uniteLeft(this.battle); }
+  progress() {
+    return this.sim.spec.battleProgress(this.battle);
+  }
+  uniteLeft() {
+    return this.sim.spec.uniteLeft(this.battle);
+  }
   compactResult(options) {
     const s = this.sim.spec;
     const r = s.compactResult(this.battle.result());
@@ -46,22 +64,37 @@ export class InPageSimHost {
     return u ? unitStatsEntry(u, u._s || null) : null;
   }
   ownerOps(pid) {
-    return (this.battle?.allyUnits || []).filter(u => u?.kind === 'op' && u.ownerId === pid && typeof u.defId === 'string').map(u => ({
-      kind: 'op', ownerId: pid, defId: u.defId,
-      ...(u.items?.length ? { items: [...u.items] } : {}),
-      ...(u.def?.standInFor ? { standInFor: u.def.standInFor } : {}),
-      ...(u.def?.diyFor && u.def.loadout?.diy ? { diy: { ...u.def.loadout.diy } } : {}),
-    }));
+    return (this.battle?.allyUnits || [])
+      .filter((u) => u?.kind === 'op' && u.ownerId === pid && typeof u.defId === 'string')
+      .map((u) => ({
+        kind: 'op',
+        ownerId: pid,
+        defId: u.defId,
+        ...(u.items?.length ? { items: [...u.items] } : {}),
+        ...(u.def?.standInFor ? { standInFor: u.def.standInFor } : {}),
+        ...(u.def?.diyFor && u.def.loadout?.diy ? { diy: { ...u.def.loadout.diy } } : {}),
+      }));
   }
-  syncPool(hp, acked) { this.battle?.sharedBoss?.sync?.(hp, acked); }
-  forceEnd(reason) { this.battle?.forceEnd(reason); }
-  stop() { this.battle = null; }
+  syncPool(hp, acked) {
+    this.battle?.sharedBoss?.sync?.(hp, acked);
+  }
+  forceEnd(reason) {
+    this.battle?.forceEnd(reason);
+  }
+  stop() {
+    this.battle = null;
+  }
 }
 
 /** Wire state only: no engine import or engine object, including in the dev introspection hooks. */
 export class WorkerSimHost {
-  constructor({ workerFactory = () => new Worker(new URL('./simWorker.js', import.meta.url), { type: 'module' }),
-    timeoutMs = WORKER_TIMEOUT_MS, loadTimeoutMs = WORKER_LOAD_TIMEOUT_MS, onFailure = () => {}, contentFor = null } = {}) {
+  constructor({
+    workerFactory = () => new Worker(new URL('./simWorker.js', import.meta.url), { type: 'module' }),
+    timeoutMs = WORKER_TIMEOUT_MS,
+    loadTimeoutMs = WORKER_LOAD_TIMEOUT_MS,
+    onFailure = () => {},
+    contentFor = null,
+  } = {}) {
     this.contentFor = contentFor;
     this.remote = true;
     this.timeoutMs = timeoutMs;
@@ -78,15 +111,18 @@ export class WorkerSimHost {
       snapshot: () => this.packet?.snap,
       drainEvents: () => this.events.splice(0),
       fieldMeta: () => this.packet?.meta || { units: [] },
-      getPlayer: pid => this.packet?.players?.[pid],
+      getPlayer: (pid) => this.packet?.players?.[pid],
     };
     this.worker.onmessage = ({ data }) => {
       const p = this.pending.get(data?.id);
       if (!p) return;
       this.pending.delete(data.id);
       clearTimeout(p.timer);
-      if (data.error) { const err = failure(data.error.code || 'PLUGIN_WORKER_FAILED', data.error.message); p.reject(err); this.fail(err); }
-      else p.resolve(data.value);
+      if (data.error) {
+        const err = failure(data.error.code || 'PLUGIN_WORKER_FAILED', data.error.message);
+        p.reject(err);
+        this.fail(err);
+      } else p.resolve(data.value);
     };
     this.worker.onerror = () => this.fail(failure('PLUGIN_WORKER_FAILED', 'simulation worker failed'));
     this.worker.onmessageerror = () => this.fail(failure('PLUGIN_WORKER_FAILED', 'simulation worker message failed'));
@@ -95,12 +131,23 @@ export class WorkerSimHost {
     if (this.stopped) return Promise.reject(failure('PLUGIN_WORKER_STOPPED', 'simulation worker stopped'));
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.fail(failure('PLUGIN_WORKER_TIMEOUT', `simulation worker ${method} exceeded ${timeoutMs} ms`)), timeoutMs);
+      const timer = setTimeout(
+        () => this.fail(failure('PLUGIN_WORKER_TIMEOUT', `simulation worker ${method} exceeded ${timeoutMs} ms`)),
+        timeoutMs,
+      );
       this.pending.set(id, { resolve, reject, timer });
-      try { this.worker.postMessage({ id, method, args }); } catch (err) { this.fail(err); }
+      try {
+        this.worker.postMessage({ id, method, args });
+      } catch (err) {
+        this.fail(err);
+      }
     });
   }
-  fail(err) { if (this.stopped) return; this.stop(err); this.onFailure(err); }
+  fail(err) {
+    if (this.stopped) return;
+    this.stop(err);
+    this.onFailure(err);
+  }
   async load(cs, content = null) {
     content ||= await this.contentFor?.(cs);
     if (!content || content.cs !== cs || !content.data) throw failure('PLUGIN_WORKER_FAILED', 'no checked content set');
@@ -129,30 +176,52 @@ export class WorkerSimHost {
     this.accept(packet);
     return this;
   }
-  async step(n, opts) { return this.accept(await this.rpc('step', [n, opts])); }
-  progress() { return this.packet.progress; }
-  uniteLeft() { return this.packet.left; }
-  compactResult() { return this.packet.result; }
+  async step(n, opts) {
+    return this.accept(await this.rpc('step', [n, opts]));
+  }
+  progress() {
+    return this.packet.progress;
+  }
+  uniteLeft() {
+    return this.packet.left;
+  }
+  compactResult() {
+    return this.packet.result;
+  }
   unitStats(id) {
     if (!this.stopped && !this.statsPending.has(id)) {
       this.statsPending.add(id);
       const generation = this.statsGeneration || 0;
-      this.rpc('unitStats', [id]).then(v => {
-        if (generation === (this.statsGeneration || 0)) this.statsCache.set(id, v);
-      }, () => {}).finally(() => {
-        if (generation === (this.statsGeneration || 0)) this.statsPending.delete(id);
-      });
+      this.rpc('unitStats', [id])
+        .then(
+          (v) => {
+            if (generation === (this.statsGeneration || 0)) this.statsCache.set(id, v);
+          },
+          () => {},
+        )
+        .finally(() => {
+          if (generation === (this.statsGeneration || 0)) this.statsPending.delete(id);
+        });
     }
     return this.statsCache.get(id) || null;
   }
-  ownerOps(pid) { return this.packet?.ops?.[pid] || []; }
-  syncPool(hp, acked) { return this.rpc('syncPool', [hp, acked]).catch(() => {}); }
-  async forceEnd(reason) { this.accept(await this.rpc('forceEnd', [reason])); }
+  ownerOps(pid) {
+    return this.packet?.ops?.[pid] || [];
+  }
+  syncPool(hp, acked) {
+    return this.rpc('syncPool', [hp, acked]).catch(() => {});
+  }
+  async forceEnd(reason) {
+    this.accept(await this.rpc('forceEnd', [reason]));
+  }
   stop(err = failure('PLUGIN_WORKER_STOPPED', 'simulation worker stopped')) {
     if (this.stopped) return;
     this.stopped = true;
     this.worker.terminate();
-    for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(err); }
+    for (const p of this.pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(err);
+    }
     this.pending.clear();
   }
 }

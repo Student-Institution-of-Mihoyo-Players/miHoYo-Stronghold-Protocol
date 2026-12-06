@@ -48,7 +48,10 @@ const MEMO_MAX = 32;
  */
 
 /** A C1 problem ({ code, path, message } or a string) as one line. */
-const problemText = (p) => (p && typeof p === 'object' ? `${p.code || 'PLUGIN'}${p.plugin ? ` ${p.plugin}` : ''} ${p.path ?? ''}: ${p.message ?? ''}`.trim() : String(p));
+const problemText = (p) =>
+  p && typeof p === 'object'
+    ? `${p.code || 'PLUGIN'}${p.plugin ? ` ${p.plugin}` : ''} ${p.path ?? ''}: ${p.message ?? ''}`.trim()
+    : String(p);
 
 /**
  * The modes a set's plugins add: its config.modes entries the vanilla data lacks — what room.setMode may choose
@@ -56,7 +59,8 @@ const problemText = (p) => (p && typeof p === 'object' ? `${p.code || 'PLUGIN'}$
  * @param {any[]} modes the set's config.modes records @param {Readonly<Record<string, any>>} vanillaData
  */
 export function pluginModes(modes, vanillaData) {
-  const official = vanillaData?.config?.modes && typeof vanillaData.config.modes === 'object' ? vanillaData.config.modes : {};
+  const official =
+    vanillaData?.config?.modes && typeof vanillaData.config.modes === 'object' ? vanillaData.config.modes : {};
   return (Array.isArray(modes) ? modes : [])
     .filter((m) => m && typeof m.modeId === 'string' && !Object.hasOwn(official, m.modeId))
     .map((m) => ({
@@ -73,8 +77,16 @@ export function pluginModes(modes, vanillaData) {
  *   versions?: ReturnType<typeof import('../versions.js').createVersionSets> | null, maxSets?: () => number, build?: typeof buildContentSet, filesOf?: typeof contentSetFiles, maxKept?: number }} opts
  *   maxSets: the limit now (the server owner's policy may change it); build / filesOf: the C1 builder (tests inject one)
  */
-export function createContentSets({ registry, vanillaData, versions = null, log = noopLog, maxSets = () => DEFAULT_MAX_SETS,
-  build = buildContentSet, filesOf = contentSetFiles, maxKept = MAX_KEPT }) {
+export function createContentSets({
+  registry,
+  vanillaData,
+  versions = null,
+  log = noopLog,
+  maxSets = () => DEFAULT_MAX_SETS,
+  build = buildContentSet,
+  filesOf = contentSetFiles,
+  maxKept = MAX_KEPT,
+}) {
   /** @type {Map<string, ContentSet>} by cs16, most recently used last */
   const sets = new Map();
   /** @type {Map<string, number>} cs16 → rooms holding it */
@@ -84,13 +96,21 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
   const offScan = registry.onScan?.(() => {
     for (const [key, set] of sets) {
       if (!held.has(key) || stale.has(key)) continue;
-      const changed = set.plugins.filter(p => {
-        const now = registry.plugin(p.id);
-        return !now || now.status !== 'loaded' || now.content?.hash !== p.hash;
-      }).map(p => p.id);
+      const changed = set.plugins
+        .filter((p) => {
+          const now = registry.plugin(p.id);
+          return !now || now.status !== 'loaded' || now.content?.hash !== p.hash;
+        })
+        .map((p) => p.id);
       if (!changed.length) continue;
       stale.add(key);
-      for (const fn of [...staleListeners]) { try { fn(set.cs, changed); } catch (e) { log.error?.('[plugins] content stale listener failed', e); } }
+      for (const fn of [...staleListeners]) {
+        try {
+          fn(set.cs, changed);
+        } catch (e) {
+          log.error?.('[plugins] content stale listener failed', e);
+        }
+      }
     }
   });
 
@@ -109,7 +129,10 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
     const out = {};
     for (const id of ids) {
       const defs = registry.plugin(id)?.manifest?.settings;
-      const s = normalizeSettings(defs && typeof defs === 'object' ? defs : {}, settings && typeof settings === 'object' ? settings[id] : undefined);
+      const s = normalizeSettings(
+        defs && typeof defs === 'object' ? defs : {},
+        settings && typeof settings === 'object' ? settings[id] : undefined,
+      );
       if (Object.keys(s).length) out[id] = s;
     }
     return out;
@@ -129,7 +152,11 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
       if (manifest) delete manifest.notices; // Catalogue data cannot invalidate a room's gameplay memo.
       parts.push([id, p.content.hash, p.script?.execution ?? null, p.status, manifest, norm[id] ?? null]);
     }
-    try { return JSON.stringify([version, parts]); } catch { return null; }
+    try {
+      return JSON.stringify([version, parts]);
+    } catch {
+      return null;
+    }
   };
   /** Remember a kept set by what it was built from; the oldest entries of sets no room holds go first. */
   const remember = (mk, key) => {
@@ -171,19 +198,33 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
       if (typeof f?.sha256 === 'string') i18n[lang] = f.sha256;
       if (typeof f?.url === 'string' && f.url.startsWith('/cs/')) dataBytes += Number(f.bytes) || 0;
     }
-    const hashInput = { ...(index.vanilla === false && index.version ? { version: index.version } : {}), app: index.app, sim: index.sim, data, plugins: index.plugins || [], settings: index.settings || {}, ...(Object.keys(i18n).length ? { i18n } : {}), ...(index.rules && typeof index.rules === 'object' && !Array.isArray(index.rules) ? { rules: index.rules } : {}) };
+    const hashInput = {
+      ...(index.vanilla === false && index.version ? { version: index.version } : {}),
+      app: index.app,
+      sim: index.sim,
+      data,
+      plugins: index.plugins || [],
+      settings: index.settings || {},
+      ...(Object.keys(i18n).length ? { i18n } : {}),
+      ...(index.rules && typeof index.rules === 'object' && !Array.isArray(index.rules) ? { rules: index.rules } : {}),
+    };
     // what a browser and a match host recompute from the manifest must be the builder's cs (else no page could check it)
     if (contentHashOf(hashInput) !== built.cs) return null;
     return {
-      cs: built.cs, plugins: built.plugins || [], data: built.data,
+      cs: built.cs,
+      plugins: built.plugins || [],
+      data: built.data,
       hashInput,
       modes: pluginModes(built.modes, built.baseData || versions?.data(version) || vanillaData),
       kitted: Array.isArray(built.kitted) ? built.kitted : null,
-      warnings: (Array.isArray(built.warnings) ? built.warnings : []).map((w) => (w && w.code === 'PLUGIN_PATCH_OVERRIDE'
-        ? { code: 'override', params: { path: `data:${w.path}`, plugins: Array.isArray(w.plugins) ? w.plugins : [] } }
-        : { code: String(w?.code || 'warning'), params: { ...(w || {}) } })),
-      served, dataBytes,
-      ...(built.scripts?.length ? {execution:built.execution, scripts:built.scripts} : {}),
+      warnings: (Array.isArray(built.warnings) ? built.warnings : []).map((w) =>
+        w && w.code === 'PLUGIN_PATCH_OVERRIDE'
+          ? { code: 'override', params: { path: `data:${w.path}`, plugins: Array.isArray(w.plugins) ? w.plugins : [] } }
+          : { code: String(w?.code || 'warning'), params: { ...(w || {}) } },
+      ),
+      served,
+      dataBytes,
+      ...(built.scripts?.length ? { execution: built.execution, scripts: built.scripts } : {}),
       ...(built.rules ? { rules: built.rules } : {}),
       // the official-bounds snapshot (DESIGN §32.5) its match host installs — the one its pages install too
       bounds: built.bounds && built.bounds.v === 1 ? built.bounds : null,
@@ -203,7 +244,8 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
   function resolve(ids, { settings = {}, replacing = null, version = DEFAULT_VERSION } = {}) {
     // the same plugins, in the same state, with the same (normalized) settings: the set built before (a build takes a few
     // hundred ms of this process — every rooms: fixed room, every 「重新应用」 and every cosmetic switch beside them asks again)
-    if (versions && !versions.available(version)) return { error: ERR.VERSION_UNSUPPORTED, detail: `official version ${version} is unavailable` };
+    if (versions && !versions.available(version))
+      return { error: ERR.VERSION_UNSUPPORTED, detail: `official version ${version} is unavailable` };
     const norm = normalized(ids, settings);
     const mk = memoKey(ids, norm, version);
     const remembered = mk && memo.has(mk) ? sets.get(memo.get(mk)) || null : null;
@@ -240,7 +282,7 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
       if (!set || set.cs !== built.cs) set = adopt(built, version);
       if (!set) {
         log.error?.(`[plugins] content set ${built.cs.slice(0, 8)}: its manifest does not hash to its cs`);
-        return { error: ERR.INTERNAL, detail: 'the content set\'s manifest does not hash to its cs' };
+        return { error: ERR.INTERNAL, detail: "the content set's manifest does not hash to its cs" };
       }
     }
     const key = csUrlPart(set.cs);
@@ -251,21 +293,37 @@ export function createContentSets({ registry, vanillaData, versions = null, log 
     return { ok: true, set };
   }
 
-  const byCs = (cs) => { const s = isContentHash(cs) ? sets.get(csUrlPart(cs)) : null; return s && s.cs === cs ? s : null; };
+  const byCs = (cs) => {
+    const s = isContentHash(cs) ? sets.get(csUrlPart(cs)) : null;
+    return s && s.cs === cs ? s : null;
+  };
 
   return {
     resolve,
-    onStale(fn) { staleListeners.add(fn); return () => staleListeners.delete(fn); },
-    close() { offScan?.(); staleListeners.clear(); },
+    onStale(fn) {
+      staleListeners.add(fn);
+      return () => staleListeners.delete(fn);
+    },
+    close() {
+      offScan?.();
+      staleListeners.clear();
+    },
     /** A room uses the set of `cs`: never dropped until every holder released it. @param {string} cs */
-    hold(cs) { if (!isContentHash(cs)) return; const k = csUrlPart(cs); held.set(k, (held.get(k) || 0) + 1); },
+    hold(cs) {
+      if (!isContentHash(cs)) return;
+      const k = csUrlPart(cs);
+      held.set(k, (held.get(k) || 0) + 1);
+    },
     /** A room no longer uses the set of `cs`. @param {string} cs */
     release(cs) {
       if (!isContentHash(cs)) return;
       const k = csUrlPart(cs);
       const n = (held.get(k) || 0) - 1;
       if (n > 0) held.set(k, n);
-      else { held.delete(k); stale.delete(k); }
+      else {
+        held.delete(k);
+        stale.delete(k);
+      }
     },
     /** The set of `cs`, while it is kept. @param {string} cs @returns {ContentSet | null} */
     get: byCs,

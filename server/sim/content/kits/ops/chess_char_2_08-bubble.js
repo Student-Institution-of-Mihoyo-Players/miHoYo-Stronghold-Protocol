@@ -17,27 +17,59 @@ export default {
     const s2 = onDefaultSkill(chess);
     return {
       skill: {
-        kind: 'duration', mods: { defPct: num(bb.def), taunt: num(bb.taunt_level) }, attack: { noAttack: true },
+        kind: 'duration',
+        mods: { defPct: num(bb.def), taunt: num(bb.taunt_level) },
+        attack: { noAttack: true },
         onStart({ battle, unit }) {
-          battle.addBuff(unit, { key: 'bubble:counter', tags: ['skill'], observeInjury(ctx) {
-            const src = ctx.source;
-            if (!s2 || !unit.alive || !byEnemyDamage(ctx) || !src.alive) return;
-            battle.dealDamage(unit, src, { amount: unit.s.def * num(bb.atk_scale), type: 'phys', isSkill: true, canDodge: false, ignoreSelect: true, tags: ['counter'] });
-            battle.fx('counter', { x: src.x, y: src.y, id: unit.id, target: src.id });
-          } });
+          battle.addBuff(unit, {
+            key: 'bubble:counter',
+            tags: ['skill'],
+            observeInjury(ctx) {
+              const src = ctx.source;
+              if (!s2 || !unit.alive || !byEnemyDamage(ctx) || !src.alive) return;
+              battle.dealDamage(unit, src, {
+                amount: unit.s.def * num(bb.atk_scale),
+                type: 'phys',
+                isSkill: true,
+                canDodge: false,
+                ignoreSelect: true,
+                tags: ['counter'],
+              });
+              battle.fx('counter', { x: src.x, y: src.y, id: unit.id, target: src.id });
+            },
+          });
         },
-        onEnd({ battle, unit }) { battle.removeBuff(unit, 'bubble:counter'); },
+        onEnd({ battle, unit }) {
+          battle.removeBuff(unit, 'bubble:counter');
+        },
       },
       skills: { 'skcom_def_up[2]': { kind: 'duration', mods: { defPct: num(bb.def) } } },
-      talents: [{ install(battle, unit) {
-        battle.addBuff(unit, { key: 'bubble:spikeObserver', persist: true, allowDead: true, observeInjury(ctx) {
-          if (!byEnemyDamage(ctx) || !unit.alive) return;
-          const src = ctx.source;
-          // Native bubble_t_1 verifies target selection; S2's direct counter has no such filter.
-          if (num(t.atk) < 0 && canTargetEnemy(unit, src, unit.profile)) battle.addBuff(src, { key: 'bubble:spike', duration: num(t.duration, 5), mods: { atkPct: num(t.atk) }, refresh: 'extend', source: unit });
-        } });
-        if (num(tb.def)) toggleBuff(battle, unit, 'bubble:guard', () => unit.blocking.length > 0, { defPct: num(tb.def) });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.addBuff(unit, {
+              key: 'bubble:spikeObserver',
+              persist: true,
+              allowDead: true,
+              observeInjury(ctx) {
+                if (!byEnemyDamage(ctx) || !unit.alive) return;
+                const src = ctx.source;
+                // Native bubble_t_1 verifies target selection; S2's direct counter has no such filter.
+                if (num(t.atk) < 0 && canTargetEnemy(unit, src, unit.profile))
+                  battle.addBuff(src, {
+                    key: 'bubble:spike',
+                    duration: num(t.duration, 5),
+                    mods: { atkPct: num(t.atk) },
+                    refresh: 'extend',
+                    source: unit,
+                  });
+              },
+            });
+            if (num(tb.def))
+              toggleBuff(battle, unit, 'bubble:guard', () => unit.blocking.length > 0, { defPct: num(tb.def) });
+          },
+        },
+      ],
     };
   },
 };

@@ -3,7 +3,19 @@
 
 import { COLS } from '../../../constants.js';
 import {
-  AURA_IV, AURA_DUR, RING1, num, on, talent, mods, dist, inFaction, isOp, selectedId, lazySkills, whileOn,
+  AURA_IV,
+  AURA_DUR,
+  RING1,
+  num,
+  on,
+  talent,
+  mods,
+  dist,
+  inFaction,
+  isOp,
+  selectedId,
+  lazySkills,
+  whileOn,
 } from '../shared/tier5.js';
 
 const isSargonMinos = (u) => inFaction(u, 'sargonShip', ['sargon', 'minos']);
@@ -24,39 +36,56 @@ export default {
   // (沉睡 = invulnerable), enemies around either of them keep falling asleep — each 0.25 s pulse a new 沉睡 entry for
   // her trait (GitHub #162, DESIGN §24.8); T1 ×talent_scale.
   chess_char_5_02_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1);
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1);
     const sid = selectedId(chess, def);
     const hitSleep = num(bb['attack@sleep'], num(bb.sleep, 5));
-    const minS = num(bb.min_atk_scale, 1), maxS = num(bb.max_atk_scale, minS);
-    const chainSleep = num(bb.sleep, hitSleep), radius = num(bb.range_radius, 1.5), chainN = Math.max(1, num(bb.max_target, 1));
+    const minS = num(bb.min_atk_scale, 1),
+      maxS = num(bb.max_atk_scale, minS);
+    const chainSleep = num(bb.sleep, hitSleep),
+      radius = num(bb.range_radius, 1.5),
+      chainN = Math.max(1, num(bb.max_target, 1));
     // S2 封护: "第一天赋效果提升至N倍" while it runs
     const t0Scale = (unit) => (sid === 'skchr_titi_2' && unit.skill?.active ? num(bb.talent_scale, 1) : 1);
     const ward = (battle, unit, a) => {
       const entered = !a.buffs.some((b) => (b.status ?? b.key) === 'sleep');
-      battle.addBuff(a, { key: 'titi:ward', flags: { sleep: true }, visible: true, status: 'sleep', data: { src: unit } });
+      battle.addBuff(a, {
+        key: 'titi:ward',
+        flags: { sleep: true },
+        visible: true,
+        status: 'sleep',
+        data: { src: unit },
+      });
       battle.releaseBlocked(a);
-      if (battle.hasHook('statusApplied')) battle.emit('statusApplied', { source: unit, target: a, status: 'sleep', duration: Infinity, entered });
+      if (battle.hasHook('statusApplied'))
+        battle.emit('statusApplied', { source: unit, target: a, status: 'sleep', duration: Infinity, entered });
     };
     return {
       skills: lazySkills({
         skchr_titi_1: () => ({
-          kind: 'duration', mods: mods({ atkPct: num(bb.atk) }),
+          kind: 'duration',
+          mods: mods({ atkPct: num(bb.atk) }),
           attack: {
             onHit({ battle, unit, target }) {
-              if (!target || !target.alive || target.s.flags.sleep || !battle.rng.chance(num(bb['attack@prob']))) return;
+              if (!target || !target.alive || target.s.flags.sleep || !battle.rng.chance(num(bb['attack@prob'])))
+                return;
               battle.applyStatus(target, 'sleep', { duration: num(bb['attack@sleep']), source: unit });
             },
           },
         }),
         skchr_titi_2: () => ({
-          kind: 'duration', mods: mods({ atkPct: num(bb.atk) }),
+          kind: 'duration',
+          mods: mods({ atkPct: num(bb.atk) }),
           attack: { noAttack: true },
           onStart({ battle, unit }) {
             // 生命比例最低; an equal ratio goes to the LAST-deployed op (the maintainer's rule of 2026-10-29 — the same
             // tie-break as 引星棘刺 S1's 「生命比例最低>最晚部署」, thorn2: `b.deploySeq - a.deploySeq`), then the
             // creation order as the final tie-break. Judged once, at the cast; the ward never moves afterwards.
-            const pick = battle.alliesInGrid(unit).filter((a) => a !== unit && isOp(a) && a.hp > 0)
-              .sort((a, b) => a.hpRatio - b.hpRatio || b.deploySeq - a.deploySeq || a.id - b.id)[0] ?? null;
+            const pick =
+              battle
+                .alliesInGrid(unit)
+                .filter((a) => a !== unit && isOp(a) && a.hp > 0)
+                .sort((a, b) => a.hpRatio - b.hpRatio || b.deploySeq - a.deploySeq || a.id - b.id)[0] ?? null;
             unit.mem.titiWard = pick ? [unit, pick] : [unit];
             for (const a of unit.mem.titiWard) ward(battle, unit, a);
             unit.mem.titiWardAcc = AURA_IV;
@@ -78,7 +107,9 @@ export default {
               if (!a.alive || !a.deployed || !a.findBuff('titi:ward')) continue;
               for (const e of battle.foesInRadius(a.x, a.y, RING1)) {
                 if (!e.alive) continue;
-                const reenter = !pulsed.has(e) && !e.buffs.some((b) => (b.status ?? b.key) === 'sleep' && b.timeLeft > AURA_DUR + 1e-9);
+                const reenter =
+                  !pulsed.has(e) &&
+                  !e.buffs.some((b) => (b.status ?? b.key) === 'sleep' && b.timeLeft > AURA_DUR + 1e-9);
                 pulsed.add(e);
                 battle.applyStatus(e, 'sleep', { duration: AURA_DUR, source: unit, reenter });
               }
@@ -112,29 +143,45 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 凝固的时光 — (a) is the `hitSleep` trait above
-          // (b) +extra_atk_scale arts vs non-moving enemies
-          battle.on('damaged', (c) => {
-            if (c.source !== unit || !c.dmg?.isAttack || c.dmg.isSplash || c.type === 'element') return;
-            const e = c.target;
-            if (e.side !== 'enemy' || !e.alive || !isStill(e)) return;
-            battle.dealDamage(unit, e, { amount: unit.s.atk * num(t0.extra_atk_scale) * t0Scale(unit), type: 'arts', tags: ['talent', 'titiStill'] });
-          }, { owner: unit });
-          // (c) sleeping enemies take damage_atk_scale × ATK arts per second
-          whileOn(battle, unit, 1, () => {
-            const amount = unit.s.atk * num(t0.damage_atk_scale) * t0Scale(unit);
-            for (const e of battle.enemies) {
-              if (e.alive && !e.hidden && e.s.flags.sleep) battle.dealDamage(unit, e, { amount, type: 'arts', tags: ['talent', 'titiDream'] });
-            }
-          });
-        } },
-        { install(battle, unit) { // 勇气的报偿: 精力充沛
-          whileOn(battle, unit, AURA_IV, () => {
-            for (const a of battle.allies()) {
-              if (isOp(a) && isSargonMinos(a) && a.hpRatio > num(t1.hp_ratio, 0.5)) battle.addBuff(a, { key: 'titi:vigor', duration: AURA_DUR, mods: { aspd: num(t1.attack_speed) } });
-            }
-          });
-        } },
+        {
+          install(battle, unit) {
+            // 凝固的时光 — (a) is the `hitSleep` trait above
+            // (b) +extra_atk_scale arts vs non-moving enemies
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.source !== unit || !c.dmg?.isAttack || c.dmg.isSplash || c.type === 'element') return;
+                const e = c.target;
+                if (e.side !== 'enemy' || !e.alive || !isStill(e)) return;
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * num(t0.extra_atk_scale) * t0Scale(unit),
+                  type: 'arts',
+                  tags: ['talent', 'titiStill'],
+                });
+              },
+              { owner: unit },
+            );
+            // (c) sleeping enemies take damage_atk_scale × ATK arts per second
+            whileOn(battle, unit, 1, () => {
+              const amount = unit.s.atk * num(t0.damage_atk_scale) * t0Scale(unit);
+              for (const e of battle.enemies) {
+                if (e.alive && !e.hidden && e.s.flags.sleep)
+                  battle.dealDamage(unit, e, { amount, type: 'arts', tags: ['talent', 'titiDream'] });
+              }
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 勇气的报偿: 精力充沛
+            whileOn(battle, unit, AURA_IV, () => {
+              for (const a of battle.allies()) {
+                if (isOp(a) && isSargonMinos(a) && a.hpRatio > num(t1.hp_ratio, 0.5))
+                  battle.addBuff(a, { key: 'titi:vigor', duration: AURA_DUR, mods: { aspd: num(t1.attack_speed) } });
+              }
+            });
+          },
+        },
       ],
       install(battle, unit) {
         if (sid && sid !== 'skchr_titi_3') return;
@@ -142,53 +189,94 @@ export default {
         const asleep = new Map();
         // PRTS 备注: "向1.5半径内除该单位外仇恨值最高的敌方单位施加沉睡" — highest aggro (taunt) first, then the nearest
         const sleepOthers = (from) => {
-          const cands = battle.foesInRadius(from.x, from.y, radius).filter((o) => o !== from && !o.s.flags.sleep && !o.mem?.candleOwner)
-            .sort((a, b) => (b.s.taunt || 0) - (a.s.taunt || 0) || dist(a, from) - dist(b, from) || a.spawnSeq - b.spawnSeq);
+          const cands = battle
+            .foesInRadius(from.x, from.y, radius)
+            .filter((o) => o !== from && !o.s.flags.sleep && !o.mem?.candleOwner)
+            .sort(
+              (a, b) => (b.s.taunt || 0) - (a.s.taunt || 0) || dist(a, from) - dist(b, from) || a.spawnSeq - b.spawnSeq,
+            );
           let n = 0;
           for (const o of cands) {
             if (n >= chainN) break;
             if (battle.applyStatus(o, 'sleep', { duration: chainSleep, source: unit })) n++;
           }
         };
-        battle.on('statusApplied', (c) => {
-          if (c.status === 'sleep' && c.target.side === 'enemy' && !asleep.has(c.target)) asleep.set(c.target, battle.time);
-        }, { owner: unit });
-        battle.on('tick', () => {
-          if (!asleep.size) return;
-          for (const [e, t0s] of asleep) {
-            if (!e.alive) { asleep.delete(e); continue; }
-            if (e.s.flags.sleep) continue;
-            asleep.delete(e);
-            if (!unit.skill?.active || !on(unit)) continue;
-            const scale = minS + (maxS - minS) * Math.min(1, (battle.time - t0s) / Math.max(0.1, chainSleep));
-            battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', 'titiWake'] });
-            battle.fx('wake', { x: e.x, y: e.y, id: e.id, scale: Math.round(scale * 100) / 100 });
-            sleepOthers(e);
-          }
-        }, { owner: unit });
-        battle.on('kill', (c) => {
-          const v = c.victim;
-          if (v.side !== 'enemy' || !asleep.has(v)) return;
-          asleep.delete(v);
-          if (unit.skill?.active && on(unit)) sleepOthers(v);
-        }, { owner: unit });
+        battle.on(
+          'statusApplied',
+          (c) => {
+            if (c.status === 'sleep' && c.target.side === 'enemy' && !asleep.has(c.target))
+              asleep.set(c.target, battle.time);
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'tick',
+          () => {
+            if (!asleep.size) return;
+            for (const [e, t0s] of asleep) {
+              if (!e.alive) {
+                asleep.delete(e);
+                continue;
+              }
+              if (e.s.flags.sleep) continue;
+              asleep.delete(e);
+              if (!unit.skill?.active || !on(unit)) continue;
+              const scale = minS + (maxS - minS) * Math.min(1, (battle.time - t0s) / Math.max(0.1, chainSleep));
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * scale,
+                type: 'arts',
+                isSkill: true,
+                tags: ['skill', 'titiWake'],
+              });
+              battle.fx('wake', { x: e.x, y: e.y, id: e.id, scale: Math.round(scale * 100) / 100 });
+              sleepOthers(e);
+            }
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'kill',
+          (c) => {
+            const v = c.victim;
+            if (v.side !== 'enemy' || !asleep.has(v)) return;
+            asleep.delete(v);
+            if (unit.skill?.active && on(unit)) sleepOthers(v);
+          },
+          { owner: unit },
+        );
         // S3: other allies in range fall asleep instead of dying, until healed to full or the skill ends
-        battle.on('fatal', (c) => {
-          const a = c.unit;
-          if (c.prevented || a.side !== 'ally' || a === unit) return;
-          const guard = a.findBuff('titi:allySleep');
-          if (guard) { if (guard.data.src === unit) c.prevented = true; return; }
-          if (!isOp(a) || !unit.skill?.active || !on(unit) || !unit.rangeKeySet?.has(a.tileR * COLS + a.tileC)) return;
-          c.prevented = true;
-          const entered = !a.buffs.some((b) => (b.status ?? b.key) === 'sleep');
-          battle.addBuff(a, {
-            key: 'titi:allySleep', flags: { sleep: true }, visible: true, status: 'sleep', data: { src: unit }, interval: 0.2,
-            onTick: ({ unit: x, buff }) => { if (x.hp >= x.s.maxHp - 1e-6) battle.removeBuff(x, buff); },
-          });
-          // other content (特质 "干员进入沉睡时") observes it like any sleep status
-          if (battle.hasHook('statusApplied')) battle.emit('statusApplied', { source: unit, target: a, status: 'sleep', duration: Infinity, entered });
-          battle.fx('sleepGuard', { x: a.x, y: a.y, id: a.id });
-        }, { owner: unit, priority: 5 });
+        battle.on(
+          'fatal',
+          (c) => {
+            const a = c.unit;
+            if (c.prevented || a.side !== 'ally' || a === unit) return;
+            const guard = a.findBuff('titi:allySleep');
+            if (guard) {
+              if (guard.data.src === unit) c.prevented = true;
+              return;
+            }
+            if (!isOp(a) || !unit.skill?.active || !on(unit) || !unit.rangeKeySet?.has(a.tileR * COLS + a.tileC))
+              return;
+            c.prevented = true;
+            const entered = !a.buffs.some((b) => (b.status ?? b.key) === 'sleep');
+            battle.addBuff(a, {
+              key: 'titi:allySleep',
+              flags: { sleep: true },
+              visible: true,
+              status: 'sleep',
+              data: { src: unit },
+              interval: 0.2,
+              onTick: ({ unit: x, buff }) => {
+                if (x.hp >= x.s.maxHp - 1e-6) battle.removeBuff(x, buff);
+              },
+            });
+            // other content (特质 "干员进入沉睡时") observes it like any sleep status
+            if (battle.hasHook('statusApplied'))
+              battle.emit('statusApplied', { source: unit, target: a, status: 'sleep', duration: Infinity, entered });
+            battle.fx('sleepGuard', { x: a.x, y: a.y, id: a.id });
+          },
+          { owner: unit, priority: 5 },
+        );
       },
     };
   },

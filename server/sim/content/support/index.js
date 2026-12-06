@@ -22,7 +22,15 @@ import { grantedBondsByMorph } from '../../../../shared/plugins/rules.js';
 import { RECORD_MAPS } from '../../../../shared/plugins/dataUtils.js';
 import { COLS, DIRECT_BONUS_STACKING } from '../../constants.js';
 import { frontOf, offsetTile } from '../../dir.js';
-import { bodyInKeys, bodyDist, bodyInRadius, bodyOnTile, bodyTileReach, bodyInRange, bodyInRangeTile } from '../../body.js';
+import {
+  bodyInKeys,
+  bodyDist,
+  bodyInRadius,
+  bodyOnTile,
+  bodyTileReach,
+  bodyInRange,
+  bodyInRangeTile,
+} from '../../body.js';
 
 export { COLS };
 /** Where an enemy can be hit (a huge enemy's whole hit rectangle, sim/body.js) — for every range test on enemies. */
@@ -32,20 +40,34 @@ export { bodyInKeys, bodyDist, bodyInRadius, bodyOnTile, bodyTileReach, bodyInRa
 // numbers & data
 
 /** Finite number from a number or numeric string, else `d`. */
-export const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : d));
-const own = (o, k) => (o && typeof o === 'object' && typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+export const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)
+      ? +v
+      : d;
+const own = (o, k) =>
+  o && typeof o === 'object' && typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
 const QUIET = Object.freeze({ warn() {}, error() {}, info() {} });
 
 let DATA = null;
 /** Frozen data/*.json (process singleton of server/data.js). Never mutate. */
 export function gameData() {
   if (!DATA) {
-    try { DATA = getData({ log: QUIET }) || {}; } catch { DATA = {}; }
+    try {
+      DATA = getData({ log: QUIET }) || {};
+    } catch {
+      DATA = {};
+    }
   }
   return DATA;
 }
 /** Install the simulation host’s data object (null → reload the singleton). Also drops derived caches. */
-export function setGameData(d) { DATA = d ?? null; CORE = null; EFFECT_ITEMS = new WeakMap(); }
+export function setGameData(d) {
+  DATA = d ?? null;
+  CORE = null;
+  EFFECT_ITEMS = new WeakMap();
+}
 
 export const bondRecord = (id) => own(gameData().bonds, id);
 /** Per-player 规程 strategy replacement. The map is effect-id → effect-id, never a reused bond id. */
@@ -53,13 +75,22 @@ export function playerBondRecord(battle, playerId, bondId) {
   const record = bondRecord(bondId);
   const effectId = battle.getPlayer(playerId)?.input?.bondEffectOverrides?.[record?.effectId];
   const effect = effectId && battle.data.raw.effects?.[effectId];
-  return effect ? { ...record, effectId, buffs: effect.buffs, params: effect.params, effectDesc: effect.desc, effectDescRaw: effect.descRaw } : record;
+  return effect
+    ? {
+        ...record,
+        effectId,
+        buffs: effect.buffs,
+        params: effect.params,
+        effectDesc: effect.desc,
+        effectDescRaw: effect.descRaw,
+      }
+    : record;
 }
 export const itemRecord = (id) => own(gameData().items, id);
 export const garrisonRecord = (id) => own(gameData().garrisons, id);
 export const bandRecord = (id) => own(gameData().bands, id);
 /** Behaviour identity, while the concrete record still supplies all numbers. */
-export const bandEffectId = id => bandRecord(id)?.effectRef ?? id;
+export const bandEffectId = (id) => bandRecord(id)?.effectRef ?? id;
 export const effectRecord = (id) => own(gameData().effects, id);
 export const chessRecord = (id) => own(gameData().chess, id);
 /** Registry key of an item: id without the `_a` / `_b` suffix (Arts have none). */
@@ -121,7 +152,10 @@ let EFFECT_ITEMS = new WeakMap();
 export function itemIdsWithEffect(effectId, { normalOnly = false } = {}) {
   const d = gameData();
   let m = EFFECT_ITEMS.get(d);
-  if (!m) { m = new Map(); EFFECT_ITEMS.set(d, m); }
+  if (!m) {
+    m = new Map();
+    EFFECT_ITEMS.set(d, m);
+  }
   const k = `${normalOnly ? 'n' : 'a'}:${effectId}`;
   if (!m.has(k)) m.set(k, Object.freeze(officialItemIdsWithEffect(d.items, effectId, { normalOnly })));
   return m.get(k);
@@ -135,8 +169,10 @@ export const MUTATION_CELL_ID = 'chess_item_5_08_e_a';
  * The 突变细胞 ids 凯瑟琳's one-cell allowance counts in `data`: MUTATION_CELL_ID, or on another version's build the
  * official normal records of MUTATION_CELL_EFFECT (上半: chess_item_6_08_e_a).
  */
-export const mutationCellIds = (data = gameData()) => (isVersionData(data)
-  ? officialItemIdsWithEffect(data.items, MUTATION_CELL_EFFECT, { normalOnly: true }) : [MUTATION_CELL_ID]);
+export const mutationCellIds = (data = gameData()) =>
+  isVersionData(data)
+    ? officialItemIdsWithEffect(data.items, MUTATION_CELL_EFFECT, { normalOnly: true })
+    : [MUTATION_CELL_ID];
 /** Whether item `id` is a 突变细胞 the allowance counts (mutationCellIds). */
 export function isMutationCell(id, data = gameData()) {
   if (!isVersionData(data)) return id === MUTATION_CELL_ID;
@@ -150,9 +186,13 @@ export function isMutationCell(id, data = gameData()) {
  */
 export function buffsOf(rec) {
   const out = [];
-  for (const b of (rec && Array.isArray(rec.buffs) ? rec.buffs : [])) {
+  for (const b of rec && Array.isArray(rec.buffs) ? rec.buffs : []) {
     if (!b || typeof b !== 'object') continue;
-    out.push({ key: b.key ?? null, bbKey: b.bbStr && typeof b.bbStr.key === 'string' ? b.bbStr.key : null, p: { ...(b.bb || {}), ...(b.bbStr || {}) } });
+    out.push({
+      key: b.key ?? null,
+      bbKey: b.bbStr && typeof b.bbStr.key === 'string' ? b.bbStr.key : null,
+      p: { ...(b.bb || {}), ...(b.bbStr || {}) },
+    });
   }
   return out;
 }
@@ -160,7 +200,8 @@ export function buffsOf(rec) {
 /** `{ ...bb, ...bbStr }` of the first buff of `rec` whose key or bbStr.key equals `key` (or matches a RegExp), else null. */
 export function buffParams(rec, key) {
   for (const b of buffsOf(rec)) {
-    const hit = key instanceof RegExp ? key.test(b.key ?? '') || key.test(b.bbKey ?? '') : b.key === key || b.bbKey === key;
+    const hit =
+      key instanceof RegExp ? key.test(b.key ?? '') || key.test(b.bbKey ?? '') : b.key === key || b.bbKey === key;
     if (hit) return b.p;
   }
   return null;
@@ -203,11 +244,15 @@ export function activeBondIds(battle, pid) {
 }
 /** Active bond with the most layers (ties → data order); null when none is active. */
 export function topActiveBond(battle, pid) {
-  let best = null, bl = -1;
+  let best = null,
+    bl = -1;
   for (const id of Object.keys(gameData().bonds || {})) {
     if (!bondActive(battle, pid, id)) continue;
     const l = bondLayers(battle, pid, id);
-    if (l > bl) { bl = l; best = id; }
+    if (l > bl) {
+      bl = l;
+      best = id;
+    }
   }
   return best;
 }
@@ -268,8 +313,13 @@ export function unitBonds(u) {
   // The official key stays items.join('|'), so a cached official result is unchanged.
   const key = (plus ? 'plus|' : '') + items.join('|');
   if (cached && cached.key === key) return cached.bonds;
-  const out = [...(Array.isArray(u.def?.bonds) ? u.def.bonds : Array.isArray(u.def?.raw?.bonds) ? u.def.raw.bonds : [])];
-  for (const b of grantedBondsByMorph(items, (id) => itemRecord(id), { mode: plus ? 'plus' : 'official', bondOk: (id) => !!bondRecord(id) })) {
+  const out = [
+    ...(Array.isArray(u.def?.bonds) ? u.def.bonds : Array.isArray(u.def?.raw?.bonds) ? u.def.raw.bonds : []),
+  ];
+  for (const b of grantedBondsByMorph(items, (id) => itemRecord(id), {
+    mode: plus ? 'plus' : 'official',
+    bondOk: (id) => !!bondRecord(id),
+  })) {
     if (!out.includes(b)) out.push(b);
   }
   const bonds = Object.freeze(out);
@@ -315,8 +365,22 @@ export function playerOps(battle, pid, { fieldOnly = false } = {}) {
 // battle: geometry (tile relations use the unit's direction `dir` (sim/dir.js): "身前" = one step along its forward
 // vector; relative offsets [dRow, dCol] are facing-RIGHT and rotated like range grids)
 
-export const N4 = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-export const N8 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+export const N4 = Object.freeze([
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
+export const N8 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** Tile `k` steps in front of (k < 0: behind) a unit's tile, along its direction. */
 export const frontTile = (u, k = 1) => frontOf(u.tileR, u.tileC, u.dir, k);
 /** The two tiles beside a unit (perpendicular to its direction): [its left-hand tile, its right-hand tile]. */
@@ -341,7 +405,8 @@ export function alliesAround(battle, u, offsets = N4) {
 /** Deployed operators of the same owner on the unit's row (the unit included). */
 export function rowMates(battle, u) {
   const out = [];
-  for (const a of battle.allyUnits) if (a.kind === 'op' && a.ownerId === u.ownerId && onField(a) && a.tileR === u.tileR) out.push(a);
+  for (const a of battle.allyUnits)
+    if (a.kind === 'op' && a.ownerId === u.ownerId && onField(a) && a.tileR === u.tileR) out.push(a);
   return out;
 }
 /** Tile key used by range sets (`unit.rangeKeySet`): an ally's tile, an enemy's position tile (range tests: onKeys). */
@@ -393,9 +458,15 @@ const STORES = new WeakMap();
 /** Per-battle scratch object for namespace `ns` (created with `init()` on first use). */
 export function battleStore(battle, ns, init = () => ({})) {
   let m = STORES.get(battle);
-  if (!m) { m = new Map(); STORES.set(battle, m); }
+  if (!m) {
+    m = new Map();
+    STORES.set(battle, m);
+  }
   let s = m.get(ns);
-  if (s === undefined) { s = init(); m.set(ns, s); }
+  if (s === undefined) {
+    s = init();
+    m.set(ns, s);
+  }
   return s;
 }
 
@@ -413,12 +484,16 @@ export function battleStore(battle, ns, init = () => ({})) {
  *   cap, capKey    per-battle cap per (capKey, bond) — "每场战斗至多N层"; hook extras (魔王) don't count toward it
  * Returns the layers actually added (sum over bonds).
  */
-export function gainLayers(battle, { playerId, bonds, n, requireActive = true, source = null, reason = 'content', cap = Infinity, capKey = null } = {}) {
+export function gainLayers(
+  battle,
+  { playerId, bonds, n, requireActive = true, source = null, reason = 'content', cap = Infinity, capKey = null } = {},
+) {
   if (!battle || !battle.flags || !battle.flags.layerGainsEnabled || playerId == null) return 0;
   const k0 = Math.floor(num(n, 0));
   if (!(k0 > 0)) return 0;
   const list = Array.isArray(bonds) ? bonds : [bonds];
-  const caps = capKey != null && Number.isFinite(cap) ? battleStore(battle, 'support:layerCaps', () => new Map()) : null;
+  const caps =
+    capKey != null && Number.isFinite(cap) ? battleStore(battle, 'support:layerCaps', () => new Map()) : null;
   let total = 0;
   for (const b of list) {
     if (typeof b !== 'string' || !b) continue;

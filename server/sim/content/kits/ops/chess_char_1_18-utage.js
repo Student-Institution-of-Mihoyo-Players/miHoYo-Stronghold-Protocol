@@ -19,11 +19,18 @@ export default {
           kind: 'duration',
           mods: { defPct: num(s1.def), hpRegenRatio: num(s1.hp_recovery_per_sec_by_max_hp_ratio), blockCnt: -99 },
           attack: { noAttack: true },
-          onStart({ battle, unit }) { battle.releaseBlocked(unit); },
+          onStart({ battle, unit }) {
+            battle.releaseBlocked(unit);
+          },
         },
       },
       skill: {
-        kind: 'duration', activateOnDeploy: true, duration: num(bb.duration), spCost: 0, spType: 'none', trigger: 'NEVER',
+        kind: 'duration',
+        activateOnDeploy: true,
+        duration: num(bb.duration),
+        spCost: 0,
+        spType: 'none',
+        trigger: 'NEVER',
         mods: { atkPct: num(bb.atk) },
         onStart({ battle, unit }) {
           const loss = unit.hp * num(bb.hp_ratio);
@@ -31,29 +38,47 @@ export default {
           battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1, id: unit.id, skill: 'breach' });
         },
       },
-      talents: [{ install(battle, unit) {
-        onHitBy(battle, unit, ({ dmg }) => { if (dmg.isAttack && dmg.type === 'phys' && unit.skill?.id === 'skchr_utage_2' && unit.skill.active) dmg.type = 'arts'; });
-        const maxAs = num(t.min_attack_speed), minHp = num(t.min_hp_ratio);
-        if (maxAs > 0 && minHp < 1) {
-          battle.on('tick', () => {
-            if (!up(unit)) return;
-            const v = maxAs * Math.max(0, Math.min(1, (1 - unit.hpRatio) / (1 - minHp)));
-            const cur = unit.findBuff('utage:serious');
-            if (cur && Math.abs((cur.data?.v ?? 0) - v) < 0.5) return;
-            if (v < 0.5) { if (cur) battle.removeBuff(unit, 'utage:serious'); return; }
-            battle.addBuff(unit, { key: 'utage:serious', mods: { aspd: v }, data: { v }, tags: ['talent'] });
-          }, { owner: unit });
-        }
-        // 庇护 (ba.protect "受到的物理和法术伤害降低相应比例（同名效果取最高）") while below hp_ratio HP: the shared 庇护 — the
-        // strongest of every source holds (holdProtect) —, refreshed every tick and at each hit on her (a hit that takes
-        // her below it: the next ones already have it)
-        if (t.damage_resistance != null && t.hp_ratio != null) {
-          const dr = num(t.damage_resistance), below = num(t.hp_ratio);
-          const keep = () => { if (up(unit) && unit.hpRatio < below) holdProtect(battle, unit, dr, PROTECT_TICK_HOLD, unit); };
-          battle.on('tick', keep, { owner: unit });
-          onHitOn(battle, unit, keep);
-        }
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            onHitBy(battle, unit, ({ dmg }) => {
+              if (dmg.isAttack && dmg.type === 'phys' && unit.skill?.id === 'skchr_utage_2' && unit.skill.active)
+                dmg.type = 'arts';
+            });
+            const maxAs = num(t.min_attack_speed),
+              minHp = num(t.min_hp_ratio);
+            if (maxAs > 0 && minHp < 1) {
+              battle.on(
+                'tick',
+                () => {
+                  if (!up(unit)) return;
+                  const v = maxAs * Math.max(0, Math.min(1, (1 - unit.hpRatio) / (1 - minHp)));
+                  const cur = unit.findBuff('utage:serious');
+                  if (cur && Math.abs((cur.data?.v ?? 0) - v) < 0.5) return;
+                  if (v < 0.5) {
+                    if (cur) battle.removeBuff(unit, 'utage:serious');
+                    return;
+                  }
+                  battle.addBuff(unit, { key: 'utage:serious', mods: { aspd: v }, data: { v }, tags: ['talent'] });
+                },
+                { owner: unit },
+              );
+            }
+            // 庇护 (ba.protect "受到的物理和法术伤害降低相应比例（同名效果取最高）") while below hp_ratio HP: the shared 庇护 — the
+            // strongest of every source holds (holdProtect) —, refreshed every tick and at each hit on her (a hit that takes
+            // her below it: the next ones already have it)
+            if (t.damage_resistance != null && t.hp_ratio != null) {
+              const dr = num(t.damage_resistance),
+                below = num(t.hp_ratio);
+              const keep = () => {
+                if (up(unit) && unit.hpRatio < below) holdProtect(battle, unit, dr, PROTECT_TICK_HOLD, unit);
+              };
+              battle.on('tick', keep, { owner: unit });
+              onHitOn(battle, unit, keep);
+            }
+          },
+        },
+      ],
     };
   },
 };

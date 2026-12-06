@@ -56,37 +56,37 @@ export const SOURCES = Object.freeze({
 
 // ---- rects (atlas pixels; picked by eye from the 2048² atlas, 256 px per floor cell) --------------------------
 const R = {
-  concrete: [256, 512, 256, 256],        // plain 2×2-slab concrete
-  concreteFrame: [256, 256, 256, 256],   // concrete with a steel edge rail on top + a red ✕ marker
-  concreteStripe: [512, 256, 256, 256],  // concrete, diagonal hazard stripe band on the right, red tag
-  concreteArrow: [768, 256, 256, 256],   // concrete, yellow ‹ chevrons + red stripes (path marker)
-  concreteRed: [768, 512, 256, 256],     // concrete, broad red diagonal no-deploy stripes
-  plateL: [0, 0, 256, 256],              // gold-framed high-ground plate: left end of a horizontal strip
-  plateM: [256, 0, 256, 256],            //   middle (gold rails top & bottom only)
-  plateR: [512, 0, 256, 256],            //   right end
-  plateS: [768, 0, 256, 256],            //   single plate (framed on all four sides, corner bolts)
-  goldSide: [0, 1664, 272, 114],         // gold ribbed panel (high-ground faces, 1 : 0.42)
-  graySide: [272, 1664, 272, 82],        // grey ribbed panel (forbidden-block faces, 1 : 0.3)
-  sepSide: [196, 768, 300, 160],         // dark blue-grey wall panel with a REST AREA tag (separator faces, 1 : 0.55)
-  mech: [1088, 705, 304, 304],           // dark machinery hatch (grey-scale; tinted)
-  slats: [1032, 477, 226, 226],          // horizontal grille slats (grey-scale)
-  hatch: [556, 1788, 236, 236],          // hazard-framed glass hatch (fence line: deployable, not walkable)
-  lift: [804, 1790, 234, 234],           // lift plate with ▲▼ arrows (teleport in / out)
-  ringHatch: [1290, 1400, 210, 210],     // round hatch with a gold ring (protection objective)
-  padReinf: [0, 1024, 512, 512],         // REINFORCEMENTS bench pad (hand slots)
-  padEquip: [512, 1024, 512, 512],       // EQUIPMENTS bench pad (temp slots)
-  benchRail: [0, 1538, 512, 82],         // bench edge rails (1 : 0.16)
-  crateFace: [1087, 1938, 134, 108],     // orange wooden crate side with an ✕ brace
-  crateFace2: [1222, 1938, 134, 108],    // the neighbouring crate panel (lid)
+  concrete: [256, 512, 256, 256], // plain 2×2-slab concrete
+  concreteFrame: [256, 256, 256, 256], // concrete with a steel edge rail on top + a red ✕ marker
+  concreteStripe: [512, 256, 256, 256], // concrete, diagonal hazard stripe band on the right, red tag
+  concreteArrow: [768, 256, 256, 256], // concrete, yellow ‹ chevrons + red stripes (path marker)
+  concreteRed: [768, 512, 256, 256], // concrete, broad red diagonal no-deploy stripes
+  plateL: [0, 0, 256, 256], // gold-framed high-ground plate: left end of a horizontal strip
+  plateM: [256, 0, 256, 256], //   middle (gold rails top & bottom only)
+  plateR: [512, 0, 256, 256], //   right end
+  plateS: [768, 0, 256, 256], //   single plate (framed on all four sides, corner bolts)
+  goldSide: [0, 1664, 272, 114], // gold ribbed panel (high-ground faces, 1 : 0.42)
+  graySide: [272, 1664, 272, 82], // grey ribbed panel (forbidden-block faces, 1 : 0.3)
+  sepSide: [196, 768, 300, 160], // dark blue-grey wall panel with a REST AREA tag (separator faces, 1 : 0.55)
+  mech: [1088, 705, 304, 304], // dark machinery hatch (grey-scale; tinted)
+  slats: [1032, 477, 226, 226], // horizontal grille slats (grey-scale)
+  hatch: [556, 1788, 236, 236], // hazard-framed glass hatch (fence line: deployable, not walkable)
+  lift: [804, 1790, 234, 234], // lift plate with ▲▼ arrows (teleport in / out)
+  ringHatch: [1290, 1400, 210, 210], // round hatch with a gold ring (protection objective)
+  padReinf: [0, 1024, 512, 512], // REINFORCEMENTS bench pad (hand slots)
+  padEquip: [512, 1024, 512, 512], // EQUIPMENTS bench pad (temp slots)
+  benchRail: [0, 1538, 512, 82], // bench edge rails (1 : 0.16)
+  crateFace: [1087, 1938, 134, 108], // orange wooden crate side with an ✕ brace
+  crateFace2: [1222, 1938, 134, 108], // the neighbouring crate panel (lid)
 };
 const C = {
-  hazardX: [2, 2, 250, 248],             // hazard-striped plate with a steel ✕ (sealed floor)
+  hazardX: [2, 2, 250, 248], // hazard-striped plate with a steel ✕ (sealed floor)
   heal: [264, 2, 256, 250],
   shield: [538, 2, 256, 250],
-  target: [2, 262, 250, 250],            // crosshair + wings (turret)
+  target: [2, 262, 250, 250], // crosshair + wings (turret)
   blast: [538, 262, 250, 250],
-  enemyMark: [792, 258, 232, 262],       // red shield / clock roundel (enemy gate marker)
-  fast: [2, 520, 250, 250],              // ▶▶ plate (blower airflow)
+  enemyMark: [792, 258, 232, 262], // red shield / clock roundel (enemy gate marker)
+  fast: [2, 520, 250, 250], // ▶▶ plate (blower airflow)
 };
 
 const L = (src, rect, o = {}) => ({ src, rect, ...o });
@@ -144,13 +144,21 @@ export function pngSize(buf) {
 
 export function decodePng(buf) {
   const { w, h } = pngSize(buf);
-  let off = 8, depth = 0, ctype = 0, inter = 0, plte = null;
+  let off = 8,
+    depth = 0,
+    ctype = 0,
+    inter = 0,
+    plte = null;
   const idat = [];
   while (off < buf.length) {
-    const len = buf.readUInt32BE(off), type = buf.toString('ascii', off + 4, off + 8);
+    const len = buf.readUInt32BE(off),
+      type = buf.toString('ascii', off + 4, off + 8);
     const data = buf.subarray(off + 8, off + 8 + len);
-    if (type === 'IHDR') { depth = data[8]; ctype = data[9]; inter = data[12]; }
-    else if (type === 'PLTE') plte = data;
+    if (type === 'IHDR') {
+      depth = data[8];
+      ctype = data[9];
+      inter = data[12];
+    } else if (type === 'PLTE') plte = data;
     else if (type === 'IDAT') idat.push(data);
     else if (type === 'IEND') break;
     off += 12 + len;
@@ -161,24 +169,54 @@ export function decodePng(buf) {
   const raw = zlib.inflateSync(Buffer.concat(idat));
   const stride = w * ch;
   const out = Buffer.alloc(w * h * 4);
-  const prev = Buffer.alloc(stride), cur = Buffer.alloc(stride);
+  const prev = Buffer.alloc(stride),
+    cur = Buffer.alloc(stride);
   for (let y = 0; y < h; y++) {
     const f = raw[y * (stride + 1)];
     raw.copy(cur, 0, y * (stride + 1) + 1, (y + 1) * (stride + 1));
     for (let i = 0; i < stride; i++) {
-      const a = i >= ch ? cur[i - ch] : 0, b = prev[i], c = i >= ch ? prev[i - ch] : 0;
+      const a = i >= ch ? cur[i - ch] : 0,
+        b = prev[i],
+        c = i >= ch ? prev[i - ch] : 0;
       let v = cur[i];
-      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
-      else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      if (f === 1) v += a;
+      else if (f === 2) v += b;
+      else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) {
+        const p = a + b - c,
+          pa = Math.abs(p - a),
+          pb = Math.abs(p - b),
+          pc = Math.abs(p - c);
+        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
       cur[i] = v & 255;
     }
     for (let x = 0; x < w; x++) {
-      const o = (y * w + x) * 4, s = x * ch;
-      if (ctype === 6) { out[o] = cur[s]; out[o + 1] = cur[s + 1]; out[o + 2] = cur[s + 2]; out[o + 3] = cur[s + 3]; }
-      else if (ctype === 2) { out[o] = cur[s]; out[o + 1] = cur[s + 1]; out[o + 2] = cur[s + 2]; out[o + 3] = 255; }
-      else if (ctype === 3) { const p = cur[s] * 3; out[o] = plte[p]; out[o + 1] = plte[p + 1]; out[o + 2] = plte[p + 2]; out[o + 3] = 255; }
-      else if (ctype === 4) { out[o] = out[o + 1] = out[o + 2] = cur[s]; out[o + 3] = cur[s + 1]; }
-      else { out[o] = out[o + 1] = out[o + 2] = cur[s]; out[o + 3] = 255; }
+      const o = (y * w + x) * 4,
+        s = x * ch;
+      if (ctype === 6) {
+        out[o] = cur[s];
+        out[o + 1] = cur[s + 1];
+        out[o + 2] = cur[s + 2];
+        out[o + 3] = cur[s + 3];
+      } else if (ctype === 2) {
+        out[o] = cur[s];
+        out[o + 1] = cur[s + 1];
+        out[o + 2] = cur[s + 2];
+        out[o + 3] = 255;
+      } else if (ctype === 3) {
+        const p = cur[s] * 3;
+        out[o] = plte[p];
+        out[o + 1] = plte[p + 1];
+        out[o + 2] = plte[p + 2];
+        out[o + 3] = 255;
+      } else if (ctype === 4) {
+        out[o] = out[o + 1] = out[o + 2] = cur[s];
+        out[o + 3] = cur[s + 1];
+      } else {
+        out[o] = out[o + 1] = out[o + 2] = cur[s];
+        out[o + 3] = 255;
+      }
     }
     cur.copy(prev);
   }
@@ -186,7 +224,8 @@ export function decodePng(buf) {
 }
 
 function crc32(buf) {
-  let c, crc = 0xffffffff;
+  let c,
+    crc = 0xffffffff;
   for (let n = 0; n < buf.length; n++) {
     c = (crc ^ buf[n]) & 0xff;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -199,24 +238,41 @@ export function encodePng(w, h, rgba) {
   const raw = Buffer.alloc((w * 4 + 1) * h);
   for (let y = 0; y < h; y++) rgba.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
   const chunk = (type, data) => {
-    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
     const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(td));
     return Buffer.concat([len, td, crc]);
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 /** Coverage / contrast of a rect: { opaque (0..1), mean (0..255), std }. */
 export function rectStats(img, [x, y, w, h]) {
-  let n = 0, op = 0, sum = 0, sq = 0;
-  for (let yy = y; yy < y + h; yy += 2) for (let xx = x; xx < x + w; xx += 2) {
-    const o = (yy * img.w + xx) * 4;
-    const l = 0.299 * img.rgba[o] + 0.587 * img.rgba[o + 1] + 0.114 * img.rgba[o + 2];
-    n++; if (img.rgba[o + 3] > 200) op++; sum += l; sq += l * l;
-  }
+  let n = 0,
+    op = 0,
+    sum = 0,
+    sq = 0;
+  for (let yy = y; yy < y + h; yy += 2)
+    for (let xx = x; xx < x + w; xx += 2) {
+      const o = (yy * img.w + xx) * 4;
+      const l = 0.299 * img.rgba[o] + 0.587 * img.rgba[o + 1] + 0.114 * img.rgba[o + 2];
+      n++;
+      if (img.rgba[o + 3] > 200) op++;
+      sum += l;
+      sq += l * l;
+    }
   const mean = sum / n;
   return { opaque: op / n, mean, std: Math.sqrt(Math.max(0, sq / n - mean * mean)) };
 }
@@ -229,12 +285,19 @@ function main() {
   const images = {};
   for (const [key, s] of Object.entries(SOURCES)) {
     const file = path.join(DIR, s.file);
-    if (!fs.existsSync(file)) { problems.push(`missing ${path.relative(ROOT, file)}`); continue; }
+    if (!fs.existsSync(file)) {
+      problems.push(`missing ${path.relative(ROOT, file)}`);
+      continue;
+    }
     const buf = fs.readFileSync(file);
     const { w, h } = pngSize(buf);
     if (w !== s.w || h !== s.h) problems.push(`${s.file}: ${w}×${h}, expected ${s.w}×${s.h}`);
     source[key] = { path: `${URL_BASE}/${s.file}`, w, h };
-    try { images[key] = decodePng(buf); } catch (err) { problems.push(`${s.file}: ${err.message}`); }
+    try {
+      images[key] = decodePng(buf);
+    } catch (err) {
+      problems.push(`${s.file}: ${err.message}`);
+    }
   }
   if (!source.D) {
     console.error(`[crop-board-atlas] ${problems.join('; ')} — run tools/local-extract first (the art is optional).`);
@@ -247,12 +310,18 @@ function main() {
       const img = images[ly.src];
       const [x, y, w, h] = ly.rect;
       const S = SOURCES[ly.src];
-      if (!(x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= S.w && y + h <= S.h)) { problems.push(`${name}: rect ${ly.rect} outside ${ly.src}`); continue; }
+      if (!(x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= S.w && y + h <= S.h)) {
+        problems.push(`${name}: rect ${ly.rect} outside ${ly.src}`);
+        continue;
+      }
       if (!img) continue;
       const st = rectStats(img, ly.rect);
-      report.push(`${name.padEnd(14)} ${ly.src.padEnd(6)} [${ly.rect.join(',')}]  opaque ${(st.opaque * 100).toFixed(0)}%  mean ${st.mean.toFixed(0)}  std ${st.std.toFixed(1)}`);
+      report.push(
+        `${name.padEnd(14)} ${ly.src.padEnd(6)} [${ly.rect.join(',')}]  opaque ${(st.opaque * 100).toFixed(0)}%  mean ${st.mean.toFixed(0)}  std ${st.std.toFixed(1)}`,
+      );
       const decal = ly !== layers[0] || ly.scale != null;
-      if (!decal && st.opaque < 0.9) problems.push(`${name}: rect ${ly.rect} of ${ly.src} is ${(100 - st.opaque * 100).toFixed(0)}% transparent`);
+      if (!decal && st.opaque < 0.9)
+        problems.push(`${name}: rect ${ly.rect} of ${ly.src} is ${(100 - st.opaque * 100).toFixed(0)}% transparent`);
       if (decal && st.opaque < 0.05) problems.push(`${name}: decal rect ${ly.rect} of ${ly.src} is empty`);
       if (st.std < 2) problems.push(`${name}: rect ${ly.rect} of ${ly.src} is flat (std ${st.std.toFixed(1)})`);
     }
@@ -261,12 +330,18 @@ function main() {
   for (const [name, sf] of Object.entries(BOARD3D)) {
     const S = SOURCES[sf.src];
     const [x, y, w, h] = sf.rect;
-    if (!S || !(x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= S.w && y + h <= S.h)) { problems.push(`board3d ${name}: rect ${sf.rect} outside ${sf.src}`); continue; }
+    if (!S || !(x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= S.w && y + h <= S.h)) {
+      problems.push(`board3d ${name}: rect ${sf.rect} outside ${sf.src}`);
+      continue;
+    }
     const img = images[sf.src];
     if (!img) continue;
     const st = rectStats(img, sf.rect);
-    report.push(`3d ${name.padEnd(12)} ${sf.src.padEnd(6)} [${sf.rect.join(',')}]  opaque ${(st.opaque * 100).toFixed(0)}%  mean ${st.mean.toFixed(0)}  std ${st.std.toFixed(1)}`);
-    if (sf.src === 'D' && st.opaque < 0.9) problems.push(`board3d ${name}: rect ${sf.rect} is ${(100 - st.opaque * 100).toFixed(0)}% transparent`);
+    report.push(
+      `3d ${name.padEnd(12)} ${sf.src.padEnd(6)} [${sf.rect.join(',')}]  opaque ${(st.opaque * 100).toFixed(0)}%  mean ${st.mean.toFixed(0)}  std ${st.std.toFixed(1)}`,
+    );
+    if (sf.src === 'D' && st.opaque < 0.9)
+      problems.push(`board3d ${name}: rect ${sf.rect} is ${(100 - st.opaque * 100).toFixed(0)}% transparent`);
     if (sf.src === 'common' && st.opaque < 0.05) problems.push(`board3d ${name}: decal rect ${sf.rect} is empty`);
     if (st.std < 2) problems.push(`board3d ${name}: rect ${sf.rect} is flat (std ${st.std.toFixed(1)})`);
   }
@@ -275,25 +350,44 @@ function main() {
   if (opt.check) process.exit(problems.length ? 1 : 0);
 
   const board3d = Object.fromEntries(Object.entries(BOARD3D).map(([k, v]) => [k, { ...v, rect: [...v.rect] }]));
-  const out = { version: 2, generatedBy: 'tools/crop-board-atlas.mjs', cell: 256, source, materials: MATERIALS, backdrop: source.BG ? BACKDROP : null, board3d };
+  const out = {
+    version: 2,
+    generatedBy: 'tools/crop-board-atlas.mjs',
+    cell: 256,
+    source,
+    materials: MATERIALS,
+    backdrop: source.BG ? BACKDROP : null,
+    board3d,
+  };
   const file = path.join(DIR, 'tiles.json');
   fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
-  console.log(`wrote ${path.relative(ROOT, file)} (${Object.keys(MATERIALS).length} materials, ${Object.keys(board3d).length} 3D surfaces)`);
+  console.log(
+    `wrote ${path.relative(ROOT, file)} (${Object.keys(MATERIALS).length} materials, ${Object.keys(board3d).length} 3D surfaces)`,
+  );
 
   if (typeof opt.preview === 'string') {
     // contact sheet: every material's first layer, nearest-neighbour scaled into 128 px cells (no rotation)
-    const names = Object.keys(MATERIALS), cols = 8, S = 128;
-    const W = cols * S, H = Math.ceil(names.length / cols) * S;
+    const names = Object.keys(MATERIALS),
+      cols = 8,
+      S = 128;
+    const W = cols * S,
+      H = Math.ceil(names.length / cols) * S;
     const sheet = Buffer.alloc(W * H * 4, 0);
     names.forEach((n, i) => {
-      const ly = MATERIALS[n][0], img = images[ly.src];
+      const ly = MATERIALS[n][0],
+        img = images[ly.src];
       if (!img || !ly.rect) return;
-      const [x, y, w, h] = ly.rect, ox = (i % cols) * S, oy = Math.floor(i / cols) * S;
-      for (let yy = 2; yy < S - 2; yy++) for (let xx = 2; xx < S - 2; xx++) {
-        const sx = x + Math.floor(((xx - 2) / (S - 4)) * w), sy = y + Math.floor(((yy - 2) / (S - 4)) * h);
-        const so = (sy * img.w + sx) * 4, dO = ((oy + yy) * W + ox + xx) * 4;
-        img.rgba.copy(sheet, dO, so, so + 4);
-      }
+      const [x, y, w, h] = ly.rect,
+        ox = (i % cols) * S,
+        oy = Math.floor(i / cols) * S;
+      for (let yy = 2; yy < S - 2; yy++)
+        for (let xx = 2; xx < S - 2; xx++) {
+          const sx = x + Math.floor(((xx - 2) / (S - 4)) * w),
+            sy = y + Math.floor(((yy - 2) / (S - 4)) * h);
+          const so = (sy * img.w + sx) * 4,
+            dO = ((oy + yy) * W + ox + xx) * 4;
+          img.rgba.copy(sheet, dO, so, so + 4);
+        }
     });
     fs.writeFileSync(path.resolve(opt.preview), encodePng(W, H, sheet));
     console.log(`preview → ${opt.preview}`);

@@ -45,7 +45,7 @@ test('SP_VERSIONS=act2autochess, or that one id in the option, narrows to 第二
   assert.deepEqual(run({ versions: { enabled: ['act2autochess'] } }, { SP_VERSIONS: 'all' }), one);
 });
 
-test("SP_VERSIONS=all enables every version in registry order, one host each beyond the default", () => {
+test('SP_VERSIONS=all enables every version in registry order, one host each beyond the default', () => {
   const r = run({}, { SP_VERSIONS: 'all' });
   assert.deepEqual(r.enabled, ALL);
   assert.equal(r.default, 'act3autochess@V3_1');
@@ -81,8 +81,10 @@ test('a default that is not enabled is replaced by the first enabled one', () =>
 });
 
 test('the option wins over the environment', () => {
-  const r = run({ versions: { enabled: ['act2autochess@V2_1'], default: 'act2autochess@V2_1', maxHosts: 4 } },
-    { SP_VERSIONS: 'all', SP_VERSION_DEFAULT: 'act1autochess', SP_MAX_VERSION_HOSTS: '9' });
+  const r = run(
+    { versions: { enabled: ['act2autochess@V2_1'], default: 'act2autochess@V2_1', maxHosts: 4 } },
+    { SP_VERSIONS: 'all', SP_VERSION_DEFAULT: 'act1autochess', SP_MAX_VERSION_HOSTS: '9' },
+  );
   assert.deepEqual(r, { enabled: ['act2autochess@V2_1'], default: 'act2autochess@V2_1', maxHosts: 4, warnings: [] });
   assert.deepEqual(run({ versions: { enabled: 'all' } }).enabled.length, ALL.length);
 });

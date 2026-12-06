@@ -51,29 +51,42 @@ export function resolvePluginOrder(wanted, lookup) {
     for (const dep of keysOf(p.requires)) {
       const range = p.requires[dep];
       const have = set.get(dep) || lookup(dep);
-      if (!have) return { error: 'PLUGIN_DEPENDENCY', detail: `${p.id} requires ${dep} ${range}, which is not available` };
-      if (!appVersionMatches(range, have.version)) return { error: 'PLUGIN_DEPENDENCY', detail: `${p.id} requires ${dep} ${range}; the installed one is ${have.version}` };
-      if (!set.has(dep)) { set.set(dep, have); auto.push(dep); queue.push(have); }
+      if (!have)
+        return { error: 'PLUGIN_DEPENDENCY', detail: `${p.id} requires ${dep} ${range}, which is not available` };
+      if (!appVersionMatches(range, have.version))
+        return {
+          error: 'PLUGIN_DEPENDENCY',
+          detail: `${p.id} requires ${dep} ${range}; the installed one is ${have.version}`,
+        };
+      if (!set.has(dep)) {
+        set.set(dep, have);
+        auto.push(dep);
+        queue.push(have);
+      }
     }
   }
   // 2. conflicts
   for (const p of set.values()) {
     for (const other of keysOf(p.conflicts)) {
       const o = set.get(other);
-      if (o && appVersionMatches(p.conflicts[other], o.version)) return { error: 'PLUGIN_CONFLICT', detail: `${p.id} conflicts with ${other}` };
+      if (o && appVersionMatches(p.conflicts[other], o.version))
+        return { error: 'PLUGIN_CONFLICT', detail: `${p.id} conflicts with ${other}` };
     }
   }
   // 3. order: edges a → b (a before b), then Kahn's algorithm with the priority / id choice
   /** @type {Map<string, Set<string>>} */
-  const after = new Map([...set.keys()].map((id) => [id, new Set()]));   // id → the ids that must come before it
+  const after = new Map([...set.keys()].map((id) => [id, new Set()])); // id → the ids that must come before it
   for (const p of set.values()) {
-    for (const dep of [...keysOf(p.requires), ...keysOf(p.optional), ...(p.loadAfter || [])]) if (dep !== p.id && set.has(dep)) after.get(p.id).add(dep);
+    for (const dep of [...keysOf(p.requires), ...keysOf(p.optional), ...(p.loadAfter || [])])
+      if (dep !== p.id && set.has(dep)) after.get(p.id).add(dep);
     for (const next of p.loadBefore || []) if (next !== p.id && set.has(next)) after.get(next).add(p.id);
   }
   const order = [];
   const placed = new Set();
   while (order.length < set.size) {
-    const ready = [...set.values()].filter((p) => !placed.has(p.id) && [...after.get(p.id)].every((d) => placed.has(d)));
+    const ready = [...set.values()].filter(
+      (p) => !placed.has(p.id) && [...after.get(p.id)].every((d) => placed.has(d)),
+    );
     if (!ready.length) {
       const left = [...set.keys()].filter((id) => !placed.has(id)).sort(byId);
       return { error: 'PLUGIN_DEPENDENCY', detail: `the load order of ${left.join(', ')} is a cycle` };

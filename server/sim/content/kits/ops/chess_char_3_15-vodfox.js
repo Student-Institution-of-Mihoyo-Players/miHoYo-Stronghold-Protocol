@@ -12,18 +12,31 @@ export default {
   chess_char_3_15_a: (bb, chess, def) => {
     const d = defOf(chess, def);
     const t0 = talentBb(d, 0);
-    const tokenId = chess?.skill?.overrideTokenKey ?? (d.tokens || []).find((t) => /doll/.test(String(t))) ?? 'token_10006_vodfox_doll';
+    const tokenId =
+      chess?.skill?.overrideTokenKey ??
+      (d.tokens || []).find((t) => /doll/.test(String(t))) ??
+      'token_10006_vodfox_doll';
     return {
       skill: {
         kind: 'instant',
-        onStart({ battle, unit }) { releaseSkillSummon(battle, unit, tokenId); },
+        onStart({ battle, unit }) {
+          releaseSkillSummon(battle, unit, tokenId);
+        },
       },
-      talents: [{ install(battle, unit) {
-        aura(battle, unit, {
-          key: 'talent:weak_fragile', side: 'enemy', tiles: () => unit.rangeKeySet, filter: (e) => e.hpRatio < num(t0.hp_ratio, 0.4),
-          mods: { dmgTakenMul: num(t0.damage_scale, 1) }, interval: 0.1,
-        });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            aura(battle, unit, {
+              key: 'talent:weak_fragile',
+              side: 'enemy',
+              tiles: () => unit.rangeKeySet,
+              filter: (e) => e.hpRatio < num(t0.hp_ratio, 0.4),
+              mods: { dmgTakenMul: num(t0.damage_scale, 1) },
+              interval: 0.1,
+            });
+          },
+        },
+      ],
     };
   },
 };

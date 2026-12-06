@@ -6,10 +6,11 @@
 import { html } from './components.js';
 
 /** A regular hexagon, pointy at the top: its points at radius r. */
-const hex = (r) => [0, 1, 2, 3, 4, 5].map((k) => {
-  const a = (Math.PI / 3) * k - Math.PI / 2;
-  return [Math.round(Math.cos(a) * r * 10) / 10, Math.round(Math.sin(a) * r * 10) / 10];
-});
+const hex = (r) =>
+  [0, 1, 2, 3, 4, 5].map((k) => {
+    const a = (Math.PI / 3) * k - Math.PI / 2;
+    return [Math.round(Math.cos(a) * r * 10) / 10, Math.round(Math.sin(a) * r * 10) / 10];
+  });
 const OUTER = hex(48);
 const INNER = hex(22);
 const PLATE = hex(60);

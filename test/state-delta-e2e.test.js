@@ -45,8 +45,14 @@ test('a negotiated client decodes m.state back into m.public, and a plain client
   await modern.waitFor('room.state', (s) => s.seats.filter(Boolean).length >= 2);
 
   // room.state is not one of the two compressed channels: both sockets get it as itself.
-  assert.ok(legacy.log.some((m) => m.t === 'room.state'), 'the plain client keeps its room.state');
-  assert.ok(modern.log.some((m) => m.t === 'room.state'), 'and so does the modern one');
+  assert.ok(
+    legacy.log.some((m) => m.t === 'room.state'),
+    'the plain client keeps its room.state',
+  );
+  assert.ok(
+    modern.log.some((m) => m.t === 'room.state'),
+    'and so does the modern one',
+  );
   void legacyWelcome;
 
   // Start the match: the public view of the match is the compressed channel. Both seats ready first, or the room
@@ -94,9 +100,15 @@ test('a state.resync is answered with a full frame that restores a client which 
   const burst = [];
   for (let i = 0; i < 12; i++) burst.push(await c.request({ t: 'state.resync' }));
   const refused = burst.filter((r) => r.t === 'error' && /too often/.test(String(r.detail)));
-  assert.ok(refused.length > 0, `a resync burst is refused rather than answered every time: ${JSON.stringify(burst.map((r) => r.t))}`);
+  assert.ok(
+    refused.length > 0,
+    `a resync burst is refused rather than answered every time: ${JSON.stringify(burst.map((r) => r.t))}`,
+  );
   assert.ok(refused.length < burst.length, 'and the first requests are still answered');
-  assert.ok(burst.some((r) => r.t === 'ok'), 'a single request from an idle client is still answered');
+  assert.ok(
+    burst.some((r) => r.t === 'ok'),
+    'a single request from an idle client is still answered',
+  );
 });
 
 test('a repeated hello keeps the baseline, and a reconnecting socket starts a new one', async (t) => {
@@ -133,7 +145,6 @@ test('a client that never names the version is never sent a frame it cannot pars
   assert.equal(legacy.log.filter(isState).length, 0, 'an unnegotiated connection never sees m.state');
 });
 
-
 test('a same-socket move to a new room sends a full initial match view', async (t) => {
   const { url } = await boot(t);
   const client = await TestClient.connect(url);
@@ -153,7 +164,8 @@ test('a same-socket move to a new room sends a full initial match view', async (
 
 test('the browser Net clears its receiver on room change and closure, retaining repeated room updates', async () => {
   const { Net } = await import('../public/js/net.js');
-  const net = new Net(), received = [];
+  const net = new Net(),
+    received = [];
   net.on('m.public', (m) => received.push(m));
   const message = (m) => net._onMessage(JSON.stringify(m));
   message({ t: 'room.state', code: 'AAAA' });
@@ -165,5 +177,8 @@ test('the browser Net clears its receiver on room change and closure, retaining 
   message({ t: 'm.state', kind: 'm.public', seq: 2, full: { t: 'm.public', funds: 2 } });
   message({ t: 'room.closed', reason: 'kicked' });
   assert.equal(net._receiver.states.size, 0);
-  assert.deepEqual(received.map((m) => m.funds), [1, 2]);
+  assert.deepEqual(
+    received.map((m) => m.funds),
+    [1, 2],
+  );
 });

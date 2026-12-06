@@ -10,7 +10,16 @@ import { COLS } from '../constants.js';
 import { DIR_VEC } from '../dir.js';
 import { hypot } from '../detmath.js';
 import {
-  hurt, elem, areaAllies, allTargets, fieldAllies, remainingRoute, lpLoss, canCast, castSlot, watchDeaths,
+  hurt,
+  elem,
+  areaAllies,
+  allTargets,
+  fieldAllies,
+  remainingRoute,
+  lpLoss,
+  canCast,
+  castSlot,
+  watchDeaths,
 } from './enemies/helpers.js';
 import { skill, blinkForward } from './enemies/archetypes.js';
 
@@ -51,7 +60,8 @@ const bb = (sk, key, d) => num(sk && sk.bb ? sk.bb[key] : undefined, d);
 function spEvery(sk, fire, sil = false) {
   if (!sk || !(sk.sp > 0)) return null;
   return {
-    sk, sil,
+    sk,
+    sil,
     tick(b, e, a, dt) {
       if (!canCast(e, sil, b)) return;
       a.acc = (a.acc ?? 0) + dt;
@@ -83,8 +93,13 @@ function toEnd(b, y, x, motion = 'WALK') {
 
 function partOpts(parent, pos, route, motion) {
   return {
-    pos, route, tag: 'part', countInTotal: false, mods: parent.mods ?? null,
-    ownerPlayerId: parent.ownerId ?? null, sourcePlayerId: parent.sourcePlayerId ?? null,
+    pos,
+    route,
+    tag: 'part',
+    countInTotal: false,
+    mods: parent.mods ?? null,
+    ownerPlayerId: parent.ownerId ?? null,
+    sourcePlayerId: parent.sourcePlayerId ?? null,
     ...(motion ? {} : {}),
   };
 }
@@ -104,7 +119,10 @@ function nearestAlly(b, src, from, range, seen) {
     if (!u || seen.has(u.id)) continue;
     const d = hypot(u.x - from.x, u.y - from.y);
     if (d > range + 1e-9) continue;
-    if (!best || d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && u.id < best.id)) { best = u; bd = d; }
+    if (!best || d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && u.id < best.id)) {
+      best = u;
+      bd = d;
+    }
   }
   return best;
 }
@@ -149,13 +167,15 @@ function killArmors(b, bossId) {
 
 function kitGear(ab) {
   const scale = tv(ab, 'FirstAtkDouble.damage_scale', 2);
-  return [{
-    hitOut(c, b, e, a) {
-      if (a.used || !c.dmg || !c.dmg.isAttack) return;
-      a.used = true;
-      c.dmg.mul *= scale;
+  return [
+    {
+      hitOut(c, b, e, a) {
+        if (a.used || !c.dmg || !c.dmg.isAttack) return;
+        a.used = true;
+        c.dmg.mul *= scale;
+      },
     },
-  }];
+  ];
 }
 
 function kitArmor(ab) {
@@ -197,7 +217,10 @@ function kitArmor(ab) {
         for (const u of fieldAllies(b, e)) {
           const s = Math.sign(e.x - u.x);
           const prev = seen[u.id];
-          if (prev == null) { seen[u.id] = s; continue; }
+          if (prev == null) {
+            seen[u.id] = s;
+            continue;
+          }
           if (s !== 0 && prev !== 0 && s !== prev && !passed[u.id]) {
             passed[u.id] = true;
             a.passN = (a.passN ?? 0) + 1;
@@ -210,7 +233,9 @@ function kitArmor(ab) {
           a.stopped = true;
           for (const u of areaAllies(b, e, e.x, e.y, SLAM_RADIUS)) hurt(b, e, u, e.s.atk * slamScale, 'phys');
         }
-        const boss = b.enemies.find((o) => o.alive && o.id === e.mem.regBossId && (o.defId === MECH || o.defId === MECH_2));
+        const boss = b.enemies.find(
+          (o) => o.alive && o.id === e.mem.regBossId && (o.defId === MECH || o.defId === MECH_2),
+        );
         if (boss && hypot(e.x - boss.x, e.y - boss.y) < ARMOR_HIT) killArmors(b, boss.id);
         applyBound(b, e, boundAspd);
       },
@@ -229,7 +254,9 @@ function kitArmor(ab) {
       },
     },
     // Own 【威光冲击】 (SP 45). The mech's LaunchArmor sets the same flag. Bound's million-second cooldown is not a cast.
-    spEvery(ab.sk.Launch, (b, e) => { e.mem.regLaunch = true; }),
+    spEvery(ab.sk.Launch, (b, e) => {
+      e.mem.regLaunch = true;
+    }),
   ];
 }
 
@@ -279,7 +306,10 @@ function kitMech(ab) {
         const side = Math.sign(c.source.x - e.x);
         if (side === 0) return;
         for (const a of livingOf(b, ARMOR, e.id)) {
-          if (Math.sign(a.x - e.x) === side) { c.dmg.mul *= cut; return; }
+          if (Math.sign(a.x - e.x) === side) {
+            c.dmg.mul *= cut;
+            return;
+          }
         }
       },
       dealt(c, b, e) {
@@ -306,12 +336,16 @@ function kitMech(ab) {
       killArmors(b, e.id);
       spawnArmorPair(b, e);
     }),
-    timed(squad, (b, e) => {
-      const ally = highestBlock(b, e);
-      if (!ally || !(squadN > 0)) return;
-      const key = sv(squad.bs, 'enemy_key') || gearKey;
-      for (let i = 0; i < squadN; i++) spawnGear(b, e, ally, key);
-    }, { cond: (b, e) => !!highestBlock(b, e) }),
+    timed(
+      squad,
+      (b, e) => {
+        const ally = highestBlock(b, e);
+        if (!ally || !(squadN > 0)) return;
+        const key = sv(squad.bs, 'enemy_key') || gearKey;
+        for (let i = 0; i < squadN; i++) spawnGear(b, e, ally, key);
+      },
+      { cond: (b, e) => !!highestBlock(b, e) },
+    ),
   ];
 }
 
@@ -325,19 +359,22 @@ function pickByHp(b, enemy, maxTarget, batch) {
   for (const u of allTargets(b, enemy)) {
     const id = String(u.ownerId ?? '');
     let list = by.get(id);
-    if (!list) { list = []; by.set(id, list); }
+    if (!list) {
+      list = [];
+      by.set(id, list);
+    }
     list.push(u);
   }
   const picked = [];
   const owners = [...by.keys()].sort();
   for (let i = 0; i < owners.length; i++) {
     const list = by.get(owners[i]);
-    list.sort((a, c) => (c.hp - a.hp) || (a.id - c.id));
+    list.sort((a, c) => c.hp - a.hp || a.id - c.id);
     const n = Math.min(list.length, maxTarget);
     for (let k = 0; k < n; k++) picked.push(list[k]);
   }
   if (picked.length > batch) {
-    picked.sort((a, c) => (c.hp - a.hp) || (a.id - c.id));
+    picked.sort((a, c) => c.hp - a.hp || a.id - c.id);
     picked.length = batch;
   }
   return picked;
@@ -362,7 +399,9 @@ function kitSpider(ab) {
   const net = ab.sk.Net;
   return [
     {
-      spawn(b, e) { e.profile.noAttack = true; },
+      spawn(b, e) {
+        e.profile.noAttack = true;
+      },
       tick(b, e, a, dt) {
         refreshEvade(b, e, ab);
         if (!canCast(e, false, b)) return;
@@ -376,18 +415,29 @@ function kitSpider(ab) {
           b.dealDamage(e, u, { amount: e.s.atk, type: 'phys', isAttack: true });
           if (poison > 0 && poisonDur > 0 && u.alive) {
             b.addBuff(u, {
-              key: 'reg:poison', duration: poisonDur, refresh: 'replace', interval: 1, visible: true,
-              onTick: ({ battle, unit }) => battle.dealDamage(e, unit, {
-                // The poison line names no selector. It still ticks on a hidden host [ASSUMED].
-                amount: poison, type: 'arts', canDodge: false, ignoreSelect: true, tags: ['enemyAbility', 'poison'],
-              }),
+              key: 'reg:poison',
+              duration: poisonDur,
+              refresh: 'replace',
+              interval: 1,
+              visible: true,
+              onTick: ({ battle, unit }) =>
+                battle.dealDamage(e, unit, {
+                  // The poison line names no selector. It still ticks on a hidden host [ASSUMED].
+                  amount: poison,
+                  type: 'arts',
+                  canDodge: false,
+                  ignoreSelect: true,
+                  tags: ['enemyAbility', 'poison'],
+                }),
             });
           }
         }
         e.lastAttackAt = b.time;
         if (e.stats) e.stats.attacks++;
       },
-      taken(c, b, e) { refreshEvade(b, e, ab); },
+      taken(c, b, e) {
+        refreshEvade(b, e, ab);
+      },
     },
     timed(net, (b, e) => {
       const n = bb(net, 'max_target', 2);
@@ -397,8 +447,12 @@ function kitSpider(ab) {
       for (let i = 0; i < targets.length; i++) {
         const u = targets[i];
         b.spawnEnemy(key, {
-          pos: [u.y, u.x], route: waitAt(u.y, u.x, 'WALK'), countInTotal: false,
-          ownerPlayerId: e.ownerId ?? null, sourcePlayerId: e.sourcePlayerId ?? null, mods: e.mods ?? null,
+          pos: [u.y, u.x],
+          route: waitAt(u.y, u.x, 'WALK'),
+          countInTotal: false,
+          ownerPlayerId: e.ownerId ?? null,
+          sourcePlayerId: e.sourcePlayerId ?? null,
+          mods: e.mods ?? null,
         });
       }
     }),
@@ -416,21 +470,31 @@ function acidRain(b, e, sk) {
   let best = null;
   let bn = 0;
   for (const [id, n] of boards) {
-    if (best == null || n > bn || (n === bn && id < best)) { best = id; bn = n; }
+    if (best == null || n > bn || (n === bn && id < best)) {
+      best = id;
+      bn = n;
+    }
   }
   if (best == null || !(bn > 0)) return;
   const dur = bb(sk, 'duration', 25);
   const iv = Math.max(0.05, bb(sk, 'interval', 0.5));
   const dmg = bb(sk, 'damage', 75);
   const aspd = bb(sk, 'attack_speed', -50);
-  const handle = b.every(iv, () => {
-    if (!e.alive) { handle.cancel(); return; }
-    for (const u of b.allies()) {
-      if (!u.alive || String(u.ownerId ?? '') !== best) continue;
-      b.addBuff(u, { key: 'reg:acid', duration: iv + 0.15, refresh: 'replace', mods: { aspd } });
-      hurt(b, e, u, dmg, 'true');
-    }
-  }, { owner: e });
+  const handle = b.every(
+    iv,
+    () => {
+      if (!e.alive) {
+        handle.cancel();
+        return;
+      }
+      for (const u of b.allies()) {
+        if (!u.alive || String(u.ownerId ?? '') !== best) continue;
+        b.addBuff(u, { key: 'reg:acid', duration: iv + 0.15, refresh: 'replace', mods: { aspd } });
+        hurt(b, e, u, dmg, 'true');
+      }
+    },
+    { owner: e },
+  );
   b.after(dur, () => handle.cancel(), { owner: e });
 }
 
@@ -439,33 +503,38 @@ function kitWeb(ab) {
   const ratio = tv(ab, 'Bundling.hp_ratio', 0.04);
   const taunt = tv(ab, 'Bundling.taunt_level', 1);
   const keyOf = (e) => `reg:bind:${e.id}`;
-  return [{
-    spawn(b, e) {
-      e.profile.noAttack = true;
-      b.addBuff(e, { key: 'reg:web', persist: true, flags: { noMove: true, noDisplace: true }, mods: { taunt } });
-    },
-    tick(b, e, a, dt) {
-      a.acc = (a.acc ?? 0) + dt;
-      if (a.acc + 1e-9 >= 1) {
-        a.acc -= 1;
-        b.dealHPLose(e, e.s.maxHp * ratio);
-      }
-      if (!e.alive) return;
-      const bind = keyOf(e);
-      for (const u of b.allies()) {
-        if (Math.abs(u.x - e.x) < 0.5 && Math.abs(u.y - e.y) < 0.5) {
-          b.addBuff(u, {
-            key: bind, duration: dur, refresh: 'replace',
-            flags: { disarm: true, silence: true }, mods: { blockCnt: -99 },
-          });
+  return [
+    {
+      spawn(b, e) {
+        e.profile.noAttack = true;
+        b.addBuff(e, { key: 'reg:web', persist: true, flags: { noMove: true, noDisplace: true }, mods: { taunt } });
+      },
+      tick(b, e, a, dt) {
+        a.acc = (a.acc ?? 0) + dt;
+        if (a.acc + 1e-9 >= 1) {
+          a.acc -= 1;
+          b.dealHPLose(e, e.s.maxHp * ratio);
         }
-      }
+        if (!e.alive) return;
+        const bind = keyOf(e);
+        for (const u of b.allies()) {
+          if (Math.abs(u.x - e.x) < 0.5 && Math.abs(u.y - e.y) < 0.5) {
+            b.addBuff(u, {
+              key: bind,
+              duration: dur,
+              refresh: 'replace',
+              flags: { disarm: true, silence: true },
+              mods: { blockCnt: -99 },
+            });
+          }
+        }
+      },
+      death(c, b, e) {
+        const bind = keyOf(e);
+        for (const u of b.allies()) b.removeBuff(u, bind);
+      },
     },
-    death(c, b, e) {
-      const bind = keyOf(e);
-      for (const u of b.allies()) b.removeBuff(u, bind);
-    },
-  }];
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -481,7 +550,9 @@ function kitEel(ab) {
   const weatherIv = tv(ab, 'Weather.interval', 0);
   return [
     {
-      spawn(b, e2, a) { a.stacks = {}; },
+      spawn(b, e2, a) {
+        a.stacks = {};
+      },
       tick(b, e2, a, dt) {
         if (e2.blockedBy) {
           if (e2.findBuff('reg:shield')) {
@@ -490,7 +561,8 @@ function kitEel(ab) {
           }
         } else if (!e2.findBuff('reg:shield')) {
           b.addBuff(e2, {
-            key: 'reg:shield', persist: true,
+            key: 'reg:shield',
+            persist: true,
             mods: { physTakenMul: Math.max(0, 1 - dr), artsTakenMul: Math.max(0, 1 - dr) },
           });
         }
@@ -502,7 +574,10 @@ function kitEel(ab) {
       },
       hitOut(c, b, e2, a) {
         if (!c.dmg || !c.dmg.isAttack || !c.target) return;
-        if (a.boost) { c.dmg.mul *= nextScale; a.boost = false; }
+        if (a.boost) {
+          c.dmg.mul *= nextScale;
+          a.boost = false;
+        }
         if (!hasChain) return;
         const cap = tv(ab, 'Charge.max_stack_cnt', 5);
         const bonus = tv(ab, 'Charge.atk', 0.2);
@@ -519,7 +594,7 @@ function kitEel(ab) {
         const maxT = tv(ab, 'Charge.attack@chain.max_target', 2);
         const per = Math.max(1, tv(ab, 'Charge.attack@selector.stack_per_extra', 1));
         const extra = tv(ab, 'Charge.attack@selector.extra_per_stack', 1);
-        const jumps = (maxT - 1) + Math.floor(stacks / per) * extra;
+        const jumps = maxT - 1 + Math.floor(stacks / per) * extra;
         const range = tv(ab, 'Passive.attack@projectile_range', 1.5);
         const charge = 1 + stacks * tv(ab, 'Charge.atk', 0.2);
         let from = c.target;
@@ -535,17 +610,27 @@ function kitEel(ab) {
         }
       },
     },
-    ratio > 0 ? { dealt(c, b, e2) { elem(b, e2, c.target, 'neural', e2.s.atk * ratio); } } : null,
-    timed(ab.sk.Discharge, (b, e2) => {
-      const sk = ab.sk.Discharge;
-      const r = bb(sk, 'range_radius', 1.5);
-      const scale = bb(sk, 'atk_scale', 1.25);
-      const ep = bb(sk, 'ep_damage_ratio', ratio);
-      for (const u of areaAllies(b, e2, e2.x, e2.y, r)) {
-        hurt(b, e2, u, e2.s.atk * scale, 'arts');
-        if (ep > 0) elem(b, e2, u, 'neural', e2.s.atk * ep);
-      }
-    }, { sil: true }),
+    ratio > 0
+      ? {
+          dealt(c, b, e2) {
+            elem(b, e2, c.target, 'neural', e2.s.atk * ratio);
+          },
+        }
+      : null,
+    timed(
+      ab.sk.Discharge,
+      (b, e2) => {
+        const sk = ab.sk.Discharge;
+        const r = bb(sk, 'range_radius', 1.5);
+        const scale = bb(sk, 'atk_scale', 1.25);
+        const ep = bb(sk, 'ep_damage_ratio', ratio);
+        for (const u of areaAllies(b, e2, e2.x, e2.y, r)) {
+          hurt(b, e2, u, e2.s.atk * scale, 'arts');
+          if (ep > 0) elem(b, e2, u, 'neural', e2.s.atk * ep);
+        }
+      },
+      { sil: true },
+    ),
   ];
 }
 
@@ -555,7 +640,10 @@ function strikeCrowd(b, e, ab) {
   for (const u of fieldAllies(b, e)) {
     const k = `${u.tileR},${u.tileC}`;
     let list = tiles.get(k);
-    if (!list) { list = []; tiles.set(k, list); }
+    if (!list) {
+      list = [];
+      tiles.set(k, list);
+    }
     list.push(u);
   }
   let best = null;
@@ -588,7 +676,7 @@ function kitBeast(ab) {
     {
       spawn(b, e) {
         e.profile.noAttack = true;
-        const v = -(tv(ab, 'Huge.one_minus_status_resistance', -0.8));
+        const v = -tv(ab, 'Huge.one_minus_status_resistance', -0.8);
         b.applyStatus(e, 'resist', { source: e, value: v > 0 ? Math.min(1, v) : 0.5 });
         if (!b.aliveEnemies().some((o) => o !== e && o.defId === TAIL)) {
           const route = remainingRoute(e);
@@ -601,7 +689,9 @@ function kitBeast(ab) {
         if (!a.over && e.hpRatio < 0.5) {
           a.over = true;
           b.addBuff(e, {
-            key: 'reg:overload', persist: true, visible: true,
+            key: 'reg:overload',
+            persist: true,
+            visible: true,
             mods: { moveMul: tv(ab, 'Overload.move_speed', 2), atkPct: tv(ab, 'Overload.atk', 0.5) },
           });
           e.blockWeight = tv(ab, 'Overload.block_volume', 1);
@@ -633,11 +723,15 @@ function kitBeast(ab) {
         }
       },
     },
-    timed(combat, (b, e) => {
-      const r = bb(combat, 'range_radius', 1.6);
-      const scale = bb(combat, 'combat_atk_scale', 2);
-      for (const u of areaAllies(b, e, e.x, e.y, r)) hurt(b, e, u, e.s.atk * scale, 'phys');
-    }, { cond: (b, e) => !!e.blockedBy }),
+    timed(
+      combat,
+      (b, e) => {
+        const r = bb(combat, 'range_radius', 1.6);
+        const scale = bb(combat, 'combat_atk_scale', 2);
+        for (const u of areaAllies(b, e, e.x, e.y, r)) hurt(b, e, u, e.s.atk * scale, 'phys');
+      },
+      { cond: (b, e) => !!e.blockedBy },
+    ),
   ];
 }
 
@@ -754,7 +848,10 @@ function tailPunish(b, e, sk) {
   for (const u of allTargets(b, e)) {
     if (Math.abs(u.y - e.y) >= 0.5) continue;
     const d = Math.abs(u.x - e.x);
-    if (!best || d < bd || (d === bd && u.id < best.id)) { best = u; bd = d; }
+    if (!best || d < bd || (d === bd && u.id < best.id)) {
+      best = u;
+      bd = d;
+    }
   }
   if (!best) return;
   const scale = bb(sk, 'atk_scale', 1);

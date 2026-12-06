@@ -17,7 +17,16 @@
 
 import { useEffect } from '../../vendor/hooks.module.js';
 import { html, Button, Icon, MicroLabel, DifficultyTag } from '../ui/components.js';
-import { useGameData, Img, UnitThumb, BandIcon, PlayerAvatar, BondGlyph, LpTower, Sprite } from '../ui/gameComponents.js';
+import {
+  useGameData,
+  Img,
+  UnitThumb,
+  BandIcon,
+  PlayerAvatar,
+  BondGlyph,
+  LpTower,
+  Sprite,
+} from '../ui/gameComponents.js';
 import { normalizeResult, fmtNum, diyRecordFor, cardStandIn, standInForText } from '../ui/gameLogic.js';
 import { data } from '../data.js';
 import { enemyIconUrl, titleIconUrl, uiUrl } from '../ui/assetUrls.js';
@@ -32,9 +41,17 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 // The first seven present are shown (+ remaining LP = a 4×2 grid); the title (评语) stats come first.
 // `gold` is the funds a player SPENT (server/match/player/economy.js spend(); the 挥金如土 title stat).
 const STAT_ROWS = [
-  ['dmgDealt', N_('造成伤害')], ['kills', N_('击倒敌人')], ['bossDamage', N_('领袖伤害')], ['activatedLayers', N_('盟约层数')],
-  ['merges', N_('晋升次数')], ['itemsEquipped', N_('配发装备')], ['gold', N_('消耗资金')], ['perfectRounds', N_('完美作战')],
-  ['refreshes', N_('刷新次数')], ['leaks', N_('未击倒')], ['lpLost', N_('损失生命')],
+  ['dmgDealt', N_('造成伤害')],
+  ['kills', N_('击倒敌人')],
+  ['bossDamage', N_('领袖伤害')],
+  ['activatedLayers', N_('盟约层数')],
+  ['merges', N_('晋升次数')],
+  ['itemsEquipped', N_('配发装备')],
+  ['gold', N_('消耗资金')],
+  ['perfectRounds', N_('完美作战')],
+  ['refreshes', N_('刷新次数')],
+  ['leaks', N_('未击倒')],
+  ['lpLost', N_('损失生命')],
 ];
 
 /**
@@ -46,10 +63,14 @@ const STAT_ROWS = [
  * @param {any[]} bonds m.result players[].bonds @param {(bondId: string) => any} bondRec bonds.json record lookup
  */
 export function resultBonds(bonds, bondRec = () => null) {
-  const list = (Array.isArray(bonds) ? bonds : []).filter((b) => b && typeof b.bondId === 'string')
+  const list = (Array.isArray(bonds) ? bonds : [])
+    .filter((b) => b && typeof b.bondId === 'string')
     .map((b) => (bondRec(b.bondId)?.noStack ? { ...b, hideLayers: true } : b));
   const shown = (b) => (b.hideLayers ? 0 : b.layers || 0);
-  return list.filter((b) => b.active || shown(b) > 0).sort((a, b) => shown(b) - shown(a)).slice(0, 6);
+  return list
+    .filter((b) => b.active || shown(b) > 0)
+    .sort((a, b) => shown(b) - shown(a))
+    .slice(0, 6);
 }
 
 /**
@@ -58,7 +79,8 @@ export function resultBonds(bonds, bondRec = () => null) {
  */
 export function LineupThumb({ u, gd, ownerId }) {
   const chess = u.kind === 'token' ? null : gd.chess(u.id);
-  const dr = u.diy && chess ? diyRecordFor(chess, u.diy, { chess: data.get('chess'), backups: data.get('backups') }) : null;
+  const dr =
+    u.diy && chess ? diyRecordFor(chess, u.diy, { chess: data.get('chess'), backups: data.get('backups') }) : null;
   const si = !dr && chess ? cardStandIn(chess, { unit: u, backups: gd.backups }) : null;
   return html`<${UnitThumb} kind=${u.kind === 'token' ? 'token' : 'chess'} id=${u.id} ownerId=${ownerId} skin=${u.skin} golden=${!!u.golden} tier=${u.tier} size="sm" rec=${dr || si}
     title=${si ? t('{name}（{note}）', { name: si.name, note: standInForText(chess.name) }) : undefined} />`;
@@ -84,19 +106,34 @@ function PlayerCard({ p, myId, titles, best, solo = false, skinOwnerId = null })
       </div>
       <div class="rcard__mid">
         <div class="rcard__lineup">
-          ${lineup.length ? lineup.map((u, i) => html`<${LineupThumb} key=${i} u=${u} gd=${gd} ownerId=${skinOwnerId} />`)
-            : html`<span class="rcard__noinfo">${p.alive === false ? t('阵容已撤离') : 'NO INFO'}</span>`}
+          ${
+            lineup.length
+              ? lineup.map((u, i) => html`<${LineupThumb} key=${i} u=${u} gd=${gd} ownerId=${skinOwnerId} />`)
+              : html`<span class="rcard__noinfo">${p.alive === false ? t('阵容已撤离') : 'NO INFO'}</span>`
+          }
         </div>
-        ${bonds.length ? html`<div class="rcard__bonds">${bonds.map((b) => html`<span key=${b.bondId} class=${cx('rbond', b.active && 'is-on')} title=${gd.bond(b.bondId)?.name || b.bondId}>
-          <${BondGlyph} bondId=${b.bondId} />${b.hideLayers ? null : html`<b class="num">${b.layers ?? 0}</b>`}</span>`)}</div>` : null}
+        ${
+          bonds.length
+            ? html`<div class="rcard__bonds">${bonds.map(
+                (
+                  b,
+                ) => html`<span key=${b.bondId} class=${cx('rbond', b.active && 'is-on')} title=${gd.bond(b.bondId)?.name || b.bondId}>
+          <${BondGlyph} bondId=${b.bondId} />${b.hideLayers ? null : html`<b class="num">${b.layers ?? 0}</b>`}</span>`,
+              )}</div>`
+            : null
+        }
       </div>
       <div class="rcard__round"><${MicroLabel}>ROUNDS</${MicroLabel}><b class="num">${p.roundsPassed}</b>
         ${p.trophies > 0 || p.reward > 0 ? html`<span class="rcard__gain">${p.trophies > 0 ? html`<span title=${t('获得奖杯')}><${Icon} name="crown" /><b class="num">+${p.trophies}</b></span>` : null}${p.reward > 0 ? html`<span title=${t('卫戍认证')}><${Icon} name="shield" /><b class="num">+${p.reward}</b></span>` : null}</span>` : null}
       </div>
-      ${titleName ? html`<div class="rcard__title" title=${titleRec?.text || p.title?.text || ''}>
+      ${
+        titleName
+          ? html`<div class="rcard__title" title=${titleRec?.text || p.title?.text || ''}>
         <${Img} src=${titleIconUrl(gd.m, titleRec?.picId || p.title?.picId || String(p.title.id || '').replace('comment_', 'comment_icon_'))} class="rcard__ticon" fallback=${html`<${Icon} name="crown" />`} />
         <span><${MicroLabel} tone="gold">${t('评语')}</${MicroLabel}><b>${titleName}</b></span>
-      </div>` : html`<span class="rcard__title rcard__title--none" aria-hidden="true"></span>`}
+      </div>`
+          : html`<span class="rcard__title rcard__title--none" aria-hidden="true"></span>`
+      }
     </header>
     <div class="rcard__stats">
       ${stats.map(([k, label]) => html`<div key=${k} class=${cx('rstat', best[k] === p.playerId && 'is-best')}><span>${t(label)}</span><b class="num">${fmtNum(p.stats[k])}</b></div>`)}
@@ -112,7 +149,17 @@ function PlayerCard({ p, myId, titles, best, solo = false, skinOwnerId = null })
  * unofficial (DESIGN §32.6). `slot`: the 结算 tab plugin slot (result.tab) — false where the page under it has one.
  * @param {{ res: any, pub?: any, myId?: string|null, backLabel: string, onBack: () => void, quiet?: boolean, content?: any, slot?: boolean }} props
  */
-export function ResultView({ res, pub = null, myId = null, backLabel, onBack, quiet = false, content = null, slot = true, version = null }) {
+export function ResultView({
+  res,
+  pub = null,
+  myId = null,
+  backLabel,
+  onBack,
+  quiet = false,
+  content = null,
+  slot = true,
+  version = null,
+}) {
   // [ASSUMED] Stored statistics have no outfit snapshot: without pub, do not borrow a live match's choices.
   const gd = useGameData();
   const r = normalizeResult(res, pub);
@@ -120,10 +167,14 @@ export function ResultView({ res, pub = null, myId = null, backLabel, onBack, qu
   const best = {};
   for (const [k] of STAT_ROWS) {
     let top = null;
-    for (const p of r.players) if (Number.isFinite(p.stats[k]) && p.stats[k] > 0 && (top == null || p.stats[k] > top.v)) top = { v: p.stats[k], id: p.playerId };
+    for (const p of r.players)
+      if (Number.isFinite(p.stats[k]) && p.stats[k] > 0 && (top == null || p.stats[k] > top.v))
+        top = { v: p.stats[k], id: p.playerId };
     if (top && r.players.length > 1) best[k] = top.id;
   }
-  useEffect(() => { if (!quiet) audio.sfx(r.victory ? 'settlementSucceed' : 'settlementFail'); }, []);
+  useEffect(() => {
+    if (!quiet) audio.sfx(r.victory ? 'settlementSucceed' : 'settlementFail');
+  }, []);
   const boss = r.bossId ? gd.boss(r.bossId) : null;
   // the Hidden Core medal (and its corrupted leader) only once R15 was actually fought
   const hidden = r.hiddenBossId && r.hiddenReached ? gd.boss(r.hiddenBossId) : null;
@@ -140,8 +191,12 @@ export function ResultView({ res, pub = null, myId = null, backLabel, onBack, qu
         ${r.difficulty ? html`<${DifficultyTag} difficulty=${r.difficulty} size="lg" />` : null}
         <h1 class="result__headline">${r.victory ? t('模拟完成') : t('模拟失败')}</h1>
         <${UnofficialMark} room=${content ? { content } : null} class="result__modmark" /><${VersionTag} version=${version} class="result__vertag" />
-        ${res?.test === true ? html`<p class="result__test" data-testid="result-test"><${TestMark} /> ${t('测试对局')}${Number.isInteger(res.testActions) ? html` · ${t('测试指令 {n} 次', { n: res.testActions })}` : null}</p>
-          <p class="t-dim">${t('本局为测试对局，不计入统计、成就、称号、徽章与卫戍认证。')}</p>` : null}
+        ${
+          res?.test === true
+            ? html`<p class="result__test" data-testid="result-test"><${TestMark} /> ${t('测试对局')}${Number.isInteger(res.testActions) ? html` · ${t('测试指令 {n} 次', { n: res.testActions })}` : null}</p>
+          <p class="t-dim">${t('本局为测试对局，不计入统计、成就、称号、徽章与卫戍认证。')}</p>`
+            : null
+        }
         <p class="result__sub">${r.victory ? t('成功卫戍 · 敌方领袖已被击败') : t('防线已被突破')}</p>
         <div class="result__rounds">
           <span class="result__rlabel">${t('通过回合')}</span>
@@ -149,12 +204,20 @@ export function ResultView({ res, pub = null, myId = null, backLabel, onBack, qu
           ${r.roundsPassed <= r.lastRound ? html`<span class="result__rof num">/${r.lastRound}</span>` : null}
         </div>
         <div class="result__medals">
-          ${boss ? html`<div class=${cx('medal', r.victory && 'is-done')} title=${boss.name}>
+          ${
+            boss
+              ? html`<div class=${cx('medal', r.victory && 'is-done')} title=${boss.name}>
             <${Img} src=${enemyIconUrl(gd.m, boss.enemyKey)} /><span class="medal__check">${r.victory ? html`<${Icon} name="check" />` : html`<${Icon} name="close" />`}</span>
-            <span class="medal__label">${t('敌方领袖')}</span></div>` : null}
-          ${hidden ? html`<div class=${cx('medal', 'medal--hidden', r.hiddenCleared && 'is-done')} title=${hidden.name}>
+            <span class="medal__label">${t('敌方领袖')}</span></div>`
+              : null
+          }
+          ${
+            hidden
+              ? html`<div class=${cx('medal', 'medal--hidden', r.hiddenCleared && 'is-done')} title=${hidden.name}>
             <${Img} src=${enemyIconUrl(gd.m, hidden.enemyKey)} /><span class="medal__check">${r.hiddenCleared ? html`<${Icon} name="check" />` : html`<${Icon} name="close" />`}</span>
-            <span class="medal__label">${t('隐秘核心')}</span></div>` : null}
+            <span class="medal__label">${t('隐秘核心')}</span></div>`
+              : null
+          }
         </div>
         ${mins ? html`<p class="result__time t-lo">${tParts('本局耗时 {n} 分钟', { n: html`<b class="num">${mins}</b>`, mins })}</p>` : null}
         </div>
@@ -164,11 +227,16 @@ export function ResultView({ res, pub = null, myId = null, backLabel, onBack, qu
       </section>
       <section class="result__players">
         <h2 class="brief-h"><span>${t('同盟成员')}</span><${MicroLabel}>ALLIANCE REPORT</${MicroLabel}></h2>
-        ${r.players.length ? r.players.map((p) => html`<${PlayerCard} key=${p.playerId} p=${p} skinOwnerId=${pub ? p.playerId : null} myId=${myId} titles=${titles} best=${best} solo=${r.players.length < 2} />`)
-          : html`<p class="t-dim">${t('暂无结算数据')}</p>`}
+        ${
+          r.players.length
+            ? r.players.map(
+                (p) =>
+                  html`<${PlayerCard} key=${p.playerId} p=${p} skinOwnerId=${pub ? p.playerId : null} myId=${myId} titles=${titles} best=${best} solo=${r.players.length < 2} />`,
+              )
+            : html`<p class="t-dim">${t('暂无结算数据')}</p>`
+        }
       </section>
       ${slot ? html`<div class="ui-slot" data-ui-slot="result.tab" aria-label=${t('界面插件')} dangerouslySetInnerHTML=${{ __html: '' }}></div>` : null}
     </main>
   </div>`;
 }
-

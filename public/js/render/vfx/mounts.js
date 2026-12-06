@@ -40,10 +40,21 @@ const DEG = Math.PI / 180;
 /** The point kind of a ParticleEffect spawn location (null = the unit's feet / the ground). */
 export function spawnKind(spawn) {
   switch (spawn) {
-    case 2: return 'hit';
-    case 3: case 6: return 'muzzle';
-    case 4: return 'head';
-    case 8: return 's0'; case 9: return 's1'; case 10: return 's2'; case 11: return 's3';
+    case 2:
+      return 'hit';
+    case 3:
+    case 6:
+      return 'muzzle';
+    case 4:
+      return 'head';
+    case 8:
+      return 's0';
+    case 9:
+      return 's1';
+    case 10:
+      return 's2';
+    case 11:
+      return 's3';
     default:
       if (spawn >= 13 && spawn <= 16) return 's' + (spawn - 9);
       if (spawn >= 18 && spawn <= 25) return 's' + (spawn - 10);
@@ -82,18 +93,38 @@ export function spawnRotation(spawn) {
 
 /** The unit's Graphic rotation (quaternion [x, y, z, w]): the skin's `graphic.rot`, else the client's −30° about X. */
 export function graphicRotation(skin, out = [0, 0, 0, 1]) {
-  const g = skin && skin.graphic && Array.isArray(skin.graphic.rot) && skin.graphic.rot.length === 4 && skin.graphic.rot.every(Number.isFinite) ? skin.graphic.rot : GRAPHIC_ROT;
-  out[0] = g[0]; out[1] = g[1]; out[2] = g[2]; out[3] = g[3];
+  const g =
+    skin &&
+    skin.graphic &&
+    Array.isArray(skin.graphic.rot) &&
+    skin.graphic.rot.length === 4 &&
+    skin.graphic.rot.every(Number.isFinite)
+      ? skin.graphic.rot
+      : GRAPHIC_ROT;
+  out[0] = g[0];
+  out[1] = g[1];
+  out[2] = g[2];
+  out[3] = g[3];
   return out;
 }
 
 /** The point kind of a FollowMountPoint MountPointType. */
 export function mountKind(type) {
   switch (type) {
-    case 1: return 'hit';
-    case 2: return 'muzzle';
-    case 3: return 'head';
-    case 5: return 's0'; case 6: return 's1'; case 8: return 's2'; case 9: return 's3';
+    case 1:
+      return 'hit';
+    case 2:
+      return 'muzzle';
+    case 3:
+      return 'head';
+    case 5:
+      return 's0';
+    case 6:
+      return 's1';
+    case 8:
+      return 's2';
+    case 9:
+      return 's3';
     default:
       if (type >= 10 && type <= 29) return 's' + (type - 6);
       return null; // FOOT, UI, GROUND
@@ -106,7 +137,9 @@ const _fixed = [0, 0, 0];
 let indexVersion = 1;
 
 /** The version of the index.json in use (render/vfx/library.js index): from 2 on skinShift has nothing to move. */
-export function setIndexVersion(v) { indexVersion = Number.isInteger(v) && v > 0 ? v : 1; }
+export function setIndexVersion(v) {
+  indexVersion = Number.isInteger(v) && v > 0 ? v : 1;
+}
 
 /**
  * A skin whose points sit whole tiles away from the unit's feet (84 of the full set's 709 hit points — 72 enemies,
@@ -124,7 +157,10 @@ export function skinShift(skin) {
   for (const nm of ['HitPoint', 'Hit', 'HeadPoint', ...Object.keys(skin.points)]) {
     const p = skin.points[nm];
     const v = p && (p.front || p.all || p.back);
-    if (v && Array.isArray(v.pos)) { ref = { nm, pos: v.pos }; break; }
+    if (v && Array.isArray(v.pos)) {
+      ref = { nm, pos: v.pos };
+      break;
+    }
   }
   if (ref) {
     const [x, y, z] = ref.pos;
@@ -168,7 +204,9 @@ export function skinPoint(skin, kind, back) {
 export function pointOffset(skin, kind, back) {
   const p = skinPoint(skin, kind, back);
   if (!p) return null;
-  _fixed[0] = p.pos[0]; _fixed[1] = p.pos[1]; _fixed[2] = p.pos[2];
+  _fixed[0] = p.pos[0];
+  _fixed[1] = p.pos[1];
+  _fixed[2] = p.pos[2];
   return _fixed;
 }
 
@@ -194,12 +232,16 @@ function liveBone(p, unit) {
  */
 export function unitPoint(skin, kind, unit, out = [0, 0, 0]) {
   const k = Number.isFinite(unit.scale) ? unit.scale : 1;
-  out[0] = unit.x - 10; out[1] = unit.y - 9; out[2] = -(unit.z || 0);
+  out[0] = unit.x - 10;
+  out[1] = unit.y - 9;
+  out[2] = -(unit.z || 0);
   const p = kind ? skinPoint(skin, kind, !!unit.back) : null;
   const b = p ? liveBone(p, unit) : null;
   if (b) {
     const t = (Number.isFinite(unit.tilt) ? unit.tilt : SKELETON_TILT) * DEG;
-    out[0] += b.x; out[1] += b.up * Math.cos(t); out[2] -= b.up * Math.sin(t);
+    out[0] += b.x;
+    out[1] += b.up * Math.cos(t);
+    out[2] -= b.up * Math.sin(t);
   } else if (p) {
     const o = p.pos;
     out[0] += (unit.left ? -o[0] : o[0]) * k;
@@ -208,14 +250,19 @@ export function unitPoint(skin, kind, unit, out = [0, 0, 0]) {
   } else if (kind) {
     // no such point: a plausible fallback over the feet (hit ≈ a third of a tile up, muzzle a little higher, head ×2)
     const h = kind === 'head' ? 0.75 : kind === 'muzzle' ? 0.4 : 0.3;
-    out[1] += h * 0.866 * k; out[2] -= h * 0.5 * k;
+    out[1] += h * 0.866 * k;
+    out[2] -= h * 0.5 * k;
   }
   return out;
 }
 
-export function spawnPoint(skin, spawn, unit, out) { return unitPoint(skin, spawnKind(spawn), unit, out); }
+export function spawnPoint(skin, spawn, unit, out) {
+  return unitPoint(skin, spawnKind(spawn), unit, out);
+}
 
-export function mountPoint(skin, type, unit, out) { return unitPoint(skin, mountKind(type), unit, out); }
+export function mountPoint(skin, type, unit, out) {
+  return unitPoint(skin, mountKind(type), unit, out);
+}
 
 /**
  * The world rotation of a unit's mount point (Unity quaternion [x, y, z, w]) — what the client's effects take from it
@@ -233,22 +280,38 @@ export function mountPoint(skin, type, unit, out) { return unitPoint(skin, mount
  */
 export function mountRotation(skin, kind, unit, out = [0, 0, 0, 1]) {
   if (!kind) return null;
-  const g = skin && skin.graphic && Array.isArray(skin.graphic.rot) && skin.graphic.rot.length === 4 ? skin.graphic.rot : GRAPHIC_ROT;
+  const g =
+    skin && skin.graphic && Array.isArray(skin.graphic.rot) && skin.graphic.rot.length === 4
+      ? skin.graphic.rot
+      : GRAPHIC_ROT;
   const p = skinPoint(skin, kind, !!unit.back);
   const b = p ? liveBone(p, unit) : null;
   const left = b ? b.flip < 0 : !!unit.left;
   // the point's local rotation l: Rz(the bone's angle) = (0, 0, sin, cos) when the bone turns it, else its own
-  let lx = 0, ly = 0, lz = 0, lw = 1;
+  let lx = 0,
+    ly = 0,
+    lz = 0,
+    lw = 1;
   if (p && p.followRot) {
     const ang = b && Number.isFinite(b.angle) ? b.angle * DEG : 0;
-    lz = Math.sin(ang / 2); lw = Math.cos(ang / 2);
+    lz = Math.sin(ang / 2);
+    lw = Math.cos(ang / 2);
   } else if (p && p.rot) {
     const r = p.rot;
-    lx = r[0]; ly = r[1]; lz = r[2]; lw = r[3];
+    lx = r[0];
+    ly = r[1];
+    lz = r[2];
+    lw = r[3];
   }
   // g · Ry(left ? 180° : 0) · l, with Ry(180°) · l = (0, 1, 0, 0) · (lx, ly, lz, lw) = (lz, lw, −lx, −ly)
-  const fx = left ? lz : lx, fy = left ? lw : ly, fz = left ? -lx : lz, fw = left ? -ly : lw;
-  const ax = g[0], ay = g[1], az = g[2], aw = g[3];
+  const fx = left ? lz : lx,
+    fy = left ? lw : ly,
+    fz = left ? -lx : lz,
+    fw = left ? -ly : lw;
+  const ax = g[0],
+    ay = g[1],
+    az = g[2],
+    aw = g[3];
   out[0] = aw * fx + ax * fw + ay * fz - az * fy;
   out[1] = aw * fy - ax * fz + ay * fw + az * fx;
   out[2] = aw * fz + ax * fy - ay * fx + az * fw;

@@ -35,7 +35,15 @@
 
 import { APP_VERSION } from './constants.js';
 import { SOURCE_LANG, isLangCode, languageName, langFields } from './i18nPacks.js';
-import { PACK_TYPES, PACK_MANIFEST, isPackId, isPackPath, isVersionRange, appVersionMatches, readPackManifest } from './plugins/manifest.js';
+import {
+  PACK_TYPES,
+  PACK_MANIFEST,
+  isPackId,
+  isPackPath,
+  isVersionRange,
+  appVersionMatches,
+  readPackManifest,
+} from './plugins/manifest.js';
 
 // The manifest itself — its types, ids, paths, app ranges and reading — lives in shared/plugins/manifest.js since the
 // plugin system (DESIGN §32): a pack.json is its manifest 1, read exactly as before. Re-exported for the callers of
@@ -105,7 +113,11 @@ export function packIndexEntry(manifest, extra) {
  */
 export function buildPackIndex(entries, { app = APP_VERSION } = {}) {
   const key = (e) => `${e.type}\u0000${e.id}`;
-  return { version: PACK_INDEX_VERSION, app, packs: [...entries].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)) };
+  return {
+    version: PACK_INDEX_VERSION,
+    app,
+    packs: [...entries].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)),
+  };
 }
 
 /** A URL a client may fetch from an index: a path on this server ('/…', never '//host' or a scheme). */
@@ -122,7 +134,8 @@ export function readPackIndex(json, type) {
   const list = isObj(json) && Array.isArray(/** @type {any} */ (json).packs) ? /** @type {any} */ (json).packs : [];
   const out = [];
   for (const e of list) {
-    if (!isObj(e) || !isPackId(e.id) || PACK_TYPES[e.type]?.status !== 'supported' || (type && e.type !== type)) continue;
+    if (!isObj(e) || !isPackId(e.id) || PACK_TYPES[e.type]?.status !== 'supported' || (type && e.type !== type))
+      continue;
     const files = {};
     for (const [role, url] of Object.entries(isObj(e.files) ? e.files : {})) if (isLocalUrl(url)) files[role] = url;
     if (e.type === 'lang' && (!isLangCode(e.lang) || e.lang === SOURCE_LANG || !files.ui)) continue;
@@ -143,7 +156,12 @@ export function langMetaOf(e) {
     code: e.lang,
     name: str(e.name, 60) || languageName(e.lang),
     englishName: str(e.englishName, 60) || languageName(e.lang, 'en'),
-    authors: Array.isArray(e.authors) ? e.authors.map((a) => str(a)).filter(Boolean).slice(0, 32) : [],
+    authors: Array.isArray(e.authors)
+      ? e.authors
+          .map((a) => str(a))
+          .filter(Boolean)
+          .slice(0, 32)
+      : [],
     version: str(e.version, 40),
     app: str(e.app, 60),
     compatible: e.compatible !== false,

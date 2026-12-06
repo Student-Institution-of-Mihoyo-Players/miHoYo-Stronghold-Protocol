@@ -30,10 +30,14 @@ export function absoluteRangeKeys(grid, r, c, dir, extend = 0) {
   const d = normDir(dir);
   const add = (dr, dc) => {
     const [ar, ac] = rotateOffset(dr, dc, d);
-    const rr = r + ar, cc = c + ac;
+    const rr = r + ar,
+      cc = c + ac;
     if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) return;
     const k = rr * COLS + cc;
-    if (!seen.has(k)) { seen.add(k); keys.push(k); }
+    if (!seen.has(k)) {
+      seen.add(k);
+      keys.push(k);
+    }
   };
   // kits may hand over junk (a number, a string, [[1,'a']]): ignore anything that is not an integer [dr, dc] pair
   // instead of throwing inside the attack loop every tick
@@ -54,7 +58,8 @@ export { extendedGrid } from '../../shared/loadoutRecord.js';
 
 /** Tile key of a unit's current position (rounded half to even, as body.js). */
 export function tileKeyOf(u) {
-  const r = roundHalfEven(u.y), c = roundHalfEven(u.x);
+  const r = roundHalfEven(u.y),
+    c = roundHalfEven(u.x);
   if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return -1;
   return r * COLS + c;
 }
@@ -88,7 +93,11 @@ export function canTargetEnemy(attacker, e, profile) {
   if (f.stealth && enemyStealthed(e)) return false;
   // `dollHitsFly`: a 傀儡师 whose <替身> state hits air (风丸 — PRTS 特性备注 「<替身>状态下可对空，由技能产生的召唤物不可对空」,
   // GitHub community report of 2026-10-15) targets flyers while substituted (Unit.trait.doll, professions.js installDollkeeper)
-  if (e.isFlying && !(profile && (profile.canHitFly || (profile.dollHitsFly && attacker && attacker.trait && attacker.trait.doll)))) return false;
+  if (
+    e.isFlying &&
+    !(profile && (profile.canHitFly || (profile.dollHitsFly && attacker && attacker.trait && attacker.trait.doll)))
+  )
+    return false;
   if (profile && profile.groundOnly && e.isFlying) return false;
   if (profile && typeof profile.skipEnemy === 'function' && profile.skipEnemy(e)) return false;
   return true;
@@ -96,9 +105,16 @@ export function canTargetEnemy(attacker, e, profile) {
 
 /** Attackable enemies in a fixed birth tile: tile occupancy and actual collision-radius reach are separate checks. */
 export function birthCellTargets(battle, attacker, profile, cell) {
-  if (!cell || !Number.isInteger(cell.row) || !Number.isInteger(cell.col)
-    || !Number.isFinite(profile?.attackRangeRadius) || !battle?.foesInColliderRadius) return [];
-  return battle.foesInColliderRadius(cell.col, cell.row, profile.attackRangeRadius)
+  if (
+    !cell ||
+    !Number.isInteger(cell.row) ||
+    !Number.isInteger(cell.col) ||
+    !Number.isFinite(profile?.attackRangeRadius) ||
+    !battle?.foesInColliderRadius
+  )
+    return [];
+  return battle
+    .foesInColliderRadius(cell.col, cell.row, profile.attackRangeRadius)
     .filter((e) => bodyOnTile(e, cell.row, cell.col) && canTargetEnemy(attacker, e, profile));
 }
 
@@ -227,9 +243,12 @@ const PRIORITY_FNS = {
  */
 export function sortEnemyTargets(battle, attacker, cands, priority) {
   if (cands.length <= 1) return cands;
-  const pf = priority ? (PRIORITY_FNS[priority] || (priority === 'nearest' || priority === 'farthest' ? null : null)) : null;
+  const pf = priority
+    ? PRIORITY_FNS[priority] || (priority === 'nearest' || priority === 'farthest' ? null : null)
+    : null;
   const airFirst = priority === 'fly';
-  const ax = attacker.x, ay = attacker.y;
+  const ax = attacker.x,
+    ay = attacker.y;
   const keyed = cands.map((e) => ({
     e,
     b: e.blockedBy === attacker ? 0 : 1,
@@ -252,9 +271,10 @@ export function sortEnemyTargets(battle, attacker, cands, priority) {
  */
 export function sortAllyTargets(enemy, cands) {
   if (cands.length <= 1) return cands;
-  const bl = enemy.profile && enemy.profile.blockFree ? null : enemy.blockedBy;   // 索敌不受阻挡影响: no blocker first
+  const bl = enemy.profile && enemy.profile.blockFree ? null : enemy.blockedBy; // 索敌不受阻挡影响: no blocker first
   cands.sort((a, b) => {
-    const ba = bl === a ? 0 : 1, bb = bl === b ? 0 : 1;
+    const ba = bl === a ? 0 : 1,
+      bb = bl === b ? 0 : 1;
     return ba - bb || aggroCmp(a, b);
   });
   return cands;
@@ -265,7 +285,8 @@ export function sortAllyTargets(enemy, cands) {
  * (`aggroSeq`). The tie-break after an enemy's special priority (优先攻击防御力最高的… — PRTS 索敌: 特殊优先级 → 仇恨值).
  */
 export function aggroCmp(a, b) {
-  const ta = a.s.taunt || 0, tb = b.s.taunt || 0;
+  const ta = a.s.taunt || 0,
+    tb = b.s.taunt || 0;
   if (ta !== tb) return tb - ta;
   return (b.aggroSeq || b.deploySeq) - (a.aggroSeq || a.deploySeq);
 }

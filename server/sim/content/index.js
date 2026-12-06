@@ -48,7 +48,9 @@ async function safeImport(path) {
   try {
     return await import(path);
   } catch (e) {
-    console.error(`[content] failed to load ${path}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`);
+    console.error(
+      `[content] failed to load ${path}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`,
+    );
     return {};
   }
 }
@@ -116,13 +118,20 @@ function kitKeyForChar(charId, tier, kits = KITS, tierKeys = TIER_KIT_KEYS_BY_CH
  * it keep the by-id lookup of before versions M0 (test/versions-keying.test.js). `registries` replaces the official
  * registries (KITS, KIT_CHAR_IDS, TIER_KIT_KEYS_BY_CHAR) for tests only, e.g. to model a kit file that failed to load.
  */
-export function officialKitKey(def, data, { kits = KITS, kitCharIds = KIT_CHAR_IDS, tierKeys = TIER_KIT_KEYS_BY_CHAR } = {}) {
+export function officialKitKey(
+  def,
+  data,
+  { kits = KITS, kitCharIds = KIT_CHAR_IDS, tierKeys = TIER_KIT_KEYS_BY_CHAR } = {},
+) {
   if (!def) return null;
   if (isOtherBody(def)) return Object.hasOwn(kits, def.charId) ? def.charId : null;
   const bare = String(def.baseId ?? def.id ?? '').replace(/_[ab]$/, '');
   const byId = [def.baseId, def.id, bare].find((k) => k != null && Object.hasOwn(kits, k) && kits[k]) ?? null;
   if (!isVersionData(data)) return byId;
-  const real = typeof def.charId === 'string' && def.charId.startsWith('char_') && !def.charId.startsWith('char_x_') ? def.charId : null;
+  const real =
+    typeof def.charId === 'string' && def.charId.startsWith('char_') && !def.charId.startsWith('char_x_')
+      ? def.charId
+      : null;
   if (!real || isPluginChess(def.baseId ?? def.id)) return byId;
   if (byId && (kitCharIds[byId] ?? real) === real) return byId;
   if (!byId && kitCharIds[`${bare}_a`] === real) return null;
@@ -144,7 +153,7 @@ function registeredKit(def, reg) {
   }
   if (isOtherBody(def)) return Object.prototype.hasOwnProperty.call(reg, def.charId) ? reg[def.charId] : undefined;
   const bare = String(def.baseId ?? def.id ?? '').replace(/_[ab]$/, '');
-  return [def.baseId, def.id, bare].map(k => Object.hasOwn(reg, k) ? reg[k] : undefined).find(Boolean);
+  return [def.baseId, def.id, bare].map((k) => (Object.hasOwn(reg, k) ? reg[k] : undefined)).find(Boolean);
 }
 
 /** Official kit key or file stem; no path supplied by a plugin is ever imported. */
@@ -152,10 +161,15 @@ export function officialKit(ref) {
   if (ref === 'char_x_hsr_cipher_one') return cipherKit;
   if (ref === 'char_x_hsr_hyacine_one') return hyacineKit;
   if (Object.hasOwn(KITS, ref)) return KITS[ref];
-  const file = Object.values(KIT_REGISTRY.KIT_FILES || {}).flat().concat(
-    KIT_REGISTRY.STANDIN_KIT_FILES || [], KIT_REGISTRY.OPERATOR_KIT_FILES || [],
-    KIT_REGISTRY.VERSION_KIT_FILES || [], KIT_REGISTRY.DIY_BORROW_KIT_FILES || [],
-  ).find(f => f.replace(/\.js$/, '') === ref);
+  const file = Object.values(KIT_REGISTRY.KIT_FILES || {})
+    .flat()
+    .concat(
+      KIT_REGISTRY.STANDIN_KIT_FILES || [],
+      KIT_REGISTRY.OPERATOR_KIT_FILES || [],
+      KIT_REGISTRY.VERSION_KIT_FILES || [],
+      KIT_REGISTRY.DIY_BORROW_KIT_FILES || [],
+    )
+    .find((f) => f.replace(/\.js$/, '') === ref);
   if (!file) return undefined;
   const stem = file.replace(/\.js$/, '');
   if (stem.startsWith('chess_')) return KITS[stem.split('-')[0] + '_a'];
@@ -179,19 +193,31 @@ export function kitOf(def, reg = KITS) {
   if (!def) return undefined;
   // Explicit Battle opts.kits retain their existing precedence and lookup-only semantics.
   if (reg !== KITS) return registeredKit(def, reg);
-  const ext = registeredKit(def, EXTENSIONS) ?? (def.charId?.startsWith('char_x_') ? EXTENSIONS[def.charId] : undefined);
+  const ext =
+    registeredKit(def, EXTENSIONS) ?? (def.charId?.startsWith('char_x_') ? EXTENSIONS[def.charId] : undefined);
   if (ext) return ext;
   const raw = def.raw || {};
   if (raw.dsl != null) return (bb, chess, d) => bindDefaultSkill(compileDsl(raw.dsl, { bb, chess, def: d }), chess, d);
-  if (raw.skillSpec != null) return (bb, chess, d) => {
-    const spec = chess.skill?.skillSpec ?? raw.skillSpec;
-    const errors = validateSkillSpec(spec);
-    const mods = chess.talentMods ?? {};
-    if (errors.length || !matchesSchema(mods, MODS_SCHEMA)) throw Object.assign(new Error('Invalid JSON SkillSpec'), { code: 'PLUGIN_SKILL_SPEC' });
-    return { skills: { [d.skill?.id]: spec }, talents: Object.keys(mods).length ? [{ install(b, u) {
-      b.addBuff(u, { key: 'talent:plugin', mods, persist: true, allowDead: true });
-    } }] : [] };
-  };
+  if (raw.skillSpec != null)
+    return (bb, chess, d) => {
+      const spec = chess.skill?.skillSpec ?? raw.skillSpec;
+      const errors = validateSkillSpec(spec);
+      const mods = chess.talentMods ?? {};
+      if (errors.length || !matchesSchema(mods, MODS_SCHEMA))
+        throw Object.assign(new Error('Invalid JSON SkillSpec'), { code: 'PLUGIN_SKILL_SPEC' });
+      return {
+        skills: { [d.skill?.id]: spec },
+        talents: Object.keys(mods).length
+          ? [
+              {
+                install(b, u) {
+                  b.addBuff(u, { key: 'talent:plugin', mods, persist: true, allowDead: true });
+                },
+              },
+            ]
+          : [],
+      };
+    };
   if (raw.kitRef != null) {
     const f = officialKit(raw.kitRef);
     if (!f) return undefined;
@@ -212,7 +238,11 @@ function fallbackKit(bb, raw, def) {
 
 /** Resolve the Kit of an ally unit. Never throws (falls back to the generic kit). */
 export function setupUnitKit(battle, unit, mode = 'full') {
-  try { syncUnitLoadout(battle, unit); } catch (e) { battle._handlerError?.('loadout', unit, e); }
+  try {
+    syncUnitLoadout(battle, unit);
+  } catch (e) {
+    battle._handlerError?.('loadout', unit, e);
+  }
   if (mode === 'none') return {};
   const def = unit.def || {};
   const raw = def.raw ?? def;
@@ -220,7 +250,12 @@ export function setupUnitKit(battle, unit, mode = 'full') {
   if (unit.kind === 'token') {
     const tk = mode === 'full' ? (tokens.kits?.[def.id] ?? tokens.default?.[def.id]) : null;
     if (typeof tk === 'function') {
-      try { const k = tk(bb, raw, def); if (k) return k; } catch (e) { battle._handlerError(`tokenKit:${def.id}`, unit, e); }
+      try {
+        const k = tk(bb, raw, def);
+        if (k) return k;
+      } catch (e) {
+        battle._handlerError(`tokenKit:${def.id}`, unit, e);
+      }
     }
     return def.skill ? genericKit(bb, raw, def) : {};
   }
@@ -240,7 +275,8 @@ export function setupUnitKit(battle, unit, mode = 'full') {
         if (dslCode || raw.dsl != null) {
           if (e && typeof e === 'object') {
             e.contentFault = true;
-            if (typeof e.code === 'string' && !String(e.message || '').includes(e.code)) e.message = `${e.code} ${e.message || ''}`.trim();
+            if (typeof e.code === 'string' && !String(e.message || '').includes(e.code))
+              e.message = `${e.code} ${e.message || ''}`.trim();
           }
           battle.contentFault = {
             layer: 'setupUnitKit',
@@ -258,7 +294,8 @@ export function setupUnitKit(battle, unit, mode = 'full') {
 
 /** A unit's own PlayerBattleInput entry (operators: kind ≠ 'token'; tokens: kind 'token'), or null. */
 function inputEntry(unit) {
-  const list = unit && unit.player && unit.player.input && Array.isArray(unit.player.input.units) ? unit.player.input.units : null;
+  const list =
+    unit && unit.player && unit.player.input && Array.isArray(unit.player.input.units) ? unit.player.input.units : null;
   if (!list || unit.uid == null) return null;
   const tok = unit.kind === 'token';
   return list.find((v) => v && v.uid === unit.uid && (v.kind === 'token') === tok) ?? null;
@@ -291,9 +328,19 @@ function swapDef(unit, def) {
   unit.name = def.name;
   unit.rangeGrid = def.rangeGrid;
   Object.assign(unit.base, {
-    maxHp: st.maxHp, atk: st.atk, def: st.def, res: st.res, aspd: st.aspd, bat: st.bat, blockCnt: st.blockCnt,
-    spRecovery: st.spRecovery, tauntLevel: st.tauntLevel, massLevel: st.massLevel, hpRecoveryPerSec: st.hpRecoveryPerSec,
-    cost: st.cost, respawnTime: st.respawnTime,
+    maxHp: st.maxHp,
+    atk: st.atk,
+    def: st.def,
+    res: st.res,
+    aspd: st.aspd,
+    bat: st.bat,
+    blockCnt: st.blockCnt,
+    spRecovery: st.spRecovery,
+    tauntLevel: st.tauntLevel,
+    massLevel: st.massLevel,
+    hpRecoveryPerSec: st.hpRecoveryPerSec,
+    cost: st.cost,
+    respawnTime: st.respawnTime,
   });
   unit.markDirty?.();
   unit.hp = unit.s ? unit.s.maxHp : st.maxHp;
@@ -315,7 +362,12 @@ export function syncUnitLoadout(battle, unit) {
     if (!Object.keys(lo).length && !(unit.def.loadout && unit.def.loadout.isDefault === false)) return;
     const want = battle.data.getChess(unit.def.id, lo);
     if (want && want !== unit.def && want.id === unit.def.id) swapDef(unit, want);
-  } else if (unit.kind === 'token' && unit.ownerUnit && unit.ownerUnit.kind === 'op' && typeof battle.data.getToken === 'function') {
+  } else if (
+    unit.kind === 'token' &&
+    unit.ownerUnit &&
+    unit.ownerUnit.kind === 'op' &&
+    typeof battle.data.getToken === 'function'
+  ) {
     // an explicit inline def of the input entry (Battle `_tokenDef(id, owner, inp.def)`) is never replaced
     if (inputEntry(unit)?.def) return;
     const owner = unit.ownerUnit;
@@ -345,13 +397,18 @@ const skillIsDefault = (def) => !isOtherBody(def) && (!def?.loadout || def.loado
 export function selectSkillSpec(kit, bb, raw, def) {
   const id = selectedSkillId(def);
   const map = kit && kit.skills && typeof kit.skills === 'object' ? kit.skills : null;
-  if (id && map && Object.prototype.hasOwnProperty.call(map, id)) return { ...kit, skill: map[id] ?? null, skillSource: 'skills' };
+  if (id && map && Object.prototype.hasOwnProperty.call(map, id))
+    return { ...kit, skill: map[id] ?? null, skillSource: 'skills' };
   if (skillIsDefault(def)) return kit;
   const g = genericKit(bb, raw, def);
   const own = typeof kit.install === 'function' ? kit.install : null;
   const gen = typeof g.install === 'function' ? g.install : null;
   const out = { ...kit, skill: g.skill ?? null, skillSource: 'generic' };
-  if (own && gen) out.install = (battle, unit) => { own(battle, unit); gen(battle, unit); };
+  if (own && gen)
+    out.install = (battle, unit) => {
+      own(battle, unit);
+      gen(battle, unit);
+    };
   else if (gen) out.install = gen;
   return out;
 }
@@ -365,7 +422,11 @@ export function skillSpecSource(def, kits = KITS) {
   const f = kitOf(def, kits);
   if (typeof f !== 'function') return 'none';
   let k = null;
-  try { k = f(def.skill?.bb ?? {}, def.raw ?? def, def); } catch { return 'generic'; }
+  try {
+    k = f(def.skill?.bb ?? {}, def.raw ?? def, def);
+  } catch {
+    return 'generic';
+  }
   if (!k || k.generic) return 'generic';
   const id = selectedSkillId(def);
   if (id && k.skills && Object.prototype.hasOwnProperty.call(k.skills, id)) return 'skills';
@@ -380,12 +441,19 @@ export function skillSpecSource(def, kits = KITS) {
  */
 export function installContent(battle, { mode = 'full', extra = null } = {}) {
   try {
-    const view = withUnitLoadouts(battle.data, (battle.players || []).map((p) => p && p.input));
+    const view = withUnitLoadouts(
+      battle.data,
+      (battle.players || []).map((p) => p && p.input),
+    );
     if (view && view !== battle.data) battle.data = view;
-  } catch (e) { battle._handlerError?.('loadoutView', null, e); }
+  } catch (e) {
+    battle._handlerError?.('loadoutView', null, e);
+  }
   for (const u of battle.allyUnits) {
     if (u.kit) continue;
-    try { battle._setupUnit(u); } catch (e) {
+    try {
+      battle._setupUnit(u);
+    } catch (e) {
       if (e?.contentFault || battle.contentFault) {
         battle._handlerError('content:dsl', u, e);
         throw e;
@@ -398,11 +466,19 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     installExtensions(battle);
     for (const [name, mod] of MODULES) {
       if (typeof mod.install !== 'function') continue;
-      try { mod.install(battle); } catch (e) { battle._handlerError(`content:${name}`, null, e); }
+      try {
+        mod.install(battle);
+      } catch (e) {
+        battle._handlerError(`content:${name}`, null, e);
+      }
     }
   }
   for (const m of extra || []) {
-    try { (typeof m === 'function' ? m : m.install)?.(battle); } catch (e) { battle._handlerError('content:extra', null, e); }
+    try {
+      (typeof m === 'function' ? m : m.install)?.(battle);
+    } catch (e) {
+      battle._handlerError('content:extra', null, e);
+    }
   }
 }
 
@@ -410,6 +486,10 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
 export function registerAllMeta(registry) {
   for (const [name, mod] of MODULES) {
     if (typeof mod.registerMeta !== 'function') continue;
-    try { mod.registerMeta(registry); } catch (e) { console.error(`[content] ${name}.registerMeta failed:`, e); }
+    try {
+      mod.registerMeta(registry);
+    } catch (e) {
+      console.error(`[content] ${name}.registerMeta failed:`, e);
+    }
   }
 }

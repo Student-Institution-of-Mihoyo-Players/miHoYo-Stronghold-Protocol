@@ -74,9 +74,8 @@ export function boundedCount(value, max, fallback) {
  * @param {unknown} key
  */
 export function isStepKey(key) {
-  return typeof key === 'string' && (
-    /(?:^|[.@])(?:interval|period)$/.test(key)
-    || /(?:^|\.)cost$/.test(key)
-    || key === 'coin_cnt'
+  return (
+    typeof key === 'string' &&
+    (/(?:^|[.@])(?:interval|period)$/.test(key) || /(?:^|\.)cost$/.test(key) || key === 'coin_cnt')
   );
 }

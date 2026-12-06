@@ -29,7 +29,6 @@ export function RegulationBackdrop() {
   </span>`;
 }
 
-
 /**
  * 规程's opening pack for the title screen: undefined while it loads, null without it (the group is not extracted),
  * else the pack (ui/regulationFilm.js loadRegulationPack). Nothing is loaded when `on` is false.
@@ -40,8 +39,17 @@ export function useRegulationPack(on) {
   useEffect(() => {
     if (!on) return undefined;
     let live = true;
-    loadRegulationPack().then((p) => { if (live) setPack(p || null); }, () => { if (live) setPack(null); });
-    return () => { live = false; };
+    loadRegulationPack().then(
+      (p) => {
+        if (live) setPack(p || null);
+      },
+      () => {
+        if (live) setPack(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
   }, [on]);
   return on ? pack : null;
 }
@@ -57,11 +65,19 @@ export function RegulationStill({ pack }) {
     const host = ref.current;
     if (!host || !pack) return undefined;
     let scene = null;
-    try { scene = mountRegulationIntro(host, pack, { still: true }); } catch (err) { console.warn('[regulation] still failed', err); return undefined; }
+    try {
+      scene = mountRegulationIntro(host, pack, { still: true });
+    } catch (err) {
+      console.warn('[regulation] still failed', err);
+      return undefined;
+    }
     const draw = () => scene.render(REG_END);
     draw();
     addEventListener('resize', draw);
-    return () => { removeEventListener('resize', draw); scene.destroy(); };
+    return () => {
+      removeEventListener('resize', draw);
+      scene.destroy();
+    };
   }, [pack]);
   return html`<div ref=${ref} class="title-reg__still" aria-hidden="true"></div>`;
 }

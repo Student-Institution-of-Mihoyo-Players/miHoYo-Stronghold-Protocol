@@ -76,7 +76,7 @@ const DEFAULT_RECTS = { normal: GEO.NORMAL_RECT, unite: GEO.UNITE_RECT, boss: GE
 export class Battle {
   constructor(opts = {}) {
     this.opts = opts;
-    this.seed = (Number(opts.seed) >>> 0) || 1;
+    this.seed = Number(opts.seed) >>> 0 || 1;
     this.rng = createRng(this.seed);
     this.kind = opts.kind ?? 'normal';
     this.modeId = opts.modeId ?? null;
@@ -92,9 +92,17 @@ export class Battle {
     this.stage = stage || { id: 'empty', rows: [], devices: [] };
     this.stageId = this.stage.id ?? opts.stageId ?? null;
     this.rect = { ...(opts.rect ?? DEFAULT_RECTS[this.kind] ?? GEO.NORMAL_RECT) };
-    { // a malformed rect (non-integers, inverted, off the stage) falls back to the kind's default field
+    {
+      // a malformed rect (non-integers, inverted, off the stage) falls back to the kind's default field
       const R = this.rect;
-      const ok = [R.r0, R.r1, R.c0, R.c1].every(Number.isInteger) && R.r0 >= 0 && R.c0 >= 0 && R.r1 < ROWS && R.c1 < COLS && R.r0 <= R.r1 && R.c0 <= R.c1;
+      const ok =
+        [R.r0, R.r1, R.c0, R.c1].every(Number.isInteger) &&
+        R.r0 >= 0 &&
+        R.c0 >= 0 &&
+        R.r1 < ROWS &&
+        R.c1 < COLS &&
+        R.r0 <= R.r1 &&
+        R.c0 <= R.c1;
       if (!ok) this.rect = { ...(DEFAULT_RECTS[this.kind] ?? GEO.NORMAL_RECT) };
     }
     this.grid = new Grid(this.stage, this.rect);
@@ -104,9 +112,15 @@ export class Battle {
     const tl = Number(opts.timeLimit);
     this.timeLimit = opts.timeLimit == null || !(tl > 0) ? (bossLike ? Infinity : 60) : tl;
     // startOpCooldown: the operation cooldown of the battle-start deployment (skills.js AUTO_OP_COOLDOWN)
-    this.flags = { layerGainsEnabled: this.kind === 'normal', ...DP_DEFAULTS, startOpCooldown: AUTO_OP_COOLDOWN, ...(opts.flags || {}) };
+    this.flags = {
+      layerGainsEnabled: this.kind === 'normal',
+      ...DP_DEFAULTS,
+      startOpCooldown: AUTO_OP_COOLDOWN,
+      ...(opts.flags || {}),
+    };
     const soc = Number(this.flags.startOpCooldown);
-    this.flags.startOpCooldown = this.flags.startOpCooldown != null && Number.isFinite(soc) && soc >= 0 ? soc : AUTO_OP_COOLDOWN;
+    this.flags.startOpCooldown =
+      this.flags.startOpCooldown != null && Number.isFinite(soc) && soc >= 0 ? soc : AUTO_OP_COOLDOWN;
     // DP knobs may arrive as undefined/null/strings (e.g. a template without `dp`): never let them poison DP with NaN.
     for (const k of ['dpInit', 'dpPerSec', 'dpMax']) {
       const v = Number(this.flags[k]);
@@ -131,22 +145,22 @@ export class Battle {
     this.allyUnits = [];
     this._hooks = Object.create(null);
     this._emitDepth = 0;
-    this._frameName = new Array(MAX_HOOK_DEPTH).fill(null);   // open hook/callback frames (diagnostics, _chain)
+    this._frameName = new Array(MAX_HOOK_DEPTH).fill(null); // open hook/callback frames (diagnostics, _chain)
     this._frameOwner = new Array(MAX_HOOK_DEPTH).fill(null);
     this._frameCtx = new Array(MAX_HOOK_DEPTH).fill(null);
-    this._toRelease = [];   // permanently removed units whose hooks / periodic timers are dropped at step end
+    this._toRelease = []; // permanently removed units whose hooks / periodic timers are dropped at step end
     this._sched = [];
     this._evq = [];
     this.projectiles = new ProjectileSystem(this);
     this._occ = new Array(ROWS * COLS).fill(null);
-    this._eb = new Array(ROWS * COLS);   // range buckets (colliders: queries.js _buildEnemyIndex)
+    this._eb = new Array(ROWS * COLS); // range buckets (colliders: queries.js _buildEnemyIndex)
     for (let i = 0; i < this._eb.length; i++) this._eb[i] = [];
     this._ebUsed = [];
-    this._et = new Array(ROWS * COLS);   // tile buckets (格子判定: the position's tile, a huge enemy's rectangle tiles)
+    this._et = new Array(ROWS * COLS); // tile buckets (格子判定: the position's tile, a huge enemy's rectangle tiles)
     for (let i = 0; i < this._et.length; i++) this._et[i] = [];
     this._etUsed = [];
     this._idSeq = 0;
-    this._attackSeq = 0;   // DamageInfo.attackId of normal attacks (one id per attack, all its damage instances)
+    this._attackSeq = 0; // DamageInfo.attackId of normal attacks (one id per attack, all its damage instances)
     this._deploySeq = 0;
     this._spawnSeq = 0;
     this._enemiesDirty = false;
@@ -162,7 +176,11 @@ export class Battle {
     this.errorCount = 0;
     this._errKeys = new Set();
     this._result = null;
-    this._skills = { onDamaged: (u) => { if (u.skill) u.skill.onDamaged(); } };
+    this._skills = {
+      onDamaged: (u) => {
+        if (u.skill) u.skill.onDamaged();
+      },
+    };
     this.remainingDistance = (e) => remainingDistance(this, e);
 
     // ---- players
@@ -172,7 +190,8 @@ export class Battle {
 
     // ---- spawns
     this._pending = [];
-    for (const s of opts.spawns ?? []) if (s && typeof s === 'object') this._safe(() => this._queueSpawn(s, true), 'queueSpawn');
+    for (const s of opts.spawns ?? [])
+      if (s && typeof s === 'object') this._safe(() => this._queueSpawn(s, true), 'queueSpawn');
     this._pending.sort((a, b) => a.time - b.time || a.seq - b.seq);
 
     // ---- content
@@ -189,8 +208,19 @@ export class Battle {
       this.finished = true;
       this.started = true;
       this.reason = 'forced';
-      try { this._result = this._buildResult(); }
-      catch { this._result = { time: this.time, reason: 'forced', perPlayer: {}, killed: this.killed, total: this.total, resolved: this.resolved, errors: this.errorCount }; }
+      try {
+        this._result = this._buildResult();
+      } catch {
+        this._result = {
+          time: this.time,
+          reason: 'forced',
+          perPlayer: {},
+          killed: this.killed,
+          total: this.total,
+          resolved: this.resolved,
+          errors: this.errorCount,
+        };
+      }
     } else {
       for (const u of this.allyUnits) if (!u.kit) this._setupUnit(u);
       if (typeof opts.setup === 'function') this._safe(() => opts.setup(this), 'opts.setup');
@@ -214,10 +244,27 @@ export class Battle {
 }
 
 // the method modules, in this order (a name defined twice is an error, never a silent override)
-for (const part of [BattlePlayers, BattleLifecycle, BattleHooks, BattleSpawns, BattleDeploy, BattleBlocking, BattleStatus, BattleCombat, BattleQueries, BattleSummons, BattleTiles, BattleDisplacement, BattleEconomy, BattleEvents, BattleLeaderHits]) {
+for (const part of [
+  BattlePlayers,
+  BattleLifecycle,
+  BattleHooks,
+  BattleSpawns,
+  BattleDeploy,
+  BattleBlocking,
+  BattleStatus,
+  BattleCombat,
+  BattleQueries,
+  BattleSummons,
+  BattleTiles,
+  BattleDisplacement,
+  BattleEconomy,
+  BattleEvents,
+  BattleLeaderHits,
+]) {
   for (const key of Reflect.ownKeys(part.prototype)) {
     if (key === 'constructor') continue;
-    if (Object.prototype.hasOwnProperty.call(Battle.prototype, key)) throw new Error(`Battle.${String(key)} is defined twice`);
+    if (Object.prototype.hasOwnProperty.call(Battle.prototype, key))
+      throw new Error(`Battle.${String(key)} is defined twice`);
     Object.defineProperty(Battle.prototype, key, Object.getOwnPropertyDescriptor(part.prototype, key));
   }
 }

@@ -17,7 +17,8 @@ function inline(text) {
     if (part.startsWith('**')) return html`<strong>${part.slice(2, -2)}</strong>`;
     if (part.startsWith('*')) return html`<em>${part.slice(1, -1)}</em>`;
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link && releaseLink(link[2])) return html`<a href=${releaseLink(link[2])} target="_blank" rel="noopener noreferrer">${link[1]}</a>`;
+    if (link && releaseLink(link[2]))
+      return html`<a href=${releaseLink(link[2])} target="_blank" rel="noopener noreferrer">${link[1]}</a>`;
     return part;
   });
 }
@@ -38,7 +39,9 @@ export function ReleaseMarkdown({ text }) {
       blocks.push(h(`h${hashes.length}`, {}, inline(title)));
     } else if (/^[-*] /.test(line)) {
       const items = [];
-      do { items.push(html`<li>${inline(lines[i].slice(2))}</li>`); } while (++i < lines.length && /^[-*] /.test(lines[i]));
+      do {
+        items.push(html`<li>${inline(lines[i].slice(2))}</li>`);
+      } while (++i < lines.length && /^[-*] /.test(lines[i]));
       i--;
       blocks.push(html`<ul>${items}</ul>`);
     } else blocks.push(html`<p>${inline(line)}</p>`);
@@ -60,28 +63,49 @@ export function ReleaseNotesHost() {
     const manual = serial !== handled.current;
     if (!manual && attempted.current) return undefined;
     let seen = false;
-    try { seen = localStorage.getItem(RELEASE_SEEN_PREFIX + APP_VERSION) === '1'; } catch { /* private mode: once per page */ }
+    try {
+      seen = localStorage.getItem(RELEASE_SEEN_PREFIX + APP_VERSION) === '1';
+    } catch {
+      /* private mode: once per page */
+    }
     if (!manual && seen) return undefined;
     let cancelled = false;
-    fetch('/CHANGELOG.md', { cache: 'no-cache' }).then((res) => {
-      if (!res.ok) throw new Error(`CHANGELOG: ${res.status}`);
-      return res.text();
-    }).then((text) => {
-      const entries = releaseSections(text, APP_VERSION);
-      if (!entries.length) throw new Error('Missing current release');
-      if (cancelled) return;
-      setSections(entries); setIndex(0); setFailed(false); setOpen(true);
-      attempted.current = true; handled.current = serial;
-    }).catch(() => {
-      if (cancelled) return;
-      attempted.current = true; handled.current = serial;
-      if (manual) { setFailed(true); setOpen(true); }
-    });
-    return () => { cancelled = true; };
+    fetch('/CHANGELOG.md', { cache: 'no-cache' })
+      .then((res) => {
+        if (!res.ok) throw new Error(`CHANGELOG: ${res.status}`);
+        return res.text();
+      })
+      .then((text) => {
+        const entries = releaseSections(text, APP_VERSION);
+        if (!entries.length) throw new Error('Missing current release');
+        if (cancelled) return;
+        setSections(entries);
+        setIndex(0);
+        setFailed(false);
+        setOpen(true);
+        attempted.current = true;
+        handled.current = serial;
+      })
+      .catch(() => {
+        if (cancelled) return;
+        attempted.current = true;
+        handled.current = serial;
+        if (manual) {
+          setFailed(true);
+          setOpen(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [safe, serial]);
   const close = () => {
     if (!failed && sections.length) {
-      try { localStorage.setItem(RELEASE_SEEN_PREFIX + APP_VERSION, '1'); } catch { /* private mode */ }
+      try {
+        localStorage.setItem(RELEASE_SEEN_PREFIX + APP_VERSION, '1');
+      } catch {
+        /* private mode */
+      }
     }
     setOpen(false);
   };

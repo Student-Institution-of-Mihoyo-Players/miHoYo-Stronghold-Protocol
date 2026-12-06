@@ -11,7 +11,13 @@ import { readPluginFolder } from '../plugins/registry.js';
 import { operatorTraitPermissions } from '../plugins/operatorTraits.js';
 import fs from 'node:fs';
 import { PLUGIN_API } from '../../shared/constants.js';
-import { PLUGIN_CLASSES, PLUGIN_MANIFEST, isPackPath, isSemver, validPluginVersions } from '../../shared/plugins/manifest.js';
+import {
+  PLUGIN_CLASSES,
+  PLUGIN_MANIFEST,
+  isPackPath,
+  isSemver,
+  validPluginVersions,
+} from '../../shared/plugins/manifest.js';
 import { atlasInfo } from '../../tools/assets/atlas.mjs';
 import { errorWords } from '../plugins/pack.js';
 import { appRangeNow, manifestText } from './templates/index.js';
@@ -19,12 +25,19 @@ import { StudioError } from './files.js';
 
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const okPath = (p) => Array.isArray(p) && p.length > 0 && p.length <= 12 && p.every((k) => typeof k === 'string' && k.length > 0 && k.length <= 128 && !FORBIDDEN.has(k));
+const okPath = (p) =>
+  Array.isArray(p) &&
+  p.length > 0 &&
+  p.length <= 12 &&
+  p.every((k) => typeof k === 'string' && k.length > 0 && k.length <= 128 && !FORBIDDEN.has(k));
 
 /** The value at a path of plain data (own properties), or undefined. @param {any} obj @param {string[]} p */
 export function getIn(obj, p) {
   let node = obj;
-  for (const k of p) { if (!isObj(node) || !Object.hasOwn(node, k)) return undefined; node = node[k]; }
+  for (const k of p) {
+    if (!isObj(node) || !Object.hasOwn(node, k)) return undefined;
+    node = node[k];
+  }
   return node;
 }
 
@@ -32,7 +45,10 @@ export function getIn(obj, p) {
 export function setIn(obj, p, value) {
   if (!okPath(p)) throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'not a path' });
   let node = obj;
-  for (const k of p.slice(0, -1)) { if (!isObj(node[k])) node[k] = {}; node = node[k]; }
+  for (const k of p.slice(0, -1)) {
+    if (!isObj(node[k])) node[k] = {};
+    node = node[k];
+  }
   node[p[p.length - 1]] = value;
 }
 
@@ -43,7 +59,11 @@ export function setIn(obj, p, value) {
 export function deleteIn(obj, p, keep = 1) {
   if (!okPath(p)) return false;
   const chain = [obj];
-  for (const k of p.slice(0, -1)) { const n = chain[chain.length - 1]; if (!isObj(n) || !Object.hasOwn(n, k)) return false; chain.push(n[k]); }
+  for (const k of p.slice(0, -1)) {
+    const n = chain[chain.length - 1];
+    if (!isObj(n) || !Object.hasOwn(n, k)) return false;
+    chain.push(n[k]);
+  }
   const last = chain[chain.length - 1];
   if (!isObj(last) || !Object.hasOwn(last, p[p.length - 1])) return false;
   delete last[p[p.length - 1]];
@@ -64,35 +84,59 @@ export function openPlugin(files, id) {
   let manifest;
   // a plain file of the folder only (files.stat: never through a link put in its place)
   const file = files.stat(id, PLUGIN_MANIFEST);
-  try { manifest = JSON.parse(fs.readFileSync(file.abs, 'utf8')); } catch (e) {
-    throw new StudioError('PLUGIN_JSON', 409, { file: PLUGIN_MANIFEST, detail: errorWords(e) }, `${PLUGIN_MANIFEST} cannot be read`);
+  try {
+    manifest = JSON.parse(fs.readFileSync(file.abs, 'utf8'));
+  } catch (e) {
+    throw new StudioError(
+      'PLUGIN_JSON',
+      409,
+      { file: PLUGIN_MANIFEST, detail: errorWords(e) },
+      `${PLUGIN_MANIFEST} cannot be read`,
+    );
   }
   if (!isObj(manifest)) throw new StudioError('PLUGIN_MANIFEST_SHAPE', 409, {}, 'plugin.json is not an object');
   let overlayFile = null;
   let overlay;
   if (typeof manifest.assets === 'string' && isPackPath(manifest.assets)) {
     overlayFile = manifest.assets;
-    try { overlay = JSON.parse(fs.readFileSync(files.resolve(id, overlayFile), 'utf8')); } catch { overlay = {}; }
+    try {
+      overlay = JSON.parse(fs.readFileSync(files.resolve(id, overlayFile), 'utf8'));
+    } catch {
+      overlay = {};
+    }
     if (!isObj(overlay)) overlay = {};
   } else {
     overlay = isObj(manifest.assets) ? manifest.assets : {};
   }
   const before = { manifest: JSON.stringify(manifest), overlay: JSON.stringify(overlay) };
   return {
-    dir, manifest, overlay, overlayFile,
+    dir,
+    manifest,
+    overlay,
+    overlayFile,
     /** Write plugin.json (and the overlay's own file) when they changed. */
     save() {
       // Metadata edits alone must not add an assets part (and require art permissions) to a gameplay plugin.
       if (!overlayFile && JSON.stringify(overlay) !== before.overlay) manifest.assets = overlay;
-      if (overlayFile && JSON.stringify(overlay) !== before.overlay) files.write(id, overlayFile, Buffer.from(manifestText(overlay)));
-      if (JSON.stringify(manifest) !== before.manifest) files.write(id, PLUGIN_MANIFEST, Buffer.from(manifestText(manifest)));
+      if (overlayFile && JSON.stringify(overlay) !== before.overlay)
+        files.write(id, overlayFile, Buffer.from(manifestText(overlay)));
+      if (JSON.stringify(manifest) !== before.manifest)
+        files.write(id, PLUGIN_MANIFEST, Buffer.from(manifestText(manifest)));
     },
   };
 }
 
 /** The basic fields the studio's form edits, with what each accepts (an empty value removes the field). */
 const META_FIELDS = Object.freeze({
-  name: 'text', description: 'longtext', version: 'version', versions: 'versions', authors: 'list', license: 'line', credits: 'line', homepage: 'line', scope: 'scope',
+  name: 'text',
+  description: 'longtext',
+  version: 'version',
+  versions: 'versions',
+  authors: 'list',
+  license: 'line',
+  credits: 'line',
+  homepage: 'line',
+  scope: 'scope',
 });
 
 /**
@@ -111,8 +155,10 @@ export function editMeta(p, fields, lang = 'zh') {
     if (kind === 'text' || kind === 'longtext') {
       const text = str.trim().slice(0, kind === 'text' ? 60 : 500);
       const cur = isObj(m[k]) ? { ...m[k] } : typeof m[k] === 'string' && m[k] ? { [m.sourceLang || 'zh']: m[k] } : {};
-      if (text) cur[code] = text; else delete cur[code];
-      if (Object.keys(cur).length) m[k] = cur; else delete m[k];
+      if (text) cur[code] = text;
+      else delete cur[code];
+      if (Object.keys(cur).length) m[k] = cur;
+      else delete m[k];
     } else if (kind === 'version') {
       const s = str.trim();
       if (!isSemver(s)) throw new StudioError('PLUGIN_VERSION', 400, {}, `${s.slice(0, 40)} is not a version`);
@@ -121,11 +167,16 @@ export function editMeta(p, fields, lang = 'zh') {
       if (!validPluginVersions(v)) throw new StudioError('PLUGIN_VERSIONS', 400, {});
       m.versions = [...v];
     } else if (kind === 'list') {
-      const list = (Array.isArray(v) ? v : str.split(/[,，、\n]/)).map((x) => (typeof x === 'string' ? x : '').trim().slice(0, 200)).filter(Boolean).slice(0, 32);
-      if (list.length) m[k] = list; else delete m[k];
+      const list = (Array.isArray(v) ? v : str.split(/[,，、\n]/))
+        .map((x) => (typeof x === 'string' ? x : '').trim().slice(0, 200))
+        .filter(Boolean)
+        .slice(0, 32);
+      if (list.length) m[k] = list;
+      else delete m[k];
     } else if (kind === 'line') {
       const s = str.trim().slice(0, k === 'homepage' ? 300 : k === 'credits' ? 500 : 100);
-      if (s) m[k] = s; else delete m[k];
+      if (s) m[k] = s;
+      else delete m[k];
     } else if (kind === 'scope') {
       const allowed = PLUGIN_CLASSES[m.class]?.scopes || [];
       const list = (Array.isArray(v) ? v : []).filter((x) => allowed.includes(x));
@@ -161,8 +212,14 @@ export function clearSlot(p, at) {
 export function filesOfValue(v) {
   const out = [];
   const walk = (x) => {
-    if (typeof x === 'string') { if (/\.[A-Za-z0-9]{2,6}$/.test(x)) out.push(x); return; }
-    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (typeof x === 'string') {
+      if (/\.[A-Za-z0-9]{2,6}$/.test(x)) out.push(x);
+      return;
+    }
+    if (Array.isArray(x)) {
+      x.forEach(walk);
+      return;
+    }
     if (isObj(x)) for (const [k, y] of Object.entries(x)) if (k !== 'ref') walk(y);
   };
   walk(v);
@@ -188,21 +245,39 @@ export function atlasPages(files, id, atlasRel) {
  * @type {Record<string, (p: ReturnType<typeof openPlugin>, issue: { at?: string[], file?: string, params?: any }, ctx: { files: any, id: string }) => string>}
  */
 export const FIXES = {
-  setManifest(p) { p.manifest.manifest = 2; return 'manifest 2'; },
-  setVersion(p) { p.manifest.version = '1.0.0'; return 'version 1.0.0'; },
-  setApp(p) { p.manifest.app = appRangeNow(); return `app ${p.manifest.app}`; },
-  setApi(p) { p.manifest.api = PLUGIN_API.current; return `api ${PLUGIN_API.current}`; },
-  setScope(p) { p.manifest.scope = [...(PLUGIN_CLASSES[p.manifest.class]?.defaultScope || ['room', 'personal'])]; return `scope ${p.manifest.scope.join(',')}`; },
+  setManifest(p) {
+    p.manifest.manifest = 2;
+    return 'manifest 2';
+  },
+  setVersion(p) {
+    p.manifest.version = '1.0.0';
+    return 'version 1.0.0';
+  },
+  setApp(p) {
+    p.manifest.app = appRangeNow();
+    return `app ${p.manifest.app}`;
+  },
+  setApi(p) {
+    p.manifest.api = PLUGIN_API.current;
+    return `api ${PLUGIN_API.current}`;
+  },
+  setScope(p) {
+    p.manifest.scope = [...(PLUGIN_CLASSES[p.manifest.class]?.defaultScope || ['room', 'personal'])];
+    return `scope ${p.manifest.scope.join(',')}`;
+  },
   dropField(p, issue) {
     const k = issue.at?.[0];
-    if (!k || ['manifest', 'class', 'assets'].includes(k)) throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'no field to remove' });
+    if (!k || ['manifest', 'class', 'assets'].includes(k))
+      throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'no field to remove' });
     delete p.manifest[k];
     return `removed "${k}"`;
   },
   addPermission(p, issue) {
     const need = String(issue.params?.need || '');
     if (!/^[a-z.]+$/.test(need)) throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'no permission named' });
-    const list = Array.isArray(p.manifest.permissions) ? p.manifest.permissions.filter((x) => typeof x === 'string') : [];
+    const list = Array.isArray(p.manifest.permissions)
+      ? p.manifest.permissions.filter((x) => typeof x === 'string')
+      : [];
     if (!list.includes(need)) list.push(need);
     p.manifest.permissions = list;
     return `added permission ${need}`;
@@ -213,13 +288,15 @@ export const FIXES = {
     if (plugin && operatorTraitPermissions(plugin.content, plugin.manifest).has(perm)) {
       throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'permission is used by record kits or traits' });
     }
-    if (Array.isArray(p.manifest.permissions)) p.manifest.permissions = p.manifest.permissions.filter((x) => x !== perm);
+    if (Array.isArray(p.manifest.permissions))
+      p.manifest.permissions = p.manifest.permissions.filter((x) => x !== perm);
     if (Array.isArray(p.manifest.permissions) && !p.manifest.permissions.length) delete p.manifest.permissions;
     return `removed permission ${perm}`;
   },
   dropAsset(p, issue) {
     const at = issue.at?.[0] === 'assets' ? issue.at.slice(1) : null;
-    if (!at || !at.length || !deleteIn(p.overlay, at, Math.min(at.length - 1, 2))) throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'no write to remove' });
+    if (!at || !at.length || !deleteIn(p.overlay, at, Math.min(at.length - 1, 2)))
+      throw new StudioError('PLUGIN_STUDIO_REQUEST', 400, { detail: 'no write to remove' });
     return `removed assets.${at.join('.')}`;
   },
   setTextures(p, issue, { files, id }) {
@@ -230,7 +307,10 @@ export const FIXES = {
       if (!isObj(node)) return;
       if (typeof node.skel === 'string') {
         const a = typeof node.atlas === 'string' ? node.atlas : node.skel.replace(/\.skel$/, '.atlas');
-        if (a === atlas) { node.textures = pages; n++; }
+        if (a === atlas) {
+          node.textures = pages;
+          n++;
+        }
         return;
       }
       for (const v of Object.values(node)) walk(v);

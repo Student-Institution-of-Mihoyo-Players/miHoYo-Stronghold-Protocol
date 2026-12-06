@@ -18,13 +18,25 @@ export class PlayerPieces {
   }
 
   /** Unequipped cards, including overflow, in the existing hand-then-temp scan order. */
-  itemCards() { return [...this.hand, ...this.temp].filter((p) => p?.kind === 'item'); }
+  itemCards() {
+    return [...this.hand, ...this.temp].filter((p) => p?.kind === 'item');
+  }
 
   _noticeStash(piece) {
     // [ASSUMED] Owner's 2026-11-09 overflow policy: forced gains wait invisibly, block Ready, and keep temp's deadline.
-    const rec = piece.kind === 'item' ? this.gd.item(piece.id) : piece.kind === 'token' ? this.gd.token(piece.id) : this.fieldRecord(this.gd.chess(piece.id));
-    this.m.toast(this, 'warn', msg(piece.kind === 'item'
-      ? N_('装备区已满，{name}进入暂存') : N_('手牌已满，{name}进入暂存'), { name: dn(rec?.name || piece.id) }));
+    const rec =
+      piece.kind === 'item'
+        ? this.gd.item(piece.id)
+        : piece.kind === 'token'
+          ? this.gd.token(piece.id)
+          : this.fieldRecord(this.gd.chess(piece.id));
+    this.m.toast(
+      this,
+      'warn',
+      msg(piece.kind === 'item' ? N_('装备区已满，{name}进入暂存') : N_('手牌已满，{name}进入暂存'), {
+        name: dn(rec?.name || piece.id),
+      }),
+    );
     this.m.toast(this, 'warn', N_('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁'));
   }
 
@@ -33,11 +45,16 @@ export class PlayerPieces {
     const row = item ? this.temp : this.hand;
     const size = item ? TEMP_SIZE : row.length;
     // [ASSUMED] The equipment row fills right-to-left, like the regular hand.
-    const i = Number.isInteger(preferIdx) && preferIdx >= 0 && preferIdx < size && row[preferIdx] == null
-      ? preferIdx : this.handSlot(piece.kind);
+    const i =
+      Number.isInteger(preferIdx) && preferIdx >= 0 && preferIdx < size && row[preferIdx] == null
+        ? preferIdx
+        : this.handSlot(piece.kind);
     if (i >= 0) {
       if (item) this._putTemp(i, piece);
-      else { row[i] = piece; this._tempDue.delete(piece.uid); }
+      else {
+        row[i] = piece;
+        this._tempDue.delete(piece.uid);
+      }
       return item ? 'temp' : 'hand';
     }
     if (!allowTemp) return null;
@@ -84,7 +101,18 @@ export class PlayerPieces {
   }
 
   newPiece(kind, id, extra = {}) {
-    return { uid: this.m.nextUid(), kind, id, items: kind === 'chess' ? [] : undefined, count: kind === 'token' ? 1 : undefined, ownerUid: undefined, poolCopies: 0, boughtRound: this.m.round, meta: {}, ...extra };
+    return {
+      uid: this.m.nextUid(),
+      kind,
+      id,
+      items: kind === 'chess' ? [] : undefined,
+      count: kind === 'token' ? 1 : undefined,
+      ownerUid: undefined,
+      poolCopies: 0,
+      boughtRound: this.m.round,
+      meta: {},
+      ...extra,
+    };
   }
 
   /** What selling this chess pays. An effect may store a resolved price on `meta.sellPrice`; otherwise the table. */
@@ -130,9 +158,12 @@ export class PlayerPieces {
   /** Locations of owned pieces, in merge-consumption preference order: temp, hand (left→right), board (reading order). */
   _chessLocations() {
     const out = [];
-    for (let i = 0; i < this.temp.length; i++) if (this.temp[i] && this.temp[i].kind === 'chess') out.push({ piece: this.temp[i], area: 'temp', idx: i });
-    for (let i = 0; i < this.hand.length; i++) if (this.hand[i] && this.hand[i].kind === 'chess') out.push({ piece: this.hand[i], area: 'hand', idx: i });
-    for (const { r, c, piece } of boardOrder(this.board)) if (piece.kind === 'chess') out.push({ piece, area: 'board', key: tileKey(r, c) });
+    for (let i = 0; i < this.temp.length; i++)
+      if (this.temp[i] && this.temp[i].kind === 'chess') out.push({ piece: this.temp[i], area: 'temp', idx: i });
+    for (let i = 0; i < this.hand.length; i++)
+      if (this.hand[i] && this.hand[i].kind === 'chess') out.push({ piece: this.hand[i], area: 'hand', idx: i });
+    for (const { r, c, piece } of boardOrder(this.board))
+      if (piece.kind === 'chess') out.push({ piece, area: 'board', key: tileKey(r, c) });
     return out;
   }
 
@@ -140,8 +171,10 @@ export class PlayerPieces {
   _detach(loc) {
     if (!loc) return;
     if (loc.area === 'hand') this.hand[loc.idx] = null;
-    else if (loc.area === 'temp') { this.temp[loc.idx] = null; this._tempDue.delete(loc.piece.uid); }
-    else if (loc.area === 'board') this.board.delete(loc.key);
+    else if (loc.area === 'temp') {
+      this.temp[loc.idx] = null;
+      this._tempDue.delete(loc.piece.uid);
+    } else if (loc.area === 'board') this.board.delete(loc.key);
     else if (loc.area === 'equipped') {
       const i = loc.holder.items.indexOf(loc.piece);
       if (i >= 0) loc.holder.items.splice(i, 1);
@@ -156,12 +189,20 @@ export class PlayerPieces {
   stow(piece, { allowTemp = true, toTemp = false, preferIdx = null } = {}) {
     if (this.equipHand) return this._stowSplit(piece, { allowTemp, preferIdx });
     if (!toTemp) {
-      if (Number.isInteger(preferIdx) && preferIdx >= 0 && preferIdx < this.hand.length && this.hand[preferIdx] == null) {
+      if (
+        Number.isInteger(preferIdx) &&
+        preferIdx >= 0 &&
+        preferIdx < this.hand.length &&
+        this.hand[preferIdx] == null
+      ) {
         this.hand[preferIdx] = piece;
         return 'hand';
       }
       const i = freeSlot(this.hand);
-      if (i >= 0) { this.hand[i] = piece; return 'hand'; }
+      if (i >= 0) {
+        this.hand[i] = piece;
+        return 'hand';
+      }
       if (!allowTemp) return null;
     }
     // Five visible slots are a window, not a capacity limit. Once resources are queued, append
@@ -188,8 +229,9 @@ export class PlayerPieces {
   _fillHandFromTemp() {
     if (this.equipHand) return this._fillSplitHand();
     let moved = 0;
-    const indices = Array.from({ length: TEMP_SIZE }, (_, i) => TEMP_SIZE - 1 - i)
-      .concat(Array.from({ length: Math.max(0, this.temp.length - TEMP_SIZE) }, (_, i) => TEMP_SIZE + i));
+    const indices = Array.from({ length: TEMP_SIZE }, (_, i) => TEMP_SIZE - 1 - i).concat(
+      Array.from({ length: Math.max(0, this.temp.length - TEMP_SIZE) }, (_, i) => TEMP_SIZE + i),
+    );
     for (const j of indices) {
       const p = this.temp[j];
       if (!p) continue;
@@ -204,7 +246,9 @@ export class PlayerPieces {
       // Moving within temp preserves each UID's existing prep deadline.
       const pending = this.tempPieces();
       this.temp = new Array(TEMP_SIZE).fill(null);
-      pending.forEach((p, i) => { this.temp[i < TEMP_SIZE ? TEMP_SIZE - 1 - i : i] = p; });
+      pending.forEach((p, i) => {
+        this.temp[i < TEMP_SIZE ? TEMP_SIZE - 1 - i : i] = p;
+      });
     }
     return moved;
   }
@@ -243,8 +287,10 @@ export class PlayerPieces {
   /** Remove every token owned by a chess piece (board, hand, temp). */
   removeTokensOf(ownerUid) {
     for (const [k, p] of [...this.board]) if (p.kind === 'token' && p.ownerUid === ownerUid) this.board.delete(k);
-    for (let i = 0; i < this.hand.length; i++) if (this.hand[i] && this.hand[i].kind === 'token' && this.hand[i].ownerUid === ownerUid) this.hand[i] = null;
-    for (let i = 0; i < this.temp.length; i++) if (this.temp[i] && this.temp[i].kind === 'token' && this.temp[i].ownerUid === ownerUid) this.temp[i] = null;
+    for (let i = 0; i < this.hand.length; i++)
+      if (this.hand[i] && this.hand[i].kind === 'token' && this.hand[i].ownerUid === ownerUid) this.hand[i] = null;
+    for (let i = 0; i < this.temp.length; i++)
+      if (this.temp[i] && this.temp[i].kind === 'token' && this.temp[i].ownerUid === ownerUid) this.temp[i] = null;
   }
 
   /**
@@ -282,12 +328,15 @@ export class PlayerPieces {
   _reconcileTokensFor(owner) {
     const rec = this.gd.chess(owner.id);
     const deployed = [...this.board.values()].includes(owner);
-    const stock = deployed && rec && !this.fieldsStandIn(rec)
-      ? this.gd.placeableTokens(owner.id, this.loadoutFor(rec)) : [];
+    const stock =
+      deployed && rec && !this.fieldsStandIn(rec) ? this.gd.placeableTokens(owner.id, this.loadoutFor(rec)) : [];
     const remaining = new Map(stock.map(({ tokenId, count }) => [tokenId, count]));
-    const locations = boardOrder(this.board).map(({ r, c, piece }) => ({ piece, area: 'board', key: tileKey(r, c) }))
-      .concat(this.hand.map((piece, idx) => ({ piece, area: 'hand', idx })),
-        this.temp.map((piece, idx) => ({ piece, area: 'temp', idx })));
+    const locations = boardOrder(this.board)
+      .map(({ r, c, piece }) => ({ piece, area: 'board', key: tileKey(r, c) }))
+      .concat(
+        this.hand.map((piece, idx) => ({ piece, area: 'hand', idx })),
+        this.temp.map((piece, idx) => ({ piece, area: 'temp', idx })),
+      );
     for (const loc of locations) {
       const p = loc.piece;
       if (!p || p.kind !== 'token' || p.ownerUid !== owner.uid) continue;
@@ -315,8 +364,13 @@ export class PlayerPieces {
     for (const { tokenId, count } of this.gd.placeableTokens(owner.id, this.loadoutFor(rec))) {
       const missing = count - this._tokenCountOf(owner.uid, tokenId);
       if (missing <= 0) continue;
-      const stack = [...this.hand, ...this.temp].find((p) => p && p.kind === 'token' && p.ownerUid === owner.uid && p.id === tokenId);
-      if (stack) { stack.count = (stack.count || 1) + missing; continue; }
+      const stack = [...this.hand, ...this.temp].find(
+        (p) => p && p.kind === 'token' && p.ownerUid === owner.uid && p.id === tokenId,
+      );
+      if (stack) {
+        stack.count = (stack.count || 1) + missing;
+        continue;
+      }
       const t = this.newPiece('token', tokenId, { count: missing, ownerUid: owner.uid });
       const token = this.gd.token(tokenId);
       const ownerTile = [...this.board].find(([, p]) => p === owner)?.[0];

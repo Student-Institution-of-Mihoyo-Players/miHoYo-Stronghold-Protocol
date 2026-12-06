@@ -5,8 +5,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, checkInvariants } from '../helpers/battleHarness.js';
 import {
-  unitBonds, isMember, bondMembers, bondTier, bondLayers, gainLayers, layersUsed, contentInfo, topActiveBond,
-  itemKeyOf, buffParams, bondRecord, isCoreBond, frontTile, alliesAround, N4,
+  unitBonds,
+  isMember,
+  bondMembers,
+  bondTier,
+  bondLayers,
+  gainLayers,
+  layersUsed,
+  contentInfo,
+  topActiveBond,
+  itemKeyOf,
+  buffParams,
+  bondRecord,
+  isCoreBond,
+  frontTile,
+  alliesAround,
+  N4,
 } from '../../server/sim/content/support/index.js';
 import { createRegistry } from '../../server/match/effectsMeta.js';
 import { makeMatch, give } from '../match/harness.js';
@@ -25,11 +39,13 @@ test('support: data helpers', () => {
 
 test('support: membership — own bonds, 变形同构体 grants, 调和 enjoys active core bonds only', () => {
   const h = makeBattle({
-    defs: { chess: {
-      t_yan_a: guard('t_yan_a', ['yanShip']),
-      t_mani_a: guard('t_mani_a', ['maniShip']),
-      t_none_a: guard('t_none_a', ['preciShip']),
-    } },
+    defs: {
+      chess: {
+        t_yan_a: guard('t_yan_a', ['yanShip']),
+        t_mani_a: guard('t_mani_a', ['maniShip']),
+        t_none_a: guard('t_none_a', ['preciShip']),
+      },
+    },
     units: [
       { chessId: 't_yan_a', row: 10, col: 3 },
       { chessId: 't_mani_a', row: 10, col: 4 },
@@ -44,18 +60,30 @@ test('support: membership — own bonds, 变形同构体 grants, 调和 enjoys a
     },
   });
   h.step();
-  const yan = h.unit('t_yan_a'), mani = h.unit('t_mani_a'), none = h.unit('t_none_a');
+  const yan = h.unit('t_yan_a'),
+    mani = h.unit('t_mani_a'),
+    none = h.unit('t_none_a');
   assert.deepEqual([...unitBonds(none)].sort(), ['preciShip', 'victoriaShip']);
   assert.ok(isMember(h.b, yan, 'yanShip'));
   assert.ok(isMember(h.b, mani, 'yanShip'), '调和 enjoys a core bond');
   assert.ok(!isMember(h.b, mani, 'preciShip'), '调和 does not enjoy add-on bonds');
   assert.ok(isMember(h.b, none, 'victoriaShip'), '变形同构体 grant');
-  assert.deepEqual(bondMembers(h.b, 'p1', 'yanShip').map((u) => u.defId).sort(), ['t_mani_a', 't_yan_a']);
+  assert.deepEqual(
+    bondMembers(h.b, 'p1', 'yanShip')
+      .map((u) => u.defId)
+      .sort(),
+    ['t_mani_a', 't_yan_a'],
+  );
   assert.equal(bondTier(h.b, 'p1', 'yanShip'), 1);
   assert.equal(bondTier(h.b, 'p1', 'victoriaShip'), 0);
   assert.equal(topActiveBond(h.b, 'p1'), 'yanShip');
   assert.deepEqual(frontTile(yan), [10, 4]);
-  assert.deepEqual(alliesAround(h.b, mani, N4).map((u) => u.defId).sort(), ['t_none_a', 't_yan_a']);
+  assert.deepEqual(
+    alliesAround(h.b, mani, N4)
+      .map((u) => u.defId)
+      .sort(),
+    ['t_none_a', 't_yan_a'],
+  );
   checkInvariants(h.b);
 });
 
@@ -63,11 +91,18 @@ test('support: gainLayers — requireActive, per-battle caps, live layers, recor
   const h = makeBattle({
     defs: { chess: { t_a: guard('t_a', ['yanShip']) } },
     units: [{ chessId: 't_a', row: 10, col: 3 }],
-    bonds: { yanShip: { count: 3, active: true, tier: 1, layers: 0 }, preciShip: { count: 0, active: false, tier: 0, layers: 0 } },
+    bonds: {
+      yanShip: { count: 3, active: true, tier: 1, layers: 0 },
+      preciShip: { count: 0, active: false, tier: 0, layers: 0 },
+    },
   });
   h.step();
   const u = h.unit('t_a');
-  assert.equal(gainLayers(h.b, { playerId: 'p1', bonds: ['yanShip', 'preciShip'], n: 4, source: u, reason: 'garrison' }), 4, 'inactive 精准 skipped');
+  assert.equal(
+    gainLayers(h.b, { playerId: 'p1', bonds: ['yanShip', 'preciShip'], n: 4, source: u, reason: 'garrison' }),
+    4,
+    'inactive 精准 skipped',
+  );
   assert.equal(gainLayers(h.b, { playerId: 'p1', bonds: 'preciShip', n: 4, requireActive: false }), 4, '无需激活');
   for (let i = 0; i < 5; i++) gainLayers(h.b, { playerId: 'p1', bonds: 'yanShip', n: 4, cap: 12, capKey: 'g1' });
   assert.equal(layersUsed(h.b, 'g1', 'yanShip'), 12);

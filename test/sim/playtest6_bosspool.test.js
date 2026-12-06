@@ -43,7 +43,10 @@ test('SharedBossPool: per-player credits that add up to the pool leave no float 
   const q = new SharedBossPool(1000);
   q.damage('p_0', 998.7);
   assert.ok(Math.abs(q.hp - 1.3) < 1e-9, '1.3 HP is a living leader');
-  assert.ok(Math.abs(q.damage('p_1', 0.5) - 1.3) < 1e-9, 'the hit that would leave 0.8 HP takes the rest (credited to it)');
+  assert.ok(
+    Math.abs(q.damage('p_1', 0.5) - 1.3) < 1e-9,
+    'the hit that would leave 0.8 HP takes the rest (credited to it)',
+  );
   assert.equal(q.hp, 0);
   assert.ok(Math.abs(q.byPlayer.get('p_1') - 1.3) < 1e-9);
   // a takeover's crediting wrapper goes through the same rule
@@ -104,10 +107,23 @@ function bossBattle(bossId, sharedBoss) {
   const wave = buildBossWave(gd, createRng(1), setup.factions, 14, { bossId, solo: false });
   const max = sharedBoss ? sharedBoss.maxHp : gd.boss(bossId).bloodPoint.HARD;
   const spec = buildBattleSpec({
-    battleId: `t.${bossId}`, fieldId: 'b1', kind: 'boss', seed: 11, modeId: 'mode_multi_hard', round: 14, stageId: 'act2autochess_m01',
-    rect: { ...GEO.BOSS_RECT }, timeLimit: null, players: PLAYERS, spawns: wave.spawns.filter((s) => s && gd.enemy(s.enemyKey)),
-    routes: wave.routes, flags: { layerGainsEnabled: false, ...gd.dp }, enemyOverrides: wave.overrides, waveId: wave.templateId,
-    bossId, boss: { poolHp: max, poolMax: max },
+    battleId: `t.${bossId}`,
+    fieldId: 'b1',
+    kind: 'boss',
+    seed: 11,
+    modeId: 'mode_multi_hard',
+    round: 14,
+    stageId: 'act2autochess_m01',
+    rect: { ...GEO.BOSS_RECT },
+    timeLimit: null,
+    players: PLAYERS,
+    spawns: wave.spawns.filter((s) => s && gd.enemy(s.enemyKey)),
+    routes: wave.routes,
+    flags: { layerGainsEnabled: false, ...gd.dp },
+    enemyOverrides: wave.overrides,
+    waveId: wave.templateId,
+    bossId,
+    boss: { poolHp: max, poolMax: max },
   });
   const b = createBattleFromSpec(spec, undefined, { sharedBoss, recordEvents: false, quiet: true });
   for (let i = 0; i < 30 * 90 && !b.enemies.some((e) => e.alive && e.isBoss); i++) b.step();
@@ -130,7 +146,11 @@ for (const bossId of BOSSES) {
     for (let i = 0; i < 3 && !b.finished; i++) b.step();
     assert.equal(b.finished, true, `${bossId}: the field ended`);
     assert.equal(b.reason, 'cleared');
-    assert.deepEqual(b.enemies.filter((e) => e.alive && e.isBoss).map((e) => e.defId), [], 'every copy of the leader is down');
+    assert.deepEqual(
+      b.enemies.filter((e) => e.alive && e.isBoss).map((e) => e.defId),
+      [],
+      'every copy of the leader is down',
+    );
     assert.equal(b.snapshot().boss.hp, 0);
   });
 
@@ -148,6 +168,9 @@ for (const bossId of BOSSES) {
     for (let i = 0; i < 3 && !b.finished; i++) b.step();
     assert.equal(b.finished, true);
     assert.equal(b.reason, 'cleared');
-    assert.deepEqual(b.enemies.filter((e) => e.alive && e.isBoss).map((e) => e.defId), []);
+    assert.deepEqual(
+      b.enemies.filter((e) => e.alive && e.isBoss).map((e) => e.defId),
+      [],
+    );
   });
 }

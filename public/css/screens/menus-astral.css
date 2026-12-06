@@ -23,73 +23,161 @@
 html:not([data-sp-official]) .modal__box:not(.downm, .eqr) {
   border-radius: 0;
   border-color: var(--rim-hi) var(--rim); /* its own 1px border: the hairlines top and bottom, quieter at the sides */
-  background: rgb(var(--bg-0-rgb) / .94);
-  box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .6);
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.6);
 }
 /* the tone (a red leave dialog, an amber warning) stays as a solid line along the top; the default tone has none */
-html:not([data-sp-official]) .modal__box:not(.downm, .eqr) > .modal__stripe { margin: 0; height: 2px; opacity: 1; background: var(--mstripe); }
-html:not([data-sp-official]) .modal__box--mint > .modal__stripe { visibility: hidden; }
+html:not([data-sp-official]) .modal__box:not(.downm, .eqr) > .modal__stripe {
+  margin: 0;
+  height: 2px;
+  opacity: 1;
+  background: var(--mstripe);
+}
+html:not([data-sp-official]) .modal__box--mint > .modal__stripe {
+  visibility: hidden;
+}
 /* (the tone frame's tinted edge, theme.css .brackets: the hairlines are the edge here, the stripe says the tone) */
-html:not([data-sp-official]) .modal__box.brackets:not(.downm, .eqr)::after { display: none; }
+html:not([data-sp-official]) .modal__box.brackets:not(.downm, .eqr)::after {
+  display: none;
+}
 html:not([data-sp-official]) .modal__head,
 html:not([data-sp-official]) .modal__box.setdlg .modal__head,
-html:not([data-sp-official]) .modal__box.verpick .modal__head { background: none; }
-html:not([data-sp-official]) .modal__head > .micro { visibility: hidden; }
-html:not([data-sp-official]) .modal__box.release-notes .modal__head > .micro { visibility: visible; color: var(--text-lo); }
-html:not([data-sp-official]) .modal__title { color: var(--text-hi); }
-html:not([data-sp-official]) .modal__actions { border-radius: 0; background: none; }
+html:not([data-sp-official]) .modal__box.verpick .modal__head {
+  background: none;
+}
+html:not([data-sp-official]) .modal__head > .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .modal__box.release-notes .modal__head > .micro {
+  visibility: visible;
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .modal__title {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .modal__actions {
+  border-radius: 0;
+  background: none;
+}
 /* the footer's actions are square like the dialog (the light face commits): the shared primary pill turns into a disc
    around a phone's small label at its 44 px height; a quiet action (关闭) is Currency Wars' dark button with a light
    edge, not bare text */
-html:not([data-sp-official]) .modal__actions .btn { --btn-r: 0; }
+html:not([data-sp-official]) .modal__actions .btn {
+  --btn-r: 0;
+}
 html:not([data-sp-official]) .modal__actions .btn--ghost:not(:disabled) {
-  --btn-bg: rgb(var(--bg-1-rgb) / .7); --btn-bg-hover: rgb(var(--bg-2-rgb) / .85); --btn-fg: var(--text-hi);
-  --btn-bd: var(--rim-hi); --btn-bd-hover: var(--text-hi);
+  --btn-bg: rgb(var(--bg-1-rgb) / 0.7);
+  --btn-bg-hover: rgb(var(--bg-2-rgb) / 0.85);
+  --btn-fg: var(--text-hi);
+  --btn-bd: var(--rim-hi);
+  --btn-bd-hover: var(--text-hi);
 }
 
 /* ---- a section: Currency Wars' band (curr_7 「5-Cost Character [0/9]」) ------------------------------------------------ */
 html:not([data-sp-official]) .modal__box.setdlg .sw-sec__head,
 html:not([data-sp-official]) .modal__box.setdlg .set-keys__head.sw-sec__head {
-  background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .3) 55%, rgb(var(--accent-800-rgb) / 0));
+  background: linear-gradient(
+    90deg,
+    rgb(var(--accent-700-rgb) / 0.55),
+    rgb(var(--accent-800-rgb) / 0.3) 55%,
+    rgb(var(--accent-800-rgb) / 0)
+  );
   box-shadow: inset 0 -1px 0 var(--rim);
 }
-html:not([data-sp-official]) .modal__box.setdlg .sw-sec__glyph { background: none; box-shadow: none; }
-html:not([data-sp-official]) .modal__box.setdlg .sw-sec__glyph .icon { color: var(--text-hi); }
+html:not([data-sp-official]) .modal__box.setdlg .sw-sec__glyph {
+  background: none;
+  box-shadow: none;
+}
+html:not([data-sp-official]) .modal__box.setdlg .sw-sec__glyph .icon {
+  color: var(--text-hi);
+}
 /* (the [ ] keep their room — a long name wraps where it wrapped, and at 特大 they set the line's height — drawn as nothing;
    the first one's room holds a slim divider between the glyph and the name) */
-html:not([data-sp-official]) .modal__box.setdlg .sw-sec__name > i { color: transparent; }
-html:not([data-sp-official]) .modal__box.setdlg .sw-sec__name > i:first-child { background: linear-gradient(var(--rim-hi), var(--rim-hi)) center / 1px 62% no-repeat; }
-html:not([data-sp-official]) .modal__box.setdlg .sw-sec__name > .micro { visibility: hidden; }
+html:not([data-sp-official]) .modal__box.setdlg .sw-sec__name > i {
+  color: transparent;
+}
+html:not([data-sp-official]) .modal__box.setdlg .sw-sec__name > i:first-child {
+  background: linear-gradient(var(--rim-hi), var(--rim-hi)) center / 1px 62% no-repeat;
+}
+html:not([data-sp-official]) .modal__box.setdlg .sw-sec__name > .micro {
+  visibility: hidden;
+}
 /* a row's English caption beside its name (BGM, VOICE, SFX …) goes; the name stays */
-html:not([data-sp-official]) .modal__box .set-row__label > .micro { visibility: hidden; }
-html:not([data-sp-official]) .modal__box .set-row__label .icon { color: var(--text-hi); }
-html:not([data-sp-official]) .modal__box .set-row__val { color: var(--text-hi); }
+html:not([data-sp-official]) .modal__box .set-row__label > .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .modal__box .set-row__label .icon {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .modal__box .set-row__val {
+  color: var(--text-hi);
+}
 
 /* ---- a choice among a few: the dark track, the chosen cell light with a diamond at each end (curr_5 Hot Strategies) - */
-html:not([data-sp-official]) .set-seg { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); }
-html:not([data-sp-official]) .set-voice .set-seg { background: var(--rim); }
-html:not([data-sp-official]) .set-seg button { background: rgb(var(--bg-0-rgb) / .6); border-right-color: var(--rim); color: var(--text-md); }
-html:not([data-sp-official]) .set-seg button:not(.is-on):hover { color: var(--text-hi); background: rgb(var(--bg-2-rgb) / .7); }
+html:not([data-sp-official]) .set-seg {
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+}
+html:not([data-sp-official]) .set-voice .set-seg {
+  background: var(--rim);
+}
+html:not([data-sp-official]) .set-seg button {
+  background: rgb(var(--bg-0-rgb) / 0.6);
+  border-right-color: var(--rim);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .set-seg button:not(.is-on):hover {
+  color: var(--text-hi);
+  background: rgb(var(--bg-2-rgb) / 0.7);
+}
 html:not([data-sp-official]) .set-seg button.is-on,
-html:not([data-sp-official]) .set-native.is-on { background: var(--paper); color: var(--text-on-paper); }
+html:not([data-sp-official]) .set-native.is-on {
+  background: var(--paper);
+  color: var(--text-on-paper);
+}
 /* the diamonds only where a cell is wide enough to keep its name clear of them: the five languages across the row (the
    voice languages and the text sizes share their row with a label, and their cells are as narrow as their names) */
 /* (above 520 px tall: on a phone the five cells are as narrow as 日本語 at 特大, which would touch them) */
 @media (min-height: 521px) {
   html:not([data-sp-official]) .set-row--lang .set-seg button.is-on {
     background-image: var(--cw-diamond), var(--cw-diamond);
-    background-position: left .08rem center, right .08rem center; background-size: .1rem .1rem; background-repeat: no-repeat;
+    background-position:
+      left 0.08rem center,
+      right 0.08rem center;
+    background-size: 0.1rem 0.1rem;
+    background-repeat: no-repeat;
   }
 }
-html:not([data-sp-official]) .set-native { border-color: var(--rim-hi); background-color: rgb(var(--bg-0-rgb) / .6); color: var(--text-md); }
+html:not([data-sp-official]) .set-native {
+  border-color: var(--rim-hi);
+  background-color: rgb(var(--bg-0-rgb) / 0.6);
+  color: var(--text-md);
+}
 
 /* ---- a switch: a square track, a white knob when on ------------------------------------------------------------- */
-html:not([data-sp-official]) .set-toggle { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); color: var(--text-md); }
-html:not([data-sp-official]) .set-toggle i { background: rgb(var(--bg-3-rgb) / .9); box-shadow: inset 0 0 0 1px var(--rim); }
-html:not([data-sp-official]) .set-toggle i::after { background: var(--text-lo); }
-html:not([data-sp-official]) .set-toggle.is-on { border-color: var(--text-hi); color: var(--text-hi); }
-html:not([data-sp-official]) .set-toggle.is-on i { background: var(--accent-600); box-shadow: none; }
-html:not([data-sp-official]) .set-toggle.is-on i::after { background: var(--paper); }
+html:not([data-sp-official]) .set-toggle {
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .set-toggle i {
+  background: rgb(var(--bg-3-rgb) / 0.9);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+html:not([data-sp-official]) .set-toggle i::after {
+  background: var(--text-lo);
+}
+html:not([data-sp-official]) .set-toggle.is-on {
+  border-color: var(--text-hi);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .set-toggle.is-on i {
+  background: var(--accent-600);
+  box-shadow: none;
+}
+html:not([data-sp-official]) .set-toggle.is-on i::after {
+  background: var(--paper);
+}
 
 /* ---- a slider: a thin line, white where it is filled, a white diamond knob ---------------------------------------- */
 html:not([data-sp-official]) .set-range {
@@ -97,41 +185,91 @@ html:not([data-sp-official]) .set-range {
   background: linear-gradient(90deg, var(--paper) var(--pct), var(--rim-hi) var(--pct)) center / 100% 3px no-repeat;
 }
 html:not([data-sp-official]) .set-range::-webkit-slider-thumb {
-  width: .24rem; height: .24rem; background: var(--paper); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  width: 0.24rem;
+  height: 0.24rem;
+  background: var(--paper);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
-html:not([data-sp-official]) .set-range::-moz-range-thumb { width: .24rem; height: .24rem; background: var(--paper); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-html:not([data-sp-official]) .set-range:focus-visible { outline: 2px solid var(--accent-500); outline-offset: .06rem; }
+html:not([data-sp-official]) .set-range::-moz-range-thumb {
+  width: 0.24rem;
+  height: 0.24rem;
+  background: var(--paper);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+html:not([data-sp-official]) .set-range:focus-visible {
+  outline: 2px solid var(--accent-500);
+  outline-offset: 0.06rem;
+}
 
 /* ---- 游戏版本: dark slabs edged by a hairline, the chosen one lit white; one look in every season (curr_5 rows) ------ */
 html:not([data-sp-official]) .verpick__row,
 html:not([data-sp-official]) .verpick__row.is-reg,
 html:not([data-sp-official]) .verpick__row.is-covenant {
-  border-color: var(--rim-hi); color: var(--text-hi);
-  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / .55), rgb(var(--bg-1-rgb) / .55));
+  border-color: var(--rim-hi);
+  color: var(--text-hi);
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.55), rgb(var(--bg-1-rgb) / 0.55));
 }
-html:not([data-sp-official]) .verpick__row.is-on { border-color: var(--paper); box-shadow: inset 0 0 0 1px var(--paper); }
+html:not([data-sp-official]) .verpick__row.is-on {
+  border-color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--paper);
+}
 html:not([data-sp-official]) .verpick__pick:hover:not(:disabled),
-html:not([data-sp-official]) .verpick__pick:focus-visible { background: rgb(var(--paper-rgb) / .05); }
-html:not([data-sp-official]) .verpick__period { color: var(--text-md); }
-html:not([data-sp-official]) .verpick__note { color: var(--text-lo); }
+html:not([data-sp-official]) .verpick__pick:focus-visible {
+  background: rgb(var(--paper-rgb) / 0.05);
+}
+html:not([data-sp-official]) .verpick__period {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .verpick__note {
+  color: var(--text-lo);
+}
 /* the tags: square chips — the current version a solid light chip, the others outlined */
 html:not([data-sp-official]) .verpick__badge,
-html:not([data-sp-official]) .verpick__row.is-reg .verpick__badge { border-color: var(--rim-hi); color: var(--text-md); }
+html:not([data-sp-official]) .verpick__row.is-reg .verpick__badge {
+  border-color: var(--rim-hi);
+  color: var(--text-md);
+}
 html:not([data-sp-official]) .verpick__badge.is-current,
-html:not([data-sp-official]) .verpick__row.is-reg .verpick__badge.is-current { border-color: var(--paper); background: var(--paper); color: var(--text-on-paper); }
+html:not([data-sp-official]) .verpick__row.is-reg .verpick__badge.is-current {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--text-on-paper);
+}
 /* (the 预览 tag and a warning keep their amber in both seasons: the 规程 row's own tag rule above is the more specific) */
 html:not([data-sp-official]) .verpick__badge.is-preview,
-html:not([data-sp-official]) .verpick__row.is-reg .verpick__badge.is-preview { border-color: rgb(var(--amber-rgb) / .6); color: var(--amber); }
-html:not([data-sp-official]) .verpick__note.is-warn { color: var(--amber); }
+html:not([data-sp-official]) .verpick__row.is-reg .verpick__badge.is-preview {
+  border-color: rgb(var(--amber-rgb) / 0.6);
+  color: var(--amber);
+}
+html:not([data-sp-official]) .verpick__note.is-warn {
+  color: var(--amber);
+}
 
 /* ---- 大厅背景与音乐: the parts as dark slabs, their names white; the scene swatches lit white when chosen ---------- */
-html:not([data-sp-official]) .lmedia__part { border-color: var(--rim); background: rgb(var(--bg-1-rgb) / .5); }
-html:not([data-sp-official]) .lmedia__head > .micro { visibility: hidden; }
-html:not([data-sp-official]) .lmedia__now .icon { color: var(--text-hi); }
-html:not([data-sp-official]) .bgset__en { visibility: hidden; }
-html:not([data-sp-official]) .bgset__theme { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .5); }
-html:not([data-sp-official]) .bgset__theme:hover { border-color: var(--text-md); }
-html:not([data-sp-official]) .bgset__theme.is-selected { border-color: var(--paper); box-shadow: inset 0 0 0 1px var(--paper); }
+html:not([data-sp-official]) .lmedia__part {
+  border-color: var(--rim);
+  background: rgb(var(--bg-1-rgb) / 0.5);
+}
+html:not([data-sp-official]) .lmedia__head > .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .lmedia__now .icon {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .bgset__en {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .bgset__theme {
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.5);
+}
+html:not([data-sp-official]) .bgset__theme:hover {
+  border-color: var(--text-md);
+}
+html:not([data-sp-official]) .bgset__theme.is-selected {
+  border-color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--paper);
+}
 
 /* ---- 选择模拟协议 / 选择同盟方式: full-screen menus on the Currency Wars sky (curr_14 mode select, curr_15 rank list) ----
    The event's schematic goes: the near-black survey grid and its scanlines, the official ship or the 规程 monument with
@@ -148,172 +286,476 @@ html:not([data-sp-official]) .modal__box.ally {
 html:not([data-sp-official]) .modal__box.proto,
 html:not([data-sp-official]) .modal__box.ally,
 html:not([data-sp-official]) .modal__box.sw,
-html:not([data-sp-official]) .modal__box.sw-codex { box-shadow: none; }
-html:not([data-sp-official]) .proto__bg { display: none; }
+html:not([data-sp-official]) .modal__box.sw-codex {
+  box-shadow: none;
+}
+html:not([data-sp-official]) .proto__bg {
+  display: none;
+}
 /* the back plate: a dark square with a white chevron, the rook on a plain navy plate (the dots go) */
-html:not([data-sp-official]) .proto-back { background: rgb(var(--bg-0-rgb) / .72); border-color: var(--rim-hi); box-shadow: 0 .04rem .14rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .proto-back {
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-color: var(--rim-hi);
+  box-shadow: 0 0.04rem 0.14rem rgba(0, 0, 0, 0.35);
+}
 html:not([data-sp-official]) .proto-back:hover,
-html:not([data-sp-official]) .proto-back:focus-visible { border-color: var(--paper); }
-html:not([data-sp-official]) .proto-back__home { background: rgb(var(--bg-2-rgb) / .8); border-left-color: var(--rim); }
+html:not([data-sp-official]) .proto-back:focus-visible {
+  border-color: var(--paper);
+}
+html:not([data-sp-official]) .proto-back__home {
+  background: rgb(var(--bg-2-rgb) / 0.8);
+  border-left-color: var(--rim);
+}
 /* the title: white medium type; the mode under it white, its English caption gone */
-html:not([data-sp-official]) .proto-title__mode { color: var(--text-md); }
-html:not([data-sp-official]) .proto-title__mode i { display: none; }
+html:not([data-sp-official]) .proto-title__mode {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .proto-title__mode i {
+  display: none;
+}
 
 /* the emblem in the picture's place: the gem in the difficulty's colour, a soft bloom of it behind */
-html:not([data-sp-official]) .proto-emblem { position: absolute; inset: 0; display: grid; place-items: center; color: var(--d-color, var(--accent-400)); }
-html:not([data-sp-official]) .proto-emblem::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: min(80%, 7rem); aspect-ratio: 1; transform: translate(-50%, -50%);
-  border-radius: 50%; background: radial-gradient(closest-side, currentColor, transparent); opacity: .16;
+html:not([data-sp-official]) .proto-emblem {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--d-color, var(--accent-400));
 }
-html:not([data-sp-official]) .remb { position: relative; width: min(58%, 4.6rem); max-height: 82%; height: auto; overflow: visible; filter: drop-shadow(0 .06rem .24rem rgba(0, 0, 0, .45)); }
-html:not([data-sp-official]) .remb__halo { fill: currentColor; opacity: .08; }
-html:not([data-sp-official]) .remb__ring { fill: none; stroke: rgb(var(--bg-0-rgb) / .78); stroke-width: 16; }
-html:not([data-sp-official]) .remb__edge { fill: none; stroke: var(--rim-hi); stroke-width: 1.2; }
-html:not([data-sp-official]) .remb__bracket { fill: none; stroke: var(--paper-2); stroke-width: 6; opacity: .85; }
-html:not([data-sp-official]) .remb__notch { fill: var(--paper-2); opacity: .85; }
-html:not([data-sp-official]) .remb__plate { fill: rgb(var(--bg-0-rgb) / .86); stroke: var(--rim-hi); stroke-width: 1.5; }
-html:not([data-sp-official]) .remb__f, html:not([data-sp-official]) .remb__table { fill: currentColor; stroke: var(--paper); stroke-opacity: .28; stroke-width: .8; stroke-linejoin: round; }
+html:not([data-sp-official]) .proto-emblem::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(80%, 7rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, currentColor, transparent);
+  opacity: 0.16;
+}
+html:not([data-sp-official]) .remb {
+  position: relative;
+  width: min(58%, 4.6rem);
+  max-height: 82%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0.06rem 0.24rem rgba(0, 0, 0, 0.45));
+}
+html:not([data-sp-official]) .remb__halo {
+  fill: currentColor;
+  opacity: 0.08;
+}
+html:not([data-sp-official]) .remb__ring {
+  fill: none;
+  stroke: rgb(var(--bg-0-rgb) / 0.78);
+  stroke-width: 16;
+}
+html:not([data-sp-official]) .remb__edge {
+  fill: none;
+  stroke: var(--rim-hi);
+  stroke-width: 1.2;
+}
+html:not([data-sp-official]) .remb__bracket {
+  fill: none;
+  stroke: var(--paper-2);
+  stroke-width: 6;
+  opacity: 0.85;
+}
+html:not([data-sp-official]) .remb__notch {
+  fill: var(--paper-2);
+  opacity: 0.85;
+}
+html:not([data-sp-official]) .remb__plate {
+  fill: rgb(var(--bg-0-rgb) / 0.86);
+  stroke: var(--rim-hi);
+  stroke-width: 1.5;
+}
+html:not([data-sp-official]) .remb__f,
+html:not([data-sp-official]) .remb__table {
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-opacity: 0.28;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
 /* lit from the top left: the facets from the brightest (upper left) to the darkest (lower right) */
-html:not([data-sp-official]) .remb__f6 { opacity: 1; }
-html:not([data-sp-official]) .remb__f1 { opacity: .86; }
-html:not([data-sp-official]) .remb__f5 { opacity: .76; }
-html:not([data-sp-official]) .remb__f2 { opacity: .56; }
-html:not([data-sp-official]) .remb__f4 { opacity: .5; }
-html:not([data-sp-official]) .remb__f3 { opacity: .36; }
-html:not([data-sp-official]) .remb__table { opacity: .94; }
-html:not([data-sp-official]) .remb__glint { fill: var(--paper); opacity: .7; }
-html:not([data-sp-official]) .remb__mark { fill: none; stroke: var(--paper); stroke-width: 3.4; opacity: .95; }
+html:not([data-sp-official]) .remb__f6 {
+  opacity: 1;
+}
+html:not([data-sp-official]) .remb__f1 {
+  opacity: 0.86;
+}
+html:not([data-sp-official]) .remb__f5 {
+  opacity: 0.76;
+}
+html:not([data-sp-official]) .remb__f2 {
+  opacity: 0.56;
+}
+html:not([data-sp-official]) .remb__f4 {
+  opacity: 0.5;
+}
+html:not([data-sp-official]) .remb__f3 {
+  opacity: 0.36;
+}
+html:not([data-sp-official]) .remb__table {
+  opacity: 0.94;
+}
+html:not([data-sp-official]) .remb__glint {
+  fill: var(--paper);
+  opacity: 0.7;
+}
+html:not([data-sp-official]) .remb__mark {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 3.4;
+  opacity: 0.95;
+}
 /* a new difficulty remounts the picture: the gem comes up in its new colour */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-sp-official]) .proto-emblem .remb__gem { transform-origin: 0 0; animation: remb-in 420ms var(--ease-out) backwards; }
+  html:not([data-sp-official]) .proto-emblem .remb__gem {
+    transform-origin: 0 0;
+    animation: remb-in 420ms var(--ease-out) backwards;
+  }
 }
-@keyframes remb-in { from { opacity: 0; transform: scale(.86); } }
+@keyframes remb-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
 
 /* the brief at the bottom left: Currency Wars' detail slab — a hairline, the code a square chip in the difficulty's
    colour, the name white */
 html:not([data-sp-official]) .proto-brief {
-  background: rgb(var(--bg-0-rgb) / .72); border-left-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--rim-hi), 0 .06rem .2rem rgba(0, 0, 0, .3);
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-left-color: transparent;
+  box-shadow:
+    inset 0 0 0 1px var(--rim-hi),
+    0 0.06rem 0.2rem rgba(0, 0, 0, 0.3);
 }
-html:not([data-sp-official]) .proto-brief__code { color: var(--d-color); background: none; box-shadow: inset 0 0 0 1px var(--d-color); }
-html:not([data-sp-official]) .proto-brief__name { color: var(--text-hi); }
+html:not([data-sp-official]) .proto-brief__code {
+  color: var(--d-color);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--d-color);
+}
+html:not([data-sp-official]) .proto-brief__name {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .proto-brief p,
-html:not([data-sp-official]) .proto-brief__off { color: var(--text-md); }
+html:not([data-sp-official]) .proto-brief__off {
+  color: var(--text-md);
+}
 
 /* the difficulty cards: dark slabs with the difficulty's colour down the left edge (Overclock Gambit); the chosen one is
    the light card with ink type (Standard Gambit). Border widths stay (2px): only the colours change */
 html:not([data-sp-official]) .proto__body .pcard.pcard,
 html:not([data-sp-official]) .proto__body .ladder__grid.ladder__grid {
-  border-radius: 0; border-color: var(--rim-hi);
-  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / .86), rgb(var(--bg-1-rgb) / .9));
-  box-shadow: inset 3px 0 0 var(--d-color, var(--accent-500)), 0 .05rem .16rem rgba(0, 0, 0, .35);
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.86), rgb(var(--bg-1-rgb) / 0.9));
+  box-shadow:
+    inset 3px 0 0 var(--d-color, var(--accent-500)),
+    0 0.05rem 0.16rem rgba(0, 0, 0, 0.35);
 }
-html:not([data-sp-official]) .proto__body .ladder__grid.ladder__grid { box-shadow: 0 .05rem .16rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .proto__body .ladder__grid.ladder__grid {
+  box-shadow: 0 0.05rem 0.16rem rgba(0, 0, 0, 0.35);
+}
 html:not([data-sp-official]) .pcard:hover:not(.is-on),
-html:not([data-sp-official]) .pcard:focus-visible:not(.is-on) { border-color: var(--paper-2); }
-html:not([data-sp-official]) .pcard:disabled:hover:not(.is-on) { border-color: var(--rim-hi); }
-html:not([data-sp-official]) .pcard__glow { display: none; }
-html:not([data-sp-official]) .pcard__name { color: var(--text-hi); text-shadow: none; }
-html:not([data-sp-official]) .pcard__desc { color: var(--text-lo); border-bottom-color: var(--rim); }
-html:not([data-sp-official]) .pcard__effects { color: var(--text-md); }
-html:not([data-sp-official]) .pcard__meta { color: var(--text-lo); }
-html:not([data-sp-official]) .pcard__meta b { color: var(--text-hi); }
+html:not([data-sp-official]) .pcard:focus-visible:not(.is-on) {
+  border-color: var(--paper-2);
+}
+html:not([data-sp-official]) .pcard:disabled:hover:not(.is-on) {
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .pcard__glow {
+  display: none;
+}
+html:not([data-sp-official]) .pcard__name {
+  color: var(--text-hi);
+  text-shadow: none;
+}
+html:not([data-sp-official]) .pcard__desc {
+  color: var(--text-lo);
+  border-bottom-color: var(--rim);
+}
+html:not([data-sp-official]) .pcard__effects {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .pcard__meta {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .pcard__meta b {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .proto__body .pcard.pcard.is-on {
   border-color: var(--paper);
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
-  box-shadow: inset 3px 0 0 var(--d-color, var(--accent-500)), 0 .06rem .22rem rgba(0, 0, 0, .4);
+  box-shadow:
+    inset 3px 0 0 var(--d-color, var(--accent-500)),
+    0 0.06rem 0.22rem rgba(0, 0, 0, 0.4);
 }
 html:not([data-sp-official]) .pcard.is-on .pcard__glyph,
 html:not([data-sp-official]) .pcard.is-on .pcard__name,
 html:not([data-sp-official]) .pcard.is-on .pcard__effects,
-html:not([data-sp-official]) .pcard.is-on .pcard__meta b { color: var(--text-on-paper); }
+html:not([data-sp-official]) .pcard.is-on .pcard__meta b {
+  color: var(--text-on-paper);
+}
 html:not([data-sp-official]) .pcard.is-on .pcard__desc,
-html:not([data-sp-official]) .pcard.is-on .pcard__meta { color: rgb(var(--text-on-paper-rgb) / .72); border-bottom-color: rgb(var(--text-on-paper-rgb) / .18); }
+html:not([data-sp-official]) .pcard.is-on .pcard__meta {
+  color: rgb(var(--text-on-paper-rgb) / 0.72);
+  border-bottom-color: rgb(var(--text-on-paper-rgb) / 0.18);
+}
 /* 已选定: the ring gone, the tick a navy square, the word in ink */
-html:not([data-sp-official]) .pcard__ring { display: none; }
-html:not([data-sp-official]) .pcard__stamp { transform: translateY(-50%); }
-html:not([data-sp-official]) .pcard__tick { background: var(--bg-1); border-radius: 0; box-shadow: none; }
-html:not([data-sp-official]) .pcard__tick .icon { color: var(--text-hi); filter: none; }
-html:not([data-sp-official]) .pcard__ok { color: var(--text-on-paper); text-shadow: none; }
+html:not([data-sp-official]) .pcard__ring {
+  display: none;
+}
+html:not([data-sp-official]) .pcard__stamp {
+  transform: translateY(-50%);
+}
+html:not([data-sp-official]) .pcard__tick {
+  background: var(--bg-1);
+  border-radius: 0;
+  box-shadow: none;
+}
+html:not([data-sp-official]) .pcard__tick .icon {
+  color: var(--text-hi);
+  filter: none;
+}
+html:not([data-sp-official]) .pcard__ok {
+  color: var(--text-on-paper);
+  text-shadow: none;
+}
 /* (its own keyframes: a keyframes name is global, and the official look keeps the tilted stamp of lobby.css) */
-html:not([data-sp-official]) .pcard.is-on .pcard__stamp { animation-name: menus-stamp; }
-@keyframes menus-stamp { from { opacity: 0; transform: translateY(-50%) scale(1.2); } }
+html:not([data-sp-official]) .pcard.is-on .pcard__stamp {
+  animation-name: menus-stamp;
+}
+@keyframes menus-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(1.2);
+  }
+}
 /* 规程等级: square cells, the chosen one light */
-html:not([data-sp-official]) .ladder__cell { border-radius: 0; border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); }
+html:not([data-sp-official]) .ladder__cell {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+}
 html:not([data-sp-official]) .ladder__cell:hover:not(:disabled),
-html:not([data-sp-official]) .ladder__cell:focus-visible { border-color: var(--paper); }
-html:not([data-sp-official]) .ladder__cell.is-on { border-color: var(--paper); background: var(--paper); color: var(--text-on-paper); }
+html:not([data-sp-official]) .ladder__cell:focus-visible {
+  border-color: var(--paper);
+}
+html:not([data-sp-official]) .ladder__cell.is-on {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--text-on-paper);
+}
 
 /* 开始独立模拟: the light Start slab of the lobby (cut corners, a faceted diamond at each end, the label centred in ink); the
    rook mark and the hatched end go. The button paints no face of its own: the face is ::after, so the whole box takes
    the taps (lobby-astral.css, 开始). Only the dialog's own button (.proto-foot): the room's GoButton is the room's. */
 html:not([data-sp-official]) .proto-foot .proto-start {
-  isolation: isolate; color: var(--text-on-paper); background: none; border-color: transparent; box-shadow: none;
+  isolation: isolate;
+  color: var(--text-on-paper);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
 }
 html:not([data-sp-official]) .proto-foot .proto-start::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; clip-path: var(--cw-oct);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .25), rgb(var(--bg-0-rgb) / .08)), var(--paper);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: var(--cw-oct);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgb(var(--bg-0-rgb) / 0.08)), var(--paper);
 }
 /* the rook mark's box keeps its room (the label wraps as before) and shows the faceted diamond of the left end; the hatched
    end shows the right one */
-html:not([data-sp-official]) .proto-foot .proto-start__mark > * { visibility: hidden; }
-html:not([data-sp-official]) .proto-foot .proto-start__mark { background: var(--cw-diamond) center / .18rem .18rem no-repeat, var(--cw-facet) center / .42rem .42rem no-repeat; }
-html:not([data-sp-official]) .proto-foot .proto-start__deco { clip-path: none; background: var(--cw-diamond) right .2rem center / .18rem .18rem no-repeat, var(--cw-facet) right .08rem center / .42rem .42rem no-repeat; }
-html:not([data-sp-official]) .proto-foot .proto-start:focus-visible { outline: 2px solid var(--accent-600); outline-offset: -5px; }
-html:not([data-sp-official]) .proto-foot .proto-start:disabled { filter: none; color: var(--text-lo); }
-html:not([data-sp-official]) .proto-foot .proto-start:disabled::after { background-color: rgb(var(--bg-1-rgb) / .9); background-image: none; box-shadow: inset 0 0 0 1px var(--rim); }
-html:not([data-sp-official]) .proto-hint { color: var(--text-lo); }
-html:not([data-sp-official]) .proto-hint--ro { color: var(--text-md); }
+html:not([data-sp-official]) .proto-foot .proto-start__mark > * {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .proto-foot .proto-start__mark {
+  background:
+    var(--cw-diamond) center / 0.18rem 0.18rem no-repeat,
+    var(--cw-facet) center / 0.42rem 0.42rem no-repeat;
+}
+html:not([data-sp-official]) .proto-foot .proto-start__deco {
+  clip-path: none;
+  background:
+    var(--cw-diamond) right 0.2rem center / 0.18rem 0.18rem no-repeat,
+    var(--cw-facet) right 0.08rem center / 0.42rem 0.42rem no-repeat;
+}
+html:not([data-sp-official]) .proto-foot .proto-start:focus-visible {
+  outline: 2px solid var(--accent-600);
+  outline-offset: -5px;
+}
+html:not([data-sp-official]) .proto-foot .proto-start:disabled {
+  filter: none;
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .proto-foot .proto-start:disabled::after {
+  background-color: rgb(var(--bg-1-rgb) / 0.9);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+html:not([data-sp-official]) .proto-hint {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .proto-hint--ro {
+  color: var(--text-md);
+}
 
 /* 选择同盟方式: 创建同盟 the light mode card (Standard Gambit, its hexagon pattern at the right), 加入同盟 the dark one with
    a line of the accent down its left edge; the event's drawings in the cards go (their boxes stay); 加入同盟's bar lights
    up once a key is in */
-html:not([data-sp-official]) .ally-guide { color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .72); border-color: var(--rim-hi); box-shadow: 0 .04rem .14rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .ally-guide {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-color: var(--rim-hi);
+  box-shadow: 0 0.04rem 0.14rem rgba(0, 0, 0, 0.35);
+}
 html:not([data-sp-official]) .ally-guide:hover,
-html:not([data-sp-official]) .ally-guide:focus-visible { filter: none; border-color: var(--paper); }
-html:not([data-sp-official]) .ally-guide__icon { background: none; }
-html:not([data-sp-official]) .ally-card { border-radius: 0; border-color: var(--rim-hi); background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / .86), rgb(var(--bg-1-rgb) / .92)); box-shadow: 0 .06rem .2rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .ally-guide:focus-visible {
+  filter: none;
+  border-color: var(--paper);
+}
+html:not([data-sp-official]) .ally-guide__icon {
+  background: none;
+}
+html:not([data-sp-official]) .ally-card {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.86), rgb(var(--bg-1-rgb) / 0.92));
+  box-shadow: 0 0.06rem 0.2rem rgba(0, 0, 0, 0.35);
+}
 /* the cards' drawings (ui/allyArt.js, original) in the theme's blues: the octagon and its circuit on the light card,
    the blocks and the target on the dark one; their English captions go */
-html:not([data-sp-official]) .mf-art text { display: none; }
-html:not([data-sp-official]) .mf-art--create .mf-art__wire { stroke: rgb(var(--accent-700-rgb) / .55); }
-html:not([data-sp-official]) .mf-art--create .mf-art__oct { fill: var(--accent-700); filter: none; }
-html:not([data-sp-official]) .mf-art--create .mf-art__plus { stroke: var(--paper); }
-html:not([data-sp-official]) .mf-art--create .mf-art__brk { stroke: var(--accent-700); }
-html:not([data-sp-official]) .mf-art--create .mf-art__dot { fill: var(--accent-700); }
-html:not([data-sp-official]) .mf-art--join .mf-art__wire { stroke: rgb(var(--accent-400-rgb) / .5); }
-html:not([data-sp-official]) .mf-art--join .mf-art__tri { fill: var(--paper); }
-html:not([data-sp-official]) .mf-art--join .mf-art__target { fill: rgb(var(--accent-400-rgb) / .14); stroke: var(--accent-400); }
-html:not([data-sp-official]) .mf-art--join .mf-art__x { stroke: var(--paper); }
-html:not([data-sp-official]) .mf-blk__top { fill: var(--bg-3); }
-html:not([data-sp-official]) .mf-blk__l { fill: var(--bg-2); }
-html:not([data-sp-official]) .mf-blk__r { fill: var(--bg-1); }
-html:not([data-sp-official]) .mf-blk.is-lit .mf-blk__top { fill: var(--paper); }
-html:not([data-sp-official]) .mf-blk.is-lit .mf-blk__l { fill: var(--accent-500); }
-html:not([data-sp-official]) .mf-blk.is-lit .mf-blk__r { fill: var(--accent-700); }
+html:not([data-sp-official]) .mf-art text {
+  display: none;
+}
+html:not([data-sp-official]) .mf-art--create .mf-art__wire {
+  stroke: rgb(var(--accent-700-rgb) / 0.55);
+}
+html:not([data-sp-official]) .mf-art--create .mf-art__oct {
+  fill: var(--accent-700);
+  filter: none;
+}
+html:not([data-sp-official]) .mf-art--create .mf-art__plus {
+  stroke: var(--paper);
+}
+html:not([data-sp-official]) .mf-art--create .mf-art__brk {
+  stroke: var(--accent-700);
+}
+html:not([data-sp-official]) .mf-art--create .mf-art__dot {
+  fill: var(--accent-700);
+}
+html:not([data-sp-official]) .mf-art--join .mf-art__wire {
+  stroke: rgb(var(--accent-400-rgb) / 0.5);
+}
+html:not([data-sp-official]) .mf-art--join .mf-art__tri {
+  fill: var(--paper);
+}
+html:not([data-sp-official]) .mf-art--join .mf-art__target {
+  fill: rgb(var(--accent-400-rgb) / 0.14);
+  stroke: var(--accent-400);
+}
+html:not([data-sp-official]) .mf-art--join .mf-art__x {
+  stroke: var(--paper);
+}
+html:not([data-sp-official]) .mf-blk__top {
+  fill: var(--bg-3);
+}
+html:not([data-sp-official]) .mf-blk__l {
+  fill: var(--bg-2);
+}
+html:not([data-sp-official]) .mf-blk__r {
+  fill: var(--bg-1);
+}
+html:not([data-sp-official]) .mf-blk.is-lit .mf-blk__top {
+  fill: var(--paper);
+}
+html:not([data-sp-official]) .mf-blk.is-lit .mf-blk__l {
+  fill: var(--accent-500);
+}
+html:not([data-sp-official]) .mf-blk.is-lit .mf-blk__r {
+  fill: var(--accent-700);
+}
 html:not([data-sp-official]) .ally-card--create {
-  color: var(--text-on-paper); border-color: var(--paper);
+  color: var(--text-on-paper);
+  border-color: var(--paper);
   background: linear-gradient(180deg, var(--paper), var(--paper-2));
 }
 html:not([data-sp-official]) button.ally-card--create:hover,
-html:not([data-sp-official]) button.ally-card--create:focus-visible { border-color: var(--paper); filter: brightness(1.04); }
-html:not([data-sp-official]) button.ally-card--create:focus-visible { outline: 2px solid var(--accent-600); outline-offset: -5px; }
-html:not([data-sp-official]) .ally-card--create .ally-card__bar { color: var(--text-on-paper); background: none; box-shadow: inset 0 1px 0 rgb(var(--bg-1-rgb) / .14); }
-html:not([data-sp-official]) .ally-card--create .ally-card__bar small { color: rgb(var(--text-on-paper-rgb) / .72); }
-html:not([data-sp-official]) .ally-card--join { box-shadow: inset 3px 0 0 var(--accent-500), 0 .06rem .2rem rgba(0, 0, 0, .35); }
-html:not([data-sp-official]) .ally-card__icon { border-radius: 0; background: none; }
-html:not([data-sp-official]) .ally-card__bar--join { color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .5); box-shadow: inset 0 1px 0 var(--rim); }
-html:not([data-sp-official]) .ally-card__bar--join:not(:disabled) { color: var(--text-on-paper); background: linear-gradient(180deg, var(--paper), var(--paper-2)); }
-html:not([data-sp-official]) .ally-card__bar--join:disabled { filter: none; color: var(--text-lo); }
+html:not([data-sp-official]) button.ally-card--create:focus-visible {
+  border-color: var(--paper);
+  filter: brightness(1.04);
+}
+html:not([data-sp-official]) button.ally-card--create:focus-visible {
+  outline: 2px solid var(--accent-600);
+  outline-offset: -5px;
+}
+html:not([data-sp-official]) .ally-card--create .ally-card__bar {
+  color: var(--text-on-paper);
+  background: none;
+  box-shadow: inset 0 1px 0 rgb(var(--bg-1-rgb) / 0.14);
+}
+html:not([data-sp-official]) .ally-card--create .ally-card__bar small {
+  color: rgb(var(--text-on-paper-rgb) / 0.72);
+}
+html:not([data-sp-official]) .ally-card--join {
+  box-shadow:
+    inset 3px 0 0 var(--accent-500),
+    0 0.06rem 0.2rem rgba(0, 0, 0, 0.35);
+}
+html:not([data-sp-official]) .ally-card__icon {
+  border-radius: 0;
+  background: none;
+}
+html:not([data-sp-official]) .ally-card__bar--join {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.5);
+  box-shadow: inset 0 1px 0 var(--rim);
+}
+html:not([data-sp-official]) .ally-card__bar--join:not(:disabled) {
+  color: var(--text-on-paper);
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+}
+html:not([data-sp-official]) .ally-card__bar--join:disabled {
+  filter: none;
+  color: var(--text-lo);
+}
 /* the key field: a dark field with a hairline, white when it has the focus */
-html:not([data-sp-official]) .ally-key { border-radius: 0; border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .7); }
-html:not([data-sp-official]) .ally-key:focus-within { border-color: var(--paper); }
+html:not([data-sp-official]) .ally-key {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.7);
+}
+html:not([data-sp-official]) .ally-key:focus-within {
+  border-color: var(--paper);
+}
 html:not([data-sp-official]) .ally-key .field__icon,
-html:not([data-sp-official]) .ally-key .field__box:focus-within .field__icon { color: var(--text-hi); }
-html:not([data-sp-official]) .ally-key input::placeholder { color: var(--text-lo); }
-html:not([data-sp-official]) .ally-key__spec { border-radius: 0; border-color: var(--rim-hi); background: rgb(var(--bg-2-rgb) / .7); }
-html:not([data-sp-official]) .ally-recent .code-chip { color: var(--text-hi); border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .5); }
-html:not([data-sp-official]) .ally-recent .code-chip:hover { border-color: var(--paper); background: rgb(var(--bg-2-rgb) / .7); }
+html:not([data-sp-official]) .ally-key .field__box:focus-within .field__icon {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .ally-key input::placeholder {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .ally-key__spec {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-2-rgb) / 0.7);
+}
+html:not([data-sp-official]) .ally-recent .code-chip {
+  color: var(--text-hi);
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.5);
+}
+html:not([data-sp-official]) .ally-recent .code-chip:hover {
+  border-color: var(--paper);
+  background: rgb(var(--bg-2-rgb) / 0.7);
+}
 
 /* ---- 成就统计 (screens/stats.js AchievementDialog): the Point Rewards window — a near-black slab between two hairlines, a
    dark title strip in place of the event's orange banner, the records as dark slabs, white and blue figures instead of
@@ -321,221 +763,604 @@ html:not([data-sp-official]) .ally-recent .code-chip:hover { border-color: var(-
    frame, a record's coloured strip) are official art and belong to the official-art look: they go, their boxes stay.
    Only the dialog: the full statistics screen (.st) is the next restyle's. ---- */
 html:not([data-sp-official]) .modal__box.achv {
-  border-radius: 0; border-color: var(--rim-hi) var(--rim); background: rgb(var(--bg-0-rgb) / .95); box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .6);
+  border-radius: 0;
+  border-color: var(--rim-hi) var(--rim);
+  background: rgb(var(--bg-0-rgb) / 0.95);
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.6);
 }
-html:not([data-sp-official]) .achv__banner { background: linear-gradient(90deg, rgb(var(--accent-800-rgb) / .1), rgb(var(--accent-700-rgb) / .45)); box-shadow: inset 0 -1px 0 var(--rim); }
-html:not([data-sp-official]) .achv__banner::before { display: none; }
+html:not([data-sp-official]) .achv__banner {
+  background: linear-gradient(90deg, rgb(var(--accent-800-rgb) / 0.1), rgb(var(--accent-700-rgb) / 0.45));
+  box-shadow: inset 0 -1px 0 var(--rim);
+}
+html:not([data-sp-official]) .achv__banner::before {
+  display: none;
+}
 html:not([data-sp-official]) .achv__logo,
 html:not([data-sp-official]) .achv__logo-text,
 html:not([data-sp-official]) .achv__mark,
-html:not([data-sp-official]) .achv__en { visibility: hidden; }
-html:not([data-sp-official]) .modal__title.achv__name { color: var(--text-hi); }
-html:not([data-sp-official]) .achv__close { color: var(--text-hi); }
+html:not([data-sp-official]) .achv__en {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .modal__title.achv__name {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .achv__close {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .achv__close:hover,
-html:not([data-sp-official]) .achv__close:focus-visible { color: var(--text-md); }
+html:not([data-sp-official]) .achv__close:focus-visible {
+  color: var(--text-md);
+}
 /* the two modes' table: Currency Wars' info rows — the mode a band of the accent, the figures white */
-html:not([data-sp-official]) .achv .st-modegrid { background: rgb(var(--bg-1-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim); }
-html:not([data-sp-official]) .achv .st-modegrid__mode { background: rgb(var(--accent-700-rgb) / .3); }
+html:not([data-sp-official]) .achv .st-modegrid {
+  background: rgb(var(--bg-1-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+html:not([data-sp-official]) .achv .st-modegrid__mode {
+  background: rgb(var(--accent-700-rgb) / 0.3);
+}
 html:not([data-sp-official]) .achv .st-modegrid__mode .icon,
-html:not([data-sp-official]) .achv .st-modegrid__name { color: var(--text-hi); }
-html:not([data-sp-official]) .achv .st-modegrid__value { color: var(--text-hi); }
-html:not([data-sp-official]) .achv .st-modegrid__label { color: var(--text-lo); }
-html:not([data-sp-official]) .achv .st-modegrid__row + .st-modegrid__row > * { border-top-color: var(--rim); }
-html:not([data-sp-official]) .achv .st-profile__trophies b { color: var(--text-hi); }
+html:not([data-sp-official]) .achv .st-modegrid__name {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .achv .st-modegrid__value {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .achv .st-modegrid__label {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .achv .st-modegrid__row + .st-modegrid__row > * {
+  border-top-color: var(--rim);
+}
+html:not([data-sp-official]) .achv .st-profile__trophies b {
+  color: var(--text-hi);
+}
 /* the title hexagon: the accent's blues for the event's teal, white counts */
-html:not([data-sp-official]) .achv .st-titlehex__decoration { visibility: hidden; }
-html:not([data-sp-official]) .achv .st-titlehex__texture { background: linear-gradient(var(--accent-500), var(--accent-600) 50%, var(--accent-500)) 0 0 / 100% 1.71%; }
-html:not([data-sp-official]) .achv .st-titlehex__active { filter: drop-shadow(0 0 max(.05rem, calc(3px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / .5)); }
+html:not([data-sp-official]) .achv .st-titlehex__decoration {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .achv .st-titlehex__texture {
+  background: linear-gradient(var(--accent-500), var(--accent-600) 50%, var(--accent-500)) 0 0 / 100% 1.71%;
+}
+html:not([data-sp-official]) .achv .st-titlehex__active {
+  filter: drop-shadow(0 0 max(0.05rem, calc(3px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / 0.5));
+}
 /* (a count in the accent, an earned title's white with its glow: the event's teal / white distinction in the theme's colours) */
-html:not([data-sp-official]) .achv .st-titlehex__count { color: var(--accent-400); }
-html:not([data-sp-official]) .achv .st-titlehex__count.is-bright { color: var(--text-hi); }
-html:not([data-sp-official]) .achv .st-titlehex__count.is-bright { text-shadow: 0 0 max(.045rem, calc(2px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / .7); }
-html:not([data-sp-official]) .achv .st-titlehex__count.is-bright::before { background: radial-gradient(ellipse, rgb(var(--accent-500-rgb) / .6), transparent 75%) center / contain no-repeat; }
-html:not([data-sp-official]) .achv .st-titlehex__name { color: var(--text-md); }
+html:not([data-sp-official]) .achv .st-titlehex__count {
+  color: var(--accent-400);
+}
+html:not([data-sp-official]) .achv .st-titlehex__count.is-bright {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .achv .st-titlehex__count.is-bright {
+  text-shadow: 0 0 max(0.045rem, calc(2px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / 0.7);
+}
+html:not([data-sp-official]) .achv .st-titlehex__count.is-bright::before {
+  background: radial-gradient(ellipse, rgb(var(--accent-500-rgb) / 0.6), transparent 75%) center / contain no-repeat;
+}
+html:not([data-sp-official]) .achv .st-titlehex__name {
+  color: var(--text-md);
+}
 /* a record heading: Currency Wars' band in place of the event's plate */
 html:not([data-sp-official]) .achv .st-record-heading {
-  background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .3) 55%, rgb(var(--accent-800-rgb) / 0));
-  box-shadow: inset 0 -1px 0 var(--rim); color: var(--text-hi);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--accent-700-rgb) / 0.55),
+    rgb(var(--accent-800-rgb) / 0.3) 55%,
+    rgb(var(--accent-800-rgb) / 0)
+  );
+  box-shadow: inset 0 -1px 0 var(--rim);
+  color: var(--text-hi);
 }
-html:not([data-sp-official]) .achv .st-record-heading__icon { visibility: hidden; }
+html:not([data-sp-official]) .achv .st-record-heading__icon {
+  visibility: hidden;
+}
 /* a record: a dark slab with a hairline; its figure white, the record's own colour kept on the number */
-html:not([data-sp-official]) .achv .st-record { background: rgb(var(--bg-1-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim); }
+html:not([data-sp-official]) .achv .st-record {
+  background: rgb(var(--bg-1-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
 html:not([data-sp-official]) .achv .st-record::before,
-html:not([data-sp-official]) .achv .st-record::after { border-color: transparent; }
-html:not([data-sp-official]) .achv .st-record__decoration { visibility: hidden; }
+html:not([data-sp-official]) .achv .st-record::after {
+  border-color: transparent;
+}
+html:not([data-sp-official]) .achv .st-record__decoration {
+  visibility: hidden;
+}
 html:not([data-sp-official]) .achv .st-record__label,
-html:not([data-sp-official]) .achv .st-sub { color: var(--text-lo); }
-html:not([data-sp-official]) .achv .st-record__value > span { color: var(--text-hi); }
-html:not([data-sp-official]) .achv .st-achievement__peak { color: var(--text-lo); }
-html:not([data-sp-official]) .achv .st-achievement__caption { border-radius: 0; background: rgb(var(--bg-2-rgb) / .7); color: var(--text-md); }
+html:not([data-sp-official]) .achv .st-sub {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .achv .st-record__value > span {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .achv .st-achievement__peak {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .achv .st-achievement__caption {
+  border-radius: 0;
+  background: rgb(var(--bg-2-rgb) / 0.7);
+  color: var(--text-md);
+}
 /* the foot: a hairline; 完整统计 a dark button with a light edge */
-html:not([data-sp-official]) .achv__foot { background: none; border-top-color: var(--rim); }
-html:not([data-sp-official]) .achv__more { color: var(--text-hi); background: rgb(var(--bg-1-rgb) / .7); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .achv__foot {
+  background: none;
+  border-top-color: var(--rim);
+}
+html:not([data-sp-official]) .achv__more {
+  color: var(--text-hi);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+  border-color: var(--rim-hi);
+}
 html:not([data-sp-official]) .achv__more:hover,
-html:not([data-sp-official]) .achv__more:focus-visible { background: rgb(var(--bg-2-rgb) / .85); border-color: var(--paper); }
+html:not([data-sp-official]) .achv__more:focus-visible {
+  background: rgb(var(--bg-2-rgb) / 0.85);
+  border-color: var(--paper);
+}
 /* the event's plates are inline pictures (screens/stats.js: the heading bar, the item slots, the lineup's backdrop, the bond
    frame and tiles): `!important` is the one way a sheet sets an element's own style aside */
 html:not([data-sp-official]) .achv .st-record-heading,
 html:not([data-sp-official]) .achv .st-achievement__detail,
 html:not([data-sp-official]) .achv .st-achievement__bond,
 html:not([data-sp-official]) .achv .st-achievement__bonds > li,
-html:not([data-sp-official]) .achv .st-achievement-unit__slot { background-image: none !important; }
-html:not([data-sp-official]) .achv .st-record-heading { background-image: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .3) 55%, rgb(var(--accent-800-rgb) / 0)) !important; }
-html:not([data-sp-official]) .achv .st-record__icon { visibility: hidden; }
+html:not([data-sp-official]) .achv .st-achievement-unit__slot {
+  background-image: none !important;
+}
+html:not([data-sp-official]) .achv .st-record-heading {
+  background-image: linear-gradient(
+    90deg,
+    rgb(var(--accent-700-rgb) / 0.55),
+    rgb(var(--accent-800-rgb) / 0.3) 55%,
+    rgb(var(--accent-800-rgb) / 0)
+  ) !important;
+}
+html:not([data-sp-official]) .achv .st-record__icon {
+  visibility: hidden;
+}
 /* the lineup: a dark slab with a hairline */
-html:not([data-sp-official]) .achv .st-achievement__detail { border-color: var(--rim); background-color: rgb(var(--bg-1-rgb) / .55); }
+html:not([data-sp-official]) .achv .st-achievement__detail {
+  border-color: var(--rim);
+  background-color: rgb(var(--bg-1-rgb) / 0.55);
+}
 /* the alliances: Currency Wars' light diamond badges with a dark glyph (the pre-match's), the count under them */
 html:not([data-sp-official]) .achv .st-achievement__bond,
-html:not([data-sp-official]) .achv .st-achievement__bonds > li { position: relative; isolation: isolate; }
+html:not([data-sp-official]) .achv .st-achievement__bonds > li {
+  position: relative;
+  isolation: isolate;
+}
 html:not([data-sp-official]) .achv .st-achievement__bond::before,
 html:not([data-sp-official]) .achv .st-achievement__bonds > li::before {
-  content: ''; position: absolute; inset: 14%; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  content: '';
+  position: absolute;
+  inset: 14%;
+  z-index: -1;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--paper), var(--paper-2));
 }
-html:not([data-sp-official]) .achv .st-achievement__bond::before { inset: 4%; }
+html:not([data-sp-official]) .achv .st-achievement__bond::before {
+  inset: 4%;
+}
 /* a tile's diamond above its count (the count sits at 86% of the tile) */
-html:not([data-sp-official]) .achv .st-achievement__bonds > li::before { inset: 4% 18% 32%; }
-html:not([data-sp-official]) .achv .st-achievement__bonds .bglyph { top: 36%; }
-html:not([data-sp-official]) .achv .st-achievement__bond .bglyph { width: 52%; height: 52%; }
-html:not([data-sp-official]) .achv .st-achievement__bond .bglyph img { filter: brightness(0); }
+html:not([data-sp-official]) .achv .st-achievement__bonds > li::before {
+  inset: 4% 18% 32%;
+}
+html:not([data-sp-official]) .achv .st-achievement__bonds .bglyph {
+  top: 36%;
+}
+html:not([data-sp-official]) .achv .st-achievement__bond .bglyph {
+  width: 52%;
+  height: 52%;
+}
+html:not([data-sp-official]) .achv .st-achievement__bond .bglyph img {
+  filter: brightness(0);
+}
 html:not([data-sp-official]) .achv .st-achievement__bond .bglyph__txt,
-html:not([data-sp-official]) .achv .st-achievement__bonds .bglyph__txt { color: var(--text-on-paper); }
-html:not([data-sp-official]) .achv .st-achievement__bonds .bglyph { width: 40%; height: 40%; }
-html:not([data-sp-official]) .achv .st-achievement-unit.is-empty { background: rgb(var(--bg-2-rgb) / .6); }
+html:not([data-sp-official]) .achv .st-achievement__bonds .bglyph__txt {
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .achv .st-achievement__bonds .bglyph {
+  width: 40%;
+  height: 40%;
+}
+html:not([data-sp-official]) .achv .st-achievement-unit.is-empty {
+  background: rgb(var(--bg-2-rgb) / 0.6);
+}
 /* the most used alliances: the light diamond badge for the event's framed tile; the strategies a dark square with a
    hairline for the event's frame; their names white, the TOP n caption quiet */
 html:not([data-sp-official]) .achv .st-bond-frame,
-html:not([data-sp-official]) .achv .st-strategy-frame { visibility: hidden; }
-html:not([data-sp-official]) .achv .st-top-bond__art { isolation: isolate; }
+html:not([data-sp-official]) .achv .st-strategy-frame {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .achv .st-top-bond__art {
+  isolation: isolate;
+}
 html:not([data-sp-official]) .achv .st-top-bond__art::before {
-  content: ''; position: absolute; inset: 8%; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  content: '';
+  position: absolute;
+  inset: 8%;
+  z-index: -1;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--paper), var(--paper-2));
 }
-html:not([data-sp-official]) .achv .st-top-bond__art .bglyph { width: 46%; height: 46%; }
-html:not([data-sp-official]) .achv .st-top-bond__art .bglyph img { filter: brightness(0); }
-html:not([data-sp-official]) .achv .st-top-bond__art .bglyph__txt { color: var(--text-on-paper); }
+html:not([data-sp-official]) .achv .st-top-bond__art .bglyph {
+  width: 46%;
+  height: 46%;
+}
+html:not([data-sp-official]) .achv .st-top-bond__art .bglyph img {
+  filter: brightness(0);
+}
+html:not([data-sp-official]) .achv .st-top-bond__art .bglyph__txt {
+  color: var(--text-on-paper);
+}
 html:not([data-sp-official]) .achv .st-top-bond__rank,
-html:not([data-sp-official]) .achv .st-top-strategy__rank { color: var(--text-lo); }
-html:not([data-sp-official]) .achv .st-top-strategy__art { background: rgb(var(--bg-1-rgb) / .6); box-shadow: inset 0 0 0 1px var(--rim-hi); }
+html:not([data-sp-official]) .achv .st-top-strategy__rank {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .achv .st-top-strategy__art {
+  background: rgb(var(--bg-1-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
 html:not([data-sp-official]) .achv .st-top-bond__name,
-html:not([data-sp-official]) .achv .st-top-strategy__name { color: var(--text-hi); }
-html:not([data-sp-official]) .achv .st-top-strategy__count > span { color: var(--text-hi); }
+html:not([data-sp-official]) .achv .st-top-strategy__name {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .achv .st-top-strategy__count > span {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .achv .st-favorites__heading,
 html:not([data-sp-official]) .achv .st-strategies__heading,
-html:not([data-sp-official]) .achv .st-bond-members__heading { color: var(--text-lo); }
-html:not([data-sp-official]) .achv .st-bond-member { background-image: none !important; background: rgb(var(--bg-1-rgb) / .6); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rim-hi); }
+html:not([data-sp-official]) .achv .st-bond-members__heading {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .achv .st-bond-member {
+  background-image: none !important;
+  background: rgb(var(--bg-1-rgb) / 0.6);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
 
 /* ---- 玩法说明 (ui/guide.js): the square near-black slab between two hairlines; the chapters Currency Wars' tabs (the dark
    track, the chosen one the light face; their English captions go); the page dots white; the close a bare white cross.
    The pages are the tutorial's own pictures and stay as they are ---- */
 html:not([data-sp-official]) .guide__box {
-  border-color: var(--rim-hi) var(--rim); background: rgb(var(--bg-0-rgb) / .95); box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .6);
+  border-color: var(--rim-hi) var(--rim);
+  background: rgb(var(--bg-0-rgb) / 0.95);
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.6);
 }
-html:not([data-sp-official]) .guide__titles > .micro { visibility: hidden; }
-html:not([data-sp-official]) .guide__box.brackets::after { display: none; }
-html:not([data-sp-official]) .guide__chapter { clip-path: none; border-color: var(--rim-hi); background: rgb(var(--bg-1-rgb) / .7); color: var(--text-md); }
-html:not([data-sp-official]) .guide__chapter:hover { color: var(--text-hi); background: rgb(var(--bg-2-rgb) / .85); }
+html:not([data-sp-official]) .guide__titles > .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .guide__box.brackets::after {
+  display: none;
+}
+html:not([data-sp-official]) .guide__chapter {
+  clip-path: none;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .guide__chapter:hover {
+  color: var(--text-hi);
+  background: rgb(var(--bg-2-rgb) / 0.85);
+}
 html:not([data-sp-official]) .guide__chapter.is-on {
-  border-color: var(--paper); color: var(--text-on-paper);
-  background: var(--cw-diamond) left .06rem center / .09rem .09rem no-repeat, var(--cw-diamond) right .06rem center / .09rem .09rem no-repeat, var(--paper);
+  border-color: var(--paper);
+  color: var(--text-on-paper);
+  background:
+    var(--cw-diamond) left 0.06rem center / 0.09rem 0.09rem no-repeat,
+    var(--cw-diamond) right 0.06rem center / 0.09rem 0.09rem no-repeat,
+    var(--paper);
 }
 /* (hidden with its width kept, its line given back: the tab keeps its size, the name centres in it alone) */
-html:not([data-sp-official]) .guide__chmicro { visibility: hidden; height: 0; overflow: hidden; }
-html:not([data-sp-official]) .guide__close { background: none; border-color: transparent; color: var(--text-hi); }
-html:not([data-sp-official]) .guide__close:hover { background: rgb(var(--paper-rgb) / .08); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .guide__page { border-color: var(--rim); }
-html:not([data-sp-official]) .guide__nav:hover { color: var(--text-hi); }
-html:not([data-sp-official]) .guide__chtag { color: var(--text-on-paper); border-color: var(--paper); background: var(--paper); }
-html:not([data-sp-official]) .guide__dot { background: var(--rim-hi); }
-html:not([data-sp-official]) .guide__dot:hover { background: var(--paper-2); }
-html:not([data-sp-official]) .guide__dot.is-on { background: var(--paper); box-shadow: none; }
-html:not([data-sp-official]) .guide__tips li::marker { color: var(--text-hi); }
+html:not([data-sp-official]) .guide__chmicro {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+html:not([data-sp-official]) .guide__close {
+  background: none;
+  border-color: transparent;
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .guide__close:hover {
+  background: rgb(var(--paper-rgb) / 0.08);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .guide__page {
+  border-color: var(--rim);
+}
+html:not([data-sp-official]) .guide__nav:hover {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .guide__chtag {
+  color: var(--text-on-paper);
+  border-color: var(--paper);
+  background: var(--paper);
+}
+html:not([data-sp-official]) .guide__dot {
+  background: var(--rim-hi);
+}
+html:not([data-sp-official]) .guide__dot:hover {
+  background: var(--paper-2);
+}
+html:not([data-sp-official]) .guide__dot.is-on {
+  background: var(--paper);
+  box-shadow: none;
+}
+html:not([data-sp-official]) .guide__tips li::marker {
+  color: var(--text-hi);
+}
 
 /* ---- S.W.E.E.P.报告 (screens/sweep.js): the Character Index (curr_7) — the sky for the event's grey-blue haze and survey
    grid; the tabs a dark track with the chosen one light; the detail column's name white over a dark slab (its corner
    brackets go), its facts square chips; a section Currency Wars' band (the [ ] and the paper plate of its glyph go); the
    tiles dark slabs edged by a hairline, an alliance's disc the light diamond badge; the enemy codex the same ---- */
 html:not([data-sp-official]) .modal__box.sw,
-html:not([data-sp-official]) .modal__box.sw-codex { background: var(--accent-800); background: var(--astral-sky); }
-html:not([data-sp-official]) .sw__bg,
-html:not([data-sp-official]) .sw__lines { display: none; }
-html:not([data-sp-official]) .sw-back {
-  background: rgb(var(--bg-0-rgb) / .72); border-color: var(--rim-hi); box-shadow: 0 .04rem .14rem rgba(0, 0, 0, .35);
+html:not([data-sp-official]) .modal__box.sw-codex {
+  background: var(--accent-800);
+  background: var(--astral-sky);
 }
-html:not([data-sp-official]) .sw-back:hover { border-color: var(--paper); }
-html:not([data-sp-official]) .sw-back__mark { border-left-color: var(--rim); color: var(--text-hi); }
-html:not([data-sp-official]) .sw-info { background: rgb(var(--bg-0-rgb) / .72); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .sw-info:hover { color: var(--text-hi); border-color: var(--paper); }
-html:not([data-sp-official]) .sw-tabs { border-radius: 0; border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .66); box-shadow: 0 .04rem .16rem rgba(0, 0, 0, .3); }
-html:not([data-sp-official]) .sw-tab { border-radius: 0; color: var(--text-md); }
-html:not([data-sp-official]) .sw-tab:hover:not(.is-on) { color: var(--text-hi); background: rgb(var(--bg-2-rgb) / .8); }
-html:not([data-sp-official]) .sw-tab.is-on { color: var(--text-on-paper); background: var(--paper); box-shadow: none; }
-html:not([data-sp-official]) .sw-loading { color: var(--text-hi); }
+html:not([data-sp-official]) .sw__bg,
+html:not([data-sp-official]) .sw__lines {
+  display: none;
+}
+html:not([data-sp-official]) .sw-back {
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-color: var(--rim-hi);
+  box-shadow: 0 0.04rem 0.14rem rgba(0, 0, 0, 0.35);
+}
+html:not([data-sp-official]) .sw-back:hover {
+  border-color: var(--paper);
+}
+html:not([data-sp-official]) .sw-back__mark {
+  border-left-color: var(--rim);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .sw-info {
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-info:hover {
+  color: var(--text-hi);
+  border-color: var(--paper);
+}
+html:not([data-sp-official]) .sw-tabs {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.66);
+  box-shadow: 0 0.04rem 0.16rem rgba(0, 0, 0, 0.3);
+}
+html:not([data-sp-official]) .sw-tab {
+  border-radius: 0;
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .sw-tab:hover:not(.is-on) {
+  color: var(--text-hi);
+  background: rgb(var(--bg-2-rgb) / 0.8);
+}
+html:not([data-sp-official]) .sw-tab.is-on {
+  color: var(--text-on-paper);
+  background: var(--paper);
+  box-shadow: none;
+}
+html:not([data-sp-official]) .sw-loading {
+  color: var(--text-hi);
+}
 /* the detail column */
-html:not([data-sp-official]) .sw-hero__box { background: rgb(var(--bg-0-rgb) / .66); box-shadow: inset 0 0 0 1px var(--rim-hi), 0 .06rem .2rem rgba(0, 0, 0, .3); }
-html:not([data-sp-official]) .sw-hero__c { display: none; }
-html:not([data-sp-official]) .sw-hero__img { background: none; box-shadow: none; }
-html:not([data-sp-official]) .sw-hero__name { text-shadow: none; }
+html:not([data-sp-official]) .sw-hero__box {
+  background: rgb(var(--bg-0-rgb) / 0.66);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-hi),
+    0 0.06rem 0.2rem rgba(0, 0, 0, 0.3);
+}
+html:not([data-sp-official]) .sw-hero__c {
+  display: none;
+}
+html:not([data-sp-official]) .sw-hero__img {
+  background: none;
+  box-shadow: none;
+}
+html:not([data-sp-official]) .sw-hero__name {
+  text-shadow: none;
+}
 html:not([data-sp-official]) .sw-pill,
-html:not([data-sp-official]) .sw-pill--ghost { border-radius: 0; color: var(--text-md); background: rgb(var(--bg-0-rgb) / .66); box-shadow: inset 0 0 0 1px var(--rim-hi); }
-html:not([data-sp-official]) .sw-pill b { color: var(--text-hi); }
-html:not([data-sp-official]) .sw-kind { color: var(--text-md); }
-html:not([data-sp-official]) .sw-text { text-shadow: none; }
-html:not([data-sp-official]) .sw-text__h { color: var(--text-hi); }
-html:not([data-sp-official]) .sw-fx__k { border-radius: 0; background: rgb(var(--bg-2-rgb) / .9); }
+html:not([data-sp-official]) .sw-pill--ghost {
+  border-radius: 0;
+  color: var(--text-md);
+  background: rgb(var(--bg-0-rgb) / 0.66);
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-pill b {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .sw-kind {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .sw-text {
+  text-shadow: none;
+}
+html:not([data-sp-official]) .sw-text__h {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .sw-fx__k {
+  border-radius: 0;
+  background: rgb(var(--bg-2-rgb) / 0.9);
+}
 /* 进阶效果: the official gold chip with dark ink (sweep.css), in the theme's gold and its ink for a light fill */
-html:not([data-sp-official]) .sw-fx__k.sw-fx__k--gold { background: var(--gold); color: var(--text-on-paper); }
+html:not([data-sp-official]) .sw-fx__k.sw-fx__k--gold {
+  background: var(--gold);
+  color: var(--text-on-paper);
+}
 html:not([data-sp-official]) .sw-text .sw-flavor,
 html:not([data-sp-official]) .sw-box__note,
 html:not([data-sp-official]) .sw-ethumbs__sep,
-html:not([data-sp-official]) .sw-allcodex small { color: var(--text-lo); }
-html:not([data-sp-official]) .sw-chip { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .66); }
-html:not([data-sp-official]) .sw-box { background: rgb(var(--bg-0-rgb) / .66); border-top-color: var(--rim-hi); box-shadow: inset 0 0 0 1px var(--rim-hi), 0 .05rem .2rem rgba(0, 0, 0, .3); }
-html:not([data-sp-official]) .sw-box__swap { color: var(--text-hi); }
-html:not([data-sp-official]) .sw-look { border-radius: 0; border-color: var(--rim-hi); background: rgb(var(--bg-1-rgb) / .7); }
-html:not([data-sp-official]) .sw-look:hover { border-color: var(--paper); color: var(--text-hi); }
-html:not([data-sp-official]) .sw-op { background: rgb(var(--bg-2-rgb) / .8); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .sw-op__txt { color: var(--text-lo); }
-html:not([data-sp-official]) .sw-allcodex { background: rgb(var(--bg-0-rgb) / .66); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .sw-allcodex:hover { border-color: var(--paper); }
+html:not([data-sp-official]) .sw-allcodex small {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .sw-chip {
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.66);
+}
+html:not([data-sp-official]) .sw-box {
+  background: rgb(var(--bg-0-rgb) / 0.66);
+  border-top-color: var(--rim-hi);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-hi),
+    0 0.05rem 0.2rem rgba(0, 0, 0, 0.3);
+}
+html:not([data-sp-official]) .sw-box__swap {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .sw-look {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+}
+html:not([data-sp-official]) .sw-look:hover {
+  border-color: var(--paper);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .sw-op {
+  background: rgb(var(--bg-2-rgb) / 0.8);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-op__txt {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .sw-allcodex {
+  background: rgb(var(--bg-0-rgb) / 0.66);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-allcodex:hover {
+  border-color: var(--paper);
+}
 /* the sections: Currency Wars' band over a dark field */
 html:not([data-sp-official]) .sw .sw-sec {
-  background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .3) 55%, rgb(var(--accent-800-rgb) / .12)) top / 100% max(.62rem, 32px, calc(34px * var(--sp-ui, 1))) no-repeat, rgb(var(--bg-0-rgb) / .4);
-  box-shadow: inset 0 0 0 1px var(--rim), 0 .04rem .16rem rgba(0, 0, 0, .2);
+  background:
+    linear-gradient(
+        90deg,
+        rgb(var(--accent-700-rgb) / 0.55),
+        rgb(var(--accent-800-rgb) / 0.3) 55%,
+        rgb(var(--accent-800-rgb) / 0.12)
+      )
+      top / 100% max(0.62rem, 32px, calc(34px * var(--sp-ui, 1))) no-repeat,
+    rgb(var(--bg-0-rgb) / 0.4);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    0 0.04rem 0.16rem rgba(0, 0, 0, 0.2);
 }
-html:not([data-sp-official]) .sw .sw-sec__glyph { color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .9); box-shadow: inset 0 0 0 1px var(--rim-hi); }
-html:not([data-sp-official]) .sw .sw-sec__name > i { display: none; }
-html:not([data-sp-official]) .sw .sw-sec__name small { color: var(--text-lo); }
+html:not([data-sp-official]) .sw .sw-sec__glyph {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.9);
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
+html:not([data-sp-official]) .sw .sw-sec__name > i {
+  display: none;
+}
+html:not([data-sp-official]) .sw .sw-sec__name small {
+  color: var(--text-lo);
+}
 /* the tiles: dark slabs with a hairline; the chosen one ringed white */
-html:not([data-sp-official]) .sw-tile { border-radius: 0; border-color: var(--rim-hi); background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / .88), rgb(var(--bg-1-rgb) / .92)); box-shadow: 0 .04rem .12rem rgba(0, 0, 0, .3); }
-html:not([data-sp-official]) .sw-tile:hover { box-shadow: 0 .08rem .18rem rgba(0, 0, 0, .35); border-color: var(--paper-2); }
-html:not([data-sp-official]) .sw-tile.is-on { border-color: var(--paper); box-shadow: 0 0 .14rem rgb(var(--paper-rgb) / .35); }
-html:not([data-sp-official]) .sw-tile__cap { color: var(--text-hi); background: linear-gradient(180deg, transparent, rgb(var(--bg-0-rgb) / .6)); }
+html:not([data-sp-official]) .sw-tile {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.88), rgb(var(--bg-1-rgb) / 0.92));
+  box-shadow: 0 0.04rem 0.12rem rgba(0, 0, 0, 0.3);
+}
+html:not([data-sp-official]) .sw-tile:hover {
+  box-shadow: 0 0.08rem 0.18rem rgba(0, 0, 0, 0.35);
+  border-color: var(--paper-2);
+}
+html:not([data-sp-official]) .sw-tile.is-on {
+  border-color: var(--paper);
+  box-shadow: 0 0 0.14rem rgb(var(--paper-rgb) / 0.35);
+}
+html:not([data-sp-official]) .sw-tile__cap {
+  color: var(--text-hi);
+  background: linear-gradient(180deg, transparent, rgb(var(--bg-0-rgb) / 0.6));
+}
 /* an alliance: the light diamond badge with its dark glyph (the pre-match's), not a glowing disc */
-html:not([data-sp-official]) .sw-disc { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(160deg, var(--paper), var(--paper-2)); box-shadow: none; }
-html:not([data-sp-official]) .sw-disc img { width: 52%; height: 52%; }
-html:not([data-sp-official]) .sw-art { box-shadow: 0 0 0 1px var(--rim-hi); }
-html:not([data-sp-official]) .sw-glyph img { filter: none; }
+html:not([data-sp-official]) .sw-disc {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(160deg, var(--paper), var(--paper-2));
+  box-shadow: none;
+}
+html:not([data-sp-official]) .sw-disc img {
+  width: 52%;
+  height: 52%;
+}
+html:not([data-sp-official]) .sw-art {
+  box-shadow: 0 0 0 1px var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-glyph img {
+  filter: none;
+}
 /* the enemy codex */
-html:not([data-sp-official]) .sw-scope { border-radius: 0; border-color: var(--rim-hi); background: rgb(var(--bg-1-rgb) / .7); }
-html:not([data-sp-official]) .sw-search { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); }
-html:not([data-sp-official]) .sw-search .icon { color: var(--text-md); }
-html:not([data-sp-official]) .sw-codex__list { border-right-color: var(--rim-hi); }
-html:not([data-sp-official]) .sw-eth { background: rgb(var(--bg-2-rgb) / .8); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .sw-scope {
+  border-radius: 0;
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+}
+html:not([data-sp-official]) .sw-search {
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+}
+html:not([data-sp-official]) .sw-search .icon {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .sw-codex__list {
+  border-right-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-eth {
+  background: rgb(var(--bg-2-rgb) / 0.8);
+  border-color: var(--rim-hi);
+}
 /* (an elite's gold edge, a leader's red one and the chosen one's white stay: sweep.css tells them apart by their edge) */
-html:not([data-sp-official]) .sw-eth.is-elite { border-color: rgb(var(--gold-rgb) / .7); }
-html:not([data-sp-official]) .sw-eth.is-boss { border-color: rgb(var(--red-premium-rgb) / .8); }
-html:not([data-sp-official]) .sw-eth.is-on { border-color: var(--paper); }
-html:not([data-sp-official]) .sw-ranks { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .7); }
-html:not([data-sp-official]) .sw-ranks__n { color: var(--text-hi); border-right-color: var(--rim); }
-html:not([data-sp-official]) .sw-ranks button { color: var(--text-lo); }
-html:not([data-sp-official]) .sw-ranks button.is-on { color: var(--text-on-paper); background: var(--paper); }
-html:not([data-sp-official]) .sw-cd__no { border-color: var(--rim-hi); }
-html:not([data-sp-official]) .sw-cd__img { background: rgb(var(--bg-2-rgb) / .8); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .sw-stat { border-radius: 0; background: rgb(var(--bg-1-rgb) / .6); }
-html:not([data-sp-official]) .sw-stat__v { color: var(--text-lo); }
-html:not([data-sp-official]) .sw-cd__desc { color: var(--text-md); }
-html:not([data-sp-official]) .sw-cd__h { background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / 0)); }
+html:not([data-sp-official]) .sw-eth.is-elite {
+  border-color: rgb(var(--gold-rgb) / 0.7);
+}
+html:not([data-sp-official]) .sw-eth.is-boss {
+  border-color: rgb(var(--red-premium-rgb) / 0.8);
+}
+html:not([data-sp-official]) .sw-eth.is-on {
+  border-color: var(--paper);
+}
+html:not([data-sp-official]) .sw-ranks {
+  border-color: var(--rim-hi);
+  background: rgb(var(--bg-0-rgb) / 0.7);
+}
+html:not([data-sp-official]) .sw-ranks__n {
+  color: var(--text-hi);
+  border-right-color: var(--rim);
+}
+html:not([data-sp-official]) .sw-ranks button {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .sw-ranks button.is-on {
+  color: var(--text-on-paper);
+  background: var(--paper);
+}
+html:not([data-sp-official]) .sw-cd__no {
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-cd__img {
+  background: rgb(var(--bg-2-rgb) / 0.8);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .sw-stat {
+  border-radius: 0;
+  background: rgb(var(--bg-1-rgb) / 0.6);
+}
+html:not([data-sp-official]) .sw-stat__v {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .sw-cd__desc {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .sw-cd__h {
+  background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / 0.55), rgb(var(--accent-800-rgb) / 0));
+}
 
 /* ---- type: the titles in Currency Wars' medium weight. Only where the text's width sizes nothing (a title on its own line,
    a name in a fixed-width card); every other label keeps its weight, spacing and face, since a lighter face is a narrower one
@@ -543,4 +1368,7 @@ html:not([data-sp-official]) .sw-cd__h { background: linear-gradient(90deg, rgb(
 html:not([data-sp-official]) .modal__title,
 html:not([data-sp-official]) .pcard__name,
 html:not([data-sp-official]) .sw-hero__name,
-html:not([data-sp-official]) .sw-cd__name { font-weight: 600; letter-spacing: .03em; }
+html:not([data-sp-official]) .sw-cd__name {
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}

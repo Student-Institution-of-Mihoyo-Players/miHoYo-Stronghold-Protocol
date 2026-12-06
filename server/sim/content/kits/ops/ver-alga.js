@@ -58,7 +58,8 @@ function alga(_bb, chess) {
           onHit({ battle, unit, target }) {
             if (!target?.alive) return;
             if (dur > 0) battle.applyStatus(target, 'sluggish', { duration: dur, source: unit });
-            if (taunt) battle.applyStatus(target, 'taunt', { value: taunt, duration: dur > 0 ? dur : undefined, source: unit });
+            if (taunt)
+              battle.applyStatus(target, 'taunt', { value: taunt, duration: dur > 0 ? dur : undefined, source: unit });
           },
         },
       };
@@ -66,11 +67,13 @@ function alga(_bb, chess) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       if (auraGrid && (baseUp || check)) {
         installAura(battle, unit, {
-          key: 'alga:aura', value: Math.abs(baseUp) + Math.abs(check) + 1,
+          key: 'alga:aura',
+          value: Math.abs(baseUp) + Math.abs(check) + 1,
           select: (a) => a.kind === 'op' && covers(unit, auraGrid, a),
           mods: () => {
             let pct = baseUp;
@@ -80,18 +83,23 @@ function alga(_bb, chess) {
           },
         });
       }
-      battle.on('beforeAttack', (ctx) => {
-        if (ctx.attacker !== unit) return;
-        const prof = ctx.profile || unit.profile;
-        const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-        for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
-        let best = null;
-        for (const e of cands) {
-          if (!isElite(e)) continue;
-          if (!best || e.s.atk > best.s.atk + 1e-9 || (Math.abs(e.s.atk - best.s.atk) <= 1e-9 && e.id < best.id)) best = e;
-        }
-        if (best) ctx.targets = [best];
-      }, { owner: unit });
+      battle.on(
+        'beforeAttack',
+        (ctx) => {
+          if (ctx.attacker !== unit) return;
+          const prof = ctx.profile || unit.profile;
+          const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+          for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
+          let best = null;
+          for (const e of cands) {
+            if (!isElite(e)) continue;
+            if (!best || e.s.atk > best.s.atk + 1e-9 || (Math.abs(e.s.atk - best.s.atk) <= 1e-9 && e.id < best.id))
+              best = e;
+          }
+          if (best) ctx.targets = [best];
+        },
+        { owner: unit },
+      );
     },
   };
 }

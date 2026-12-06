@@ -7,7 +7,7 @@ function arc(g, rx, ry, tilt, start, span) {
   const cosTilt = Math.cos(tilt);
   const steps = Math.ceil(span * 8);
   for (let i = 0; i <= steps; i++) {
-    const a = start + span * i / steps;
+    const a = start + (span * i) / steps;
     const x = rx * Math.cos(a);
     const y = ry * Math.sin(a);
     const px = x * cosTilt - y * sinTilt;
@@ -23,7 +23,7 @@ function drawDisk(g, t, radius) {
   g.beginFill(0x000000).drawCircle(0, 0, horizon).endFill();
 
   // A thin photon ring and the secondary images of the back of the disk.
-  g.lineStyle(radius * 0.09, 0xedf1ff, 0.10);
+  g.lineStyle(radius * 0.09, 0xedf1ff, 0.1);
   arc(g, radius * 0.48, radius * 0.44, tilt, Math.PI, Math.PI);
   for (let i = 0; i < 4; i++) {
     const r = radius * (0.42 + i * 0.037);
@@ -118,11 +118,17 @@ export class BlackHoles {
       cam.project(x, y + radius, z + 0.03, q);
       range.position.set(p.x, p.y);
       range.alpha = Math.max(0.3, alpha);
-      const width = radius * p.s, height = Math.max(1, p.y - q.y);
+      const width = radius * p.s,
+        height = Math.max(1, p.y - q.y);
       if (width !== field.width || height !== field.height) {
-        field.width = width; field.height = height;
-        range.clear().lineStyle(1.5, 0xd5acff, 0.63).beginFill(0x5d2e8f, 0.12)
-          .drawEllipse(0, 0, width, height).endFill();
+        field.width = width;
+        field.height = height;
+        range
+          .clear()
+          .lineStyle(1.5, 0xd5acff, 0.63)
+          .beginFill(0x5d2e8f, 0.12)
+          .drawEllipse(0, 0, width, height)
+          .endFill();
       }
 
       // Each active field keeps its ground ring. Only the newest fields draw a disk and warp the scene.
@@ -144,7 +150,8 @@ export class BlackHoles {
       const discRadius = p.s * clamp(radius * 1.02, 0.55, 1.6) * Math.min(1, 0.55 + age * 1.8);
       this.lenses.set([disc.x, disc.y, discRadius * 0.37, alpha], lenses++ * 4);
       if (field.discAge !== age || field.discRadius !== discRadius) {
-        field.discAge = age; field.discRadius = discRadius;
+        field.discAge = age;
+        field.discRadius = discRadius;
         disc.clear();
         drawDisk(disc, age, discRadius);
       }

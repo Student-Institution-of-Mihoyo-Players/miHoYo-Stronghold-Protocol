@@ -37,53 +37,57 @@ function indexFor(id, skillId) {
 
 function actor(id, slot, { face = 'front', down = false, index = null, entry } = {}) {
   entry ||= structuredClone(assets.chars[id].spine[face]);
-  const a = new SpineActor({ animations: Object.keys(entry.animations).map(name => ({ name })) }, entry);
+  const a = new SpineActor({ animations: Object.keys(entry.animations).map((name) => ({ name })) }, entry);
   a.setSkillIndex(slot);
   a.skillAttackMode = () => ({ ...skillAttackMode(index, { info: { spine: id }, skillIndex: a.skillIndex }), down });
   return a;
 }
 
-for (const [id, slot, sid, strike] of candidates) for (const loaded of [false, true]) {
-  test(`${id} S${slot + 1}: verified strikes, both models and four facings (${loaded ? 'index' : 'no index'})`, () => {
-    for (const dir of ['RIGHT', 'LEFT', 'DOWN', 'UP']) {
-      const face = dir === 'UP' ? 'back' : 'front', down = dir === 'DOWN';
-      const a = actor(id, slot, { face, down, index: loaded ? indexFor(id, sid) : null });
-      a.spine.scale.x = dir === 'LEFT' ? -1 : 1;
-      const queued = [];
-      const add = a.spine.state.addAnimation;
-      a.spine.state.addAnimation = (track, name, loop, delay) => {
-        queued.push(name);
-        return add(track, name, loop, delay);
-      };
-      a.setSkill(true);
-      const expected = down && a.roles.attackDown ? a.roles.attackDown : a.roles.attack;
-      assert.equal(expected.loop, down && a.roles.attackDown ? 'Attack_Down' : strike);
-      assert.equal(a._attackClip(), expected, 'retain the model attack role including its Begin/End');
-      for (let n = 0; n < 3; n++) {
-        assert.equal(a.windUp(1.2, 0.1), true);
-        a.attack(1.2);
-        assert.equal(a.current, expected.loop);
-        assert.equal(a.strikePose().anim.name, expected.loop);
-        assert.equal(a.strikePose().time, a.entry.hits[expected.loop][0]);
-        a.update(2);
-        assert.equal(a.mode, 'base');
-        if (expected.end) {
-          assert.equal(a.current, expected.end);
-          assert.equal(queued.at(-1), 'Idle', 'fake PIXI records but does not advance the queued idle');
-        } else assert.equal(a.current, 'Idle');
+for (const [id, slot, sid, strike] of candidates)
+  for (const loaded of [false, true]) {
+    test(`${id} S${slot + 1}: verified strikes, both models and four facings (${loaded ? 'index' : 'no index'})`, () => {
+      for (const dir of ['RIGHT', 'LEFT', 'DOWN', 'UP']) {
+        const face = dir === 'UP' ? 'back' : 'front',
+          down = dir === 'DOWN';
+        const a = actor(id, slot, { face, down, index: loaded ? indexFor(id, sid) : null });
+        a.spine.scale.x = dir === 'LEFT' ? -1 : 1;
+        const queued = [];
+        const add = a.spine.state.addAnimation;
+        a.spine.state.addAnimation = (track, name, loop, delay) => {
+          queued.push(name);
+          return add(track, name, loop, delay);
+        };
+        a.setSkill(true);
+        const expected = down && a.roles.attackDown ? a.roles.attackDown : a.roles.attack;
+        assert.equal(expected.loop, down && a.roles.attackDown ? 'Attack_Down' : strike);
+        assert.equal(a._attackClip(), expected, 'retain the model attack role including its Begin/End');
+        for (let n = 0; n < 3; n++) {
+          assert.equal(a.windUp(1.2, 0.1), true);
+          a.attack(1.2);
+          assert.equal(a.current, expected.loop);
+          assert.equal(a.strikePose().anim.name, expected.loop);
+          assert.equal(a.strikePose().time, a.entry.hits[expected.loop][0]);
+          a.update(2);
+          assert.equal(a.mode, 'base');
+          if (expected.end) {
+            assert.equal(a.current, expected.end);
+            assert.equal(queued.at(-1), 'Idle', 'fake PIXI records but does not advance the queued idle');
+          } else assert.equal(a.current, 'Idle');
+        }
+        a.setSkill(false);
+        assert.equal(a._attackClip(), a.roles.attack);
       }
-      a.setSkill(false);
-      assert.equal(a._attackClip(), a.roles.attack);
-    }
-  });
-}
+    });
+  }
 
 test('verified slots resolve DIY / record / common skill identities without accepting a different skill', () => {
   for (const [id, slot, sid] of candidates) {
     const rec = { charId: id, skill: { index: slot, skillId: `${sid}[3]`, prefabId: sid } };
     for (const index of [null, indexFor(id, sid)]) {
       assert.deepEqual(skillAttackMode(index, { rec }), { animKey: 'Attack' });
-      assert.deepEqual(skillAttackMode(index, { info: { diy: { charId: id, skillIndex: slot } } }), { animKey: 'Attack' });
+      assert.deepEqual(skillAttackMode(index, { info: { diy: { charId: id, skillIndex: slot } } }), {
+        animKey: 'Attack',
+      });
       assert.equal(skillAttackMode(index, { rec, info: { form: 'substitute' } }), null);
       const other = { ...rec, skill: { index: slot, skillId: 'plugin_other_skill' } };
       assert.notEqual(skillAttackMode(index, { rec: other })?.animKey, 'Attack');
@@ -152,13 +156,26 @@ test('UnitView keeps the verified mapping across late index/model loads, slots a
   const ctx = fakeViewCtx(fake.P, {
     cam: () => presetCamera('normal', { width: 1280, height: 720 }),
     skillAttackIndex: () => index,
-    assets: { picture: () => null, hasBack: () => true,
+    assets: {
+      picture: () => null,
+      hasBack: () => true,
       spineEntry: (_id, { back }) => assets.chars.char_427_vigil.spine[back ? 'back' : 'front'],
-      spine: { acquire: async entry => ({ animations: Object.keys(entry.animations).map(name => ({ name })) }), release() {} },
+      spine: {
+        acquire: async (entry) => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }),
+        release() {},
+      },
     },
   });
-  const v = new UnitView(ctx, { id: 1, kind: 'op', side: 'ally', spine: 'char_427_vigil', maxHp: 100, skillIndex: 0, dir: 'RIGHT' });
-  const loaded = () => new Promise(resolve => setImmediate(resolve));
+  const v = new UnitView(ctx, {
+    id: 1,
+    kind: 'op',
+    side: 'ally',
+    spine: 'char_427_vigil',
+    maxHp: 100,
+    skillIndex: 0,
+    dir: 'RIGHT',
+  });
+  const loaded = () => new Promise((resolve) => setImmediate(resolve));
   try {
     v.flags |= UF.SKILL;
     v.setSkill(true); // arrives before the async model, then survives the Front/Back replacement
@@ -175,5 +192,7 @@ test('UnitView keeps the verified mapping across late index/model loads, slots a
     assert.equal(v.actor._attackClip().loop, 'Skill3_Attack_A');
     v.setSkillSlot(1);
     assert.equal(v.actor._attackClip().loop, 'Attack');
-  } finally { v.destroy(); }
+  } finally {
+    v.destroy();
+  }
 });

@@ -23,7 +23,10 @@ const { ItemDetail } = await import('../../public/js/ui/detailPanel.js');
 const { data } = await import('../../public/js/data.js');
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -38,7 +41,8 @@ const hasClass = (v, c) => typeof v?.props?.class === 'string' && v.props.class.
 
 test('ItemDetail: 突变细胞 (both qualities) says it returns to the hand and the new operator joins the 整备区; an ordinary item has no rule line', async () => {
   await data.loadAll('items', 'assets');
-  const rule = (item) => [...walk(ItemDetail({ item, piece: null, editable: false }))].find((n) => hasClass(n, 'dhint--rule'));
+  const rule = (item) =>
+    [...walk(ItemDetail({ item, piece: null, editable: false }))].find((n) => hasClass(n, 'dhint--rule'));
   for (const id of ['chess_item_5_08_e_a', 'chess_item_5_08_e_b']) {
     const cell = data.lookup('items', id);
     assert.ok(cell && cell.note, `${id}: items.json note`);

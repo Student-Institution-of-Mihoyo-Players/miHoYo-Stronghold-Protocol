@@ -6,23 +6,53 @@ import { ELEMENT } from '../../server/sim/constants.js';
 
 const approx = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
 
-const guard = (o = {}) => chessRec({ id: 't_guard', profession: 'WARRIOR', stats: { atk: 300, blockCnt: 2 }, skill: null, ...o });
-const sniper = (o = {}) => chessRec({ id: 't_sniper', profession: 'SNIPER', subProfessionId: 'closerange', stats: { atk: 300 }, rangeGrid: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [-1, 0], [-1, 1], [-1, 2], [-1, 3]], skill: null, ...o });
+const guard = (o = {}) =>
+  chessRec({ id: 't_guard', profession: 'WARRIOR', stats: { atk: 300, blockCnt: 2 }, skill: null, ...o });
+const sniper = (o = {}) =>
+  chessRec({
+    id: 't_sniper',
+    profession: 'SNIPER',
+    subProfessionId: 'closerange',
+    stats: { atk: 300 },
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [-1, 3],
+    ],
+    skill: null,
+    ...o,
+  });
 const dummy = (o = {}) => enemyRec({ key: 'enemy_dummy', hp: 1e6, speed: 0, ...o });
 const walker = (o = {}) => enemyRec({ key: 'enemy_walker', hp: 1e6, speed: 1, ...o });
 
 test('stun stops enemy movement and attacks; immunity honoured; statusApplied fires', () => {
   const h = makeBattle({
-    defs: { enemies: { enemy_walker: walker({ atk: 100 }), enemy_boss: enemyRec({ key: 'enemy_boss', hp: 1e6, speed: 1, immunities: { stun: true } }) } },
+    defs: {
+      enemies: {
+        enemy_walker: walker({ atk: 100 }),
+        enemy_boss: enemyRec({ key: 'enemy_boss', hp: 1e6, speed: 1, immunities: { stun: true } }),
+      },
+    },
     enemies: [{ key: 'enemy_walker' }, { key: 'enemy_boss', route: 1 }],
-    content: 'none', autoFinish: false,
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const e = h.enemy('enemy_walker');
   const boss = h.enemy('enemy_boss');
   assert.equal(h.b.applyStatus(e, 'stun', { duration: 1 }), true);
   assert.equal(h.b.applyStatus(boss, 'stun', { duration: 1 }), false, 'immune');
-  const x0 = e.x, bx0 = boss.x;
+  const x0 = e.x,
+    bx0 = boss.x;
   h.run(0.9);
   approx(e.x, x0);
   assert.ok(boss.x < bx0, 'boss keeps walking');
@@ -35,8 +65,13 @@ test('stun stops enemy movement and attacks; immunity honoured; statusApplied fi
 
 test('stunned operator neither attacks nor casts but keeps its natural SP recovery; silence blocks skill activation', () => {
   const h = makeBattle({
-    defs: { chess: { t_guard: guard({ skill: { spCost: 5, initSp: 0, duration: 3, bb: { atk: 0.5 } } }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_guard', row: 9, col: 5 }], enemies: [{ key: 'enemy_dummy', pos: [9, 6] }], content: 'generic',
+    defs: {
+      chess: { t_guard: guard({ skill: { spCost: 5, initSp: 0, duration: 3, bb: { atk: 0.5 } } }) },
+      enemies: { enemy_dummy: dummy() },
+    },
+    units: [{ chessId: 't_guard', row: 9, col: 5 }],
+    enemies: [{ key: 'enemy_dummy', pos: [9, 6] }],
+    content: 'generic',
   });
   h.step();
   const u = h.unit('t_guard');
@@ -57,8 +92,17 @@ test('stunned operator neither attacks nor casts but keeps its natural SP recove
 
 test('cold on cold ⇒ freeze for the longer cold (res −15), not a fixed 3 s; frozen-immune enemies only get cold', () => {
   const h = makeBattle({
-    defs: { enemies: { enemy_dummy: dummy({ res: 30 }), enemy_icy: enemyRec({ key: 'enemy_icy', speed: 0, hp: 1e6, immunities: { frozen: true } }) } },
-    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }, { key: 'enemy_icy', pos: [10, 8] }], content: 'none',
+    defs: {
+      enemies: {
+        enemy_dummy: dummy({ res: 30 }),
+        enemy_icy: enemyRec({ key: 'enemy_icy', speed: 0, hp: 1e6, immunities: { frozen: true } }),
+      },
+    },
+    enemies: [
+      { key: 'enemy_dummy', pos: [11, 8] },
+      { key: 'enemy_icy', pos: [10, 8] },
+    ],
+    content: 'none',
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -84,7 +128,9 @@ test('cold on cold ⇒ freeze for the longer cold (res −15), not a fixed 3 s; 
 test('sleep: target is untargetable and inactive; fear stops enemy attacks', () => {
   const h = makeBattle({
     defs: { chess: { t_sniper: sniper() }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sniper', row: 11, col: 5 }], enemies: [{ key: 'enemy_dummy', pos: [11, 7] }], content: 'none',
+    units: [{ chessId: 't_sniper', row: 11, col: 5 }],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 7] }],
+    content: 'none',
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -99,8 +145,18 @@ test('sleep: target is untargetable and inactive; fear stops enemy attacks', () 
 
 test('element bursts on enemies ("·我方" terms): burn 7000 元素伤害 + RES −20 (10 s lock), neural 6000 + 3 麻痹, leaders hold 2000', () => {
   const h = makeBattle({
-    defs: { enemies: { enemy_dummy: dummy({ res: 50 }), enemy_lead: enemyRec({ key: 'enemy_lead', hp: 1e6, speed: 0, rank: 'BOSS' }) } },
-    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }, { key: 'enemy_lead', pos: [10, 8] }], content: 'none', autoFinish: false,
+    defs: {
+      enemies: {
+        enemy_dummy: dummy({ res: 50 }),
+        enemy_lead: enemyRec({ key: 'enemy_lead', hp: 1e6, speed: 0, rank: 'BOSS' }),
+      },
+    },
+    enemies: [
+      { key: 'enemy_dummy', pos: [11, 8] },
+      { key: 'enemy_lead', pos: [10, 8] },
+    ],
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -139,7 +195,12 @@ test('element bursts on enemies ("·我方" terms): burn 7000 元素伤害 + RES
 });
 
 test('element bursts on enemies: apoptosis = 800 元素伤害/s + 50 % weaken recovering; erosion = 5000 + permanent DEF −120 (8 s lock)', () => {
-  const h = makeBattle({ defs: { enemies: { enemy_dummy: dummy({ atk: 1000, def: 500 }) } }, enemies: [{ key: 'enemy_dummy', pos: [11, 8] }], content: 'none', autoFinish: false });
+  const h = makeBattle({
+    defs: { enemies: { enemy_dummy: dummy({ atk: 1000, def: 500 }) } },
+    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
+    content: 'none',
+    autoFinish: false,
+  });
   h.step();
   const e = h.enemy('enemy_dummy');
   h.b.dealDamage(null, e, { type: 'element', element: 'apoptosis', amount: 1000 });
@@ -163,8 +224,19 @@ test('element bursts on enemies: apoptosis = 800 元素伤害/s + 50 % weaken re
 });
 
 test('element bursts on operators (enemy damage): burn 1200 arts, neural stun 10 s then 1000 true, apoptosis 阻回 + no skill / −1 SP/s / 100 arts/s, erosion DEF −100 then 800 phys (10 s cooldown)', () => {
-  const op = chessRec({ id: 't_op', profession: 'WARRIOR', stats: { atk: 0, maxHp: 1e6, def: 300, res: 0, blockCnt: 0 }, skill: { spCost: 30, initSp: 20, duration: 5, bb: { atk: 0.5 } } });
-  const h = makeBattle({ defs: { chess: { t_op: op } }, units: [{ chessId: 't_op', row: 9, col: 5 }], content: 'generic', autoFinish: false, timeLimit: 120 });
+  const op = chessRec({
+    id: 't_op',
+    profession: 'WARRIOR',
+    stats: { atk: 0, maxHp: 1e6, def: 300, res: 0, blockCnt: 0 },
+    skill: { spCost: 30, initSp: 20, duration: 5, bb: { atk: 0.5 } },
+  });
+  const h = makeBattle({
+    defs: { chess: { t_op: op } },
+    units: [{ chessId: 't_op', row: 9, col: 5 }],
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 120,
+  });
   h.step();
   const u = h.unit('t_op');
   let hp = u.hp;
@@ -173,7 +245,9 @@ test('element bursts on operators (enemy damage): burn 1200 arts, neural stun 10
   h.run(ELEMENT.burn.ally.duration + 0.1); // the burn cooldown holds every gauge
   hp = u.hp;
   let stunned = null;
-  h.b.on('damaged', (c) => { if (c.target === u && c.type === 'true' && stunned == null) stunned = !!u.s.flags.stun; });
+  h.b.on('damaged', (c) => {
+    if (c.target === u && c.type === 'true' && stunned == null) stunned = !!u.s.flags.stun;
+  });
   h.b.dealDamage(null, u, { type: 'element', element: 'neural', amount: 1000 });
   approx(hp - u.hp, ELEMENT.neural.ally.damage);
   assert.equal(stunned, true, 'PRTS: "立刻获得等时长的眩晕；随后受到1000点…真实伤害" — stunned before the hit');
@@ -197,7 +271,12 @@ test('element bursts on operators (enemy damage): burn 1200 arts, neural stun 10
   assert.ok(!u.s.flags.silence && !u.s.flags.noSp);
   hp = u.hp;
   h.b.dealDamage(null, u, { type: 'element', element: 'erosion', amount: 1000 });
-  approx(hp - u.hp, ELEMENT.erosion.ally.damage - (300 - ELEMENT.erosion.ally.defDown), 1e-6, 'DEF cut first, then 800 phys');
+  approx(
+    hp - u.hp,
+    ELEMENT.erosion.ally.damage - (300 - ELEMENT.erosion.ally.defDown),
+    1e-6,
+    'DEF cut first, then 800 phys',
+  );
   assert.equal(u.s.def, 300 - ELEMENT.erosion.ally.defDown);
   assert.equal(ELEMENT.erosion.ally.duration, 10, 'PRTS 元素: 侵蚀 爆发 10 s on operators');
   assert.equal(u.elem.erosion, 1000, 'held full during its cooldown');
@@ -212,20 +291,33 @@ test('爆发冷却 (PRTS 元素): during a burst no element fills or recovers; i
   resRec.stats.elementRes = 10;
   const h = makeBattle({
     defs: { enemies: { enemy_dummy: dummy(), enemy_res: resRec } },
-    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }, { key: 'enemy_res', pos: [10, 8] }], content: 'none', autoFinish: false,
+    enemies: [
+      { key: 'enemy_dummy', pos: [11, 8] },
+      { key: 'enemy_res', pos: [10, 8] },
+    ],
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const e = h.enemy('enemy_dummy');
   h.b.dealDamage(null, e, { type: 'element', element: 'neural', amount: 400 });
   h.b.dealDamage(null, e, { type: 'element', element: 'burn', amount: 1000 });
   assert.ok(e.findBuff('burnBurst') && e.s.flags.burstLock);
-  assert.equal(h.b.dealDamage(null, e, { type: 'element', element: 'neural', amount: 1000 }), 0, 'another element cannot fill during the cooldown');
+  assert.equal(
+    h.b.dealDamage(null, e, { type: 'element', element: 'neural', amount: 1000 }),
+    0,
+    'another element cannot fill during the cooldown',
+  );
   approx(e.elem.neural, 400);
   assert.equal(h.b.reduceElement(e, 300), 0, 'nor be recovered');
   h.run(ELEMENT.burn.enemy.duration - 0.2);
   assert.equal(e.elem.burn, 1000);
   h.run(0.3);
-  assert.deepEqual([e.elem.burn, e.elem.neural, e.elem.apoptosis, e.elem.erosion], [0, 0, 0, 0], 'every gauge restored');
+  assert.deepEqual(
+    [e.elem.burn, e.elem.neural, e.elem.apoptosis, e.elem.erosion],
+    [0, 0, 0, 0],
+    'every gauge restored',
+  );
   h.b.dealDamage(null, e, { type: 'element', element: 'neural', amount: 300 });
   approx(e.elem.neural, 300, 1e-6, 'fills again after the cooldown');
   // 损伤抵抗 (data elementRes → epResistance, a percentage): 受到的元素损伤 = 损伤值 × (1 − 损伤抵抗 × 0.01)
@@ -238,25 +330,53 @@ test('爆发冷却 (PRTS 元素): during a burst no element fills or recovers; i
 test('a resolving burst already locks its gauge: an elementBurst handler spreading the element back cannot re-burst (no ping-pong recursion)', () => {
   // two operators that spread every burst to each other (the 淤困 parasite pattern) — every burst has its cooldown
   // (erosion on operators too: 10 s), apoptosis locks with a ticker: each must burst exactly once per fill
-  const op = (id) => chessRec({ id, profession: 'WARRIOR', stats: { atk: 0, maxHp: 1e6, def: 300, res: 0, blockCnt: 0 }, skill: null });
+  const op = (id) =>
+    chessRec({ id, profession: 'WARRIOR', stats: { atk: 0, maxHp: 1e6, def: 300, res: 0, blockCnt: 0 }, skill: null });
   for (const el of ['burn', 'erosion', 'apoptosis', 'neural']) {
     const h = makeBattle({
       defs: { chess: { t_a: op('t_a'), t_b: op('t_b') } },
-      units: [{ chessId: 't_a', row: 9, col: 5 }, { chessId: 't_b', row: 9, col: 6 }], content: 'none', autoFinish: false,
-      extraContent: [{ install(battle) {
-        battle.on('elementBurst', (c) => {
-          for (const o of battle.units) if (o.side === 'ally' && o.alive && o.deployed) battle.dealDamage(null, o, { type: 'element', element: c.element, amount: 5000 });
-        });
-      } }],
+      units: [
+        { chessId: 't_a', row: 9, col: 5 },
+        { chessId: 't_b', row: 9, col: 6 },
+      ],
+      content: 'none',
+      autoFinish: false,
+      extraContent: [
+        {
+          install(battle) {
+            battle.on('elementBurst', (c) => {
+              for (const o of battle.units)
+                if (o.side === 'ally' && o.alive && o.deployed)
+                  battle.dealDamage(null, o, { type: 'element', element: c.element, amount: 5000 });
+            });
+          },
+        },
+      ],
     });
     h.step();
-    const A = h.unit('t_a'), B = h.unit('t_b');
-    const hpA = A.hp, hpB = B.hp;
+    const A = h.unit('t_a'),
+      B = h.unit('t_b');
+    const hpA = A.hp,
+      hpB = B.hp;
     h.b.dealDamage(null, A, { type: 'element', element: el, amount: 1000 });
-    assert.deepEqual(h.b.errors.map((e) => e.label), [], `${el}: no hook-depth errors`);
-    assert.deepEqual(h.hooksOf('elementBurst').map((c) => c.target.defId).sort(), ['t_a', 't_b'], `${el}: one burst per unit`);
+    assert.deepEqual(
+      h.b.errors.map((e) => e.label),
+      [],
+      `${el}: no hook-depth errors`,
+    );
+    assert.deepEqual(
+      h
+        .hooksOf('elementBurst')
+        .map((c) => c.target.defId)
+        .sort(),
+      ['t_a', 't_b'],
+      `${el}: one burst per unit`,
+    );
     assert.ok(A.alive && B.alive);
-    if (el === 'burn') { approx(hpA - A.hp, ELEMENT.burn.ally.damage); approx(hpB - B.hp, ELEMENT.burn.ally.damage); }
+    if (el === 'burn') {
+      approx(hpA - A.hp, ELEMENT.burn.ally.damage);
+      approx(hpB - B.hp, ELEMENT.burn.ally.damage);
+    }
     if (el === 'erosion') {
       for (const u of [A, B]) assert.equal(u.findBuff('erosionDown').stacks, 1, 'one permanent DEF cut');
       h.b.dealDamage(null, A, { type: 'element', element: 'erosion', amount: 1000 });
@@ -273,19 +393,40 @@ test('a resolving burst already locks its gauge: an elementBurst handler spreadi
 test('淤困 (enemy_9007_acelem) parasite hosts side by side: one burst spreads once, no ping-pong', () => {
   const h = makeBattle({
     seed: 3,
-    units: [{ chessId: 'chess_char_4_17_a', row: 9, col: 5 }, { chessId: 'chess_char_2_08_a', row: 10, col: 5 }],
-    enemies: [{ key: 'enemy_9007_acelem', pos: [9, 7], route: { motion: 'WALK', start: [9, 7], end: [9, 2], checkpoints: [] } },
-      { key: 'enemy_9007_acelem', pos: [10, 7], route: { motion: 'WALK', start: [10, 7], end: [9, 2], checkpoints: [[10, 3]] } }],
+    units: [
+      { chessId: 'chess_char_4_17_a', row: 9, col: 5 },
+      { chessId: 'chess_char_2_08_a', row: 10, col: 5 },
+    ],
+    enemies: [
+      { key: 'enemy_9007_acelem', pos: [9, 7], route: { motion: 'WALK', start: [9, 7], end: [9, 2], checkpoints: [] } },
+      {
+        key: 'enemy_9007_acelem',
+        pos: [10, 7],
+        route: { motion: 'WALK', start: [10, 7], end: [9, 2], checkpoints: [[10, 3]] },
+      },
+    ],
     hooks: ['elementBurst'],
   });
-  const A = h.unit('chess_char_4_17_a'), B = h.unit('chess_char_2_08_a');
-  assert.ok(h.runUntil(() => A.findBuff('ab:parasite') && B.findBuff('ab:parasite'), 20), 'both defenders parasitised');
-  const hpA = A.hp, hpB = B.hp;
+  const A = h.unit('chess_char_4_17_a'),
+    B = h.unit('chess_char_2_08_a');
+  assert.ok(
+    h.runUntil(() => A.findBuff('ab:parasite') && B.findBuff('ab:parasite'), 20),
+    'both defenders parasitised',
+  );
+  const hpA = A.hp,
+    hpB = B.hp;
   h.eventsOf('dmg'); // drain into h.events
   const ev0 = h.events.length;
   h.b.dealDamage(null, A, { type: 'element', element: 'burn', amount: 1000 });
-  assert.deepEqual(h.b.errors.map((e) => e.label), []);
-  assert.equal(h.hooksOf('elementBurst').length, 2, 'A bursts, the spread bursts B, B\'s spread back to A is locked out');
+  assert.deepEqual(
+    h.b.errors.map((e) => e.label),
+    [],
+  );
+  assert.equal(
+    h.hooksOf('elementBurst').length,
+    2,
+    "A bursts, the spread bursts B, B's spread back to A is locked out",
+  );
   assert.ok(A.alive && B.alive, `defenders survive (${Math.round(A.hp)}/${Math.round(B.hp)})`);
   assert.ok(A.findBuff('burnBurst') && B.findBuff('burnBurst'));
   h.eventsOf('dmg');
@@ -299,7 +440,11 @@ test('statuses (official terms): tremble only stops attacks while blocked; fear 
   const g = chessRec({ id: 't_guard', profession: 'WARRIOR', stats: { atk: 0, blockCnt: 2, maxHp: 1e6 }, skill: null });
   const h = makeBattle({
     defs: { chess: { t_guard: g }, enemies: { enemy_walker: walker({ atk: 100, bat: 1 }) } },
-    units: [{ chessId: 't_guard', row: 9, col: 6 }], enemies: [{ key: 'enemy_walker' }], content: 'none', autoFinish: false, timeLimit: 120,
+    units: [{ chessId: 't_guard', row: 9, col: 6 }],
+    enemies: [{ key: 'enemy_walker' }],
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 120,
   });
   const u = h.unit('t_guard');
   assert.ok(h.runUntil(() => h.enemies()[0]?.blockedBy === u, 20));
@@ -319,7 +464,9 @@ test('statuses (official terms): tremble only stops attacks while blocked; fear 
   if (!e.blockedBy) assert.ok(h.runUntil(() => e.blockedBy === u, 20));
   h.b.applyStatus(e, 'fear', { duration: 2 });
   assert.equal(e.blockedBy, null);
-  const x0 = e.x, a1 = e.stats.attacks, tc = Math.round(e.x);
+  const x0 = e.x,
+    a1 = e.stats.attacks,
+    tc = Math.round(e.x);
   h.run(1.9);
   assert.ok(Math.abs(e.x - tc) <= 0.5 && Math.round(e.x) === Math.round(x0), `stays on its tile (${x0} → ${e.x})`);
   assert.equal(e.blockedBy, null);
@@ -330,15 +477,37 @@ test('statuses (official terms): tremble only stops attacks while blocked; fear 
 
 test('statuses: sleep = invulnerable except `hitSleep` attackers; levitate halves on heavy units; frozen RES cut only on enemies', () => {
   const h = makeBattle({
-    defs: { enemies: { enemy_dummy: dummy(), enemy_heavy: enemyRec({ key: 'enemy_heavy', hp: 1e6, speed: 0, mass: 4 }) } },
-    units: [{ chessId: 'chess_char_1_18_a', row: 9, col: 3 }], enemies: [{ key: 'enemy_dummy', pos: [11, 8] }, { key: 'enemy_heavy', pos: [10, 8] }], content: 'none', autoFinish: false,
+    defs: {
+      enemies: { enemy_dummy: dummy(), enemy_heavy: enemyRec({ key: 'enemy_heavy', hp: 1e6, speed: 0, mass: 4 }) },
+    },
+    units: [{ chessId: 'chess_char_1_18_a', row: 9, col: 3 }],
+    enemies: [
+      { key: 'enemy_dummy', pos: [11, 8] },
+      { key: 'enemy_heavy', pos: [10, 8] },
+    ],
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const e = h.enemy('enemy_dummy');
   h.b.applyStatus(e, 'sleep', { duration: 5 });
   assert.equal(h.b.dealDamage(null, e, { amount: 100, type: 'true' }), 0, 'sleepers take no damage');
   assert.equal(h.b.dealDamage(null, e, { amount: 100, type: 'true', ignoreSleep: true }), 100);
-  const fake = { side: 'ally', s: { dmgDealtMul: 1, physDealtMul: 1, artsDealtMul: 1, defIgnorePct: 0, defIgnoreFlat: 0, resIgnorePct: 0, resIgnoreFlat: 0 }, profile: { hitSleep: true }, stats: { dmg: 0 }, ownerId: 'p1' };
+  const fake = {
+    side: 'ally',
+    s: {
+      dmgDealtMul: 1,
+      physDealtMul: 1,
+      artsDealtMul: 1,
+      defIgnorePct: 0,
+      defIgnoreFlat: 0,
+      resIgnorePct: 0,
+      resIgnoreFlat: 0,
+    },
+    profile: { hitSleep: true },
+    stats: { dmg: 0 },
+    ownerId: 'p1',
+  };
   assert.equal(h.b.dealDamage(fake, e, { amount: 100, type: 'true' }), 100, 'hitSleep attacker');
   const heavy = h.enemy('enemy_heavy');
   h.b.applyStatus(heavy, 'levitate', { duration: 4 });
@@ -356,7 +525,10 @@ test('statuses: "同名效果取最高" — a weaker fragile never overrides a s
   const g = chessRec({ id: 't_guard', profession: 'WARRIOR', stats: { atk: 0, blockCnt: 2, maxHp: 1e6 }, skill: null });
   const h = makeBattle({
     defs: { chess: { t_guard: g }, enemies: { enemy_dummy: dummy({ atk: 100, bat: 1 }) } },
-    units: [{ chessId: 't_guard', row: 11, col: 8 }], enemies: [{ key: 'enemy_dummy', pos: [11, 8] }], content: 'none', autoFinish: false,
+    units: [{ chessId: 't_guard', row: 11, col: 8 }],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -385,12 +557,26 @@ test('statuses: "同名效果取最高" — a weaker fragile never overrides a s
 });
 
 test('beforeStatus may change the duration / value; NEVER trigger never auto-casts; dodge sources roll independently; no SP while a timed skill runs', () => {
-  const op = chessRec({ id: 't_op', profession: 'WARRIOR', stats: { atk: 100, blockCnt: 1 }, skill: { spCost: 2, initSp: 2, duration: 5, bb: { atk: 0.5 } } });
+  const op = chessRec({
+    id: 't_op',
+    profession: 'WARRIOR',
+    stats: { atk: 100, blockCnt: 1 },
+    skill: { spCost: 2, initSp: 2, duration: 5, bb: { atk: 0.5 } },
+  });
   const h = makeBattle({
     defs: { chess: { t_op: op }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_op', row: 11, col: 7 }], enemies: [{ key: 'enemy_dummy', pos: [11, 8] }], content: 'generic', autoFinish: false,
+    units: [{ chessId: 't_op', row: 11, col: 7 }],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
+    content: 'generic',
+    autoFinish: false,
     kits: { t_op: () => ({ skill: { kind: 'duration', trigger: 'NEVER', mods: { atkPct: 0.5 } } }) },
-    setup: (b) => b.on('beforeStatus', (c) => { if (c.status === 'slow') { c.duration *= 2; c.value = 0.9; } }),
+    setup: (b) =>
+      b.on('beforeStatus', (c) => {
+        if (c.status === 'slow') {
+          c.duration *= 2;
+          c.value = 0.9;
+        }
+      }),
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -412,11 +598,18 @@ test('blocking: capacity, heavy enemies, release on blocker death', () => {
   const h = makeBattle({
     defs: {
       chess: { t_guard: guard({ stats: { atk: 0, blockCnt: 2, maxHp: 1e6 } }) },
-      enemies: { enemy_walker: walker(), enemy_heavy: enemyRec({ key: 'enemy_heavy', hp: 1e6, speed: 1, blockCnt: 3 }) },
+      enemies: {
+        enemy_walker: walker(),
+        enemy_heavy: enemyRec({ key: 'enemy_heavy', hp: 1e6, speed: 1, blockCnt: 3 }),
+      },
     },
     units: [{ chessId: 't_guard', row: 9, col: 6 }],
-    enemies: [{ key: 'enemy_walker', count: 3, interval: 0.5 }, { key: 'enemy_heavy', time: 0.2 }],
-    content: 'none', autoFinish: false,
+    enemies: [
+      { key: 'enemy_walker', count: 3, interval: 0.5 },
+      { key: 'enemy_heavy', time: 0.2 },
+    ],
+    content: 'none',
+    autoFinish: false,
   });
   const g = h.unit('t_guard');
   h.run(12);
@@ -439,8 +632,14 @@ test('blocking: capacity, heavy enemies, release on blocker death', () => {
 
 test('blocked melee enemy attacks its blocker', () => {
   const h = makeBattle({
-    defs: { chess: { t_guard: guard({ stats: { atk: 0, maxHp: 1e6 } }) }, enemies: { enemy_walker: walker({ atk: 500 }) } },
-    units: [{ chessId: 't_guard', row: 9, col: 7 }], enemies: [{ key: 'enemy_walker' }], content: 'none', autoFinish: false,
+    defs: {
+      chess: { t_guard: guard({ stats: { atk: 0, maxHp: 1e6 } }) },
+      enemies: { enemy_walker: walker({ atk: 500 }) },
+    },
+    units: [{ chessId: 't_guard', row: 9, col: 7 }],
+    enemies: [{ key: 'enemy_walker' }],
+    content: 'none',
+    autoFinish: false,
   });
   h.run(10);
   const g = h.unit('t_guard');
@@ -450,9 +649,25 @@ test('blocked melee enemy attacks its blocker', () => {
 
 test('melee operators cannot hit FLY enemies; ranged ones can', () => {
   const h = makeBattle({
-    defs: { chess: { t_guard: guard({ rangeGrid: [[0, 0], [0, 1], [0, 2]] }), t_sniper: sniper() }, enemies: { enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e6, speed: 0, motion: 'FLY' }) } },
-    units: [{ chessId: 't_guard', row: 9, col: 5 }, { chessId: 't_sniper', row: 10, col: 4 }],
-    enemies: [{ key: 'enemy_fly', pos: [9, 6], route: 2 }], content: 'none',
+    defs: {
+      chess: {
+        t_guard: guard({
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+          ],
+        }),
+        t_sniper: sniper(),
+      },
+      enemies: { enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e6, speed: 0, motion: 'FLY' }) },
+    },
+    units: [
+      { chessId: 't_guard', row: 9, col: 5 },
+      { chessId: 't_sniper', row: 10, col: 4 },
+    ],
+    enemies: [{ key: 'enemy_fly', pos: [9, 6], route: 2 }],
+    content: 'none',
   });
   h.run(3);
   assert.equal(h.unit('t_guard').stats.attacks, 0);
@@ -463,7 +678,9 @@ test('melee operators cannot hit FLY enemies; ranged ones can', () => {
 test('stealth enemies are untargetable unless blocked or revealed', () => {
   const h = makeBattle({
     defs: { chess: { t_sniper: sniper() }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sniper', row: 11, col: 5 }], enemies: [{ key: 'enemy_dummy', pos: [11, 7] }], content: 'none',
+    units: [{ chessId: 't_sniper', row: 11, col: 5 }],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 7] }],
+    content: 'none',
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -480,11 +697,36 @@ test('stealth enemies are untargetable unless blocked or revealed', () => {
 test('target priority: least remaining distance to goal, then earliest spawned; fly-first profiles', () => {
   const h = makeBattle({
     defs: {
-      chess: { t_sniper: sniper({ rangeGrid: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3], [2, 4], [3, 2], [3, 3]] }) },
+      chess: {
+        t_sniper: sniper({
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+            [0, 3],
+            [0, 4],
+            [0, 5],
+            [1, 1],
+            [1, 2],
+            [1, 3],
+            [1, 4],
+            [2, 1],
+            [2, 2],
+            [2, 3],
+            [2, 4],
+            [3, 2],
+            [3, 3],
+          ],
+        }),
+      },
       enemies: { enemy_dummy: dummy(), enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e6, speed: 0, motion: 'FLY' }) },
     },
     units: [{ chessId: 't_sniper', row: 9, col: 3 }],
-    enemies: [{ key: 'enemy_dummy', pos: [9, 7] }, { key: 'enemy_dummy', pos: [9, 5] }, { key: 'enemy_dummy', pos: [12, 6] }],
+    enemies: [
+      { key: 'enemy_dummy', pos: [9, 7] },
+      { key: 'enemy_dummy', pos: [9, 5] },
+      { key: 'enemy_dummy', pos: [12, 6] },
+    ],
     content: 'none',
   });
   h.run(1.2);
@@ -499,7 +741,11 @@ test('target priority: least remaining distance to goal, then earliest spawned; 
       enemies: { enemy_dummy: dummy(), enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e6, speed: 0, motion: 'FLY' }) },
     },
     units: [{ chessId: 't_fast', row: 9, col: 3 }],
-    enemies: [{ key: 'enemy_dummy', pos: [9, 4] }, { key: 'enemy_fly', pos: [9, 6], route: 2 }], content: 'none',
+    enemies: [
+      { key: 'enemy_dummy', pos: [9, 4] },
+      { key: 'enemy_fly', pos: [9, 6], route: 2 },
+    ],
+    content: 'none',
   });
   h2.run(1.2);
   assert.ok(h2.enemy('enemy_fly').stats.taken > 0);
@@ -508,10 +754,26 @@ test('target priority: least remaining distance to goal, then earliest spawned; 
 
 test('operators prioritise enemies they block', () => {
   const h = makeBattle({
-    defs: { chess: { t_guard: guard({ rangeGrid: [[0, 0], [0, 1], [0, 2]], stats: { atk: 100, blockCnt: 1, maxHp: 1e6 } }) }, enemies: { enemy_walker: walker(), enemy_dummy: dummy() } },
+    defs: {
+      chess: {
+        t_guard: guard({
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+          ],
+          stats: { atk: 100, blockCnt: 1, maxHp: 1e6 },
+        }),
+      },
+      enemies: { enemy_walker: walker(), enemy_dummy: dummy() },
+    },
     units: [{ chessId: 't_guard', row: 9, col: 5 }],
-    enemies: [{ key: 'enemy_dummy', pos: [9, 6] }, { key: 'enemy_walker', pos: [9, 5.4] }],
-    content: 'none', autoFinish: false,
+    enemies: [
+      { key: 'enemy_dummy', pos: [9, 6] },
+      { key: 'enemy_walker', pos: [9, 5.4] },
+    ],
+    content: 'none',
+    autoFinish: false,
   });
   h.run(0.2);
   const w = h.enemy('enemy_walker');
@@ -522,18 +784,61 @@ test('operators prioritise enemies they block', () => {
 });
 
 test('healers target the lowest HP% ally in range; idle when everyone is full; noHeal allies skipped', () => {
-  const medic = chessRec({ id: 't_medic', profession: 'MEDIC', subProfessionId: 'physician', dmgType: 'heal', attackKind: 'heal', stats: { atk: 200 }, rangeGrid: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [-1, 0], [-1, 1], [-1, 2]], skill: null });
-  const reaper = chessRec({ id: 't_reaper', profession: 'WARRIOR', subProfessionId: 'reaper', skill: null, stats: { maxHp: 5000 } });
+  const medic = chessRec({
+    id: 't_medic',
+    profession: 'MEDIC',
+    subProfessionId: 'physician',
+    dmgType: 'heal',
+    attackKind: 'heal',
+    stats: { atk: 200 },
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+    ],
+    skill: null,
+  });
+  const reaper = chessRec({
+    id: 't_reaper',
+    profession: 'WARRIOR',
+    subProfessionId: 'reaper',
+    skill: null,
+    stats: { maxHp: 5000 },
+  });
   const h = makeBattle({
-    defs: { chess: { t_medic: medic, t_a: guard({ id: 't_a', stats: { maxHp: 5000 } }), t_b: guard({ id: 't_b', stats: { maxHp: 5000 } }), t_reaper: reaper } },
-    units: [{ chessId: 't_medic', row: 10, col: 3 }, { chessId: 't_a', row: 10, col: 4 }, { chessId: 't_b', row: 11, col: 4 }, { chessId: 't_reaper', row: 9, col: 4 }],
+    defs: {
+      chess: {
+        t_medic: medic,
+        t_a: guard({ id: 't_a', stats: { maxHp: 5000 } }),
+        t_b: guard({ id: 't_b', stats: { maxHp: 5000 } }),
+        t_reaper: reaper,
+      },
+    },
+    units: [
+      { chessId: 't_medic', row: 10, col: 3 },
+      { chessId: 't_a', row: 10, col: 4 },
+      { chessId: 't_b', row: 11, col: 4 },
+      { chessId: 't_reaper', row: 9, col: 4 },
+    ],
     content: 'none',
   });
   h.step();
-  const m = h.unit('t_medic'), a = h.unit('t_a'), b = h.unit('t_b'), r = h.unit('t_reaper');
+  const m = h.unit('t_medic'),
+    a = h.unit('t_a'),
+    b = h.unit('t_b'),
+    r = h.unit('t_reaper');
   h.run(2);
   assert.equal(m.stats.attacks, 0, 'no injured ally: no heal');
-  a.hp = 4000; b.hp = 2000; r.hp = 100;
+  a.hp = 4000;
+  b.hp = 2000;
+  r.hp = 100;
   h.run(1.05);
   assert.ok(b.hp > 2000, 'lowest ratio (non-reaper) healed first');
   assert.equal(a.hp, 4000);
@@ -541,15 +846,26 @@ test('healers target the lowest HP% ally in range; idle when everyone is full; n
 });
 
 test('ranged enemies attack allies in radius: blocker → taunt → latest deployed, then pause', () => {
-  const mk = (taunt) => makeBattle({
-    defs: {
-      chess: { t_a: guard({ id: 't_a', stats: { maxHp: 1e6, atk: 0 } }), t_b: guard({ id: 't_b', stats: { maxHp: 1e6, atk: 0, tauntLevel: taunt } }) },
-      enemies: { enemy_caster: enemyRec({ key: 'enemy_caster', hp: 1e6, speed: 1, atk: 100, range: 2.5, dmgType: 'arts' }) },
-    },
-    // deploy order: one column, top to bottom, so t_b (row 11) deploys before t_a (row 10) ⇒ t_a is the latest deployed
-    units: [{ chessId: 't_a', row: 10, col: 8 }, { chessId: 't_b', row: 11, col: 8 }],
-    enemies: [{ key: 'enemy_caster', pos: [10, 10] }], content: 'none', autoFinish: false,
-  });
+  const mk = (taunt) =>
+    makeBattle({
+      defs: {
+        chess: {
+          t_a: guard({ id: 't_a', stats: { maxHp: 1e6, atk: 0 } }),
+          t_b: guard({ id: 't_b', stats: { maxHp: 1e6, atk: 0, tauntLevel: taunt } }),
+        },
+        enemies: {
+          enemy_caster: enemyRec({ key: 'enemy_caster', hp: 1e6, speed: 1, atk: 100, range: 2.5, dmgType: 'arts' }),
+        },
+      },
+      // deploy order: one column, top to bottom, so t_b (row 11) deploys before t_a (row 10) ⇒ t_a is the latest deployed
+      units: [
+        { chessId: 't_a', row: 10, col: 8 },
+        { chessId: 't_b', row: 11, col: 8 },
+      ],
+      enemies: [{ key: 'enemy_caster', pos: [10, 10] }],
+      content: 'none',
+      autoFinish: false,
+    });
   const h = mk(1);
   h.step(1);
   const e = h.enemy('enemy_caster');

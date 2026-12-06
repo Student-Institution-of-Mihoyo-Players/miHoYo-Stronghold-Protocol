@@ -56,7 +56,17 @@ const S1 = 'skchr_huang_1';
 const S2 = 'skchr_huang_2';
 const S3 = 'skchr_huang_3';
 /** S3's final area "前方3×3区域" (PRTS 备注 range 3-6; range_table): her tile, the two ahead and the rows beside them. */
-const GRID_3_6 = Object.freeze([[1, 0], [1, 1], [1, 2], [0, 0], [0, 1], [0, 2], [-1, 0], [-1, 1], [-1, 2]]);
+const GRID_3_6 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+]);
 /** huang_s_3 RemainingRatioToAttributeModifier `_endTime`: the ramp is full this long before the run's nominal end. */
 const S3_RAMP_END = 1.05;
 /** S3 updates: eight cuts (1 s apart), then the finish at the ninth (PRTS "9s时"). */
@@ -68,14 +78,27 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 export default {
   char_017_huang: (bb, chess, def) => {
     const tb = traitBb(chess);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const hb = moduleBb(chess);   // CEN-Y stage 2+: hp_ratio / def_penetrate_fixed; stage 3: huang_e_003[lock].*
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const hb = moduleBb(chess); // CEN-Y stage 2+: hp_ratio / def_penetrate_fixed; stage 3: huang_e_003[lock].*
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
-    const ownGrid = chess?.rangeGrid ?? def?.rangeGrid ?? [[0, 0], [0, 1]];
+    const ownGrid = chess?.rangeGrid ??
+      def?.rangeGrid ?? [
+        [0, 0],
+        [0, 1],
+      ];
     /** The ground enemies her own range holds and the ones she blocks (the S3 cuts). */
     const cutTargets = (battle, unit) => {
-      const keys = absoluteRangeKeys(unit.rangeGrid || ownGrid, unit.tileR, unit.tileC, unit.dir, unit.s.rangeExtend || 0);
+      const keys = absoluteRangeKeys(
+        unit.rangeGrid || ownGrid,
+        unit.tileR,
+        unit.tileC,
+        unit.dir,
+        unit.s.rangeExtend || 0,
+      );
       const list = battle.enemiesInKeys(keys, unit, { canHitFly: false });
       for (const e of battle.blockedTargets(unit, { canHitFly: false })) if (!list.includes(e)) list.push(e);
       return list;
@@ -90,7 +113,13 @@ export default {
       const keys = absoluteRangeKeys(GRID_3_6, unit.tileR, unit.tileC, unit.dir, 0);
       battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1.5, id: unit.id, skill: 'huang:burst' });
       for (const e of battle.enemiesInKeys(keys, unit, { canHitFly: true })) {
-        if (e.alive) battle.dealDamage(unit, e, { amount: atk * num(b3.damage_by_atk_scale, 1), type: 'phys', isSkill: true, tags: ['skill'] });
+        if (e.alive)
+          battle.dealDamage(unit, e, {
+            amount: atk * num(b3.damage_by_atk_scale, 1),
+            type: 'phys',
+            isSkill: true,
+            tags: ['skill'],
+          });
       }
     };
     const setRamp = (battle, unit, r) => {
@@ -103,10 +132,13 @@ export default {
       skills: {
         [S1]: { kind: 'instant', attack: { atkScale: num(b1.atk_scale, 1) } },
         [S2]: {
-          kind: 'toggle', trigger: 'SP_FULL',
+          kind: 'toggle',
+          trigger: 'SP_FULL',
           mods: { atkPct: num(b2.atk), defPct: num(b2.def) },
           ...(s2?.rangeGrid?.length ? { targeting: { rangeGrid: s2.rangeGrid } } : {}),
-          onStart({ battle, unit }) { battle.fx('buff', { x: unit.x, y: unit.y, id: unit.id, kind: 'atk' }); },
+          onStart({ battle, unit }) {
+            battle.fx('buff', { x: unit.x, y: unit.y, id: unit.id, kind: 'atk' });
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -119,90 +151,157 @@ export default {
             const s = unit.mem.huangS3;
             if (!s) return;
             // 维持技能状态: a hard control ends it early (PRTS 游戏数据基础 "眩晕、冻结等硬性控制会提前结束")
-            if (!unit.canAct || unit.s.flags.sleep) { skill.end('interrupted'); return; }
+            if (!unit.canAct || unit.s.flags.sleep) {
+              skill.end('interrupted');
+              return;
+            }
             s.t += dt;
-            while (s.k < S3_CYCLES && s.t >= s.k + 1 - 1e-9) { // loop-cap: constant cycle count and a one-second step
+            while (s.k < S3_CYCLES && s.t >= s.k + 1 - 1e-9) {
+              // loop-cap: constant cycle count and a one-second step
               s.k++;
               setRamp(battle, unit, Math.min(1, s.k / Math.max(1e-6, skill.duration - S3_RAMP_END)));
-              if (s.k >= S3_CYCLES) { finish(battle, unit, s); return; }
+              if (s.k >= S3_CYCLES) {
+                finish(battle, unit, s);
+                return;
+              }
               const foes = cutTargets(battle, unit);
               if (foes.length) battle.fx('aoe', { x: unit.x, y: unit.y, radius: 0.6, id: unit.id, skill: 'huang:cut' });
-              for (const e of foes) if (e.alive) battle.dealDamage(unit, e, { amount: unit.s.atk, type: 'phys', isSkill: true, tags: ['skill'] });
+              for (const e of foes)
+                if (e.alive)
+                  battle.dealDamage(unit, e, { amount: unit.s.atk, type: 'phys', isSkill: true, tags: ['skill'] });
             }
           },
           onEnd({ battle, unit, reason }) {
             const s = unit.mem.huangS3;
             unit.mem.huangS3 = null;
-            if (s && !s.done && reason !== 'death' && up(unit)) finish(battle, unit, s);   // cut short: it finishes at once
+            if (s && !s.done && reason !== 'death' && up(unit)) finish(battle, unit, s); // cut short: it finishes at once
             battle.removeBuff(unit, S3_BUFF);
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 紧急除颤 (+ CEN-Y stage 3's second trigger and stage 2+'s 防御穿透)
-          const trig = num(t0.hp_ratio, 0.25);
-          const healA = num(t0['huang_t_1[heal].hp_ratio'], 0.5);
-          const floorA = num(t0['huang_t_1[lock].min_hp_ratio'], 0.5), durA = num(t0['huang_t_1[lock].duration'], 6);
-          const second = hb['huang_e_003[lock].check_hp_ratio'] != null;
-          const trigB = num(hb['huang_e_003[lock].check_hp_ratio'], 0.25);
-          const healB = num(hb['huang_e_003[lock].hp_ratio'], 0.5);
-          const floorB = num(hb['huang_e_003[lock].min_hp_ratio'], 0.5), durB = num(hb['huang_e_003[lock].duration'], 8);
-          const st = { undeadA: false, undeadB: false, lockA: -Infinity, lockB: -Infinity };
-          unit.mem.huangDefib = st;
-          battle.on('deploy', ({ unit: u }) => {
-            if (u !== unit) return;
-            st.undeadA = true;
-            st.undeadB = second;
-            st.lockA = st.lockB = -Infinity;
-          }, { owner: unit });
-          // 不死 while a trigger is unspent: a lethal hit leaves her at 1 HP (the trigger check below follows)
-          battle.on('fatal', (c) => { if (c.unit === unit && !c.prevented && (st.undeadA || st.undeadB)) c.prevented = true; }, { owner: unit });
-          battle.on('hpDamage', (c) => {
-            if (c.target !== unit) return;
-            const t = battle.time;
-            const floor = Math.max(t < st.lockA ? floorA : 0, t < st.lockB ? floorB : 0);
-            if (floor > 0) c.amount = Math.min(c.amount, Math.max(0, unit.hp - floor * unit.s.maxHp));
-          }, { owner: unit });
-          battle.on('damaged', (c) => {
-            if (c.target !== unit || !up(unit)) return;
-            if (st.undeadA && unit.hpRatio <= trig + 1e-9) {
-              st.undeadA = false;
-              st.lockA = battle.time + durA;
-              battle.heal(unit, unit, unit.s.maxHp * healA, { self: true, tags: ['talent'] });
-              battle.fx('heal', { x: unit.x, y: unit.y, id: unit.id });
-            }
-            if (st.undeadB && !st.undeadA && unit.hpRatio <= trigB + 1e-9) {
-              st.undeadB = false;
-              st.lockB = battle.time + durB;
-              if (!(battle.time < st.lockA)) battle.heal(unit, unit, unit.s.maxHp * healB, { self: true, tags: ['talent'] });
-              battle.fx('heal', { x: unit.x, y: unit.y, id: unit.id });
-            }
-          }, { owner: unit });
-          const pen = num(hb.def_penetrate_fixed);
-          if (pen > 0) toggleBuff(battle, unit, 'talent:huang:defPen', () => unit.hpRatio > num(hb.hp_ratio, 0.5), { defIgnoreFlat: pen });
-        } },
-        { install(battle, unit) { // 严酷训练 (+ CEN-X stage 3: ATK after 30 s, ASPD after 45 s)
-          const resAt = num(t1['huang_t_2.interval'], num(t1.interval, 15));
-          const res = Math.min(0.95, Math.max(0, -num(t1['huang_t_2.one_minus_status_resistance'], num(t1.one_minus_status_resistance))));
-          const atk = num(t1['huang_t_2[e_002_atk].atk']), atkAt = num(t1['huang_t_2[e_002_atk].interval']);
-          const as = num(t1['huang_t_2[e_002_atk_speed].attack_speed']), asAt = num(t1['huang_t_2[e_002_atk_speed].interval']);
-          battle.on('deploy', ({ unit: u }) => {
-            if (u !== unit) return;
-            const seq = unit.deploySeq;
-            const at = (s, fn) => battle.after(s, () => { if (up(unit) && unit.deploySeq === seq) fn(); }, { owner: unit });
-            if (res > 0) at(resAt, () => battle.applyStatus(unit, 'resist', { value: res, source: unit }));
-            if (atk) at(atkAt, () => battle.addBuff(unit, { key: 'talent:huang:atk', mods: { atkPct: atk }, tags: ['talent'] }));
-            if (as) at(asAt, () => battle.addBuff(unit, { key: 'talent:huang:aspd', mods: { aspd: as }, tags: ['talent'] }));
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 紧急除颤 (+ CEN-Y stage 3's second trigger and stage 2+'s 防御穿透)
+            const trig = num(t0.hp_ratio, 0.25);
+            const healA = num(t0['huang_t_1[heal].hp_ratio'], 0.5);
+            const floorA = num(t0['huang_t_1[lock].min_hp_ratio'], 0.5),
+              durA = num(t0['huang_t_1[lock].duration'], 6);
+            const second = hb['huang_e_003[lock].check_hp_ratio'] != null;
+            const trigB = num(hb['huang_e_003[lock].check_hp_ratio'], 0.25);
+            const healB = num(hb['huang_e_003[lock].hp_ratio'], 0.5);
+            const floorB = num(hb['huang_e_003[lock].min_hp_ratio'], 0.5),
+              durB = num(hb['huang_e_003[lock].duration'], 8);
+            const st = { undeadA: false, undeadB: false, lockA: -Infinity, lockB: -Infinity };
+            unit.mem.huangDefib = st;
+            battle.on(
+              'deploy',
+              ({ unit: u }) => {
+                if (u !== unit) return;
+                st.undeadA = true;
+                st.undeadB = second;
+                st.lockA = st.lockB = -Infinity;
+              },
+              { owner: unit },
+            );
+            // 不死 while a trigger is unspent: a lethal hit leaves her at 1 HP (the trigger check below follows)
+            battle.on(
+              'fatal',
+              (c) => {
+                if (c.unit === unit && !c.prevented && (st.undeadA || st.undeadB)) c.prevented = true;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'hpDamage',
+              (c) => {
+                if (c.target !== unit) return;
+                const t = battle.time;
+                const floor = Math.max(t < st.lockA ? floorA : 0, t < st.lockB ? floorB : 0);
+                if (floor > 0) c.amount = Math.min(c.amount, Math.max(0, unit.hp - floor * unit.s.maxHp));
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.target !== unit || !up(unit)) return;
+                if (st.undeadA && unit.hpRatio <= trig + 1e-9) {
+                  st.undeadA = false;
+                  st.lockA = battle.time + durA;
+                  battle.heal(unit, unit, unit.s.maxHp * healA, { self: true, tags: ['talent'] });
+                  battle.fx('heal', { x: unit.x, y: unit.y, id: unit.id });
+                }
+                if (st.undeadB && !st.undeadA && unit.hpRatio <= trigB + 1e-9) {
+                  st.undeadB = false;
+                  st.lockB = battle.time + durB;
+                  if (!(battle.time < st.lockA))
+                    battle.heal(unit, unit, unit.s.maxHp * healB, { self: true, tags: ['talent'] });
+                  battle.fx('heal', { x: unit.x, y: unit.y, id: unit.id });
+                }
+              },
+              { owner: unit },
+            );
+            const pen = num(hb.def_penetrate_fixed);
+            if (pen > 0)
+              toggleBuff(battle, unit, 'talent:huang:defPen', () => unit.hpRatio > num(hb.hp_ratio, 0.5), {
+                defIgnoreFlat: pen,
+              });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 严酷训练 (+ CEN-X stage 3: ATK after 30 s, ASPD after 45 s)
+            const resAt = num(t1['huang_t_2.interval'], num(t1.interval, 15));
+            const res = Math.min(
+              0.95,
+              Math.max(0, -num(t1['huang_t_2.one_minus_status_resistance'], num(t1.one_minus_status_resistance))),
+            );
+            const atk = num(t1['huang_t_2[e_002_atk].atk']),
+              atkAt = num(t1['huang_t_2[e_002_atk].interval']);
+            const as = num(t1['huang_t_2[e_002_atk_speed].attack_speed']),
+              asAt = num(t1['huang_t_2[e_002_atk_speed].interval']);
+            battle.on(
+              'deploy',
+              ({ unit: u }) => {
+                if (u !== unit) return;
+                const seq = unit.deploySeq;
+                const at = (s, fn) =>
+                  battle.after(
+                    s,
+                    () => {
+                      if (up(unit) && unit.deploySeq === seq) fn();
+                    },
+                    { owner: unit },
+                  );
+                if (res > 0) at(resAt, () => battle.applyStatus(unit, 'resist', { value: res, source: unit }));
+                if (atk)
+                  at(atkAt, () =>
+                    battle.addBuff(unit, { key: 'talent:huang:atk', mods: { atkPct: atk }, tags: ['talent'] }),
+                  );
+                if (as)
+                  at(asAt, () =>
+                    battle.addBuff(unit, { key: 'talent:huang:aspd', mods: { aspd: as }, tags: ['talent'] }),
+                  );
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // CEN-X: ×atk_scale on her ATK-based damage to a blocked enemy (every damage calculation)
         const blockedMul = num(tb.atk_scale, 1);
-        if (blockedMul !== 1) onHitBy(battle, unit, ({ target, dmg }) => { if (target.blockedBy) dmg.amount *= blockedMul; });
+        if (blockedMul !== 1)
+          onHitBy(battle, unit, ({ target, dmg }) => {
+            if (target.blockedBy) dmg.amount *= blockedMul;
+          });
         // CEN-Y: 生命值高于50%时受到的物理伤害降低20%
         const dr = num(tb.damage_resistance);
-        if (dr > 0) onHitOn(battle, unit, ({ dmg }) => { if (dmg.type === 'phys' && unit.hpRatio > num(tb.hp_ratio, 0.5)) dmg.mul *= 1 - dr; });
+        if (dr > 0)
+          onHitOn(battle, unit, ({ dmg }) => {
+            if (dmg.type === 'phys' && unit.hpRatio > num(tb.hp_ratio, 0.5)) dmg.mul *= 1 - dr;
+          });
       },
     };
   },

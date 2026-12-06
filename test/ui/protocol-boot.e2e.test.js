@@ -25,7 +25,11 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
     base = `http://127.0.0.1:${srv.port}`;
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--force-device-scale-factor=1'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--force-device-scale-factor=1'],
+    });
   });
 
   after(async () => {
@@ -44,7 +48,10 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 1920, height: 1080 });
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error' && !(noart && /Failed to load resource/.test(m.text()))) problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !(noart && /Failed to load resource/.test(m.text())))
+        problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     // the mock loads more than the default 250 resource entries: room for the sprites' entries the wait below reads
     await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(5000));
@@ -53,21 +60,37 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
       await page.setRequestInterception(true);
       page.on('request', (r) => (/\/assets\/(?:~[0-9a-f]{16}\/)?ui\//.test(r.url()) ? r.abort() : r.continue()));
     }
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=${phase}${variant ? `&variant=${variant}` : ''}`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(
+      `${base}/dev/game-mock.html?shot=1&render=fallback&phase=${phase}${variant ? `&variant=${variant}` : ''}`,
+      { waitUntil: 'networkidle0', timeout: 60000 },
+    );
     await page.waitForSelector(phase === 'BAND_DRAFT' ? '.screen.draft' : '.gm__hud', { timeout: 30000 });
-    if (!noart) await page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /battleReady\/|settle\/common_logo/.test(e.name)).length >= 6, { timeout: 15000 });
+    if (!noart)
+      await page.waitForFunction(
+        () =>
+          performance.getEntriesByType('resource').filter((e) => /battleReady\/|settle\/common_logo/.test(e.name))
+            .length >= 6,
+        { timeout: 15000 },
+      );
     await sleep(300);
     return { page, problems, context };
   }
 
   const battleCheck = (page) => page.evaluate(() => globalThis.__MOCK__.setPhase('BATTLE_CHECK'));
   /** The band draft's turn goes to p4, then comes back to me (p1). */
-  const myTurnAgain = (page) => page.evaluate(async () => {
-    const M = globalThis.__MOCK__;
-    M.mutate((s) => { s.pub.draft.turn = 'p4'; }); M.pushPublic();
-    await new Promise((r) => setTimeout(r, 300));
-    M.mutate((s) => { s.pub.draft.turn = 'p1'; }); M.pushPublic();
-  });
+  const myTurnAgain = (page) =>
+    page.evaluate(async () => {
+      const M = globalThis.__MOCK__;
+      M.mutate((s) => {
+        s.pub.draft.turn = 'p4';
+      });
+      M.pushPublic();
+      await new Promise((r) => setTimeout(r, 300));
+      M.mutate((s) => {
+        s.pub.draft.turn = 'p1';
+      });
+      M.pushPublic();
+    });
 
   // first, and in one page: a later page of the same browser was seen getting the sprites past the interception
   // (headless Chrome on Windows), so the CI view is checked before any other page
@@ -127,11 +150,17 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     assert.ok(await page.$('[data-testid="protocol-boot"]'), 'still up right after 回合开始');
     assert.equal(await page.$('[data-testid="round-popup"]'), null, 'no round plate before it starts to leave');
     await page.waitForSelector('[data-testid="round-popup"]', { timeout: 4000 });
-    assert.ok(await page.$('[data-testid="protocol-boot"].is-leaving'), 'the plate comes in while 协议启动！ fades, not after it');
+    assert.ok(
+      await page.$('[data-testid="protocol-boot"].is-leaving'),
+      'the plate comes in while 协议启动！ fades, not after it',
+    );
     await page.waitForFunction(() => !document.querySelector('[data-testid="protocol-boot"]'), { timeout: 6000 });
     const t = await page.evaluate(() => globalThis.__pbT);
     // BOOT_MIN_MS counts from boot.at, set just before the screen's first render: up to 100 ms of render time allowed
-    assert.ok(t.plate - t.boot >= 2300 - 100, `the plate after the boot's minimum (${Math.round(t.plate - t.boot)} ms)`);
+    assert.ok(
+      t.plate - t.boot >= 2300 - 100,
+      `the plate after the boot's minimum (${Math.round(t.plate - t.boot)} ms)`,
+    );
     assert.ok(t.gone - t.boot >= 2300, `shown ${Math.round(t.gone - t.boot)} ms`);
     assert.ok(await page.$('[data-testid="round-popup"]'), 'the plate plays on after it');
     assert.deepEqual(problems, []);
@@ -144,14 +173,26 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
       const { audio } = await import('/js/audio.js');
       globalThis.__sfx = [];
       const sfx = audio.sfx.bind(audio);
-      audio.sfx = (name, ...rest) => { globalThis.__sfx.push(name); return sfx(name, ...rest); };
+      audio.sfx = (name, ...rest) => {
+        globalThis.__sfx.push(name);
+        return sfx(name, ...rest);
+      };
     });
     // a solo turn begins again: pick (已选定策略 shows), then the pick goes (m.private.bandId) — the band of the first
     // turn, if its art came in time, has played by then
     await page.waitForFunction(() => !document.querySelector('[data-testid="turn-banner"]'), { timeout: 4000 });
-    await page.evaluate(() => globalThis.__MOCK__.mutate((s) => { s.priv.bandId = 'band_bldsk'; }));
+    await page.evaluate(() =>
+      globalThis.__MOCK__.mutate((s) => {
+        s.priv.bandId = 'band_bldsk';
+      }),
+    );
     await page.waitForSelector('.draft-done', { timeout: 3000 });
-    await page.evaluate(() => { globalThis.__sfx.length = 0; globalThis.__MOCK__.mutate((s) => { s.priv.bandId = null; }); });
+    await page.evaluate(() => {
+      globalThis.__sfx.length = 0;
+      globalThis.__MOCK__.mutate((s) => {
+        s.priv.bandId = null;
+      });
+    });
     await page.waitForSelector('[data-testid="turn-banner"]', { timeout: 3000 });
     await page.waitForFunction(() => globalThis.__sfx.includes('yourTurn'), { timeout: 2000 }).catch(() => null);
     assert.ok((await page.evaluate(() => globalThis.__sfx)).includes('yourTurn'), 'the 轮到你 sound in solo too');
@@ -160,13 +201,15 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     await context.close();
   });
 
-  test('solo with a cold cache: the band\'s sprites arrive 2 s after the turn began — it plays once they are in, never taking a click (§35.18)', async () => {
+  test("solo with a cold cache: the band's sprites arrive 2 s after the turn began — it plays once they are in, never taking a click (§35.18)", async () => {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 1920, height: 1080 });
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     // the page's own clock: when the draft screen (its first turn: solo) and the band reach the DOM
     await page.evaluateOnNewDocument(() => {
@@ -179,17 +222,25 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     // the pre-game sprites held back 2 s (a cold cache on a slow line); everything else at once
     await page.setRequestInterception(true);
     page.on('request', (r) => {
-      if (/battleReady\/|settle\/common_logo|roundStartDialog\/round_emoji_head/.test(r.url())) setTimeout(() => r.continue().catch(() => {}), 2000);
+      if (/battleReady\/|settle\/common_logo|roundStartDialog\/round_emoji_head/.test(r.url()))
+        setTimeout(() => r.continue().catch(() => {}), 2000);
       else r.continue().catch(() => {});
     });
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=BAND_DRAFT&variant=solo`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=BAND_DRAFT&variant=solo`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000,
+    });
     await page.waitForSelector('.screen.draft', { timeout: 30000 });
     await page.waitForSelector('[data-testid="turn-banner"]', { timeout: 15000 });
     const t = await page.evaluate(() => globalThis.__bandT);
     const late = Math.round(t.band - t.draft);
     assert.ok(late > 1000, `the band came after the old 1 s limit, not skipped (${late} ms)`);
     assert.ok(late <= 5000, `inside TURN_BANNER_LATE_MS (${late} ms)`);
-    assert.equal(await page.$eval('[data-testid="turn-banner"]', (e) => getComputedStyle(e).pointerEvents), 'none', 'the draft stays usable under it');
+    assert.equal(
+      await page.$eval('[data-testid="turn-banner"]', (e) => getComputedStyle(e).pointerEvents),
+      'none',
+      'the draft stays usable under it',
+    );
     assert.ok(await page.$eval('.tbanner__head', (e) => e.naturalWidth > 0), 'the official robot head');
     await page.waitForFunction(() => !document.querySelector('[data-testid="turn-banner"]'), { timeout: 4000 });
     assert.deepEqual(problems, []);
@@ -200,7 +251,9 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     const { page, problems, context } = await open({ variant: 'solo' });
     await battleCheck(page);
     await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 3000 });
-    assert.deepEqual(await page.$$eval('.pboot__card', (c) => c.map((e) => e.className.includes('pboot__card--c'))), [true]);
+    assert.deepEqual(await page.$$eval('.pboot__card', (c) => c.map((e) => e.className.includes('pboot__card--c'))), [
+      true,
+    ]);
     assert.deepEqual(problems, []);
     await context.close();
   });
@@ -219,7 +272,12 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     await battleCheck(page);
     await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 3000 });
     await sleep(100);
-    const moving = await page.evaluate(() => document.getAnimations().filter((a) => String(a.animationName).startsWith('pboot-')).map((a) => a.animationName));
+    const moving = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => String(a.animationName).startsWith('pboot-'))
+        .map((a) => a.animationName),
+    );
     assert.deepEqual(moving, []);
     assert.equal(await page.$eval('.pboot__card', (e) => getComputedStyle(e).opacity), '1');
     assert.deepEqual(problems, []);

@@ -41,16 +41,27 @@ test('#44 prep scout: held pieces are units on the hand row; deploying moves the
     assert.equal(u.kind, 'op');
     assert.equal(u.items, undefined, 'no items equipped yet');
   }
-  assert.deepEqual(h.lastTo('p_0', 'm.field').effects, h.ps('p_1').effectsView(), 'the scouted effects column rides the meta');
+  assert.deepEqual(
+    h.lastTo('p_0', 'm.field').effects,
+    h.ps('p_1').effectsView(),
+    'the scouted effects column rides the meta',
+  );
 
   // deploying it is a hand AND a board change: one new push with the piece on the field and off the hand row
   const [r, c] = legalTileFor(m, b, id);
-  assert.deepEqual(m.handle('p_1', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: r, col: c }, dir: 'LEFT' }), { ok: true });
+  assert.deepEqual(
+    m.handle('p_1', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: r, col: c }, dir: 'LEFT' }),
+    { ok: true },
+  );
   const last = h.lastTo('p_0', 'm.field');
   const u = last.units.find((x) => x.uid === piece.uid);
   assert.deepEqual([u.x, u.y], [c, r], 'deployed onto the watched board');
   assert.equal(u.area, 'board');
-  assert.equal(last.units.some((x) => x.uid === piece.uid && x.y === GEO.HAND_ROW), false, 'and gone from the hand row');
+  assert.equal(
+    last.units.some((x) => x.uid === piece.uid && x.y === GEO.HAND_ROW),
+    false,
+    'and gone from the hand row',
+  );
   m.dispose();
 });
 
@@ -80,13 +91,17 @@ test('#44 prep scout: a held item is a kind-item unit on the hand row; equipped 
   // equip the item onto the operator (still in the hand): the operator's unit carries the item id
   assert.deepEqual(m.handle('p_1', { t: 'g.equip', itemUid: item.uid, targetUid: op.uid }), { ok: true });
   const after = h.lastTo('p_0', 'm.field');
-  assert.equal(after.units.some((x) => x.uid === item.uid), false, 'the equipped item left the hand row');
+  assert.equal(
+    after.units.some((x) => x.uid === item.uid),
+    false,
+    'the equipped item left the hand row',
+  );
   const ou = after.units.find((x) => x.uid === op.uid);
   assert.deepEqual(ou.items, ['chess_item_1_01_e_a'], 'the operator scouts with its equipment');
   m.dispose();
 });
 
-test("PR #129 review: moving a hand piece to another slot is a scout change (x follows the slot), and the temp row rides along", () => {
+test('PR #129 review: moving a hand piece to another slot is a scout change (x follows the slot), and the temp row rides along', () => {
   const h = makeMatch({ mode: 'coop', humans: 2, seed: 47, fake: true }).start();
   h.toPrep(1);
   const m = h.m;
@@ -103,7 +118,9 @@ test("PR #129 review: moving a hand piece to another slot is a scout change (x f
   const a = give(m, b, id, 'hand', 0);
   // a full hand (distinct plain equipment: nothing merges), so the temp piece stays in temp — a free hand slot would pull
   // it in (PRTS 卫戍协议/帮助 §手牌区 "常规手牌区出现空位时自动移入")
-  const plain = Object.values(DATA.items).filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive').map((i) => i.itemId ?? i.id);
+  const plain = Object.values(DATA.items)
+    .filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive')
+    .map((i) => i.itemId ?? i.id);
   for (let i = 1; i < b.hand.length; i++) b.hand[i] = b.newPiece('item', plain[i]);
   const c = give(m, b, id, 'temp', 0); // 临时整备区: PRTS 帮助把它算进手牌区,一起侦察
   assert.ok(b.temp.includes(c));
@@ -111,7 +128,11 @@ test("PR #129 review: moving a hand piece to another slot is a scout change (x f
 
   const first = h.lastTo('p_0', 'm.field');
   const tu = first.units.find((x) => x.uid === c.uid);
-  assert.deepEqual([tu.x, tu.y], [GEO.TEMP_C0, GEO.TEMP_ROW], 'the temp piece scouts on the temp row (first slot, col 4)');
+  assert.deepEqual(
+    [tu.x, tu.y],
+    [GEO.TEMP_C0, GEO.TEMP_ROW],
+    'the temp piece scouts on the temp row (first slot, col 4)',
+  );
   assert.equal(tu.area, 'temp');
   const hu = first.units.find((x) => x.uid === a.uid);
   assert.equal(hu.x, 0);

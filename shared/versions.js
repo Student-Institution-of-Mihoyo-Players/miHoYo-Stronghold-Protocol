@@ -45,13 +45,50 @@ export const LOBBY_DEFAULT_VERSION = 'act3autochess@V3_1';
  */
 
 /** @type {readonly OfficialVersion[]} */
-export const VERSIONS = Object.freeze([
-  { id: 'act2autochess', season: 'act2autochess', family: 'covenant', label: N_('第二期下半'), roomModes: ['solo', 'coop'], dir: '' },
-  { id: 'act2autochess@V2_1', season: 'act2autochess', family: 'covenant', label: N_('第二期上半'), roomModes: ['solo', 'coop'], dir: 'versions/act2autochess-v2_1/' },
-  { id: 'act1autochess', season: 'act1autochess', family: 'covenant', label: N_('第一期下半'), roomModes: ['solo', 'coop'], dir: 'versions/act1autochess/' },
-  { id: 'act1autochess@V1_1', season: 'act1autochess', family: 'covenant', label: N_('第一期上半'), roomModes: ['solo', 'coop'], dir: 'versions/act1autochess-v1_1/' },
-  { id: 'act3autochess@V3_1', season: 'act3autochess', family: 'regulation', label: N_('规程·序列Ⅰ'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1/' },
-].map((v) => /** @type {OfficialVersion} */ (Object.freeze({ ...v, roomModes: Object.freeze(v.roomModes) }))));
+export const VERSIONS = Object.freeze(
+  [
+    {
+      id: 'act2autochess',
+      season: 'act2autochess',
+      family: 'covenant',
+      label: N_('第二期下半'),
+      roomModes: ['solo', 'coop'],
+      dir: '',
+    },
+    {
+      id: 'act2autochess@V2_1',
+      season: 'act2autochess',
+      family: 'covenant',
+      label: N_('第二期上半'),
+      roomModes: ['solo', 'coop'],
+      dir: 'versions/act2autochess-v2_1/',
+    },
+    {
+      id: 'act1autochess',
+      season: 'act1autochess',
+      family: 'covenant',
+      label: N_('第一期下半'),
+      roomModes: ['solo', 'coop'],
+      dir: 'versions/act1autochess/',
+    },
+    {
+      id: 'act1autochess@V1_1',
+      season: 'act1autochess',
+      family: 'covenant',
+      label: N_('第一期上半'),
+      roomModes: ['solo', 'coop'],
+      dir: 'versions/act1autochess-v1_1/',
+    },
+    {
+      id: 'act3autochess@V3_1',
+      season: 'act3autochess',
+      family: 'regulation',
+      label: N_('规程·序列Ⅰ'),
+      roomModes: ['solo', 'coop'],
+      dir: 'versions/act3autochess-v3_1/',
+    },
+  ].map((v) => /** @type {OfficialVersion} */ (Object.freeze({ ...v, roomModes: Object.freeze(v.roomModes) }))),
+);
 
 /**
  * The registry entry of a version id.
@@ -98,7 +135,9 @@ export function officialModeId(config, roomMode, difficultyOrId) {
   const type = roomMode === 'solo' ? 'SINGLE' : 'MULTI';
   if (modes[difficultyOrId]?.type === type) return difficultyOrId;
   const plain = modeIdFor(roomMode, String(difficultyOrId));
-  const list = Object.entries(modes).filter(([, m]) => m?.type === type).sort(([a, x], [b, y]) => (x.sortId ?? 0) - (y.sortId ?? 0) || (a < b ? -1 : 1));
+  const list = Object.entries(modes)
+    .filter(([, m]) => m?.type === type)
+    .sort(([a, x], [b, y]) => (x.sortId ?? 0) - (y.sortId ?? 0) || (a < b ? -1 : 1));
   const laddered = list.some(([id, m]) => id !== modeIdFor(roomMode, String(m.difficulty)));
   if (!laddered && modes[plain]?.type === type) return plain;
   return list.find(([, m]) => m.difficulty === String(difficultyOrId).toUpperCase())?.[0] ?? null;

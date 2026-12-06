@@ -17,15 +17,21 @@ import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/batt
 import { enemyStealthed, canTargetEnemy } from '../../server/sim/targeting.js';
 import { STEALTH_RESTORE, BLOCK_RADIUS } from '../../server/sim/constants.js';
 
-const OP = 'test_reblock';      // block 2, comes back 4 s after a knock-out (on its tile: GitHub #60)
-const OP1 = 'test_reblock_1';   // block 1
+const OP = 'test_reblock'; // block 2, comes back 4 s after a knock-out (on its tile: GitHub #60)
+const OP1 = 'test_reblock_1'; // block 1
 const foe = (key) => enemyRec({ key, hp: 1e7, speed: 1 });
 const op = (id, blockCnt) => chessRec({ id, stats: { atk: 0, blockCnt, maxHp: 1e6, respawnTime: 4 }, skill: null });
 
 function lane({ unit = OP, enemies = [{ key: 'enemy_a', time: 0 }] } = {}) {
   return makeBattle({
-    defs: { chess: { [OP]: op(OP, 2), [OP1]: op(OP1, 1) }, enemies: { enemy_a: foe('enemy_a'), enemy_b: foe('enemy_b') } },
-    units: [{ chessId: unit, row: 9, col: 6 }], enemies, timeLimit: 120, content: 'none',
+    defs: {
+      chess: { [OP]: op(OP, 2), [OP1]: op(OP1, 1) },
+      enemies: { enemy_a: foe('enemy_a'), enemy_b: foe('enemy_b') },
+    },
+    units: [{ chessId: unit, row: 9, col: 6 }],
+    enemies,
+    timeLimit: 120,
+    content: 'none',
   });
 }
 /** A 隐匿 source with the default restore (STEALTH_RESTORE s after a block ends). */
@@ -33,10 +39,14 @@ const hide = (h, e) => h.b.addBuff(e, { key: 'test:stealth', persist: true, flag
 const dist = (e, u) => Math.hypot(e.x - u.x, e.y - u.y);
 /** Knock the operator out and wait for its redeploy on the same tile. */
 function knockOutAndBack(h, u) {
-  const r = u.tileR, c = u.tileC;
+  const r = u.tileR,
+    c = u.tileC;
   h.b.kill(u);
   assert.ok(!u.alive, 'knocked out');
-  assert.ok(h.runUntil(() => u.alive && u.deployed, 10), 'redeployed after its timer');
+  assert.ok(
+    h.runUntil(() => u.alive && u.deployed, 10),
+    'redeployed after its timer',
+  );
   assert.deepEqual([u.tileR, u.tileC], [r, c], 'on its own tile');
 }
 
@@ -46,24 +56,35 @@ for (const status of ['freeze', 'stun']) {
       const h = lane();
       const u = h.unit(OP);
       const A = () => h.enemy('enemy_a');
-      assert.ok(h.runUntil(() => A()?.blockedBy === u, 30), 'blocked at contact');
+      assert.ok(
+        h.runUntil(() => A()?.blockedBy === u, 30),
+        'blocked at contact',
+      );
       const e = A();
       if (hidden) hide(h, e);
       assert.equal(enemyStealthed(e), false, 'blocked: its 隐匿 is off');
       assert.ok(h.b.applyStatus(e, status, { duration: 100 }), status);
       h.step(3);
       assert.equal(e.blockedBy, u, `${status}: the block it holds stays`);
-      const x0 = e.x, y0 = e.y;
+      const x0 = e.x,
+        y0 = e.y;
       assert.ok(dist(e, u) < BLOCK_RADIUS.ground, 'in the block radius');
       // the reporter's steps: the blocker falls, the 3 s window runs out, the enemy hides again
       h.b.kill(u);
       assert.equal(e.blockedBy, null, 'the knock-out ends the block');
       h.run(STEALTH_RESTORE + 0.2);
       assert.equal(enemyStealthed(e), hidden, hidden ? 'hidden again 3 s after the block ended' : 'no 隐匿');
-      assert.ok(h.runUntil(() => u.alive && u.deployed, 10), 'redeployed after its timer');
+      assert.ok(
+        h.runUntil(() => u.alive && u.deployed, 10),
+        'redeployed after its timer',
+      );
       const blocks = h.hooksOf('blocked').length;
       h.step();
-      assert.equal(e.blockedBy, u, `blocked by the redeployed operator while still ${status === 'freeze' ? 'frozen' : 'stunned'}`);
+      assert.equal(
+        e.blockedBy,
+        u,
+        `blocked by the redeployed operator while still ${status === 'freeze' ? 'frozen' : 'stunned'}`,
+      );
       assert.deepEqual(u.blocking, [e], 'one slot taken');
       assert.equal(h.hooksOf('blocked').length, blocks + 1, 'the blocked hook fires');
       assert.ok(e.s.flags[status] && e.s.flags.stun, `the ${status} goes on`);
@@ -90,29 +111,49 @@ test('contact only: an enemy stunned on its way, short of the blocker, is not bl
     const A = () => h.enemy('enemy_a');
     if (stunAt != null) {
       assert.ok(h.runUntil(() => A() && A().x <= stunAt, 30));
-      const e = A(), x = e.x;
+      const e = A(),
+        x = e.x;
       assert.ok(dist(e, u) > BLOCK_RADIUS.ground + 0.2, `short of contact (${dist(e, u).toFixed(3)} tile)`);
       assert.ok(h.b.applyStatus(e, 'stun', { duration: 3 }));
       h.run(2.9);
       assert.equal(e.blockedBy, null, 'not blocked while stunned short of contact');
       assert.equal(e.x, x, 'it stands');
     }
-    assert.ok(h.runUntil(() => A()?.blockedBy === u, 30), 'blocked');
+    assert.ok(
+      h.runUntil(() => A()?.blockedBy === u, 30),
+      'blocked',
+    );
     return { x: A().x, d: dist(A(), u) };
   };
   const free = blockedAt(null);
   const stunned = blockedAt(7.0);
-  assert.ok(free.d < BLOCK_RADIUS.ground && free.d > BLOCK_RADIUS.ground - 0.05, `stops at contact (${free.d.toFixed(3)} tile)`);
+  assert.ok(
+    free.d < BLOCK_RADIUS.ground && free.d > BLOCK_RADIUS.ground - 0.05,
+    `stops at contact (${free.d.toFixed(3)} tile)`,
+  );
   assert.ok(Math.abs(stunned.x - free.x) < 1e-9, `the same contact point (${stunned.x} vs ${free.x})`);
 });
 
 for (const status of ['bind', 'stun', 'freeze']) {
   test(`capacity: an enemy held by ${status} where it passes a full blocker is blocked the moment the slot frees${status === 'bind' ? ' (束缚 does not stun: the reference)' : ', while still held — like the 束缚 one'}`, () => {
-    const h = lane({ unit: OP1, enemies: [{ key: 'enemy_a', time: 0 }, { key: 'enemy_b', time: 1 }] });
+    const h = lane({
+      unit: OP1,
+      enemies: [
+        { key: 'enemy_a', time: 0 },
+        { key: 'enemy_b', time: 1 },
+      ],
+    });
     const u = h.unit(OP1);
-    const A = () => h.enemy('enemy_a'), B = () => h.enemy('enemy_b');
-    assert.ok(h.runUntil(() => A()?.blockedBy === u, 30), 'A takes the only slot');
-    assert.ok(h.runUntil(() => B() && B().x <= 6.2, 30), 'B walks on through the full blocker');
+    const A = () => h.enemy('enemy_a'),
+      B = () => h.enemy('enemy_b');
+    assert.ok(
+      h.runUntil(() => A()?.blockedBy === u, 30),
+      'A takes the only slot',
+    );
+    assert.ok(
+      h.runUntil(() => B() && B().x <= 6.2, 30),
+      'B walks on through the full blocker',
+    );
     const b = B();
     assert.equal(b.blockedBy, null, 'no room: B is not blocked');
     assert.ok(dist(b, u) < BLOCK_RADIUS.ground, 'B in the block radius');
@@ -134,14 +175,21 @@ test('refusals unchanged: 沉睡 / 浮空 / 恐惧 + 冻结 / 不可阻挡 + 晕
   const cases = {
     sleep: (h, e) => h.b.applyStatus(e, 'sleep', { duration: 60 }),
     levitate: (h, e) => h.b.applyStatus(e, 'levitate', { duration: 60 }),
-    'fear + freeze': (h, e) => h.b.applyStatus(e, 'fear', { duration: 60 }) && h.b.applyStatus(e, 'freeze', { duration: 60 }),
-    'unblockable + stun': (h, e) => { h.b.addBuff(e, { key: 'test:free', duration: 60, flags: { unblockable: true } }); return h.b.applyStatus(e, 'stun', { duration: 60 }); },
+    'fear + freeze': (h, e) =>
+      h.b.applyStatus(e, 'fear', { duration: 60 }) && h.b.applyStatus(e, 'freeze', { duration: 60 }),
+    'unblockable + stun': (h, e) => {
+      h.b.addBuff(e, { key: 'test:free', duration: 60, flags: { unblockable: true } });
+      return h.b.applyStatus(e, 'stun', { duration: 60 });
+    },
   };
   for (const [name, put] of Object.entries(cases)) {
     const h = lane();
     const u = h.unit(OP);
     const A = () => h.enemy('enemy_a');
-    assert.ok(h.runUntil(() => A()?.blockedBy === u, 30), `${name}: blocked first`);
+    assert.ok(
+      h.runUntil(() => A()?.blockedBy === u, 30),
+      `${name}: blocked first`,
+    );
     const e = A();
     assert.ok(put(h, e), `${name}: applied`);
     knockOutAndBack(h, u);

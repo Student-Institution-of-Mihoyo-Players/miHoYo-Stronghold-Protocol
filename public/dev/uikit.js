@@ -1,46 +1,105 @@
+import '/js/ui/compat.js';
+import { render } from '/vendor/preact.module.js';
+import { useState } from '/vendor/hooks.module.js';
+import {
+  html,
+  Button,
+  Panel,
+  MicroLabel,
+  Chevrons,
+  HexBadge,
+  TierChip,
+  BondDisc,
+  SevenSeg,
+  Countdown,
+  Modal,
+  confirmDialog,
+  alertDialog,
+  Tooltip,
+  ProgressBar,
+  Tabs,
+  Spinner,
+  AvatarFrame,
+  PhaseBanner,
+  PingPill,
+  DifficultyTag,
+  TextField,
+  UiHosts,
+  Icon,
+  ICONS,
+} from '/js/ui/components.js';
+import { ToastHost, toast } from '/js/ui/toasts.js';
+import { data, useData, getBond } from '/js/data.js';
+import { DIFFICULTIES, EMOTE_THEMES, EMOTES } from '/shared/constants.js';
+import { EmoteWheel, EmoteBubble, EmoteArt } from '/js/ui/emotes.js';
 
-    import '/js/ui/compat.js';
-    import { render } from '/vendor/preact.module.js';
-    import { useState } from '/vendor/hooks.module.js';
-    import {
-      html, Button, Panel, MicroLabel, Chevrons, HexBadge, TierChip, BondDisc, SevenSeg, Countdown, Modal, confirmDialog,
-      alertDialog, Tooltip, ProgressBar, Tabs, Spinner, AvatarFrame, PhaseBanner, PingPill, DifficultyTag, TextField,
-      UiHosts, Icon, ICONS,
-    } from '/js/ui/components.js';
-    import { ToastHost, toast } from '/js/ui/toasts.js';
-    import { data, useData, getBond } from '/js/data.js';
-    import { DIFFICULTIES, EMOTE_THEMES, EMOTES } from '/shared/constants.js';
-    import { EmoteWheel, EmoteBubble, EmoteArt } from '/js/ui/emotes.js';
+// the colour roles (docs/UI-STYLE.md §1), painted from the live tokens, so the kit shows the selected look or preset
+const SWATCHES = [
+  'bg-0',
+  'bg-1',
+  'bg-2',
+  'line',
+  'paper',
+  'accent-500',
+  'accent-400',
+  'accent-600',
+  'accent-glow',
+  'gold',
+  'amber',
+  'orange',
+  'red',
+  'red-abyss',
+  'red-premium',
+  'info',
+  'text-lo',
+  'tier-1',
+  'tier-2',
+  'tier-3',
+  'tier-4',
+  'tier-5',
+  'tier-6',
+];
+const tokenValue = (n) =>
+  globalThis.getComputedStyle?.(document.documentElement).getPropertyValue(`--${n}`).trim() || '';
+const BONDS = [
+  'yanShip',
+  'sargonShip',
+  'victoriaShip',
+  'kjeragShip',
+  'preciShip',
+  'swiftShip',
+  'deputShip',
+  'investShip',
+];
 
-    // the colour roles (docs/UI-STYLE.md §1), painted from the live tokens, so the kit shows the selected look or preset
-    const SWATCHES = ['bg-0', 'bg-1', 'bg-2', 'line', 'paper', 'accent-500', 'accent-400', 'accent-600', 'accent-glow',
-      'gold', 'amber', 'orange', 'red', 'red-abyss', 'red-premium', 'info', 'text-lo',
-      'tier-1', 'tier-2', 'tier-3', 'tier-4', 'tier-5', 'tier-6'];
-    const tokenValue = (n) => globalThis.getComputedStyle?.(document.documentElement).getPropertyValue(`--${n}`).trim() || '';
-    const BONDS = ['yanShip', 'sargonShip', 'victoriaShip', 'kjeragShip', 'preciShip', 'swiftShip', 'deputShip', 'investShip'];
-
-    function Sec({ n, title, micro, children }) {
-      return html`<section class="kit-sec">
+function Sec({ n, title, micro, children }) {
+  return html`<section class="kit-sec">
         <h2><span class="num">${n}</span>${title}<${MicroLabel}>${micro}<//></h2>
         ${children}
       </section>`;
-    }
+}
 
-    /** 13 · official emotes: wheel (pager per theme) → bubble beside the sender's avatar; bubbles per theme; catalog. */
-    function EmoteDemo() {
-      useData('local');
-      const [open, setOpen] = useState(true);
-      const [offline, setOffline] = useState(false);
-      const [bubbles, setBubbles] = useState(() => ({ me: null, p2: { id: 'slug_autochess_battle_nice_work', seq: 1 } }));
-      const [replay, setReplay] = useState(0);
-      const say = (who, id) => setBubbles((b) => ({ ...b, [who]: { id, seq: Date.now() + Math.random(), at: Date.now() } }));
-      const rows = [['me', '我'], ['p2', '2P']];
-      return html`
+/** 13 · official emotes: wheel (pager per theme) → bubble beside the sender's avatar; bubbles per theme; catalog. */
+function EmoteDemo() {
+  useData('local');
+  const [open, setOpen] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [bubbles, setBubbles] = useState(() => ({ me: null, p2: { id: 'slug_autochess_battle_nice_work', seq: 1 } }));
+  const [replay, setReplay] = useState(0);
+  const say = (who, id) =>
+    setBubbles((b) => ({ ...b, [who]: { id, seq: Date.now() + Math.random(), at: Date.now() } }));
+  const rows = [
+    ['me', '我'],
+    ['p2', '2P'],
+  ];
+  return html`
         <div class="grid2">
           <div class="emo-stage" id="emo-stage">
             <div class="emo-team">
-              ${rows.map(([who, t]) => html`<div class="emo-row" key=${who}><span class="pav">${t}</span>
-                ${bubbles[who] ? html`<${EmoteBubble} key=${bubbles[who].seq} id=${bubbles[who].id} at=${bubbles[who].at} class="team__bubble" />` : null}</div>`)}
+              ${rows.map(
+                ([who, t]) => html`<div class="emo-row" key=${who}><span class="pav">${t}</span>
+                ${bubbles[who] ? html`<${EmoteBubble} key=${bubbles[who].seq} id=${bubbles[who].id} at=${bubbles[who].at} class="team__bubble" />` : null}</div>`,
+              )}
             </div>
             <${EmoteWheel} open=${open} onToggle=${setOpen} disabled=${offline} onSend=${(id) => say('me', id)} />
           </div>
@@ -62,24 +121,27 @@
         <div class="emo-cat" style="margin-top:.3rem">
           ${EMOTE_THEMES.map((t, ti) => [
             html`<h3 key=${`h${t.themeId}`}>${ti + 1}. ${t.name} <span class="t-lo">(${t.themeId})</span></h3>`,
-            ...t.emotes.map((e) => html`<figure key=${e.id}><div class="cell"><${EmoteArt} id=${e.id} /></div><figcaption>${e.sortId} · ${e.picId}</figcaption></figure>`),
+            ...t.emotes.map(
+              (e) =>
+                html`<figure key=${e.id}><div class="cell"><${EmoteArt} id=${e.id} /></div><figcaption>${e.sortId} · ${e.picId}</figcaption></figure>`,
+            ),
           ])}
         </div>`;
-    }
+}
 
-    function Kit() {
-      useData('assets', 'bonds');
-      const assets = data.get('assets');
-      const [tab, setTab] = useState('shop');
-      const [modal, setModal] = useState(false);
-      const [banner, setBanner] = useState(0);
-      const [name, setName] = useState('凯尔希');
-      const [code, setCode] = useState('');
-      const [deadline] = useState(() => Date.now() + 25000);
-      const [progress, setProgress] = useState(62);
-      const bond = (id) => ({ id, name: getBond(id)?.name || id.replace('Ship', ''), icon: assets?.bonds?.[id] || null });
+function Kit() {
+  useData('assets', 'bonds');
+  const assets = data.get('assets');
+  const [tab, setTab] = useState('shop');
+  const [modal, setModal] = useState(false);
+  const [banner, setBanner] = useState(0);
+  const [name, setName] = useState('凯尔希');
+  const [code, setCode] = useState('');
+  const [deadline] = useState(() => Date.now() + 25000);
+  const [progress, setProgress] = useState(62);
+  const bond = (id) => ({ id, name: getBond(id)?.name || id.replace('Ship', ''), icon: assets?.bonds?.[id] || null });
 
-      return html`<div class="kit">
+  return html`<div class="kit">
         <header class="kit-head">
           <div>
             <${MicroLabel} tone="mint">STRONGHOLD PROTOCOL // DESIGN SYSTEM<//>
@@ -112,7 +174,8 @@
         <//>
 
         <${Sec} n="03" title="按钮" micro="BUTTON">
-          ${['primary', 'secondary', 'amber', 'ice', 'danger', 'ghost'].map((v) => html`<div class="row" key=${v}>
+          ${['primary', 'secondary', 'amber', 'ice', 'danger', 'ghost'].map(
+            (v) => html`<div class="row" key=${v}>
             <span class="cap">${v}</span>
             <${Button} variant=${v} size="sm">小按钮<//>
             <${Button} variant=${v} icon="check">准备就绪<//>
@@ -120,7 +183,8 @@
             <${Button} variant=${v} square=${true} icon=${v === 'danger' ? 'exit' : v === 'ice' ? 'snow' : v === 'amber' ? 'refresh' : 'plus'} aria-label="icon" />
             <${Button} variant=${v} disabled=${true}>禁用<//>
             <${Button} variant=${v} loading=${true}>加载中<//>
-          </div>`)}
+          </div>`,
+          )}
           <div class="row"><span class="cap">xl / active / block</span>
             <${Button} variant="primary" size="xl" iconRight="chevrons">开始<//>
             <${Button} variant="secondary" active=${true} icon="check">已选定<//>
@@ -197,8 +261,12 @@
             <${Button} variant="amber" onClick=${() => setBanner((b) => -(Math.abs(b) + 1))}>全屏横幅 (2.2s)<//>
             <${Chevrons} /><${Chevrons} tone="orange" count=${5} /><${Chevrons} tone="gold" dir="left" />
           </div>
-          ${banner < 0 ? html`<${PhaseBanner} key=${`o${banner}`} mode="overlay" duration=${2200} title="机变阶段" micro="PHASE // SP DRAFT"
-            sub="当前轮到你决策" tone="gold" onDone=${() => setBanner(0)} />` : null}
+          ${
+            banner < 0
+              ? html`<${PhaseBanner} key=${`o${banner}`} mode="overlay" duration=${2200} title="机变阶段" micro="PHASE // SP DRAFT"
+            sub="当前轮到你决策" tone="gold" onDone=${() => setBanner(0)} />`
+              : null
+          }
         <//>
 
         <${Sec} n="09" title="进度 · 标签页 · 加载" micro="PROGRESS · TABS · SPINNER">
@@ -212,10 +280,15 @@
             </div>
             <div class="stack">
               <${Tabs} value=${tab} onChange=${setTab} items=${[
-                { id: 'shop', label: '调度中心' }, { id: 'bonds', label: '盟约', badge: 6 }, { id: 'enemy', label: '敌方情报' },
+                { id: 'shop', label: '调度中心' },
+                { id: 'bonds', label: '盟约', badge: 6 },
+                { id: 'enemy', label: '敌方情报' },
                 { id: 'locked', label: '未解锁', disabled: true },
               ]} />
-              <${Tabs} size="sm" value=${tab} onChange=${setTab} items=${[{ id: 'shop', label: '自己' }, { id: 'bonds', label: '队友' }]} />
+              <${Tabs} size="sm" value=${tab} onChange=${setTab} items=${[
+                { id: 'shop', label: '自己' },
+                { id: 'bonds', label: '队友' },
+              ]} />
               <div class="row"><${Spinner} size="sm" /><${Spinner} label="LOADING" /><${Spinner} size="lg" tone="gold" label="SYNCING" /></div>
             </div>
           </div>
@@ -276,6 +349,5 @@
       </div>
       <${ToastHost} />
       <${UiHosts} />`;
-    }
-    render(html`<${Kit} />`, document.getElementById('kit'));
-  
+}
+render(html`<${Kit} />`, document.getElementById('kit'));

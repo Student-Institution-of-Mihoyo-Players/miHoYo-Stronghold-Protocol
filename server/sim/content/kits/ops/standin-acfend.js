@@ -3,7 +3,9 @@
 
 import { num, talentBb, traitBb, skillRec, statBuff, toggleBuff, up } from '../shared/tier1.js';
 
-const S1 = 'skchr_acfend_1', S2 = 'skchr_acfend_2', S3 = 'skchr_acfend_3';
+const S1 = 'skchr_acfend_1',
+  S2 = 'skchr_acfend_2',
+  S3 = 'skchr_acfend_3';
 /** 反馈装甲 on an enemy she blocks, and its S2 version (×talent_mult): one buff per target whatever applies it (同名). */
 const FEEDBACK_KEY = 'acfend:feedback';
 const FEEDBACK_S2_KEY = 'acfend:feedback2';
@@ -29,17 +31,29 @@ export default {
   //   Triggers (data, nothing set here): every skill DEFAULT with the official TAKE_DAMAGE as rawRule — the owner's 重装
   //      exception for the stand-ins (tools/build-data.mjs STANDIN_TRIGGER_DEVIATIONS): she casts with an enemy in range.
   char_610_acfend: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1), tb = traitBb(chess);
-    const r1 = skillRec(chess, S1), r2 = skillRec(chess, S2), r3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1),
+      tb = traitBb(chess);
+    const r1 = skillRec(chess, S1),
+      r2 = skillRec(chess, S2),
+      r3 = skillRec(chess, S3);
     const fbAspd = num(t1.attack_speed, 0);
     const fbMult = num(r2?.bb?.talent_mult, 1);
     /** Her S2 runs (the enhanced 反馈装甲). */
     const s2On = (unit) => !!(unit.skill && unit.skill.active && unit.skill.id === S2);
     /** A 反馈装甲 buff: it ends at the first 0.1 s check of its target that finds nobody blocking it. */
-    const feedback = (battle, unit, e, key, aspd) => battle.addBuff(e, {
-      key, mods: { aspd }, source: unit, data: { v: aspd }, tags: ['talent'], interval: CHECK_INTERVAL,
-      onTick({ battle: b, unit: t, buff }) { if (!t.blockedBy) b.removeBuff(t, buff); },
-    });
+    const feedback = (battle, unit, e, key, aspd) =>
+      battle.addBuff(e, {
+        key,
+        mods: { aspd },
+        source: unit,
+        data: { v: aspd },
+        tags: ['talent'],
+        interval: CHECK_INTERVAL,
+        onTick({ battle: b, unit: t, buff }) {
+          if (!t.blockedBy) b.removeBuff(t, buff);
+        },
+      });
     /** Apply 反馈装甲 (its S2 version while S2 runs) to every enemy she blocks — the talent's 0.1 s application. */
     const applyFeedback = (battle, unit) => {
       if (!fbAspd || !up(unit)) return;
@@ -61,7 +75,9 @@ export default {
       skills[S2] = {
         kind: 'duration',
         mods: { defPct: num(r2.bb?.def) },
-        onStart({ battle, unit }) { applyFeedback(battle, unit); },
+        onStart({ battle, unit }) {
+          applyFeedback(battle, unit);
+        },
         onEnd({ battle, unit }) {
           for (const e of battle.enemies) {
             const b = e.findBuff(FEEDBACK_S2_KEY);
@@ -75,37 +91,56 @@ export default {
       skills[S3] = {
         kind: 'duration',
         mods: { defPct: num(r3.bb?.def), blockCnt: num(r3.bb?.block_cnt) },
-        onStart({ unit }) { unit.mem.acfendStress = 0; },
+        onStart({ unit }) {
+          unit.mem.acfendStress = 0;
+        },
         onTick({ battle, unit, dt }) {
           unit.mem.acfendStress = (unit.mem.acfendStress ?? 0) + dt;
-          while (unit.mem.acfendStress + 1e-6 >= STRESS_INTERVAL) { // loop-cap: constant STRESS_INTERVAL
+          while (unit.mem.acfendStress + 1e-6 >= STRESS_INTERVAL) {
+            // loop-cap: constant STRESS_INTERVAL
             unit.mem.acfendStress -= STRESS_INTERVAL;
             const v = battle.blockedTargets(unit, { canHitFly: true });
             if (v.length) battle.fx('aoe', { x: unit.x, y: unit.y, id: unit.id, radius: 0.5, skill: S3 });
-            for (const e of v) battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', 'stress'] });
+            for (const e of v)
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * scale,
+                type: 'arts',
+                isSkill: true,
+                tags: ['skill', 'stress'],
+              });
           }
         },
-        onEnd({ unit }) { unit.mem.acfendStress = 0; },
+        onEnd({ unit }) {
+          unit.mem.acfendStress = 0;
+        },
       };
     }
     return {
       skills,
       talents: [
-        { install(battle, unit) { // 精研材料
-          statBuff(battle, unit, 'acfend:t1', { defPct: num(t0.def) });
-          const extra = num(t0['acfend_t_1[extra].def']), ratio = num(t0.hp_ratio, 0);
-          if (!extra || !(ratio > 0)) return;
-          const check = () => {
-            const want = up(unit) && unit.hpRatio < ratio - 1e-9;
-            const has = !!unit.findBuff('acfend:t1:extra');
-            if (want && !has) battle.addBuff(unit, { key: 'acfend:t1:extra', mods: { defPct: extra }, tags: ['talent'] });
-            else if (!want && has) battle.removeBuff(unit, 'acfend:t1:extra');
-          };
-          battle.every(CHECK_INTERVAL, check, { owner: unit });
-        } },
-        { install(battle, unit) { // 反馈装甲
-          if (fbAspd) battle.every(CHECK_INTERVAL, () => applyFeedback(battle, unit), { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 精研材料
+            statBuff(battle, unit, 'acfend:t1', { defPct: num(t0.def) });
+            const extra = num(t0['acfend_t_1[extra].def']),
+              ratio = num(t0.hp_ratio, 0);
+            if (!extra || !(ratio > 0)) return;
+            const check = () => {
+              const want = up(unit) && unit.hpRatio < ratio - 1e-9;
+              const has = !!unit.findBuff('acfend:t1:extra');
+              if (want && !has)
+                battle.addBuff(unit, { key: 'acfend:t1:extra', mods: { defPct: extra }, tags: ['talent'] });
+              else if (!want && has) battle.removeBuff(unit, 'acfend:t1:extra');
+            };
+            battle.every(CHECK_INTERVAL, check, { owner: unit });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 反馈装甲
+            if (fbAspd) battle.every(CHECK_INTERVAL, () => applyFeedback(battle, unit), { owner: unit });
+          },
+        },
       ],
       install(battle, unit) {
         const md = num(tb.def, 0); // module PRO-X: 阻挡敌人时防御力+20%

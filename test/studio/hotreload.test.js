@@ -23,9 +23,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 test('the watch: a change in a plugin folder → one rescan after the quiet time → the ids whose state changed; dot files never count', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-watch-'));
   const plugins = path.join(dir, 'plugins');
-  writePlugin(path.join(plugins, 'skin'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(2, 2) });
-  writePlugin(path.join(plugins, 'other'), cosmetic({ assets: { chars: { char_112_siege: { avatar: 'b.png' } } } }), { 'b.png': png(2, 2) });
-  const registry = createPluginRegistry({ publicDir: path.join(dir, 'public'), dataDir: path.join(dir, 'data'), packsDir: path.join(dir, 'packs'), pluginsDir: plugins }, { recheckMs: 60000 });
+  writePlugin(path.join(plugins, 'skin'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), {
+    'a.png': png(2, 2),
+  });
+  writePlugin(path.join(plugins, 'other'), cosmetic({ assets: { chars: { char_112_siege: { avatar: 'b.png' } } } }), {
+    'b.png': png(2, 2),
+  });
+  const registry = createPluginRegistry(
+    {
+      publicDir: path.join(dir, 'public'),
+      dataDir: path.join(dir, 'data'),
+      packsDir: path.join(dir, 'packs'),
+      pluginsDir: plugins,
+    },
+    { recheckMs: 60000 },
+  );
   registry.refresh(true);
   const seen = [];
   const w = createPluginWatcher({ pluginsDir: plugins, registry, debounceMs: 150, onChange: (ids) => seen.push(ids) });
@@ -42,15 +54,28 @@ test('the watch: a change in a plugin folder → one rescan after the quiet time
     for (let i = 0; i < 40 && seen.length < 2; i++) await sleep(100);
     assert.deepEqual(seen[1], ['other']);
     assert.ok(registry.report().skipped.some((k) => k.where === 'plugins/other/'));
-  } finally { w.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    w.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the watch: a plugins folder over the entry limit is not watched as a tree (links not followed in the count)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-watch-big-'));
   const plugins = path.join(dir, 'plugins');
-  writePlugin(path.join(plugins, 'skin'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(2, 2) });
+  writePlugin(path.join(plugins, 'skin'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), {
+    'a.png': png(2, 2),
+  });
   fs.symlinkSync(dir, path.join(plugins, 'loop')); // a link back up: never followed by the count
-  const registry = createPluginRegistry({ publicDir: path.join(dir, 'public'), dataDir: path.join(dir, 'data'), packsDir: path.join(dir, 'packs'), pluginsDir: plugins }, { recheckMs: 60000 });
+  const registry = createPluginRegistry(
+    {
+      publicDir: path.join(dir, 'public'),
+      dataDir: path.join(dir, 'data'),
+      packsDir: path.join(dir, 'packs'),
+      pluginsDir: plugins,
+    },
+    { recheckMs: 60000 },
+  );
   const warns = [];
   const w = createPluginWatcher({ pluginsDir: plugins, registry, log: { warn: (m) => warns.push(m) }, maxEntries: 2 });
   try {
@@ -58,7 +83,10 @@ test('the watch: a plugins folder over the entry limit is not watched as a tree 
     assert.equal(w.start(), false);
     assert.equal(w.active, false);
     assert.match(warns.join('\n'), /more than 2 entries: not watched/);
-  } finally { w.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    w.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe('rooms follow a plugin changed on disk', () => {
@@ -84,13 +112,28 @@ describe('rooms follow a plugin changed on disk', () => {
   };
   const touch = (id, n) => fs.writeFileSync(path.join(plugins, id, 'a.png'), png(n, n, [n * 10, 0, 0, 255]));
   // the studio's calls carry its key (server/studio/key.js) — the first one turns the studio on (activate)
-  const studio = (url, body) => fetch(srv.url + url, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-sp-studio': srv.studio.key, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }).then((r) => r.json());
+  const studio = (url, body) =>
+    fetch(srv.url + url, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'x-sp-studio': srv.studio.key, 'content-type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }).then((r) => r.json());
 
   before(async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-hotreload-'));
     plugins = path.join(tmp, 'plugins');
-    for (const id of ['solo-skin', 'coop-skin', 'match-skin', 'quiet-skin', 'mend-skin']) writePlugin(path.join(plugins, id), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(2, 2) });
-    srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, pluginsDir: plugins, assetIndex: false, MatchClass: StubMatch });
+    for (const id of ['solo-skin', 'coop-skin', 'match-skin', 'quiet-skin', 'mend-skin'])
+      writePlugin(path.join(plugins, id), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), {
+        'a.png': png(2, 2),
+      });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      pluginsDir: plugins,
+      assetIndex: false,
+      MatchClass: StubMatch,
+    });
   });
   after(async () => {
     await Promise.all(open.map((c) => c.terminate().catch(() => {})));
@@ -110,7 +153,8 @@ describe('rooms follow a plugin changed on disk', () => {
     assert.equal(srv.lobby.rooms.values().next().value.content.vs, vs, 'the set stays until the host applies it again');
     assert.equal(srv.studio.active, false);
     // a visit without the studio's key (the page itself, a read, a picture of another site) turns nothing on
-    for (const u of ['/studio/', '/studio/api/plugins', '/studio/api/info']) assert.equal((await fetch(srv.url + u)).status, 200, u);
+    for (const u of ['/studio/', '/studio/api/plugins', '/studio/api/info'])
+      assert.equal((await fetch(srv.url + u)).status, 200, u);
     assert.equal(srv.studio.active, false, 'only a request with the key starts the watch');
   });
 
@@ -123,12 +167,15 @@ describe('rooms follow a plugin changed on disk', () => {
     host.clearInbox();
     touch('solo-skin', 4);
     const next = await host.waitFor('room.state', (s) => s.content?.vs && s.content.vs !== vs, 5000);
-    assert.deepEqual(next.content.plugins.map((p) => p.id), ['solo-skin']);
+    assert.deepEqual(
+      next.content.plugins.map((p) => p.id),
+      ['solo-skin'],
+    );
     assert.equal(next.content.cs, srv.content.cs, 'art never changes a battle: the vanilla cs');
     await host.expectNone('m.toast', (m) => m.msgid === TOAST, 300);
   });
 
-  test('a co-op room: its host is told — until the studio\'s page names the host\'s session; then it applies by itself', async () => {
+  test("a co-op room: its host is told — until the studio's page names the host's session; then it applies by itself", async () => {
     const host = await player('Ifrit');
     const guest = await player('Silence');
     const s0 = await room(host, 'coop');
@@ -138,7 +185,11 @@ describe('rooms follow a plugin changed on disk', () => {
     host.clearInbox();
     touch('coop-skin', 5);
     await host.waitFor('m.toast', (m) => m.msgid === TOAST, 5000);
-    assert.equal([...srv.lobby.rooms.values()].find((r) => r.code === s0.code).content.vs, vs, 'not applied: the host is not the author');
+    assert.equal(
+      [...srv.lobby.rooms.values()].find((r) => r.code === s0.code).content.vs,
+      vs,
+      'not applied: the host is not the author',
+    );
     // the studio's page names the host's game session (localStorage sp.tokens of the same browser): the change the host
     // was told about applies at once, and every later one by itself
     host.clearInbox();
@@ -151,7 +202,7 @@ describe('rooms follow a plugin changed on disk', () => {
     await host.expectNone('m.toast', (m) => m.msgid === TOAST, 300);
   });
 
-  test('during a match too: the room\'s state carries the new set while the match runs', async () => {
+  test("during a match too: the room's state carries the new set while the match runs", async () => {
     const host = await player('Mudrock');
     await room(host, 'solo');
     const vs = await withSet(host, 'match-skin');
@@ -172,13 +223,19 @@ describe('rooms follow a plugin changed on disk', () => {
     fs.writeFileSync(path.join(plugins, 'mend-skin', 'plugin.json'), '{ broken');
     await host.waitFor('m.toast', (m) => m.msgid === TOAST, 5000);
     // mended (and a new picture): the room applies it by itself all the same
-    fs.writeFileSync(path.join(plugins, 'mend-skin', 'plugin.json'), JSON.stringify(cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } })));
+    fs.writeFileSync(
+      path.join(plugins, 'mend-skin', 'plugin.json'),
+      JSON.stringify(cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } })),
+    );
     touch('mend-skin', 9);
     const next = await host.waitFor('room.state', (s) => s.content?.vs && s.content.vs !== vs, 5000);
-    assert.deepEqual(next.content.plugins.map((p) => p.id), ['mend-skin']);
+    assert.deepEqual(
+      next.content.plugins.map((p) => p.id),
+      ['mend-skin'],
+    );
   });
 
-  test('the studio\'s page hears which plugins changed (server-sent events)', async () => {
+  test("the studio's page hears which plugins changed (server-sent events)", async () => {
     const ctrl = new AbortController();
     const res = await fetch(`${srv.url}/studio/api/events`, { signal: ctrl.signal });
     assert.equal(res.headers.get('content-type'), 'text/event-stream; charset=utf-8');
@@ -190,7 +247,10 @@ describe('rooms follow a plugin changed on disk', () => {
       for (let i = 0; i < 60 && !re.test(text); i++) {
         pending ||= reader.read();
         const r = await Promise.race([pending, sleep(200).then(() => null)]);
-        if (r) { pending = null; if (r.value) text += Buffer.from(r.value).toString('utf8'); }
+        if (r) {
+          pending = null;
+          if (r.value) text += Buffer.from(r.value).toString('utf8');
+        }
       }
     };
     await until(/event: hello/);

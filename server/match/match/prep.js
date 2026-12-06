@@ -70,7 +70,13 @@ export class MatchPrep {
   scheduleBotPrep(ps, i = 0) {
     const round = this.round;
     const token = (ps._botPrepToken = (ps._botPrepToken || 0) + 1);
-    const valid = () => this.phase === PHASE.PREP && this.round === round && ps.alive && !ps.ready && ps.botControlled && ps._botPrepToken === token;
+    const valid = () =>
+      this.phase === PHASE.PREP &&
+      this.round === round &&
+      ps.alive &&
+      !ps.ready &&
+      ps.botControlled &&
+      ps._botPrepToken === token;
     const bounded = Number.isFinite(this.botSliceMs);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     // Test replay ignores the wall clock and stops after the journalled step count (testSlice).
@@ -82,16 +88,25 @@ export class MatchPrep {
       try {
         do {
           r = gen.next();
-          if (!r || typeof r.done !== 'boolean') throw new TypeError('Bot prep hooks must return a synchronous iterator');
+          if (!r || typeof r.done !== 'boolean')
+            throw new TypeError('Bot prep hooks must return a synchronous iterator');
           if (sliceCtl) sliceCtl.note(1);
-        } while (!r.done && !(sliceCtl ? sliceCtl.wall(now() - t0, this.botSliceMs) : (bounded && now() - t0 >= this.botSliceMs))); // loop-cap: generator and the bot time slice
+        } while (
+          !r.done &&
+          !(sliceCtl ? sliceCtl.wall(now() - t0, this.botSliceMs) : bounded && now() - t0 >= this.botSliceMs)
+        ); // loop-cap: generator and the bot time slice
       } catch (e) {
         this.reportError(`bot ${ps.playerId}${label}`, e);
         then(null);
         return;
       }
-      if (r.done) { then(r.value); return; }
-      this.later(0, () => { if (valid()) drive(gen, label, then); });
+      if (r.done) {
+        then(r.value);
+        return;
+      }
+      this.later(0, () => {
+        if (valid()) drive(gen, label, then);
+      });
     };
     const ready = () => {
       if (!ps.ready) {
@@ -103,13 +118,23 @@ export class MatchPrep {
     };
     const end = (job) => {
       let gen = null;
-      try { gen = this.botFor(ps).prepEnd(this, ps, job); } catch (e) { this.reportError(`bot ${ps.playerId}`, e); }
-      if (!gen) { ready(); return; }
+      try {
+        gen = this.botFor(ps).prepEnd(this, ps, job);
+      } catch (e) {
+        this.reportError(`bot ${ps.playerId}`, e);
+      }
+      if (!gen) {
+        ready();
+        return;
+      }
       drive(gen, '', ready);
     };
     /** The layout the finished job chose is applied in a callback of its own (bounded slices end one stage per call). */
     const finish = (job) => {
-      if (bounded) this.later(0, () => { if (valid()) end(job); });
+      if (bounded)
+        this.later(0, () => {
+          if (valid()) end(job);
+        });
       else end(job);
     };
     /** The rehearsal's slices, once the job simulates locally (nobody answered, or the server took it over). */
@@ -117,7 +142,11 @@ export class MatchPrep {
       const slice = () => {
         if (!valid()) return;
         let done = true;
-        try { done = job.run(this.botSliceMs, sliceCtl); } catch (e) { this.reportError(`bot ${ps.playerId} rehearsal`, e); }
+        try {
+          done = job.run(this.botSliceMs, sliceCtl);
+        } catch (e) {
+          this.reportError(`bot ${ps.playerId} rehearsal`, e);
+        }
         if (done) finish(job);
         else this.later(0, slice);
       };
@@ -128,15 +157,26 @@ export class MatchPrep {
     const begin = () => {
       if (!valid()) return;
       let gen;
-      try { gen = this.botFor(ps).prepBegin(this, ps, { delegate: this.botRehearsalDelegate, pooled: !!this.simPool }); }
-      catch (e) { this.reportError(`bot ${ps.playerId}`, e); end(null); return; }
+      try {
+        gen = this.botFor(ps).prepBegin(this, ps, { delegate: this.botRehearsalDelegate, pooled: !!this.simPool });
+      } catch (e) {
+        this.reportError(`bot ${ps.playerId}`, e);
+        end(null);
+        return;
+      }
       drive(gen, '', (job) => {
-        if (!job) { end(null); return; }
+        if (!job) {
+          end(null);
+          return;
+        }
         // A job is finished when it has nothing left to simulate: the server's own run over the candidates, or — with a
         // delegated one — the host's pick, which MatchRehearsal accepts as soon as it arrives, possibly while the
         // generator above was still placing the default layout (its `done` is already true here). Either way the layout
         // is ready: it is applied, never simulated again, and a later local run cannot overwrite the accepted pick.
-        if (job.done) { finish(job); return; }
+        if (job.done) {
+          finish(job);
+          return;
+        }
         // delegated and unanswered: MatchRehearsal calls back here — `done`, the pick already in `job.best`, nothing
         // left to simulate — or after the server took the job over, whose own slices follow; never once the prep ended.
         // The continuation is installed here rather than when the frame went out: the generator that offered the task
@@ -146,7 +186,10 @@ export class MatchPrep {
           job.onSettled = () => {
             if (!valid()) return;
             if (job.done) finish(job);
-            else { job.takeOver(); runJob(job); }
+            else {
+              job.takeOver();
+              runJob(job);
+            }
           };
           return;
         }
@@ -155,8 +198,15 @@ export class MatchPrep {
     };
     this.later(this.scaled(DELAYS.BOT_ACTION + i * DELAYS.BOT_STAGGER), () => {
       if (!valid()) return;
-      if (this.botFor(ps).decide?.(this, ps, { kind: 'prep', valid, complete: () => ps.ready,
-        fallback: () => this.later(0, begin) })) return;
+      if (
+        this.botFor(ps).decide?.(this, ps, {
+          kind: 'prep',
+          valid,
+          complete: () => ps.ready,
+          fallback: () => this.later(0, begin),
+        })
+      )
+        return;
       begin();
     });
   }
@@ -169,7 +219,10 @@ export class MatchPrep {
 
   maybeEndPrep() {
     if (this.phase !== PHASE.PREP || this._prepEndQueued) return;
-    const allReady = () => { const alive = this.alivePlayers(); return alive.length > 0 && alive.every((p) => p.ready); };
+    const allReady = () => {
+      const alive = this.alivePlayers();
+      return alive.length > 0 && alive.every((p) => p.ready);
+    };
     if (!allReady()) return;
     const round = this.round;
     this._prepEndQueued = true;

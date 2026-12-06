@@ -19,8 +19,16 @@ export default {
   slots(target) {
     if (!target) return [];
     const dir = `art/${keyDir(target.key)}`;
-    if (FIELDS[target.kind]) return FIELDS[target.kind].map((field) => ({ at: [...target.container, target.key, field], kind: 'image', field, dir, base: field }));
-    if (WHOLE.includes(target.kind)) return [{ at: [...target.container, target.key], kind: 'image', field: 'icon', dir, base: 'icon' }];
+    if (FIELDS[target.kind])
+      return FIELDS[target.kind].map((field) => ({
+        at: [...target.container, target.key, field],
+        kind: 'image',
+        field,
+        dir,
+        base: field,
+      }));
+    if (WHOLE.includes(target.kind))
+      return [{ at: [...target.container, target.key], kind: 'image', field: 'icon', dir, base: 'icon' }];
     return [];
   },
   overlay(target) {
@@ -34,6 +42,8 @@ export default {
 export function nestEntry(container, key, value) {
   const out = {};
   let node = out;
-  container.forEach((k, i) => { node = node[k] = (i === container.length - 1 && key !== null ? { [key]: value } : {}); });
+  container.forEach((k, i) => {
+    node = node[k] = i === container.length - 1 && key !== null ? { [key]: value } : {};
+  });
   return out;
 }

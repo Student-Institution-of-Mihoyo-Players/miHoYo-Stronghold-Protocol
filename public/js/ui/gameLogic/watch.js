@@ -4,7 +4,6 @@ import { isObj, sortedPlayers } from './shared.js';
 import { isCombatPhase } from './phases.js';
 import { t } from '../../../../shared/i18n.js';
 
-
 /** Own normal field id (DESIGN §8.3). */
 export const ownFieldId = (playerId) => `n:${playerId}`;
 
@@ -15,7 +14,10 @@ export const ownFieldId = (playerId) => `n:${playerId}`;
  */
 export function homeFieldId(pub, playerId) {
   const fields = Array.isArray(pub?.fields) ? pub.fields : [];
-  const special = fields.find((f) => isObj(f) && f.kind !== 'normal' && Array.isArray(f.players) && f.players.includes(playerId) && f.live !== false);
+  const special = fields.find(
+    (f) =>
+      isObj(f) && f.kind !== 'normal' && Array.isArray(f.players) && f.players.includes(playerId) && f.live !== false,
+  );
   if (special) return special.fieldId;
   const me = sortedPlayers(pub).find((p) => p.playerId === playerId);
   if (me && typeof me.fieldId === 'string' && me.fieldId) return me.fieldId;
@@ -30,7 +32,9 @@ export function homeFieldId(pub, playerId) {
  * @returns {string|null}
  */
 export function cycleField(fields, current, dir = 1) {
-  const list = (Array.isArray(fields) ? fields : []).filter((f) => isObj(f) && typeof f.fieldId === 'string' && f.live !== false);
+  const list = (Array.isArray(fields) ? fields : []).filter(
+    (f) => isObj(f) && typeof f.fieldId === 'string' && f.live !== false,
+  );
   if (list.length === 0) return null;
   const i = list.findIndex((f) => f.fieldId === current);
   if (i < 0) return list[0].fieldId;

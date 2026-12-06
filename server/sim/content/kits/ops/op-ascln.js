@@ -62,7 +62,12 @@ const MISS_PRIORITY = 290;
 export const DREAD_TAG = 'ascln:dread';
 const ANY = Object.freeze({ canHitFly: true });
 /** The four tiles next to her (offsets: direction does not matter). */
-const ADJ4 = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+const ADJ4 = Object.freeze([
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** Buff key of her 死亡拘审 on an enemy (one per 阿斯卡纶). */
@@ -76,7 +81,10 @@ export function addDread(battle, src, e, tb) {
   if (!e || !e.alive || e.side !== 'enemy' || !hasHp(e)) return null;
   const key = dreadKey(src);
   const max = Math.max(1, Math.floor(num(tb.max_stack_cnt, 3)));
-  const ms = Math.abs(num(tb.move_speed)), dur = num(tb.debuff_duration, 25), iv = num(tb.interval, 1), ratio = num(tb.atk_ratio);
+  const ms = Math.abs(num(tb.move_speed)),
+    dur = num(tb.debuff_duration, 25),
+    iv = num(tb.interval, 1),
+    ratio = num(tb.atk_ratio);
   if (!(dur > 0)) return null;
   const old = e.findBuff(key);
   const n = Math.min(max, (old?.data?.n ?? 0) + 1);
@@ -90,12 +98,29 @@ export function addDread(battle, src, e, tb) {
     return old;
   }
   return battle.addBuff(e, {
-    key, duration: dur, mods, source: src, interval: iv > 0 ? iv : 1, data: { n }, tags: ['talent', 'dot'],
+    key,
+    duration: dur,
+    mods,
+    source: src,
+    interval: iv > 0 ? iv : 1,
+    data: { n },
+    tags: ['talent', 'dot'],
     onTick: ({ battle: b, unit: t, buff }) => {
-      if (!up(src)) { b.removeBuff(t, buff); return; }
+      if (!up(src)) {
+        b.removeBuff(t, buff);
+        return;
+      }
       if (!(ratio > 0)) return;
-      b.dealDamage({ source: src, target: t, amount: src.s.atk * ratio * buff.data.n, type: 'arts',
-        attackType: 'BUFF', applyWay: 'MELEE', dodgeMode: 'ignore', tags: ['talent', 'dot', DREAD_TAG] });
+      b.dealDamage({
+        source: src,
+        target: t,
+        amount: src.s.atk * ratio * buff.data.n,
+        type: 'arts',
+        attackType: 'BUFF',
+        applyWay: 'MELEE',
+        dodgeMode: 'ignore',
+        tags: ['talent', 'dot', DREAD_TAG],
+      });
     },
   });
 }
@@ -115,11 +140,22 @@ function missCut(st, e, type) {
 }
 
 function missHit(battle, st, ctx) {
-  const e = ctx.source, d = ctx.dmg;
-  if (!e || e.side !== 'enemy' || e.isFlying || !d || !d.isAttack || d.cancel || (d.type !== 'phys' && d.type !== 'arts')) return;
+  const e = ctx.source,
+    d = ctx.dmg;
+  if (
+    !e ||
+    e.side !== 'enemy' ||
+    e.isFlying ||
+    !d ||
+    !d.isAttack ||
+    d.cancel ||
+    (d.type !== 'phys' && d.type !== 'arts')
+  )
+    return;
   // one roll per attack: every damage instance of it shares the first instance's result
   const prev = d.attackId ? st.last.get(e) : null;
-  let miss, first = false;
+  let miss,
+    first = false;
   if (prev && prev.id === d.attackId) miss = prev.miss;
   else {
     first = true;
@@ -133,7 +169,9 @@ function missHit(battle, st, ctx) {
   const t = ctx.target;
   if (t) battle.fx('dodge', { x: t.x, y: t.y, id: t.id });
   // 敌人未命中自身: the 阿斯卡纶 it aimed at heals (once per missed attack)
-  if (first && t) for (const s of st.srcs) if (s.unit === t && up(t) && s3On(t) && s.heal > 0) battle.heal(t, t, t.s.maxHp * s.heal, { self: true });
+  if (first && t)
+    for (const s of st.srcs)
+      if (s.unit === t && up(t) && s3On(t) && s.heal > 0) battle.heal(t, t, t.s.maxHp * s.heal, { self: true });
 }
 
 function installMiss(battle, unit, phys, arts, heal) {
@@ -150,9 +188,12 @@ function installMiss(battle, unit, phys, arts, heal) {
 
 export default {
   char_4132_ascln: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const hidden = moduleBb(chess);
     const dodge = num(traitBb(chess).prob, 0.5);
     const picked = chess?.skill?.skillId ?? null;
@@ -161,7 +202,13 @@ export default {
         // 伏击客: the dodge; the taunt level −1 is in her stats (no second −1)
         install(battle, unit) {
           const p = num(unit.profile?.dodge, dodge);
-          if (p > 0) battle.addBuff(unit, { key: 'trait:stalker', mods: { dodgePhys: p, dodgeArts: p }, persist: true, allowDead: true });
+          if (p > 0)
+            battle.addBuff(unit, {
+              key: 'trait:stalker',
+              mods: { dodgePhys: p, dodgeArts: p },
+              persist: true,
+              allowDead: true,
+            });
         },
       },
       skills: {
@@ -180,80 +227,171 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 死亡拘审 (+ AMB-Y stage 3: a heal when an enemy carrying it is knocked out)
-          battle.on('damaged', (ctx) => {
-            const d = ctx.dmg, e = ctx.target;
-            if (ctx.source !== unit || !up(unit) || !d || !d.isAttack || !e || e.side !== 'enemy' || d.type === 'element') return;
-            addDread(battle, unit, e, t0);
-          }, { owner: unit });
-          const key = dreadKey(unit);
-          battle.on('death', (ctx) => {
-            const u = ctx.unit;
-            if (u === unit) { // 自身退场后，所有已施加的本天赋效果将立刻结束
-              for (const e of battle.enemies) if (e.findBuff(key)) battle.removeBuff(e, key);
-              return;
-            }
-            const hr = num(t0.hp_ratio);
-            if (hr > 0 && u.side === 'enemy' && ctx.reason === 'killed' && up(unit) && u.findBuff(key)) battle.heal(unit, unit, unit.s.maxHp * hr, { self: true });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 噬光残影: ASPD +10, +6 with 高台 among the four tiles next to her
-          const base = num(t1.attack_speed), add = num(t1.attack_speed_add), cnt = Math.max(1, Math.floor(num(t1.cnt, 1)));
-          const KEY = 'talent:ascln:shadow';
-          const apply = (r, c) => {
-            let n = 0;
-            for (const [dr, dc] of ADJ4) {
-              const rr = r + dr, cc = c + dc;
-              if (battle.grid.inBounds(rr, cc) && battle.grid.tile(rr, cc).height === 'HIGH') n++;
-            }
-            const v = base + (n >= cnt ? add : 0);
-            if (v) battle.addBuff(unit, { key: KEY, mods: { aspd: v }, persist: true, allowDead: true, tags: ['talent'], data: { high: n } });
-          };
-          apply(unit.homeR ?? unit.tileR, unit.homeC ?? unit.tileC);
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) apply(unit.tileR, unit.tileC); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 死亡拘审 (+ AMB-Y stage 3: a heal when an enemy carrying it is knocked out)
+            battle.on(
+              'damaged',
+              (ctx) => {
+                const d = ctx.dmg,
+                  e = ctx.target;
+                if (
+                  ctx.source !== unit ||
+                  !up(unit) ||
+                  !d ||
+                  !d.isAttack ||
+                  !e ||
+                  e.side !== 'enemy' ||
+                  d.type === 'element'
+                )
+                  return;
+                addDread(battle, unit, e, t0);
+              },
+              { owner: unit },
+            );
+            const key = dreadKey(unit);
+            battle.on(
+              'death',
+              (ctx) => {
+                const u = ctx.unit;
+                if (u === unit) {
+                  // 自身退场后，所有已施加的本天赋效果将立刻结束
+                  for (const e of battle.enemies) if (e.findBuff(key)) battle.removeBuff(e, key);
+                  return;
+                }
+                const hr = num(t0.hp_ratio);
+                if (hr > 0 && u.side === 'enemy' && ctx.reason === 'killed' && up(unit) && u.findBuff(key))
+                  battle.heal(unit, unit, unit.s.maxHp * hr, { self: true });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 噬光残影: ASPD +10, +6 with 高台 among the four tiles next to her
+            const base = num(t1.attack_speed),
+              add = num(t1.attack_speed_add),
+              cnt = Math.max(1, Math.floor(num(t1.cnt, 1)));
+            const KEY = 'talent:ascln:shadow';
+            const apply = (r, c) => {
+              let n = 0;
+              for (const [dr, dc] of ADJ4) {
+                const rr = r + dr,
+                  cc = c + dc;
+                if (battle.grid.inBounds(rr, cc) && battle.grid.tile(rr, cc).height === 'HIGH') n++;
+              }
+              const v = base + (n >= cnt ? add : 0);
+              if (v)
+                battle.addBuff(unit, {
+                  key: KEY,
+                  mods: { aspd: v },
+                  persist: true,
+                  allowDead: true,
+                  tags: ['talent'],
+                  data: { high: n },
+                });
+            };
+            apply(unit.homeR ?? unit.tileR, unit.homeC ?? unit.tileC);
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) apply(unit.tileR, unit.tileC);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // AMB-X: every enemy of her range moves ×(1 + move_speed) (one slow per 阿斯卡纶: they stack — PRTS)
         const mx = num(hidden.move_speed);
         if (mx < 0) {
           const key = `ascln:ambx#${unit.id}`;
-          battle.every(AURA_IV, () => {
-            if (!up(unit)) return;
-            for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) battle.addBuff(e, { key, duration: AURA_DUR, mods: { moveMul: Math.max(0, 1 + mx) }, source: unit, tags: ['module'] });
-          }, { owner: unit, immediate: true });
+          battle.every(
+            AURA_IV,
+            () => {
+              if (!up(unit)) return;
+              for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, ANY))
+                battle.addBuff(e, {
+                  key,
+                  duration: AURA_DUR,
+                  mods: { moveMul: Math.max(0, 1 + mx) },
+                  source: unit,
+                  tags: ['module'],
+                });
+            },
+            { owner: unit, immediate: true },
+          );
         }
         if (picked === S2) {
-          const ms = Math.abs(num(b2.move_speed)), radius = num(b2.range_radius, 1.3);
+          const ms = Math.abs(num(b2.move_speed)),
+            radius = num(b2.range_radius, 1.3);
           const slow = () => {
             if (!up(unit) || !unit.skill?.active) return;
             for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) {
-              battle.applyStrongest(e, 'ascln:s2slow', { duration: AURA_DUR, value: ms, mods: (v) => ({ moveMul: Math.max(0, 1 - v) }), source: unit });
+              battle.applyStrongest(e, 'ascln:s2slow', {
+                duration: AURA_DUR,
+                value: ms,
+                mods: (v) => ({ moveMul: Math.max(0, 1 - v) }),
+                source: unit,
+              });
             }
           };
           if (ms > 0) {
-            battle.on('skillStart', (ctx) => { if (ctx.unit === unit) slow(); }, { owner: unit });
+            battle.on(
+              'skillStart',
+              (ctx) => {
+                if (ctx.unit === unit) slow();
+              },
+              { owner: unit },
+            );
             battle.every(AURA_IV, slow, { owner: unit });
           }
           // a ground enemy of her range knocked out ⇒ one 死亡拘审 layer on the selectable ground enemies within the radius
-          battle.on('death', (ctx) => {
-            const v = ctx.unit;
-            if (ctx.reason !== 'killed' || !v || v.side !== 'enemy' || v.isFlying || !up(unit) || !unit.skill?.active || !unit.rangeKeySet || !bodyInRange(v, unit.rangeKeySet)) return;
-            battle.fx('aoe', { x: v.x, y: v.y, radius, id: unit.id, skill: 'ascln:endowment' });
-            for (const e of battle.foesInRadius(v.x, v.y, radius, true)) {
-              if (e !== v && !e.isFlying && canTargetEnemy(unit, e, ANY)) addDread(battle, unit, e, t0);
-            }
-          }, { owner: unit });
+          battle.on(
+            'death',
+            (ctx) => {
+              const v = ctx.unit;
+              if (
+                ctx.reason !== 'killed' ||
+                !v ||
+                v.side !== 'enemy' ||
+                v.isFlying ||
+                !up(unit) ||
+                !unit.skill?.active ||
+                !unit.rangeKeySet ||
+                !bodyInRange(v, unit.rangeKeySet)
+              )
+                return;
+              battle.fx('aoe', { x: v.x, y: v.y, radius, id: unit.id, skill: 'ascln:endowment' });
+              for (const e of battle.foesInRadius(v.x, v.y, radius, true)) {
+                if (e !== v && !e.isFlying && canTargetEnemy(unit, e, ANY)) addDread(battle, unit, e, t0);
+              }
+            },
+            { owner: unit },
+          );
         }
         if (picked === S3) {
           const heal = num(b3['attack@hp_ratio']);
-          installMiss(battle, unit, Math.abs(num(b3['attack@damage_hitrate_physical'])), Math.abs(num(b3['attack@damage_hitrate_magical'])), heal);
+          installMiss(
+            battle,
+            unit,
+            Math.abs(num(b3['attack@damage_hitrate_physical'])),
+            Math.abs(num(b3['attack@damage_hitrate_magical'])),
+            heal,
+          );
           // 自身闪避时回复…最大生命值
           if (heal > 0) {
-            battle.on('dodge', (ctx) => {
-              if (ctx.target !== unit || !up(unit) || !s3On(unit) || !ctx.source || ctx.source.side !== 'enemy') return;
-              battle.heal(unit, unit, unit.s.maxHp * heal, { self: true });
-            }, { owner: unit });
+            battle.on(
+              'dodge',
+              (ctx) => {
+                if (ctx.target !== unit || !up(unit) || !s3On(unit) || !ctx.source || ctx.source.side !== 'enemy')
+                  return;
+                battle.heal(unit, unit, unit.s.maxHp * heal, { self: true });
+              },
+              { owner: unit },
+            );
           }
         }
       },

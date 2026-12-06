@@ -36,39 +36,74 @@ const { tileKey } = await import('../../server/match/board.js');
 await data.loadAll('chess', 'bonds', 'assets', 'config');
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   if (typeof v.type === 'function' && !v.props?.children) return;
   yield* walk(v.props?.children);
 }
 const hasClass = (v, c) => typeof v?.props?.class === 'string' && v.props.class.split(/\s+/).includes(c);
-const textOf = (v) => [...walk(v)].flatMap((n) => (Array.isArray(n.props?.children) ? n.props.children : [n.props?.children])).filter((x) => typeof x === 'string' || typeof x === 'number').join('');
+const textOf = (v) =>
+  [...walk(v)]
+    .flatMap((n) => (Array.isArray(n.props?.children) ? n.props.children : [n.props?.children]))
+    .filter((x) => typeof x === 'string' || typeof x === 'number')
+    .join('');
 const chipOf = (vnode, bondId) => [...walk(vnode)].find((v) => v.props?.['data-bond'] === bondId);
 
-const OFF_FUNNY = ['lateranoShip', 'egirShip', 'kazimierzShip', 'skillfulShip', 'arcaneShip', 'miraShip', 'investShip', 'raidShip', 'soloShip', 'suntShip'];
+const OFF_FUNNY = [
+  'lateranoShip',
+  'egirShip',
+  'kazimierzShip',
+  'skillfulShip',
+  'arcaneShip',
+  'miraShip',
+  'investShip',
+  'raidShip',
+  'soloShip',
+  'suntShip',
+];
 
 test('modeOffBonds: 标准 (single and multi) switches off the 10 official inactive bonds, 奥术 included; 险境+ none', () => {
-  for (const id of ['mode_single_funny', 'mode_multi_funny']) assert.deepEqual([...modeOffBonds(getMode(id))].sort(), [...OFF_FUNNY].sort(), id);
-  for (const id of ['mode_single_normal', 'mode_multi_hard', 'mode_single_abyss']) assert.equal(modeOffBonds(getMode(id)).size, 0, id);
+  for (const id of ['mode_single_funny', 'mode_multi_funny'])
+    assert.deepEqual([...modeOffBonds(getMode(id))].sort(), [...OFF_FUNNY].sort(), id);
+  for (const id of ['mode_single_normal', 'mode_multi_hard', 'mode_single_abyss'])
+    assert.equal(modeOffBonds(getMode(id)).size, 0, id);
   assert.equal(modeOffBonds(null).size, 0);
 });
 
 test('a real 标准 match: 奥术 operators are buyable, three on the board never activate the bond — and the card chips say so', () => {
   const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 3 }).start();
   h.toPrep(1);
-  const m = h.m, ps = h.ps('p_0');
+  const m = h.m,
+    ps = h.ps('p_0');
   const members = DATA.bonds.arcaneShip.visibleMembers.filter((id) => m.pool.has(id) && !m.bannedChess.includes(id));
-  assert.deepEqual(members.map((id) => DATA.chess[id].name), ['深靛', '洛洛', '阿罗玛', '夕', '圣聆初雪'], 'members kept in the pool by their other bond');
+  assert.deepEqual(
+    members.map((id) => DATA.chess[id].name),
+    ['深靛', '洛洛', '阿罗玛', '夕', '圣聆初雪'],
+    'members kept in the pool by their other bond',
+  );
   ps.board.clear();
   const used = new Set();
-  for (const id of members.slice(0, 3)) { const t = legalTileFor(m, ps, id, used); used.add(tileKey(t[0], t[1])); give(m, ps, id, 'board', t); }
+  for (const id of members.slice(0, 3)) {
+    const t = legalTileFor(m, ps, id, used);
+    used.add(tileKey(t[0], t[1]));
+    give(m, ps, id, 'board', t);
+  }
   ps.recompute();
   assert.equal(ps.bonds.arcaneShip, undefined, 'official: the mode never activates 奥术 — not in the battle state');
   const priv = ps.privateView();
   const arc = priv.bonds.find((b) => b.bondId === 'arcaneShip');
-  assert.ok(arc && arc.off === true && arc.active === false && arc.tier === 0 && arc.count === 3, 'the view lists the members as a grey 本局禁用 disc');
-  assert.ok(priv.bonds.slice(priv.bonds.findIndex((b) => b.off)).every((b) => b.off), 'off entries come last');
+  assert.ok(
+    arc && arc.off === true && arc.active === false && arc.tier === 0 && arc.count === 3,
+    'the view lists the members as a grey 本局禁用 disc',
+  );
+  assert.ok(
+    priv.bonds.slice(priv.bonds.findIndex((b) => b.off)).every((b) => b.off),
+    'off entries come last',
+  );
   const off = modeOffBonds(getMode(m.modeId));
   // without the mode's off set the chip would read the new entry as an ordinary inactive bond (在场 3/3，未激活)
   const bare = chipOf(BondChips({ bondIds: DATA.chess[members[0]].bonds, bonds: priv.bonds }), 'arcaneShip');
@@ -87,14 +122,32 @@ test('a real 标准 match: 奥术 operators are buyable, three on the board neve
 test('shop / reward card: a mode-disabled bond tag is struck through with the 本局禁用 title; others unchanged', () => {
   const id = 'chess_char_1_17_a'; // 深靛: 奥术 / 精准
   const slot = { kind: 'chess', id, price: 1, basePrice: 1 };
-  const tags = (offBonds) => [...walk(ChessCard({ slot, idx: 0, priv: { funds: 9, hand: [], board: [], temp: [] }, onBuy() {}, onDetail() {}, offBonds }))].filter((v) => hasClass(v, 'scard__bond'));
+  const tags = (offBonds) =>
+    [
+      ...walk(
+        ChessCard({
+          slot,
+          idx: 0,
+          priv: { funds: 9, hand: [], board: [], temp: [] },
+          onBuy() {},
+          onDetail() {},
+          offBonds,
+        }),
+      ),
+    ].filter((v) => hasClass(v, 'scard__bond'));
   const on = tags(modeOffBonds(getMode('mode_single_funny')));
   assert.equal(on.length, 2);
   assert.ok(hasClass(on[0], 'is-off'), '奥术 struck');
   assert.equal(on[0].props.title, '奥术：本局禁用（该盟约不会激活）');
   assert.ok(!hasClass(on[1], 'is-off'), '精准 enabled');
-  assert.ok(tags(modeOffBonds(getMode('mode_single_normal'))).every((v) => !hasClass(v, 'is-off')), '险境: nothing off');
-  assert.ok(tags(null).every((v) => !hasClass(v, 'is-off')), 'no set: as before');
+  assert.ok(
+    tags(modeOffBonds(getMode('mode_single_normal'))).every((v) => !hasClass(v, 'is-off')),
+    '险境: nothing off',
+  );
+  assert.ok(
+    tags(null).every((v) => !hasClass(v, 'is-off')),
+    'no set: as before',
+  );
 });
 
 test('bond popup: 本局禁用 instead of 未激活, a note, and no misleading member count or 当前效果 numbers', () => {
@@ -118,13 +171,19 @@ test('the game screen hands the mode-disabled set to the shop bar, the detail ca
   assert.match(src, /const offBonds = modeOffBonds\(getMode\(pub\?\.modeId\)\)/);
   assert.match(src, /<\$\{ShopBar\}[\s\S]*?offBonds=\$\{offBonds\}/);
   assert.match(src, /<\$\{DetailPanel\}[\s\S]*?offBonds=\$\{offBonds\}/);
-  assert.match(src, /<\$\{bondOpen\?\.from === 'info' \? MatchBondDialog : BondPopup\}[\s\S]*?off=\$\{offBonds\.has\(bondPop\.bondId\)\}/);
+  assert.match(
+    src,
+    /<\$\{bondOpen\?\.from === 'info' \? MatchBondDialog : BondPopup\}[\s\S]*?off=\$\{offBonds\.has\(bondPop\.bondId\)\}/,
+  );
 });
 
 test('the bond popup closes on outside presses, while its own region and toggle triggers handle themselves', () => {
   const src = read('public/js/screens/game.js');
   assert.match(src, /const screen = hudElRef\.current\?\.parentElement/);
-  assert.match(src, /if \(!live\.current\.bondOpen \|\| e\.target\?\.closest\?\.\('\.bpop, \.bslot, \.dbond, \.ibond'\)\) return;\s+setBondOpen\(null\)/);
+  assert.match(
+    src,
+    /if \(!live\.current\.bondOpen \|\| e\.target\?\.closest\?\.\('\.bpop, \.bslot, \.dbond, \.ibond'\)\) return;\s+setBondOpen\(null\)/,
+  );
   assert.match(src, /screen\.addEventListener\('pointerdown', onDown, true\)/);
   assert.match(src, /screen\.removeEventListener\('pointerdown', onDown, true\)/);
 });
@@ -142,7 +201,8 @@ test('hidden-layer bonds show activation and tiers without a stack badge or laye
     assert.equal(disc.props.active, true);
     assert.equal(disc.props.tier, 1);
   }
-  const disc = [...walk(BondStrip({ bonds: [{ bondId: 'yanShip', active: true, layers: 12 }], onOpen() {} }))]
-    .find((v) => v.props?.name === DATA.bonds.yanShip.name);
+  const disc = [...walk(BondStrip({ bonds: [{ bondId: 'yanShip', active: true, layers: 12 }], onOpen() {} }))].find(
+    (v) => v.props?.name === DATA.bonds.yanShip.name,
+  );
   assert.equal(disc.props.layers, 12, 'stacking bonds keep their badge');
 });

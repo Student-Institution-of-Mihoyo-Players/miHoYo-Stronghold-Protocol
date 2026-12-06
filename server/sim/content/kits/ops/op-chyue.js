@@ -47,9 +47,29 @@ const S1 = 'skchr_chyue_1';
 const S2 = 'skchr_chyue_2';
 const S3 = 'skchr_chyue_3';
 /** S2's 技能范围 when the data carries none (x-4: the 8 tiles around him and his own). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** His range after the S3 【变身】 (PRTS 备注 "攻击范围扩大至 x-6"; range_table x-6). */
-const X6 = Object.freeze([[2, 0], [1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]);
+const X6 = Object.freeze([
+  [2, 0],
+  [1, 0],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-2, 0],
+]);
 /** S3 "溅射半径0.8" (PRTS 备注). */
 const S3_SPLASH = 0.8;
 /** S2 浮空 "持续2s" (PRTS 备注; chyue_s_2_levitate lifeTime 2). */
@@ -64,23 +84,34 @@ const marked = (unit, e) => !!e.findBuff(markKey(unit));
 export default {
   char_2024_chyue: (bb, chess, def) => {
     const tb = traitBb(chess);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const hb = moduleBb(chess);   // FGT-X stage 3: sp when the skill killed nobody
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const hb = moduleBb(chess); // FGT-X stage 3: sp when the skill killed nobody
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const picked = def?.skill?.id ?? chess?.skill?.skillId ?? null;
     const castCnt = Math.max(1, Math.floor(num(b3.cast_cnt, 5)));
     const mark = (battle, unit, e) => {
-      if (hasHp(e)) battle.addBuff(e, { key: markKey(unit), duration: num(t0.up_duration, 2.5), refresh: 'replace', source: unit, tags: ['talent'] });
+      if (hasHp(e))
+        battle.addBuff(e, {
+          key: markKey(unit),
+          duration: num(t0.up_duration, 2.5),
+          refresh: 'replace',
+          source: unit,
+          tags: ['talent'],
+        });
     };
     /** 万象为宾: the SP of a finished skill / segment (a kill by his skill damage: sp, else the FGT-X stage 3 part). */
     const settle = (unit) => {
       const killed = !!unit.mem.chyueKilled;
       unit.mem.chyueKilled = false;
       const n = killed ? num(t1.sp) : num(hb.sp);
-      if (n > 0 && up(unit) && unit.skill) unit.skill.gainSp(n, 'init');   // ModifySp forceFlag: 阻回 does not stop it
+      if (n > 0 && up(unit) && unit.skill) unit.skill.gainSp(n, 'init'); // ModifySp forceFlag: 阻回 does not stop it
     };
-    const s2Keys = (unit) => absoluteRangeKeys(s2?.rangeGrid?.length ? s2.rangeGrid : X4, unit.tileR, unit.tileC, unit.dir, 0);
+    const s2Keys = (unit) =>
+      absoluteRangeKeys(s2?.rangeGrid?.length ? s2.rangeGrid : X4, unit.tileR, unit.tileC, unit.dir, 0);
     /** S2's second segment (SecAttack). */
     const secondSegment = (battle, unit, seq) => {
       if (!up(unit) || unit.deploySeq !== seq) return;
@@ -91,7 +122,12 @@ export default {
       for (const e of lifted) {
         for (const b of e.buffs.slice()) if (b.flags && b.flags.levitate) battle.removeBuff(e, b);
         if (!e.alive) continue;
-        battle.dealDamage(unit, e, { amount: atk * num(b2.atk_scale_down, 1), type: 'phys', isSkill: true, tags: ['skill'] });
+        battle.dealDamage(unit, e, {
+          amount: atk * num(b2.atk_scale_down, 1),
+          type: 'phys',
+          isSkill: true,
+          tags: ['skill'],
+        });
         mark(battle, unit, e);
       }
       settle(unit);
@@ -112,47 +148,66 @@ export default {
             // 蓄力: the cast took one charge of a full stack ⇒ the rest goes too and the strike lands `times` times
             const full = skill.maxCharges > 1 && skill.charges === skill.maxCharges - 1;
             unit.mem.chyueS1Hits = full ? Math.max(1, Math.floor(num(b1.times, skill.maxCharges))) : 1;
-            if (full) { skill.charges = 0; skill.sp = 0; }
+            if (full) {
+              skill.charges = 0;
+              skill.sp = 0;
+            }
           },
-          onEnd({ unit }) { unit.mem.chyueS1Hits = 1; settle(unit); },
+          onEnd({ unit }) {
+            unit.mem.chyueS1Hits = 1;
+            settle(unit);
+          },
         },
         [S2]: {
           kind: num(s2?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           onStart({ battle, unit }) {
             unit.mem.chyueKilled = false;
             const foes = battle.enemiesInKeys(s2Keys(unit), unit, { canHitFly: true });
-            sortEnemyTargets(battle, unit, foes, null);   // the ones he blocks first, then aggro
-            foes.sort((a, b) => (marked(unit, b) ? 1 : 0) - (marked(unit, a) ? 1 : 0));   // his marked ones before them (stable)
+            sortEnemyTargets(battle, unit, foes, null); // the ones he blocks first, then aggro
+            foes.sort((a, b) => (marked(unit, b) ? 1 : 0) - (marked(unit, a) ? 1 : 0)); // his marked ones before them (stable)
             const atk = unit.s.atk;
             battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1.5, id: unit.id, skill: 'chyue:whisk' });
             for (const e of foes.slice(0, Math.max(1, Math.floor(num(b2.max_target, 4))))) {
               if (!e.alive) continue;
               const lift = marked(unit, e);
-              battle.dealDamage(unit, e, { amount: atk * num(b2.atk_scale, 1), type: 'phys', isSkill: true, tags: ['skill'] });
+              battle.dealDamage(unit, e, {
+                amount: atk * num(b2.atk_scale, 1),
+                type: 'phys',
+                isSkill: true,
+                tags: ['skill'],
+              });
               if (lift && e.alive) battle.applyStatus(e, 'levitate', { duration: S2_LEVITATE, source: unit });
             }
             const seq = unit.deploySeq;
             battle.after(S2_SECOND_DELAY, () => secondSegment(battle, unit, seq), { owner: unit });
           },
-          onEnd({ unit }) { settle(unit); },
+          onEnd({ unit }) {
+            settle(unit);
+          },
         },
         [S3]: {
           kind: 'instant',
           attack: {
-            atkScale: num(b3.atk_scale, 1), splashRadius: S3_SPLASH, hitsFn: () => 1,
+            atkScale: num(b3.atk_scale, 1),
+            splashRadius: S3_SPLASH,
+            hitsFn: () => 1,
             onHit({ battle, unit, target, x, y }) {
               if (!unit.mem.chyueAwake) return;
               // after the 【变身】 the strike lands once more: its target and the ground enemies within 0.8 of it
               const amount = unit.s.atk * num(b3.atk_scale, 1);
-              const cx = target ? target.x : x, cy = target ? target.y : y;
-              if (target && target.alive) battle.dealDamage(unit, target, { amount, type: 'phys', isSkill: true, tags: ['skill'] });
+              const cx = target ? target.x : x,
+                cy = target ? target.y : y;
+              if (target && target.alive)
+                battle.dealDamage(unit, target, { amount, type: 'phys', isSkill: true, tags: ['skill'] });
               for (const e of battle.foesInRadius(cx, cy, S3_SPLASH, true)) {
                 if (e === target || !e.alive || e.isFlying || e.s.flags.untargetable) continue;
                 battle.dealDamage(unit, e, { amount, type: 'phys', isSkill: true, isSplash: true, tags: ['skill'] });
               }
             },
           },
-          onStart({ unit }) { unit.mem.chyueCasts = (unit.mem.chyueCasts || 0) + 1; },
+          onStart({ unit }) {
+            unit.mem.chyueCasts = (unit.mem.chyueCasts || 0) + 1;
+          },
           onEnd({ battle, unit }) {
             settle(unit);
             if (!unit.mem.chyueAwake && unit.mem.chyueCasts >= castCnt && up(unit)) awaken(battle, unit);
@@ -160,51 +215,117 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 止戈
-          const p = num(t0.prob), scale = num(t0.damage_scale, 1);
-          if (scale !== 1) onHitBy(battle, unit, ({ target, dmg }) => { if (marked(unit, target)) dmg.mul *= scale; });
-          if (!(p > 0)) return;
-          battle.on('damaged', (c) => {
-            const e = c.target, d = c.dmg;
-            if (c.source !== unit || !e || e.side !== 'enemy' || !d || !d.isAttack || d.isSkill || isHpLoss(d) || c.type === 'element' || !hasHp(e)) return;
-            if (battle.rng.chance(p)) mark(battle, unit, e);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 万象为宾: a kill by his skill damage, for the running skill / segment (settle)
-          battle.on('damaged', (c) => {
-            if (c.source === unit && c.dmg && c.dmg.isSkill && c.target && c.target.side === 'enemy' && !hasHp(c.target)) unit.mem.chyueKilled = true;
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 止戈
+            const p = num(t0.prob),
+              scale = num(t0.damage_scale, 1);
+            if (scale !== 1)
+              onHitBy(battle, unit, ({ target, dmg }) => {
+                if (marked(unit, target)) dmg.mul *= scale;
+              });
+            if (!(p > 0)) return;
+            battle.on(
+              'damaged',
+              (c) => {
+                const e = c.target,
+                  d = c.dmg;
+                if (
+                  c.source !== unit ||
+                  !e ||
+                  e.side !== 'enemy' ||
+                  !d ||
+                  !d.isAttack ||
+                  d.isSkill ||
+                  isHpLoss(d) ||
+                  c.type === 'element' ||
+                  !hasHp(e)
+                )
+                  return;
+                if (battle.rng.chance(p)) mark(battle, unit, e);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 万象为宾: a kill by his skill damage, for the running skill / segment (settle)
+            battle.on(
+              'damaged',
+              (c) => {
+                if (
+                  c.source === unit &&
+                  c.dmg &&
+                  c.dmg.isSkill &&
+                  c.target &&
+                  c.target.side === 'enemy' &&
+                  !hasHp(c.target)
+                )
+                  unit.mem.chyueKilled = true;
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       // the S3 【变身】's double hit (normal attacks only: S1 / S3 strikes set their own hits)
       trait: picked === S3 ? { hitsFn: (b, u) => (u.mem.chyueAwake ? 2 : 1) } : undefined,
       install(battle, unit) {
         // FGT-X 物理闪避 / FGT-Y 生命值高于50%时攻击速度+10
         if (num(tb.prob) > 0) statBuff(battle, unit, 'trait:chyue:dodge', { dodgePhys: num(tb.prob) });
-        if (num(tb.attack_speed)) toggleBuff(battle, unit, 'trait:chyue:aspd', () => unit.hpRatio > num(tb.hp_ratio, 0.5), { aspd: num(tb.attack_speed) });
+        if (num(tb.attack_speed))
+          toggleBuff(battle, unit, 'trait:chyue:aspd', () => unit.hpRatio > num(tb.hp_ratio, 0.5), {
+            aspd: num(tb.attack_speed),
+          });
         // every deployment starts untransformed with no cast counted (每次部署单独计算)
-        battle.on('deploy', ({ unit: u }) => {
-          if (u !== unit) return;
-          unit.mem.chyueCasts = 0;
-          unit.mem.chyueAwake = false;
-          unit.mem.chyueS1Hits = 1;
-          unit.mem.chyueKilled = false;
-          const own = unit.def?.rangeGrid;
-          if (own && unit.rangeGrid !== own) { unit.rangeGrid = own; battle.refreshRange(unit); }
-        }, { owner: unit });
+        battle.on(
+          'deploy',
+          ({ unit: u }) => {
+            if (u !== unit) return;
+            unit.mem.chyueCasts = 0;
+            unit.mem.chyueAwake = false;
+            unit.mem.chyueS1Hits = 1;
+            unit.mem.chyueKilled = false;
+            const own = unit.def?.rangeGrid;
+            if (own && unit.rangeGrid !== own) {
+              unit.rangeGrid = own;
+              battle.refreshRange(unit);
+            }
+          },
+          { owner: unit },
+        );
         if (picked !== S3) return;
         // 【变身】: +1 SP per normal attack (阻回 ignored) and the self-cast the moment SP and a target are there
-        battle.on('attack', (c) => {
-          if (c.attacker === unit && !c.isSkill && unit.mem.chyueAwake && unit.skill) unit.skill.gainSp(1, 'init');
-        }, { owner: unit });
-        battle.on('tick', () => {
-          const sk = unit.skill;
-          if (!unit.mem.chyueAwake || !sk || !up(unit) || !unit.canAct || !sk.ready || sk.pending || unit.s.flags.silence) return;
-          const prof = battle.effectiveProfile(unit);
-          if (!battle.enemiesInKeys(unit.rangeKeys, unit, prof).length && !battle.blockedTargets(unit, prof).length) return;
-          if (!sk.activate('awake')) return;
-          if (battle.forceAttack(unit)) unit.atkCd = Math.max(unit.atkCd, unit.s.interval);
-        }, { owner: unit });
+        battle.on(
+          'attack',
+          (c) => {
+            if (c.attacker === unit && !c.isSkill && unit.mem.chyueAwake && unit.skill) unit.skill.gainSp(1, 'init');
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'tick',
+          () => {
+            const sk = unit.skill;
+            if (
+              !unit.mem.chyueAwake ||
+              !sk ||
+              !up(unit) ||
+              !unit.canAct ||
+              !sk.ready ||
+              sk.pending ||
+              unit.s.flags.silence
+            )
+              return;
+            const prof = battle.effectiveProfile(unit);
+            if (!battle.enemiesInKeys(unit.rangeKeys, unit, prof).length && !battle.blockedTargets(unit, prof).length)
+              return;
+            if (!sk.activate('awake')) return;
+            if (battle.forceAttack(unit)) unit.atkCd = Math.max(unit.atkCd, unit.s.interval);
+          },
+          { owner: unit },
+        );
       },
     };
   },

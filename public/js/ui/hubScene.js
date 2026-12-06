@@ -19,14 +19,15 @@ export const SCENE_IDS = HUB_SCENES.map((x) => x.id);
 // ---- the generated skyline (viewBox 1600×600, ground at the bottom) -------------------------------------------------
 function rng(seed) {
   let s = seed >>> 0;
-  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32;
 }
 /** A ridge profile by midpoint displacement: 65 points across the width. */
 function ridgePoints(seed, base, amp, rough) {
   const rnd = rng(seed);
   let pts = [base + (rnd() - 0.5) * amp, base + (rnd() - 0.5) * amp];
   let disp = amp;
-  while (pts.length < 65) { // loop-cap: doubles from 2 to 65 points in 6 passes
+  while (pts.length < 65) {
+    // loop-cap: doubles from 2 to 65 points in 6 passes
     const next = [];
     for (let i = 0; i < pts.length - 1; i++) next.push(pts[i], (pts[i] + pts[i + 1]) / 2 + (rnd() - 0.5) * disp);
     next.push(pts[pts.length - 1]);
@@ -71,18 +72,38 @@ const FORT = [
   'M945 350V318h1.6v32z',
   block(1020, 1046, 368, 440, 5, 5, 4),
 ].join('');
-const MASTS = [260, 1330].map((x) => {
-  const y = yAt(FAR, x);
-  return `M${x} ${y.toFixed(1)}V${(y - 46).toFixed(1)}h1.4V${y.toFixed(1)}zM${x - 5} ${(y - 30).toFixed(1)}h11.4v1.2h-11.4z`;
-}).join('');
+const MASTS = [260, 1330]
+  .map((x) => {
+    const y = yAt(FAR, x);
+    return `M${x} ${y.toFixed(1)}V${(y - 46).toFixed(1)}h1.4V${y.toFixed(1)}zM${x - 5} ${(y - 30).toFixed(1)}h11.4v1.2h-11.4z`;
+  })
+  .join('');
 const MAST_TOPS = [260, 1330].map((x) => [x + 0.7, yAt(FAR, x) - 47]);
-const BEACONS = [[791, 265, 2.4, 0], [945.8, 317, 2, 1.3], [598, 351, 1.6, 2.1], ...MAST_TOPS.map(([x, y], i) => [x, y, 1.6, 0.7 + i * 1.7])];
-const WINDOWS = [[771, 338], [808, 350], [786, 372], [594, 380], [944, 372], [1031, 386], [700, 410], [870, 412]];
+const BEACONS = [
+  [791, 265, 2.4, 0],
+  [945.8, 317, 2, 1.3],
+  [598, 351, 1.6, 2.1],
+  ...MAST_TOPS.map(([x, y], i) => [x, y, 1.6, 0.7 + i * 1.7]),
+];
+const WINDOWS = [
+  [771, 338],
+  [808, 350],
+  [786, 372],
+  [594, 380],
+  [944, 372],
+  [1031, 386],
+  [700, 410],
+  [870, 412],
+];
 
 const MOTES = (() => {
   const rnd = rng(0x5eed);
   return Array.from({ length: 26 }, () => ({
-    x: rnd() * 100, y: 28 + rnd() * 66, s: 1 + rnd() * 2.2, d: 14 + rnd() * 16, dl: rnd() * 30,
+    x: rnd() * 100,
+    y: 28 + rnd() * 66,
+    s: 1 + rnd() * 2.2,
+    d: 14 + rnd() * 16,
+    dl: rnd() * 30,
   }));
 })();
 const STARS = (() => {
@@ -117,14 +138,22 @@ export function HubScene({ theme }) {
       ${theme === 'night' || theme === 'frost' ? html`<path class="hub-bg__beam" d="M791 300L700 -300H776Z" fill="url(#hubBeam)" />` : null}
       <path class="hub-bg__fort" d=${FORT} />
       <g class="hub-bg__windows">${WINDOWS.map(([x, y], i) => html`<rect key=${i} x=${x} y=${y} width="3" height="5" style=${`--dl:${(i * 1.9) % 7}s`} />`)}</g>
-      <g class="hub-bg__beacons">${BEACONS.map(([x, y, r, dl], i) => html`<g key=${i} style=${`--dl:${dl}s`}>
-        <circle class="hub-bg__beacon-glow" cx=${x} cy=${y} r=${r * 4} /><circle cx=${x} cy=${y} r=${r} /></g>`)}</g>
+      <g class="hub-bg__beacons">${BEACONS.map(
+        ([x, y, r, dl], i) => html`<g key=${i} style=${`--dl:${dl}s`}>
+        <circle class="hub-bg__beacon-glow" cx=${x} cy=${y} r=${r * 4} /><circle cx=${x} cy=${y} r=${r} /></g>`,
+      )}</g>
       <path class="hub-bg__ridge hub-bg__ridge--mid" d=${area(MID)} />
       <rect x="0" y="430" width="1600" height="120" fill="url(#hubFog)" opacity=".7" />
       <path class="hub-bg__ridge hub-bg__ridge--near" d=${area(NEAR)} />
     </svg>
-    ${theme !== 'calm' ? html`<div class="hub-bg__motes">${MOTES.map((m, i) => html`<i key=${i} class="hub-bg__mote"
-      style=${`left:${m.x.toFixed(2)}%;top:${m.y.toFixed(2)}%;width:${m.s.toFixed(1)}px;height:${m.s.toFixed(1)}px;--d:${m.d.toFixed(1)}s;--dl:-${m.dl.toFixed(1)}s`}></i>`)}</div>` : null}
+    ${
+      theme !== 'calm'
+        ? html`<div class="hub-bg__motes">${MOTES.map(
+            (m, i) => html`<i key=${i} class="hub-bg__mote"
+      style=${`left:${m.x.toFixed(2)}%;top:${m.y.toFixed(2)}%;width:${m.s.toFixed(1)}px;height:${m.s.toFixed(1)}px;--d:${m.d.toFixed(1)}s;--dl:-${m.dl.toFixed(1)}s`}></i>`,
+          )}</div>`
+        : null
+    }
   </div>`;
 }
 

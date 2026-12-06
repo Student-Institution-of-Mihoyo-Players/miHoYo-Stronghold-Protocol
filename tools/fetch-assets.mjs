@@ -69,15 +69,37 @@ import { loadIndexes, localFxIndexPath } from './assets/cache.mjs';
 import { indexAudio, VOICE_DIRS } from './assets/audio.mjs';
 import { buildPlan, charModesFromIndex, VOICE_OPTIONAL_TREES } from './assets/plan.mjs';
 import {
-  processModels, findLocalEnemyModels, findLocalTokenModels, localSpineMeta, loadLocalSpines, LOCAL_ENEMY_SPINES_FILE,
-  LOCAL_TOKEN_SPINES_FILE, LOCAL_ENEMY_SPINE_DIR, LOCAL_TOKEN_SPINE_DIR,
+  processModels,
+  findLocalEnemyModels,
+  findLocalTokenModels,
+  localSpineMeta,
+  loadLocalSpines,
+  LOCAL_ENEMY_SPINES_FILE,
+  LOCAL_TOKEN_SPINES_FILE,
+  LOCAL_ENEMY_SPINE_DIR,
+  LOCAL_TOKEN_SPINE_DIR,
 } from './assets/spine.mjs';
-import { collectLeaves, downloadLeaves, resolveTemplate, totalBytes, contentHash, droppedEntries, MANIFEST_VERSION } from './assets/manifest.mjs';
+import {
+  collectLeaves,
+  downloadLeaves,
+  resolveTemplate,
+  totalBytes,
+  contentHash,
+  droppedEntries,
+  MANIFEST_VERSION,
+} from './assets/manifest.mjs';
 import { fontJobs, buildFonts } from './assets/fonts.mjs';
 import { statsTemplateJobs } from './assets/stats-template.mjs';
 import { skelParserAvailable } from './assets/skel.mjs';
 import { SourceVerifier } from './assets/source-verifier.mjs';
-import { versionAssetData, presentationUnion, addManifestEntries, versionAudioData, seasonMusicSpec, seasonMusicFiles } from './assets/versions.mjs';
+import {
+  versionAssetData,
+  presentationUnion,
+  addManifestEntries,
+  versionAudioData,
+  seasonMusicSpec,
+  seasonMusicFiles,
+} from './assets/versions.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = join(ROOT, 'public', 'assets');
@@ -91,14 +113,22 @@ const REPORT = join(CACHE, 'assets-report.json');
  */
 const LOCAL_SPINE_KINDS = {
   enemy: {
-    file: LOCAL_ENEMY_SPINES_FILE, dir: LOCAL_ENEMY_SPINE_DIR, find: findLocalEnemyModels, what: 'enemy',
-    about: 'Spine metadata of the enemy models only the local client has (tools/local-extract/extract.py ENEMY_SPINES); '
-      + 'data/assets.json enemies[id].spineLocal. Written by node tools/fetch-assets.mjs --local-spines (docs/ASSETS.md "Enemy aliases").',
+    file: LOCAL_ENEMY_SPINES_FILE,
+    dir: LOCAL_ENEMY_SPINE_DIR,
+    find: findLocalEnemyModels,
+    what: 'enemy',
+    about:
+      'Spine metadata of the enemy models only the local client has (tools/local-extract/extract.py ENEMY_SPINES); ' +
+      'data/assets.json enemies[id].spineLocal. Written by node tools/fetch-assets.mjs --local-spines (docs/ASSETS.md "Enemy aliases").',
   },
   token: {
-    file: LOCAL_TOKEN_SPINES_FILE, dir: LOCAL_TOKEN_SPINE_DIR, find: findLocalTokenModels, what: 'token',
-    about: 'Spine metadata of the token (summon) models only the local client has (tools/local-extract/extract.py TOKEN_SPINES); '
-      + 'data/assets.json tokens[id].spineLocal. Written by node tools/fetch-assets.mjs --local-spines (docs/ASSETS.md "Token models from the local client").',
+    file: LOCAL_TOKEN_SPINES_FILE,
+    dir: LOCAL_TOKEN_SPINE_DIR,
+    find: findLocalTokenModels,
+    what: 'token',
+    about:
+      'Spine metadata of the token (summon) models only the local client has (tools/local-extract/extract.py TOKEN_SPINES); ' +
+      'data/assets.json tokens[id].spineLocal. Written by node tools/fetch-assets.mjs --local-spines (docs/ASSETS.md "Token models from the local client").',
   },
 };
 
@@ -153,13 +183,32 @@ function envFlag(value) {
  * @returns {{concurrency:number, force:boolean, offline:boolean, dryRun:boolean, refreshIndex:boolean, prune:boolean, allowShrink:boolean, strict:boolean, addOnly:boolean, localSpines:boolean, voiceLang:string, voiceAll:boolean, optionalVoice:boolean, help:boolean, source:string, sourceSnapshot:string}}
  */
 export function parseArgs(argv) {
-  const o = { concurrency: 16, force: false, offline: false, dryRun: false, refreshIndex: false, prune: false, allowShrink: false, strict: envFlag(process.env.SP_ASSETS_STRICT), addOnly: false, localSpines: false, voiceLang: 'cn', voiceAll: false, optionalVoice: true, help: false, source: process.env.SP_ASSET_SOURCE || 'direct', sourceSnapshot: '' };
+  const o = {
+    concurrency: 16,
+    force: false,
+    offline: false,
+    dryRun: false,
+    refreshIndex: false,
+    prune: false,
+    allowShrink: false,
+    strict: envFlag(process.env.SP_ASSETS_STRICT),
+    addOnly: false,
+    localSpines: false,
+    voiceLang: 'cn',
+    voiceAll: false,
+    optionalVoice: true,
+    help: false,
+    source: process.env.SP_ASSET_SOURCE || 'direct',
+    sourceSnapshot: '',
+  };
   for (const a of argv) {
     const [k, v] = a.split('=');
     if (k === '--concurrency') o.concurrency = Math.max(1, Math.min(64, parseInt(v, 10) || 16));
     else if (k === '--asset-source') o.source = v;
-    else if (k === '--source-snapshot') { if (!v) throw new Error('--source-snapshot requires a path'); o.sourceSnapshot = a.slice(k.length + 1); }
-    else if (k === '--force') o.force = true;
+    else if (k === '--source-snapshot') {
+      if (!v) throw new Error('--source-snapshot requires a path');
+      o.sourceSnapshot = a.slice(k.length + 1);
+    } else if (k === '--force') o.force = true;
     else if (k === '--offline') o.offline = true;
     else if (k === '--dry-run') o.dryRun = true;
     else if (k === '--refresh-index') o.refreshIndex = true;
@@ -168,14 +217,18 @@ export function parseArgs(argv) {
     else if (k === '--strict') o.strict = true;
     else if (k === '--add-only') o.addOnly = true;
     else if (k === '--local-spines') o.localSpines = true;
-    else if (k === '--voice-lang') { if (!VOICE_DIRS[v]) throw new Error(`unknown --voice-lang ${v} (cn | jp | en | kr)`); o.voiceLang = v; }
-    else if (k === '--voice-all') o.voiceAll = true;
+    else if (k === '--voice-lang') {
+      if (!VOICE_DIRS[v]) throw new Error(`unknown --voice-lang ${v} (cn | jp | en | kr)`);
+      o.voiceLang = v;
+    } else if (k === '--voice-all') o.voiceAll = true;
     else if (k === '--no-optional-voice') o.optionalVoice = false;
     else if (k === '--help' || k === '-h') o.help = true;
     else throw new Error(`unknown option ${a}\n${HELP}`);
   }
-  if (o.addOnly && (o.prune || o.force)) throw new Error(`--add-only never deletes or rewrites files: not with --prune / --force\n${HELP}`);
-  if (o.sourceSnapshot && (o.offline || o.addOnly || o.localSpines)) throw new Error('--source-snapshot is incompatible with --offline / --add-only / --local-spines');
+  if (o.addOnly && (o.prune || o.force))
+    throw new Error(`--add-only never deletes or rewrites files: not with --prune / --force\n${HELP}`);
+  if (o.sourceSnapshot && (o.offline || o.addOnly || o.localSpines))
+    throw new Error('--source-snapshot is incompatible with --offline / --add-only / --local-spines');
   if (!o.help) validateSource(o.source);
   return o;
 }
@@ -198,12 +251,20 @@ export function dataExtras(backups, chess) {
   for (const [id, u] of Object.entries(backups?.units || {})) {
     const skills = new Map();
     for (const f of Object.values(u.forms || {})) {
-      for (const sk of f.skills || []) if (!skills.has(sk.index)) skills.set(sk.index, { index: sk.index, skillId: sk.skillId, iconId: sk.iconId || sk.skillId });
+      for (const sk of f.skills || [])
+        if (!skills.has(sk.index))
+          skills.set(sk.index, { index: sk.index, skillId: sk.skillId, iconId: sk.iconId || sk.skillId });
       for (const m of f.modules || []) if (m.typeIcon) moduleTypes.add(m.typeIcon);
     }
-    extraOperators[id] = { name: u.name, subProfessionId: u.subProfessionId, nationId: u.nationId, skills: [...skills.values()].sort((a, b) => a.index - b.index) };
+    extraOperators[id] = {
+      name: u.name,
+      subProfessionId: u.subProfessionId,
+      nationId: u.nationId,
+      skills: [...skills.values()].sort((a, b) => a.index - b.index),
+    };
   }
-  for (const c of Object.values(chess || {})) for (const m of c?.modules || []) if (m.typeIcon) moduleTypes.add(m.typeIcon);
+  for (const c of Object.values(chess || {}))
+    for (const m of c?.modules || []) if (m.typeIcon) moduleTypes.add(m.typeIcon);
   return { extraOperators, tokenIds: Object.keys(backups?.tokens || {}).sort(), moduleTypes: [...moduleTypes].sort() };
 }
 
@@ -233,8 +294,10 @@ export function shrinkGuard(prev, next, { allowShrink = false, prune = false } =
 export function leafDropSummary(droppedLeaves, max = 8) {
   const n = droppedLeaves.length;
   if (!n) return '[assets] no leaf dropped: every planned leaf has a file on disk';
-  return `[assets] ${n} ${n === 1 ? 'leaf' : 'leaves'} dropped: no alternative on disk ` +
-    `(${droppedLeaves.slice(0, max).join(', ')}${n > max ? ', …' : ''})`;
+  return (
+    `[assets] ${n} ${n === 1 ? 'leaf' : 'leaves'} dropped: no alternative on disk ` +
+    `(${droppedLeaves.slice(0, max).join(', ')}${n > max ? ', …' : ''})`
+  );
 }
 
 /**
@@ -247,9 +310,11 @@ export function leafDropSummary(droppedLeaves, max = 8) {
  */
 export function strictLeafDropError(droppedLeaves, max = 10) {
   const n = droppedLeaves.length;
-  return `ERROR: ${n} ${n === 1 ? 'leaf' : 'leaves'} dropped for having no alternative on disk ` +
+  return (
+    `ERROR: ${n} ${n === 1 ? 'leaf' : 'leaves'} dropped for having no alternative on disk ` +
     `(--strict / SP_ASSETS_STRICT=1): ${droppedLeaves.slice(0, max).join(', ')}` +
-    `${n > max ? `, … (all ${n} in ${relative(ROOT, REPORT)})` : ''}`;
+    `${n > max ? `, … (all ${n} in ${relative(ROOT, REPORT)})` : ''}`
+  );
 }
 
 /**
@@ -283,7 +348,11 @@ const log = (m) => console.log(m);
 
 async function readJson(rel) {
   const p = join(ROOT, rel);
-  try { return JSON.parse(await readFile(p, 'utf8')); } catch (e) { throw new Error(`cannot read ${rel}: ${e.message}`); }
+  try {
+    return JSON.parse(await readFile(p, 'utf8'));
+  } catch (e) {
+    throw new Error(`cannot read ${rel}: ${e.message}`);
+  }
 }
 
 async function writeJsonAtomic(path, value, indent) {
@@ -295,7 +364,11 @@ async function writeJsonAtomic(path, value, indent) {
 /** All files under a directory, as forward-slash paths relative to it. */
 async function listFiles(dir, base = dir, out = []) {
   let entries = [];
-  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
   for (const e of entries) {
     const p = join(dir, e.name);
     if (e.isDirectory()) await listFiles(p, base, out);
@@ -385,27 +458,36 @@ async function syncLocalSpines(opts, kind) {
   const committed = await loadLocalSpines(join(ROOT, k.file));
   const found = await k.find(ASSETS);
   if (!Object.keys(found).length) {
-    if (opts.localSpines) log(`[local-spines] no extracted ${k.what} model under public/assets/${k.dir} — ${k.file} kept`);
+    if (opts.localSpines)
+      log(`[local-spines] no extracted ${k.what} model under public/assets/${k.dir} — ${k.file} kept`);
     return committed;
   }
   const { meta, problems } = await localSpineMeta(ASSETS, found);
   for (const p of problems) log(`[local-spines] ${p}`);
   if (opts.localSpines && !opts.dryRun) {
     const models = { ...committed, ...meta };
-    const sorted = Object.fromEntries(Object.keys(models).sort().map((id) => [id, models[id]]));
+    const sorted = Object.fromEntries(
+      Object.keys(models)
+        .sort()
+        .map((id) => [id, models[id]]),
+    );
     await writeJsonAtomic(join(ROOT, k.file), { about: k.about, models: sorted }, 2);
     log(`[local-spines] ${Object.keys(meta).length} ${k.what} model(s) → ${k.file}`);
     return sorted;
   }
   for (const [id, m] of Object.entries(meta)) {
-    if (JSON.stringify(m) !== JSON.stringify(committed[id])) log(`[local-spines] ${id}: the extracted model differs from ${k.file} (re-run with --local-spines to update it)`);
+    if (JSON.stringify(m) !== JSON.stringify(committed[id]))
+      log(`[local-spines] ${id}: the extracted model differs from ${k.file} (re-run with --local-spines to update it)`);
   }
   return committed;
 }
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.help) { log(HELP); return 0; }
+  if (opts.help) {
+    log(HELP);
+    return 0;
+  }
   const t0 = Date.now();
   log(`[assets] root ${ROOT}`);
   if (!skelParserAvailable()) throw new Error('@pixi-spine/runtime-3.8 not found — run `npm install` first');
@@ -417,11 +499,24 @@ async function main() {
     readJson('sources/arknights/05-maps.json'),
   ]);
   const proxyPrefix = resolveProxyPrefix(opts.source, opts.offline);
-  const verifier = opts.sourceSnapshot ? new SourceVerifier(JSON.parse(await readFile(opts.sourceSnapshot, 'utf8'))) : undefined;
-  const source = await selectDownloadSource({ mode: opts.source, offline: opts.offline, proxyPrefix, log, verified: !!verifier });
+  const verifier = opts.sourceSnapshot
+    ? new SourceVerifier(JSON.parse(await readFile(opts.sourceSnapshot, 'utf8')))
+    : undefined;
+  const source = await selectDownloadSource({
+    mode: opts.source,
+    offline: opts.offline,
+    proxyPrefix,
+    log,
+    verified: !!verifier,
+  });
   const mirrorPolicy = new MirrorPolicy({ source, proxyPrefix, log });
   const network = { source, proxyPrefix, mirrorPolicy, verifier };
-  const { audioData, modelsData, charword } = await loadIndexes(ROOT, { refresh: opts.refreshIndex && !opts.offline, offline: opts.offline, log, ...network });
+  const { audioData, modelsData, charword } = await loadIndexes(ROOT, {
+    refresh: opts.refreshIndex && !opts.offline,
+    offline: opts.offline,
+    log,
+    ...network,
+  });
   // Verified runs plan only from their verified index; the optional pinned local cache has no verifier ledger.
   const audio = indexAudio(opts.sourceSnapshot ? audioData : versionAudioData(ROOT, audioData));
   // Skill attack slots follow each operator's mode list when the local fx index is on disk (#679). It is a client
@@ -441,14 +536,22 @@ async function main() {
   const all = presentationUnion(versionSets);
   log(`[versions] planning presentation for ${versionSets.length} official versions`);
   const extraHandbook = {};
-  for (const d of versionSets) for (const b of Object.values(d.bosses || {})) {
-    if (b?.enemyKey && typeof b.handbookId === 'string') extraHandbook[b.enemyKey] ??= b.handbookId;
-  }
+  for (const d of versionSets)
+    for (const b of Object.values(d.bosses || {})) {
+      if (b?.enemyKey && typeof b.handbookId === 'string') extraHandbook[b.enemyKey] ??= b.handbookId;
+    }
   const localEnemySpines = await syncLocalSpines(opts, 'enemy');
   const localTokenSpines = await syncLocalSpines(opts, 'token');
   const statsTemplate = await statsTemplateJobs(ROOT, { offline: opts.offline || opts.dryRun, log });
   const plan = buildPlan({
-    assets07, ops03, enemies05, maps05, audio, modelsData, charword, voiceLang: opts.voiceLang,
+    assets07,
+    ops03,
+    enemies05,
+    maps05,
+    audio,
+    modelsData,
+    charword,
+    voiceLang: opts.voiceLang,
     // default: only the slots a battle can play (plan.mjs VOICE_BATTLE_SLOTS); --voice-all takes the whole official set
     voiceSlots: opts.voiceAll ? null : undefined,
     optionalVoice: opts.optionalVoice,
@@ -467,15 +570,17 @@ async function main() {
     seasonMusic: seasonMusicSpec(ROOT),
   });
   const leaves = collectLeaves(plan.template);
-  log(`[plan] ${leaves.length} files + ${plan.models.size} Spine models ` +
-    `(${Object.keys(plan.template.chars).length} chars, ${Object.keys(plan.template.enemies).length} enemies, ` +
-    `${Object.keys(plan.template.tokens).length} tokens, ${Object.keys(plan.template.ui).length} UI sprites, ` +
-    `${Object.keys(plan.template.audio.sfx.units).length} units with SFX, ` +
-    `${Object.keys(plan.template.audio.voice).length} operators with ${opts.voiceLang.toUpperCase()} voice, ` +
-    `${Object.keys(plan.template.audio.voiceJp || {}).length} with JP voice, ` +
-    `${Object.keys(plan.template.audio.voiceEn || {}).length} with EN, ` +
-    `${Object.keys(plan.template.audio.voiceKr || {}).length} with KR, ` +
-    `${Object.keys(plan.template.audio.voiceNative || {}).length} with an own-language dub)`);
+  log(
+    `[plan] ${leaves.length} files + ${plan.models.size} Spine models ` +
+      `(${Object.keys(plan.template.chars).length} chars, ${Object.keys(plan.template.enemies).length} enemies, ` +
+      `${Object.keys(plan.template.tokens).length} tokens, ${Object.keys(plan.template.ui).length} UI sprites, ` +
+      `${Object.keys(plan.template.audio.sfx.units).length} units with SFX, ` +
+      `${Object.keys(plan.template.audio.voice).length} operators with ${opts.voiceLang.toUpperCase()} voice, ` +
+      `${Object.keys(plan.template.audio.voiceJp || {}).length} with JP voice, ` +
+      `${Object.keys(plan.template.audio.voiceEn || {}).length} with EN, ` +
+      `${Object.keys(plan.template.audio.voiceKr || {}).length} with KR, ` +
+      `${Object.keys(plan.template.audio.voiceNative || {}).length} with an own-language dub)`,
+  );
   const seasonFiles = seasonMusicFiles(plan.template.audio.seasons);
   if (seasonFiles) log(`[plan] audio.seasons ${JSON.stringify(seasonFiles)}`);
   if (opts.dryRun) {
@@ -484,43 +589,67 @@ async function main() {
   }
 
   const dl = new Downloader({
-    root: ASSETS, ledgerPath: join(CACHE, 'assets-ledger.json'),
-    concurrency: opts.concurrency, force: opts.force, keepExisting: opts.addOnly, log, ...network,
+    root: ASSETS,
+    ledgerPath: join(CACHE, 'assets-ledger.json'),
+    concurrency: opts.concurrency,
+    force: opts.force,
+    keepExisting: opts.addOnly,
+    log,
+    ...network,
   });
   await dl.loadLedger();
   const downloadErrors = opts.offline ? [] : await downloadLeaves(leaves, dl, ASSETS, 'files');
 
   let current = null;
   if (existsSync(MANIFEST)) {
-    try { current = JSON.parse(await readFile(MANIFEST, 'utf8')); } catch (e) { log(`[manifest] the current ${relative(ROOT, MANIFEST)} is unreadable (${e.message}): replaced`); }
+    try {
+      current = JSON.parse(await readFile(MANIFEST, 'utf8'));
+    } catch (e) {
+      log(`[manifest] the current ${relative(ROOT, MANIFEST)} is unreadable (${e.message}): replaced`);
+    }
   }
 
   // Fonts (--add-only: not rebuilt — public/fonts may be another checkout's; the manifest keeps its current entry)
   let fontErrors = [];
   let acceptedFonts;
   if (!opts.offline && !opts.addOnly) {
-    const fdl = new Downloader({ root: FONTS, ledgerPath: join(CACHE, 'fonts-ledger.json'), concurrency: 4, force: opts.force, log, ...network });
+    const fdl = new Downloader({
+      root: FONTS,
+      ledgerPath: join(CACHE, 'fonts-ledger.json'),
+      concurrency: 4,
+      force: opts.force,
+      log,
+      ...network,
+    });
     await fdl.loadLedger();
     await fdl.run(fontJobs(), 'fonts');
     acceptedFonts = fdl.accepted;
     dl.totals.bytesDownloaded += fdl.totals.bytesDownloaded;
     for (const k of ['ok', 'skip', 'miss', 'error']) dl.totals[k] += fdl.totals[k];
   }
-  const fonts = opts.addOnly ? { files: {}, errors: [] } : await buildFonts(FONTS, log, {
-    verified: !!verifier,
-    ...(verifier ? { available: (rel) => acceptedFonts.has(rel) } : null),
-  });
+  const fonts = opts.addOnly
+    ? { files: {}, errors: [] }
+    : await buildFonts(FONTS, log, {
+        verified: !!verifier,
+        ...(verifier ? { available: (rel) => acceptedFonts.has(rel) } : null),
+      });
   fontErrors = fonts.errors;
 
   // Spine
   const spine = await processModels(plan.models, {
-    root: ASSETS, dl, cachePath: join(CACHE, 'spine-info.json'), download: !opts.offline, log,
+    root: ASSETS,
+    dl,
+    cachePath: join(CACHE, 'spine-info.json'),
+    download: !opts.offline,
+    log,
     ...(opts.addOnly ? { writable: (rel) => dl.written.has(rel) } : null),
   });
 
   // Manifest
   const resolved = resolveTemplate(plan.template, {
-    root: ASSETS, spine: spine.entries, sourceOf: (rel) => dl.ledger.files[rel]?.url,
+    root: ASSETS,
+    spine: spine.entries,
+    sourceOf: (rel) => dl.ledger.files[rel]?.url,
     ...(verifier ? { available: (rel) => dl.accepted.has(rel) } : null),
   });
   let body = resolved.value;
@@ -528,8 +657,12 @@ async function main() {
   tidyVoiceTrees(body);
   const fontFaces = {};
   for (const [name, f] of Object.entries(fonts.files)) fontFaces[name] = f;
-  body.fonts = opts.addOnly && current?.fonts ? current.fonts
-    : (verifier ? fonts.css : existsSync(join(FONTS, 'fonts.css'))) ? { css: '/fonts/fonts.css', faces: fontFaces } : { faces: fontFaces };
+  body.fonts =
+    opts.addOnly && current?.fonts
+      ? current.fonts
+      : (verifier ? fonts.css : existsSync(join(FONTS, 'fonts.css')))
+        ? { css: '/fonts/fonts.css', faces: fontFaces }
+        : { faces: fontFaces };
   if (opts.addOnly && current) {
     const { version, hash, generator, stats, ...previous } = current;
     body = addManifestEntries(previous, body);
@@ -553,7 +686,14 @@ async function main() {
 
   // Orphans: files on disk that the manifest does not reference (e.g. after a mapping change).
   const orphans = orphanFiles(await listFiles(ASSETS), new Set([...resolved.files, ...dl.preserved]));
-  if (opts.prune) for (const r of orphans) { try { await unlink(join(ASSETS, r)); } catch { /* ignore */ } }
+  if (opts.prune)
+    for (const r of orphans) {
+      try {
+        await unlink(join(ASSETS, r));
+      } catch {
+        /* ignore */
+      }
+    }
 
   const charIds = Object.keys(plan.template.chars);
   const required = requiredMisses(manifest, charIds);
@@ -583,48 +723,103 @@ async function main() {
   const s = manifest.stats;
   log('');
   log('=== fetch-assets summary ===');
-  log(`downloaded this run : ${mb(dl.totals.bytesDownloaded)} (ok ${dl.totals.ok}, skipped ${dl.totals.skip}, missing ${dl.totals.miss}, errors ${dl.totals.error}` +
-    `${dl.totals.sizeChanged ? `, ${dl.totals.sizeChanged} changed upstream` : ''})`);
+  log(
+    `downloaded this run : ${mb(dl.totals.bytesDownloaded)} (ok ${dl.totals.ok}, skipped ${dl.totals.skip}, missing ${dl.totals.miss}, errors ${dl.totals.error}` +
+      `${dl.totals.sizeChanged ? `, ${dl.totals.sizeChanged} changed upstream` : ''})`,
+  );
   log(`on disk (manifest)  : ${mb(s.bytes)} in ${s.files} files`);
-  log(`chars ${s.chars} (Back model ${s.charsWithBack}) · enemies ${s.enemies} (Spine ${s.enemiesWithSpine}) · tokens ${s.tokens} (Spine ${s.tokensWithSpine}) · Spine models ${s.spineModels}`);
-  log(`bonds ${s.bonds} · items ${s.items} · bands ${s.bands} · skill icons ${s.skills} · UI ${s.ui} · units with SFX ${s.sfxUnits}`);
+  log(
+    `chars ${s.chars} (Back model ${s.charsWithBack}) · enemies ${s.enemies} (Spine ${s.enemiesWithSpine}) · tokens ${s.tokens} (Spine ${s.tokensWithSpine}) · Spine models ${s.spineModels}`,
+  );
+  log(
+    `bonds ${s.bonds} · items ${s.items} · bands ${s.bands} · skill icons ${s.skills} · UI ${s.ui} · units with SFX ${s.sfxUnits}`,
+  );
   const overlays = (o) => Object.values(o || {}).filter((e) => e?.spineLocal).length;
-  log(`local-client models (spineLocal, drawn when extracted): enemies ${overlays(manifest.enemies)} · tokens ${overlays(manifest.tokens)}`);
-  log(`operator battle voice: ${s.voiceChars} charIds (--voice-lang=${opts.voiceLang}) · JP dub (audio.voiceJp): ${s.voiceJpChars} charIds · EN ${s.voiceEnChars} · KR ${s.voiceKrChars} · own-language dub ${s.voiceNativeChars}`);
-  log(`fonts: ${Object.values(fonts.files).map((f) => f.woff2 || f.original).join(', ') || 'none'}`);
-  if (resolved.fallbacks.length) { log(`fallbacks used (${resolved.fallbacks.length}):`); for (const f of resolved.fallbacks.slice(0, 20)) log(`  ${f}`); }
-  if (downloadErrors.length) log(`download errors (${downloadErrors.length}, re-run to retry): ${downloadErrors.slice(0, 10).join(', ')}`);
+  log(
+    `local-client models (spineLocal, drawn when extracted): enemies ${overlays(manifest.enemies)} · tokens ${overlays(manifest.tokens)}`,
+  );
+  log(
+    `operator battle voice: ${s.voiceChars} charIds (--voice-lang=${opts.voiceLang}) · JP dub (audio.voiceJp): ${s.voiceJpChars} charIds · EN ${s.voiceEnChars} · KR ${s.voiceKrChars} · own-language dub ${s.voiceNativeChars}`,
+  );
+  log(
+    `fonts: ${
+      Object.values(fonts.files)
+        .map((f) => f.woff2 || f.original)
+        .join(', ') || 'none'
+    }`,
+  );
+  if (resolved.fallbacks.length) {
+    log(`fallbacks used (${resolved.fallbacks.length}):`);
+    for (const f of resolved.fallbacks.slice(0, 20)) log(`  ${f}`);
+  }
+  if (downloadErrors.length)
+    log(`download errors (${downloadErrors.length}, re-run to retry): ${downloadErrors.slice(0, 10).join(', ')}`);
   log(leafDropSummary(droppedLeaves));
   if (resolved.misses.length) {
-    log(`missing (${resolved.misses.length}, omitted from manifest; the client falls back only where the entry has another alternative):`);
+    log(
+      `missing (${resolved.misses.length}, omitted from manifest; the client falls back only where the entry has another alternative):`,
+    );
     for (const m of resolved.misses.slice(0, 40)) log(`  ${m}`);
     if (resolved.misses.length > 40) log(`  … see ${REPORT}`);
   }
-  if (spine.problems.length) { log(`spine notes (${spine.problems.length}):`); for (const p of spine.problems.slice(0, 20)) log(`  ${p}`); }
-  for (const e of fontErrors) log(`font error: ${e}`);
-  if (orphans.length) log(opts.prune ? `pruned ${orphans.length} unreferenced files` : `${orphans.length} unreferenced files on disk (run with --prune to delete)`);
-  if (guard.dropped.length) {
-    log(guard.write
-      ? `data/assets.json lost ${guard.dropped.length} entries (${opts.prune ? '--prune' : '--allow-shrink'}):`
-      : `ERROR: data/assets.json NOT written — it would lose ${guard.dropped.length} entries the current one has (their files are missing here):`);
-    for (const k of guard.dropped) log(`  ${k}`);
-    if (!guard.write) log('  re-run to retry the downloads (--refresh-index for the audio/model indexes), or pass --allow-shrink (or --prune) to write the smaller manifest');
+  if (spine.problems.length) {
+    log(`spine notes (${spine.problems.length}):`);
+    for (const p of spine.problems.slice(0, 20)) log(`  ${p}`);
   }
-  log(`manifest: ${MANIFEST}${guard.write ? '' : ' (kept)'} · report: ${REPORT} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  for (const e of fontErrors) log(`font error: ${e}`);
+  if (orphans.length)
+    log(
+      opts.prune
+        ? `pruned ${orphans.length} unreferenced files`
+        : `${orphans.length} unreferenced files on disk (run with --prune to delete)`,
+    );
+  if (guard.dropped.length) {
+    log(
+      guard.write
+        ? `data/assets.json lost ${guard.dropped.length} entries (${opts.prune ? '--prune' : '--allow-shrink'}):`
+        : `ERROR: data/assets.json NOT written — it would lose ${guard.dropped.length} entries the current one has (their files are missing here):`,
+    );
+    for (const k of guard.dropped) log(`  ${k}`);
+    if (!guard.write)
+      log(
+        '  re-run to retry the downloads (--refresh-index for the audio/model indexes), or pass --allow-shrink (or --prune) to write the smaller manifest',
+      );
+  }
+  log(
+    `manifest: ${MANIFEST}${guard.write ? '' : ' (kept)'} · report: ${REPORT} · ${((Date.now() - t0) / 1000).toFixed(0)} s`,
+  );
   if (required.length) log(`ERROR: ${required.length} required assets missing: ${required.slice(0, 10).join(', ')}`);
   if (opts.strict && droppedLeaves.length) {
     log(strictLeafDropError(droppedLeaves));
-    log('  a plain run downloads them again (--refresh-index if the upstream index lost them); without --strict / SP_ASSETS_STRICT this is only a warning');
+    log(
+      '  a plain run downloads them again (--refresh-index if the upstream index lost them); without --strict / SP_ASSETS_STRICT this is only a warning',
+    );
   }
   if (verifier && (dl.totals.error || fontErrors.length || downloadErrors.length)) return 1;
-  return runExitCode({ requiredMisses: required.length, droppedLeaves: droppedLeaves.length, strict: opts.strict, manifestWritten: guard.write });
+  return runExitCode({
+    requiredMisses: required.length,
+    droppedLeaves: droppedLeaves.length,
+    strict: opts.strict,
+    manifestWritten: guard.write,
+  });
 }
 
 // run only as a script (tests import parseArgs / shrinkGuard)
-const invoked = (() => { try { return pathToFileURL(realpathSync(process.argv[1] || '')).href; } catch { return null; } })();
+const invoked = (() => {
+  try {
+    return pathToFileURL(realpathSync(process.argv[1] || '')).href;
+  } catch {
+    return null;
+  }
+})();
 if (invoked === import.meta.url && !restartForEnvProxy()) {
-  main().then((code) => { process.exitCode = code; }, (e) => {
-    console.error(`[assets] FAILED: ${process.env.DEBUG ? e?.stack || e : e?.message || e}`);
-    process.exitCode = 1;
-  });
+  main().then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (e) => {
+      console.error(`[assets] FAILED: ${process.env.DEBUG ? e?.stack || e : e?.message || e}`);
+      process.exitCode = 1;
+    },
+  );
 }

@@ -54,15 +54,32 @@ export function useTimedLeave(ms, onDone) {
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), ms);
     const b = setTimeout(() => onDone?.(), ms + LEAVE_MS);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
   }, []);
   return leaving;
 }
 
 const rsd = (name) => `roundStartDialog/${name}`;
 const FACES = ['hudPanel/trans_coop4', 'hudPanel/trans_coop3'];
-const ART = ['round_bg', 'round_bg_line', 'round_cross', 'round_frame', 'round_emoji_head', 'round_emoji_body', 'round_emoji_hand',
-  'round_emoji_book', 'round_text_01', 'round_sources_icon', 'round_plus', 'round_countdown_bg'].map(rsd).concat(FACES);
+const ART = [
+  'round_bg',
+  'round_bg_line',
+  'round_cross',
+  'round_frame',
+  'round_emoji_head',
+  'round_emoji_body',
+  'round_emoji_hand',
+  'round_emoji_book',
+  'round_text_01',
+  'round_sources_icon',
+  'round_plus',
+  'round_countdown_bg',
+]
+  .map(rsd)
+  .concat(FACES);
 
 /**
  * Fetch the plates' sprites ahead of their first use (screens/game.js, once a match screen opens): a plate lives ≈ 2 s, too
@@ -86,17 +103,23 @@ function PopArt({ faces = false }) {
     <${Sprite} k=${rsd('round_bg')} class="mpop__artbg" fallback=${html`<i class="mpop__artbg mpop__artbg--css"></i>`} />
     ${cross('tl')}${cross('tr')}${cross('bl')}${cross('br')}
     <i class="mpop__brk mpop__brk--l"></i><i class="mpop__brk mpop__brk--r"></i>
-    ${faces ? html`<span class="mpop__bot mpop__bot--faces">
-      ${FACES.map((k, i) => html`<${Sprite} key=${k} k=${k} class=${cx('mpop__face', i && 'mpop__face--2')}
-        fallback=${html`<i class=${cx('mpop__face', i && 'mpop__face--2', 'mpop__face--css')}></i>`} />`)}
-    </span>` : html`<span class="mpop__bot">
+    ${
+      faces
+        ? html`<span class="mpop__bot mpop__bot--faces">
+      ${FACES.map(
+        (k, i) => html`<${Sprite} key=${k} k=${k} class=${cx('mpop__face', i && 'mpop__face--2')}
+        fallback=${html`<i class=${cx('mpop__face', i && 'mpop__face--2', 'mpop__face--css')}></i>`} />`,
+      )}
+    </span>`
+        : html`<span class="mpop__bot">
       <${Sprite} k=${rsd('round_emoji_book')} class="mpop__part mpop__part--book" />
       <${Sprite} k=${rsd('round_emoji_body')} class="mpop__part mpop__part--body" />
       <${Sprite} k=${rsd('round_emoji_head')} class="mpop__part mpop__part--head"
         fallback=${html`<i class="mpop__part mpop__part--head mpop__head--css"><i></i><i></i></i>`} />
       <${Sprite} k=${rsd('round_emoji_hand')} class="mpop__part mpop__part--hand" />
       ${[0, 1, 2, 3, 4].map((i) => html`<i key=${i} class=${`mpop__dot mpop__dot--${i}`}></i>`)}
-    </span>`}
+    </span>`
+    }
     <${Sprite} k=${rsd('round_text_01')} class="mpop__tag" fallback=${html`<span class="mpop__tag mpop__tag--css">STRONGHOLD PROTOCOL</span>`} />
   </div>`;
 }
@@ -110,7 +133,9 @@ function frameMask() {
   const assets = data.get('assets');
   const frame = uiUrl(assets, rsd('round_frame'));
   const cross = uiUrl(assets, rsd('round_cross'));
-  return frame && cross ? { cls: 'has-frame', style: `--mpop-frame:url("${frame}");--mpop-cross:url("${cross}")` } : { cls: null, style: null };
+  return frame && cross
+    ? { cls: 'has-frame', style: `--mpop-frame:url("${frame}");--mpop-cross:url("${cross}")` }
+    : { cls: null, style: null };
 }
 
 /** The plate itself: the contour lines of the official background over a dark translucent panel. */
@@ -149,25 +174,39 @@ export function RoundPopup({ round, gain = null, left = null, sub = null, watchi
   return html`<div class=${cx('mpop', 'mpop--round', fm.cls, leaving && 'is-leaving')} style=${fm.style} role="status" aria-live="polite"
       aria-label=${t('第 {r} 回合', { r: round })} data-testid="round-popup">
     <${Panel}>
-      ${left ? html`<div class="mpop__head" data-testid="round-popup-left">
+      ${
+        left
+          ? html`<div class="mpop__head" data-testid="round-popup-left">
         <${Sprite} k=${rsd('round_countdown_bg')} class="mpop__headbg" fallback=${html`<i class="mpop__headbg mpop__headbg--css"></i>`} />
         <${RoundsLeft} n=${left} />
-      </div>` : null}
+      </div>`
+          : null
+      }
       <${PopArt} />
       <div class="mpop__cell mpop__cell--round">
         <span class="mpop__k">${t('回合')}</span>
         <span class="mpop__roll num"><b class="mpop__old">${roundDigits(round - 1)}</b><b class="mpop__new">${roundDigits(round)}</b></span>
       </div>
-      ${watching ? null : html`<div class="mpop__cell mpop__cell--gold" data-testid="round-popup-gain">
+      ${
+        watching
+          ? null
+          : html`<div class="mpop__cell mpop__cell--gold" data-testid="round-popup-gain">
         <span class="mpop__k">${t('获得')}</span>
         <span class="mpop__gain">
           <i class="mpop__flare" aria-hidden="true"></i>
           <${Sprite} k=${rsd('round_sources_icon')} class="mpop__coin" fallback=${html`<${CoinGlyph} class="mpop__coin mpop__coin--css" />`} />
           ${n ? html`<b class="mpop__plus num">+${n}</b>` : null}
         </span>
-        ${n ? [0, 1, 2, 3, 4, 5].map((i) => html`<i key=${i} class="mpop__spark" style=${`--i:${i}`} aria-hidden="true">
-          <${Sprite} k=${rsd('round_plus')} fallback=${html`<i class="mpop__spark--css"></i>`} /></i>`) : null}
-      </div>`}
+        ${
+          n
+            ? [0, 1, 2, 3, 4, 5].map(
+                (i) => html`<i key=${i} class="mpop__spark" style=${`--i:${i}`} aria-hidden="true">
+          <${Sprite} k=${rsd('round_plus')} fallback=${html`<i class="mpop__spark--css"></i>`} /></i>`,
+              )
+            : null
+        }
+      </div>`
+      }
     <//>
     ${watching && sub ? html`<div class="mpop__line" data-testid="round-popup-sub">${sub}</div>` : null}
   </div>`;
@@ -200,6 +239,7 @@ export function PhasePopup({ tone = 'mint', faces = false, title, sub = null, ch
  */
 export function phasePopupOf(phase, banner) {
   if (!banner) return null;
-  if (phase === 'UNITE') return { tone: 'orange', faces: true, chev: true, duration: 2600, title: banner.title, sub: banner.sub || null };
+  if (phase === 'UNITE')
+    return { tone: 'orange', faces: true, chev: true, duration: 2600, title: banner.title, sub: banner.sub || null };
   return null;
 }

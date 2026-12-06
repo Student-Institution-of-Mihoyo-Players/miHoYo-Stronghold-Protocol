@@ -11,14 +11,27 @@ import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/batt
 import { COLS } from '../../server/sim/constants.js';
 
 const CRAB = 'token_10027_ironmn_pile3';
-const iron = (skillIndex) => ({ uid: 2, diy: { slot: 6, charId: 'char_4072_ironmn', skillIndex }, elite: true, row: 12, col: 9, dir: 'RIGHT' });
-const IRON = iron(2);   // S3: his pieces are 铁钳号·原型机 (S1: 白铁™多功能平台 极致火力)
+const iron = (skillIndex) => ({
+  uid: 2,
+  diy: { slot: 6, charId: 'char_4072_ironmn', skillIndex },
+  elite: true,
+  row: 12,
+  col: 9,
+  dir: 'RIGHT',
+});
+const IRON = iron(2); // S3: his pieces are 铁钳号·原型机 (S1: 白铁™多功能平台 极致火力)
 const piece = (tokenId, col) => ({ uid: 10, kind: 'token', tokenId, ownerUid: 2, row: 10, col, dir: 'RIGHT' });
 
 function field(units, extra = {}) {
   const h = makeBattle({
-    timeLimit: 40, autoFinish: false, seed: 3, flags: { dpPerSec: 0, dpMax: 999 },
-    hooks: ['ammoUsed', 'skillStart', 'layerGain', 'attack'], captureNoisy: true, units, ...extra,
+    timeLimit: 40,
+    autoFinish: false,
+    seed: 3,
+    flags: { dpPerSec: 0, dpMax: 999 },
+    hooks: ['ammoUsed', 'skillStart', 'layerGain', 'attack'],
+    captureNoisy: true,
+    units,
+    ...extra,
   });
   h.step();
   return h;
@@ -26,7 +39,10 @@ function field(units, extra = {}) {
 
 test('圣约送葬人 S2 (MANUAL, DEFAULT, 12 bullets) opens with 铁钳号 alone in range, spends its bullets on it, and the 每消耗7发 garrisons gain layers', () => {
   const h = field([{ uid: 1, chessId: 'chess_char_5_01_a', row: 10, col: 4, dir: 'RIGHT' }, IRON, piece(CRAB, 5)], {
-    bonds: { lateranoShip: { count: 3, active: true, tier: 1, layers: 0 }, visiShip: { count: 1, active: true, tier: 1, layers: 0 } },
+    bonds: {
+      lateranoShip: { count: 3, active: true, tier: 1, layers: 0 },
+      visiShip: { count: 1, active: true, tier: 1, layers: 0 },
+    },
   });
   const u = h.unit(1);
   const crab = h.b.allyUnits.find((a) => a.defId === CRAB);
@@ -62,7 +78,11 @@ test('the other normal-attack ammo skills spend their bullets on 铁钳号 too (
 });
 
 test('白铁™多功能平台 is no ally target: never attacked, the skill stays closed', () => {
-  const h = field([{ uid: 1, chessId: 'chess_char_5_01_a', row: 10, col: 4, dir: 'RIGHT' }, iron(0), piece('token_10027_ironmn_pile1', 5)]);
+  const h = field([
+    { uid: 1, chessId: 'chess_char_5_01_a', row: 10, col: 4, dir: 'RIGHT' },
+    iron(0),
+    piece('token_10027_ironmn_pile1', 5),
+  ]);
   const u = h.unit(1);
   const pile = h.b.allyUnits.find((a) => a.defId === 'token_10027_ironmn_pile1');
   assert.ok(pile && pile.deployed);
@@ -77,26 +97,51 @@ test('白铁™多功能平台 is no ally target: never attacked, the skill stay
 
 test('every start rule counts it (SEARCH, SKILL_RANGE, CUSTOM_RANGE, ACTIVE_RANGE, GDGLOW anywhere, a content trigger range) — never a heal skill', () => {
   const id = 'test_cast_a';
-  const open = (rule, { grid = null, rangeGrid = [[0, 0], [0, 1]], col = 5, heal = false, area = null, enemy = false } = {}) => {
+  const open = (
+    rule,
+    {
+      grid = null,
+      rangeGrid = [
+        [0, 0],
+        [0, 1],
+      ],
+      col = 5,
+      heal = false,
+      area = null,
+      enemy = false,
+    } = {},
+  ) => {
     const h = makeBattle({
       defs: {
-        chess: { [id]: chessRec({ id, profession: heal ? 'MEDIC' : 'SNIPER', rangeGrid, skill: { skillType: 'MANUAL', spCost: 1, initSp: 1 } }) },
+        chess: {
+          [id]: chessRec({
+            id,
+            profession: heal ? 'MEDIC' : 'SNIPER',
+            rangeGrid,
+            skill: { skillType: 'MANUAL', spCost: 1, initSp: 1 },
+          }),
+        },
         enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e9, speed: 0, mass: 0 }) },
       },
       kits: {
         [id]: () => ({
           skill: { kind: 'duration', duration: 5, spCost: 1, initSp: 1, heal, trigger: grid ? { rule, grid } : rule },
-          install(battle, unit) { if (area) unit.skill.addTriggerRange(() => [area]); },
+          install(battle, unit) {
+            if (area) unit.skill.addTriggerRange(() => [area]);
+          },
         }),
       },
       units: [{ uid: 1, chessId: id, row: 10, col: 4, dir: 'RIGHT' }, IRON, piece(CRAB, col)],
       enemies: enemy ? [{ key: 'enemy_dummy', time: 0, pos: [11, 4] }] : [],
-      timeLimit: 20, autoFinish: false, seed: 2, flags: { dpPerSec: 0, dpMax: 999 },
+      timeLimit: 20,
+      autoFinish: false,
+      seed: 2,
+      flags: { dpPerSec: 0, dpMax: 999 },
     });
     h.step();
     const u = h.unit(1);
     const crab = h.b.allyUnits.find((a) => a.defId === CRAB);
-    crab.hp = crab.s.maxHp * 0.2;   // an injured unit: still no heal patient (禁疗)
+    crab.hp = crab.s.maxHp * 0.2; // an injured unit: still no heal patient (禁疗)
     u.skill.gainSp(999, 'test');
     h.run(3);
     checkInvariants(h.b);
@@ -107,11 +152,58 @@ test('every start rule counts it (SEARCH, SKILL_RANGE, CUSTOM_RANGE, ACTIVE_RANG
   assert.equal(open('SEARCH', { heal: true }), 0);
   assert.equal(open('DEFAULT'), 1, 'DEFAULT: about to attack it');
   assert.equal(open('SEARCH'), 1);
-  assert.equal(open('SKILL_RANGE', { grid: [[0, 0], [0, 1], [0, 2]], rangeGrid: [[0, 0]] }), 1, 'on the skill range only');
-  assert.equal(open('CUSTOM_RANGE', { grid: [[0, 0], [0, 1], [0, 2]], rangeGrid: [[0, 0]] }), 1);
-  assert.equal(open('ACTIVE_RANGE', { grid: [[0, 0], [0, 1], [0, 2]], rangeGrid: [[0, 0]] }), 1);
-  assert.equal(open('SKILL_RANGE', { grid: [[0, 0], [0, 1], [0, 2]], rangeGrid: [[0, 0]], col: 8 }), 0, 'outside the grid: no');
+  assert.equal(
+    open('SKILL_RANGE', {
+      grid: [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      rangeGrid: [[0, 0]],
+    }),
+    1,
+    'on the skill range only',
+  );
+  assert.equal(
+    open('CUSTOM_RANGE', {
+      grid: [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      rangeGrid: [[0, 0]],
+    }),
+    1,
+  );
+  assert.equal(
+    open('ACTIVE_RANGE', {
+      grid: [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      rangeGrid: [[0, 0]],
+    }),
+    1,
+  );
+  assert.equal(
+    open('SKILL_RANGE', {
+      grid: [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      rangeGrid: [[0, 0]],
+      col: 8,
+    }),
+    0,
+    'outside the grid: no',
+  );
   assert.equal(open('GDGLOW_SKILL_2', { rangeGrid: [[0, 0]], col: 9 }), 1, '全场: outside its own range too');
-  assert.equal(open('DEFAULT', { rangeGrid: [[0, 0]], col: 8, area: [10 * COLS + 8] }), 1, 'a content trigger range (addTriggerRange)');
+  assert.equal(
+    open('DEFAULT', { rangeGrid: [[0, 0]], col: 8, area: [10 * COLS + 8] }),
+    1,
+    'a content trigger range (addTriggerRange)',
+  );
   assert.equal(open('DEFAULT', { rangeGrid: [[0, 0]], col: 8 }), 0, 'neither in range nor in a trigger range: no');
 });

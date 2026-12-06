@@ -11,7 +11,6 @@
 // the other way, towards the protection objective. The maintainer's 2026-10-19 decision and official recordings
 // (#782, DESIGN §35.10) supersede round 40 (§32.14.9): behind targets DO move away radially at reduced force.
 
-
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -42,46 +41,86 @@ const HOME = { RIGHT: [10, 4], LEFT: [10, 7], UP: [10, 5], DOWN: [11, 5] };
 function wildmnHit(dir, off, { side = 'L', kind = 'normal', mass = 1, chessId = WILDMN } = {}) {
   const [hr, hc] = HOME[dir];
   // the mirrored right half of a boss field: board (r, c) → field (r − 7, 20 − c), RIGHT ↔ LEFT
-  const fr = kind === 'boss' ? hr - 7 : hr, fc = side === 'R' ? 20 - hc : hc;
+  const fr = kind === 'boss' ? hr - 7 : hr,
+    fc = side === 'R' ? 20 - hc : hc;
   const fieldDir = side === 'R' ? { RIGHT: 'LEFT', LEFT: 'RIGHT', UP: 'UP', DOWN: 'DOWN' }[dir] : dir;
   const [ar, ac] = rotateOffset(off[0], off[1], fieldDir);
-  let before = null, moved = null;
+  let before = null,
+    moved = null;
   const h = makeBattle({
-    kind, timeLimit: 30, autoFinish: false, hooks: [],
+    kind,
+    timeLimit: 30,
+    autoFinish: false,
+    hooks: [],
     defs: { enemies: { enemy_t: foe('enemy_t', { mass }) } },
-    players: [{ playerId: 'p1', seat: 0, side, colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId, row: hr, col: hc, dir, carryState: { sp: 1e3 } }], bonds: {}, playerEffects: [] }],
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side,
+        colOffset: 0,
+        units: [{ uid: 1, kind: 'chess', chessId, row: hr, col: hc, dir, carryState: { sp: 1e3 } }],
+        bonds: {},
+        playerEffects: [],
+      },
+    ],
     enemies: [{ key: 'enemy_t', pos: [fr + ar, fc + ac] }],
     setup(b) {
-      b.on('beforeAttack', (c) => { if (c.attacker.defId === chessId && c.isSkill && c.targets[0]) before = [c.targets[0].y, c.targets[0].x]; }, { priority: -2000 });
-      b.on('attack', (c) => { if (c.attacker.defId === chessId && c.isSkill && before && !moved) moved = [c.targets[0].y - before[0], c.targets[0].x - before[1]]; }, { priority: -2000 });
+      b.on(
+        'beforeAttack',
+        (c) => {
+          if (c.attacker.defId === chessId && c.isSkill && c.targets[0]) before = [c.targets[0].y, c.targets[0].x];
+        },
+        { priority: -2000 },
+      );
+      b.on(
+        'attack',
+        (c) => {
+          if (c.attacker.defId === chessId && c.isSkill && before && !moved)
+            moved = [c.targets[0].y - before[0], c.targets[0].x - before[1]];
+        },
+        { priority: -2000 },
+      );
     },
   });
   const u = h.unit(chessId);
   assert.equal(u.dir, fieldDir, 'field direction');
-  assert.ok(h.runUntil(() => moved != null, 6), `${side} ${dir} ${off}: a skill hit`);
+  assert.ok(
+    h.runUntil(() => moved != null, 6),
+    `${side} ${dir} ${off}: a skill hit`,
+  );
   assert.equal(u.dir, fieldDir, 'attacking behind never changes gameplay facing');
   checkInvariants(h.b);
   const [lf, ll] = toLocal(moved[0], moved[1], fieldDir); // [left (+row in the RIGHT frame), forward]
   return { fwd: ll, side: lf, len: Math.hypot(lf, ll) };
 }
 
-test('D2 野鬃 S2 pushes along her direction ("往攻击方向", the 推击手 wording) — straight ahead the full 中力 distance, every facing', REAL, () => {
-  const ds = getDefaultSource();
-  assert.match(ds.rawChess(WILDMN).skill.desc, /往攻击方向/, 'data: the directional wording');
-  assert.equal(ds.rawChess(WILDMN).skill.bb['attack@force'], 1, 'data: 中等力度 = 1');
-  for (const dir of ['RIGHT', 'UP', 'LEFT', 'DOWN']) {
-    const m = wildmnHit(dir, [0, 0.7]);
-    approx(m.fwd, FULL, 1e-6, `${dir}: forward`);
-    approx(m.side, 0, 1e-9, `${dir}: no sideways`);
-  }
-});
+test(
+  'D2 野鬃 S2 pushes along her direction ("往攻击方向", the 推击手 wording) — straight ahead the full 中力 distance, every facing',
+  REAL,
+  () => {
+    const ds = getDefaultSource();
+    assert.match(ds.rawChess(WILDMN).skill.desc, /往攻击方向/, 'data: the directional wording');
+    assert.equal(ds.rawChess(WILDMN).skill.bb['attack@force'], 1, 'data: 中等力度 = 1');
+    for (const dir of ['RIGHT', 'UP', 'LEFT', 'DOWN']) {
+      const m = wildmnHit(dir, [0, 0.7]);
+      approx(m.fwd, FULL, 1e-6, `${dir}: forward`);
+      approx(m.side, 0, 1e-9, `${dir}: no sideways`);
+    }
+  },
+);
 
 test('D2 野鬃 S2: a target within 45° of her direction goes straight along it (not radially sideways)', REAL, () => {
   for (const dir of ['RIGHT', 'UP', 'LEFT', 'DOWN']) {
     for (const lat of [0.3, -0.3]) {
       const m = wildmnHit(dir, [lat, 0.6]); // 26.6° off, inside her block radius and her range (tile ahead)
       approx(m.fwd, FULL, 1e-6, `${dir} ${lat}: along her direction`);
-      approx(m.side, 0, 1e-9, `${dir} ${lat}: no sideways (radial would be ${(FULL * lat / Math.hypot(lat, 0.6)).toFixed(2)})`);
+      approx(
+        m.side,
+        0,
+        1e-9,
+        `${dir} ${lat}: no sideways (radial would be ${((FULL * lat) / Math.hypot(lat, 0.6)).toFixed(2)})`,
+      );
     }
   }
 });
@@ -101,11 +140,16 @@ test('#782 野鬃 S2: behind targets move away radially at reduced force (mainta
 test('#782 野鬃 S2: side targets keep the >45° radial correction in every facing', REAL, () => {
   for (const dir of ['RIGHT', 'UP', 'LEFT', 'DOWN']) {
     // Both lateral directions, including exactly perpendicular (dot = 0, not the rear hemisphere).
-    for (const off of [[0.6, 0.3], [-0.6, 0.3], [0.45, 0], [-0.45, 0]]) {
+    for (const off of [
+      [0.6, 0.3],
+      [-0.6, 0.3],
+      [0.45, 0],
+      [-0.45, 0],
+    ]) {
       const beside = wildmnHit(dir, off);
       approx(beside.len, WEAK, 1e-6, `${dir} ${off}: the −2 distance`);
-      approx(beside.side, WEAK * off[0] / Math.hypot(...off), 1e-6, `${dir} ${off}: radial sideways`);
-      approx(beside.fwd, WEAK * off[1] / Math.hypot(...off), 1e-6, `${dir} ${off}: radial forward`);
+      approx(beside.side, (WEAK * off[0]) / Math.hypot(...off), 1e-6, `${dir} ${off}: radial sideways`);
+      approx(beside.fwd, (WEAK * off[1]) / Math.hypot(...off), 1e-6, `${dir} ${off}: radial forward`);
     }
   }
 });
@@ -132,12 +176,17 @@ test('#782 野鬃 S2 on the mirrored right boss half: front, behind, side and ne
     approx(back.len, REAR, 1e-6, `R ${dir} behind: the −2 distance`);
     approx(back.fwd, -REAR, 1e-6, `R ${dir} behind: away from her`);
     approx(back.side, 0, 1e-9, `R ${dir} behind: no sideways`);
-    for (const off of [[0.6, 0.3], [-0.6, 0.3], [0.1, 0.1], [-0.1, -0.1]]) {
+    for (const off of [
+      [0.6, 0.3],
+      [-0.6, 0.3],
+      [0.1, 0.1],
+      [-0.1, -0.1],
+    ]) {
       const m = wildmnHit(dir, off, { side: 'R', kind: 'boss' });
       const distance = off[1] < 0 ? REAR : WEAK;
       approx(m.len, distance, 1e-6, `R ${dir} ${off}: reduced distance`);
-      approx(m.side, distance * off[0] / Math.hypot(...off), 1e-6, `R ${dir} ${off}: radial sideways`);
-      approx(m.fwd, distance * off[1] / Math.hypot(...off), 1e-6, `R ${dir} ${off}: radial forward`);
+      approx(m.side, (distance * off[0]) / Math.hypot(...off), 1e-6, `R ${dir} ${off}: radial sideways`);
+      approx(m.fwd, (distance * off[1]) / Math.hypot(...off), 1e-6, `R ${dir} ${off}: radial forward`);
     }
   }
 });
@@ -146,11 +195,12 @@ test('#782 野鬃 S2: normal and elite behind hits use force minus weight minus 
   for (const chessId of [WILDMN, 'chess_char_1_19_b']) {
     for (const dir of ['RIGHT', 'UP', 'LEFT', 'DOWN']) {
       for (const mass of [0, 1, 2, 3, 4]) {
-        const off = [0.2, -0.45], m = wildmnHit(dir, off, { chessId, mass });
+        const off = [0.2, -0.45],
+          m = wildmnHit(dir, off, { chessId, mass });
         const expected = mass >= 2 ? 0 : PUSH_TILES_EFFECT[1 - mass - 2];
         approx(m.len, expected, 1e-6, `${chessId} ${dir} weight ${mass}: reduced distance`);
-        approx(m.fwd, expected * off[1] / Math.hypot(...off), 1e-6, 'behind diagonal is radial');
-        approx(m.side, expected * off[0] / Math.hypot(...off), 1e-6, 'behind diagonal retains its lateral component');
+        approx(m.fwd, (expected * off[1]) / Math.hypot(...off), 1e-6, 'behind diagonal is radial');
+        approx(m.side, (expected * off[0]) / Math.hypot(...off), 1e-6, 'behind diagonal retains its lateral component');
       }
     }
   }
@@ -182,9 +232,26 @@ function realRun(chessId, r, c, dir, round = 5) {
   const setup = setupMatchWaves(gd, createRng(11 + round));
   const w = buildNormalWave(gd, createRng(11 + round + round), setup.factions, round);
   const b = new Battle({
-    seed: 7 + r * 31 + c, kind: 'normal', modeId, round, stageId: 'act2autochess_m01', timeLimit: w.timeLimit || 60,
-    routes: w.routes, spawns: w.spawns, enemyOverrides: w.overrides ?? {}, fieldId: 'n:P1', logger: quiet,
-    players: [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId, row: r, col: c, dir }] }],
+    seed: 7 + r * 31 + c,
+    kind: 'normal',
+    modeId,
+    round,
+    stageId: 'act2autochess_m01',
+    timeLimit: w.timeLimit || 60,
+    routes: w.routes,
+    spawns: w.spawns,
+    enemyOverrides: w.overrides ?? {},
+    fieldId: 'n:P1',
+    logger: quiet,
+    players: [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 1, kind: 'chess', chessId, row: r, col: c, dir }],
+      },
+    ],
     flags: { layerGainsEnabled: true, dpInit: 10, dpPerSec: 1, dpMax: 99 },
   });
   const u = b.allyUnits.find((x) => x.defId === chessId);
@@ -192,38 +259,53 @@ function realRun(chessId, r, c, dir, round = 5) {
   const orig = b.push.bind(b);
   b.push = (e, force, o = {}) => {
     if (o.from !== u) return orig(e, force, o);
-    const x0 = e.x, y0 = e.y, behind = (x0 - u.x) * u.fwd[1] + (y0 - u.y) * u.fwd[0] < 0;
+    const x0 = e.x,
+      y0 = e.y,
+      behind = (x0 - u.x) * u.fwd[1] + (y0 - u.y) * u.fwd[0] < 0;
     const moved = orig(e, force, o);
-    if (moved > 1e-6) pushes.push({ dx: e.x - x0, dy: e.y - y0, vx: x0 - u.x, vy: y0 - u.y, moved, behind, massLevel: e.s.massLevel });
+    if (moved > 1e-6)
+      pushes.push({ dx: e.x - x0, dy: e.y - y0, vx: x0 - u.x, vy: y0 - u.y, moved, behind, massLevel: e.s.massLevel });
     return moved;
   };
   for (let n = 0; !b.finished && n < 30 * 120; n++) b.step();
   return { u, pushes };
 }
 
-test('#782 real battle (act2 m01, R5 official wave): rear hand-overs push away radially within the −2 distance', REAL, () => {
-  let behind = 0, total = 0;
-  for (const [r, c] of [[9, 3], [9, 4], [9, 5]]) {
-    for (const chessId of ['chess_char_1_19_a', 'chess_char_1_19_b']) {
-      const { u, pushes } = realRun(chessId, r, c, 'RIGHT');
-      const [fr, fc] = u.fwd;
-      for (const p of pushes) {
-        total++;
-        const along = p.dx * fc + p.dy * fr;
-        if (p.behind) {
-          behind++;
-          assert.ok(along < 0, 'a rear hit moves away, never along deployment facing');
-          approx(p.dx * p.vy - p.dy * p.vx, 0, 1e-6, 'rear movement is radial');
-          const expected = p.massLevel >= 2 ? 0 : PUSH_TILES_EFFECT[1 - p.massLevel - 2];
-          assert.ok(p.moved <= expected + 1e-6, 'rear movement is bounded by its reduced force row');
-        }
-        // either straight along her direction, or the −2 radial push (受力等级 = 1 − weight − 2)
-        if (along < p.moved * (1 - 1e-6)) {
-          assert.ok(p.moved <= PUSH_TILES[-1] + 1e-6, `(${r},${c}) ${chessId}: off-direction push of ${p.moved.toFixed(2)} tiles (weight ${p.massLevel})`);
+test(
+  '#782 real battle (act2 m01, R5 official wave): rear hand-overs push away radially within the −2 distance',
+  REAL,
+  () => {
+    let behind = 0,
+      total = 0;
+    for (const [r, c] of [
+      [9, 3],
+      [9, 4],
+      [9, 5],
+    ]) {
+      for (const chessId of ['chess_char_1_19_a', 'chess_char_1_19_b']) {
+        const { u, pushes } = realRun(chessId, r, c, 'RIGHT');
+        const [fr, fc] = u.fwd;
+        for (const p of pushes) {
+          total++;
+          const along = p.dx * fc + p.dy * fr;
+          if (p.behind) {
+            behind++;
+            assert.ok(along < 0, 'a rear hit moves away, never along deployment facing');
+            approx(p.dx * p.vy - p.dy * p.vx, 0, 1e-6, 'rear movement is radial');
+            const expected = p.massLevel >= 2 ? 0 : PUSH_TILES_EFFECT[1 - p.massLevel - 2];
+            assert.ok(p.moved <= expected + 1e-6, 'rear movement is bounded by its reduced force row');
+          }
+          // either straight along her direction, or the −2 radial push (受力等级 = 1 − weight − 2)
+          if (along < p.moved * (1 - 1e-6)) {
+            assert.ok(
+              p.moved <= PUSH_TILES[-1] + 1e-6,
+              `(${r},${c}) ${chessId}: off-direction push of ${p.moved.toFixed(2)} tiles (weight ${p.massLevel})`,
+            );
+          }
         }
       }
     }
-  }
-  assert.ok(total > 50, `pushes ${total}`);
-  assert.ok(behind > 0, 'the hand-over case happens (an enemy grabbed behind her centre)');
-});
+    assert.ok(total > 50, `pushes ${total}`);
+    assert.ok(behind > 0, 'the hand-over case happens (an enemy grabbed behind her centre)');
+  },
+);

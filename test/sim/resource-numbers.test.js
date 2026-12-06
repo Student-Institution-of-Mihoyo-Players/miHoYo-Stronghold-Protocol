@@ -6,9 +6,21 @@ function field({ sub = 'pioneer', enabled = true, charges = 1 } = {}) {
   const h = makeBattle({
     units: [{ chessId: 'test', row: 10, col: 5 }],
     defs: { chess: { test: chessRec({ id: 'test', subProf: sub, skill: { maxChargeTime: charges } }) } },
-    kits: { test: () => ({ skill: { kind: charges > 1 ? 'charges' : 'duration', duration: 10, spCost: 10, maxCharges: charges, trigger: 'NEVER' } }) },
+    kits: {
+      test: () => ({
+        skill: {
+          kind: charges > 1 ? 'charges' : 'duration',
+          duration: 10,
+          spCost: 10,
+          maxCharges: charges,
+          trigger: 'NEVER',
+        },
+      }),
+    },
     flags: { dpInit: 50, dpPerSec: 0, dpMax: 99 },
-    setup(b) { b.opts.resourceNumbers = enabled; },
+    setup(b) {
+      b.opts.resourceNumbers = enabled;
+    },
   });
   h.b.start();
   h.b.drainEvents();
@@ -18,7 +30,9 @@ function field({ sub = 'pioneer', enabled = true, charges = 1 } = {}) {
 test('SP receipts use actual recovery after hooks, caps and charge rollover', () => {
   const { b, u, events } = field({ charges: 2 });
   u.skill.setSpTotal(9);
-  b.on('spGain', (ctx) => { if (ctx.reason === 'bond') ctx.amount = 4; });
+  b.on('spGain', (ctx) => {
+    if (ctx.reason === 'bond') ctx.amount = 4;
+  });
   assert.equal(u.skill.gainSp(99, 'bond'), 4, 'legacy return value stays intact');
   assert.equal(u.skill.spTotal, 13);
   assert.deepEqual(events(), [['resource', u.id, 'sp', 4, 'bond']]);
@@ -37,7 +51,9 @@ test('SP ordinary/init recovery, denied gifts and active timed skills do not pop
   u.skill.gainSp(2, 'talent');
   assert.deepEqual(events(), []);
   b.removeBuff(u, 'test:no-sp');
-  b.on('spGain', (ctx) => { ctx.amount = 0; });
+  b.on('spGain', (ctx) => {
+    ctx.amount = 0;
+  });
   u.skill.gainSp(2, 'skill');
   assert.deepEqual(events(), []);
   u.skill.active = true;
@@ -61,7 +77,8 @@ test('COST receipts clamp at cap/zero, retain source and ignore natural DP', () 
 });
 
 test('live-only observation changes no SP/DP result or random state', () => {
-  const a = field(), z = field({ enabled: false });
+  const a = field(),
+    z = field({ enabled: false });
   for (const f of [a, z]) {
     f.b.addDp(f.u.ownerId, 3, f.u);
     f.u.skill.gainSp(3, 'talent');
@@ -74,10 +91,15 @@ test('live-only observation changes no SP/DP result or random state', () => {
 
 test('real pioneer and merchant sources attribute their automatic skill/pay receipts', () => {
   for (const id of ['chess_char_1_08_a', 'chess_char_3_04_a']) {
-    const h = makeBattle({ units: [{ chessId: id, row: 10, col: 5 }],
+    const h = makeBattle({
+      units: [{ chessId: id, row: 10, col: 5 }],
       defs: { enemies: { dummy: enemyRec({ key: 'dummy', hp: 1e9, speed: 0 }) } },
-      enemies: [{ key: 'dummy', pos: [10, 6] }], flags: { dpInit: 50, dpPerSec: 0 },
-      setup(b) { b.opts.resourceNumbers = true; } });
+      enemies: [{ key: 'dummy', pos: [10, 6] }],
+      flags: { dpInit: 50, dpPerSec: 0 },
+      setup(b) {
+        b.opts.resourceNumbers = true;
+      },
+    });
     h.run(40);
     const events = h.eventsOf('resource').filter((e) => e[2] === 'cost');
     assert.ok(events.length > 0, id);

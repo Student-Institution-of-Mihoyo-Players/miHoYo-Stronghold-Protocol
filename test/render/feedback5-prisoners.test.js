@@ -59,31 +59,52 @@ function store(id) {
 }
 async function view(id, info = {}) {
   const ctx = fakeViewCtx(fake.P, { assets: store(id), cam });
-  const v = new UnitView(ctx, { id: 7, side: 'enemy', kind: 'enemy', defId: id, spine: id, tier: 1, x: 8, y: 9, maxHp: 1000, facing: -1, ...info });
-  await tick(); await tick();
+  const v = new UnitView(ctx, {
+    id: 7,
+    side: 'enemy',
+    kind: 'enemy',
+    defId: id,
+    spine: id,
+    tier: 1,
+    x: 8,
+    y: 9,
+    maxHp: 1000,
+    facing: -1,
+    ...info,
+  });
+  await tick();
+  await tick();
   assert.ok(v.actor, `${id}: Spine model built`);
   return v;
 }
 const sample = (anim = 0) => ({ x: 8, y: 9, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim, vx: 0 });
 
-test('the manifest draws every prisoner confined first (the official prefab\'s grey set), and FORMS holds its warning and liberty sets', () => {
+test("the manifest draws every prisoner confined first (the official prefab's grey set), and FORMS holds its warning and liberty sets", () => {
   for (const [id, [conf, warn, free]] of Object.entries(OFFICIAL)) {
     const sp = assets.enemies[id].spine;
     assert.equal(sp.anims.idle, `Idle${conf}`, `${id} idle`);
     assert.equal(sp.anims.move.loop, `Move${conf}`, `${id} move`);
     assert.equal(sp.anims.attack.loop, `Attack${conf}`, `${id} attack`);
     assert.equal(sp.anims.die, `Die${conf}`, `${id} die`);
-    for (const [form, suf] of [['warning', warn], ['liberty', free]]) {
+    for (const [form, suf] of [
+      ['warning', warn],
+      ['liberty', free],
+    ]) {
       const r = FORMS[id]?.[form]?.roles;
       assert.ok(r, `${id}: FORMS.${form}`);
-      assert.deepEqual([r.idle, r.move.loop, r.attack.loop, r.die], [`Idle${suf}`, `Move${suf}`, `Attack${suf}`, `Die${suf}`], `${id} ${form}`);
-      for (const n of [r.idle, r.move.loop, r.attack.loop, r.die]) assert.ok(n in sp.animations, `${id}: ${n} in the skeleton`);
+      assert.deepEqual(
+        [r.idle, r.move.loop, r.attack.loop, r.die],
+        [`Idle${suf}`, `Move${suf}`, `Attack${suf}`, `Die${suf}`],
+        `${id} ${form}`,
+      );
+      for (const n of [r.idle, r.move.loop, r.attack.loop, r.die])
+        assert.ok(n in sp.animations, `${id}: ${n} in the skeleton`);
       assert.equal(FORMS[id][form].change, null, 'the prefab switches the set at once');
     }
   }
 });
 
-test('a prisoner view: confined clips, the orange set on \'warning\', the red set on \'liberty\'; a view built freed starts red', async () => {
+test("a prisoner view: confined clips, the orange set on 'warning', the red set on 'liberty'; a view built freed starts red", async () => {
   for (const [id, [conf, warn, free]] of Object.entries(OFFICIAL)) {
     const v = await view(id);
     v.sync(sample(), 1);
@@ -102,7 +123,7 @@ test('a prisoner view: confined clips, the orange set on \'warning\', the red se
   }
 });
 
-test('the warning fx draws nothing of its own (the blinking collar is the model\'s); the liberation keeps its white blast', () => {
+test("the warning fx draws nothing of its own (the blinking collar is the model's); the liberation keeps its white blast", () => {
   assert.equal(fxSpec('phase', { kind: 'warning', form: 'warning' }).a, 'none');
   assert.equal(fxSpec('liberate', { form: 'liberty' }).a, 'blast');
 });
@@ -110,7 +131,11 @@ test('the warning fx draws nothing of its own (the blinking collar is the model\
 test('tools/assets/spine.mjs PREFAB_SPINE_ROLES: the committed manifest is what fetch-assets resolves for 普通囚犯 / 老练囚犯', () => {
   for (const id of ['enemy_1116_liprr', 'enemy_1116_liprr_2']) {
     const sp = assets.enemies[id].spine;
-    const out = applyRoleFix(resolveRoles(Object.keys(sp.animations), { skillIndices: [0], durations: sp.animations }), PREFAB_SPINE_ROLES[id], sp.animations);
+    const out = applyRoleFix(
+      resolveRoles(Object.keys(sp.animations), { skillIndices: [0], durations: sp.animations }),
+      PREFAB_SPINE_ROLES[id],
+      sp.animations,
+    );
     assert.deepEqual(out.missing, []);
     assert.deepEqual(out.roles, sp.anims, id);
   }

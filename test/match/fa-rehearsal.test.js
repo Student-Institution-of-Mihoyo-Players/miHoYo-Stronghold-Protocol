@@ -10,7 +10,7 @@ import { makeMatch, give, checkInvariants } from './harness.js';
 
 const SEAT = [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }];
 
-test('Final Assault rehearsal uses an independent seed and the fight\'s own ranking', () => {
+test("Final Assault rehearsal uses an independent seed and the fight's own ranking", () => {
   const h = makeMatch({ mode: 'solo', difficulty: 'HARD', seats: SEAT, seed: 7, botRehearsal: 3 }).start().toPrep();
   const m = h.m;
   const ps = m.order[0];
@@ -18,8 +18,9 @@ test('Final Assault rehearsal uses an independent seed and the fight\'s own rank
     m.startRound(m.gd.bossRound);
     assert.equal(m.wave, null);
     assert.ok(m.bossGroupOf(ps), 'the boss wave is already planned');
-    const pieces = ['4_20_b', '6_01_a', '1_06_b', '4_14_a', '4_21_a', '3_12_a']
-      .map((id) => give(m, ps, `chess_char_${id}`, 'hand'));
+    const pieces = ['4_20_b', '6_01_a', '1_06_b', '4_14_a', '4_21_a', '3_12_a'].map((id) =>
+      give(m, ps, `chess_char_${id}`, 'hand'),
+    );
     const good = planLayout(m, ps, pieces);
     const covered = new Set(fieldModel(m, ps).routes.flatMap((r) => r.tiles));
     const bad = new Map();
@@ -73,7 +74,10 @@ test('Final Assault rehearsal uses an independent seed and the fight\'s own rank
     assert.equal(job.done, true);
     assert.deepEqual(rngs(), rngBefore, 'stepping the rehearsal does not draw a live rng');
     assert.equal(JSON.stringify(m.bossWaves), waveBefore);
-    assert.deepEqual(ps.hand.map((p) => p && p.uid), hand);
+    assert.deepEqual(
+      ps.hand.map((p) => p && p.uid),
+      hand,
+    );
     assert.deepEqual([...ps.board.keys()], board);
     assert.equal(m.errorCount, 0);
     const scored = seen.map((r) => {
@@ -85,13 +89,21 @@ test('Final Assault rehearsal uses an independent seed and the fight\'s own rank
       };
     });
     assert.ok(scored.length >= 1, 'at least one candidate was scored');
-    assert.ok(scored.some((s) => s.boss > 0), `a layout reached the leader ${JSON.stringify(scored)}`);
+    assert.ok(
+      scored.some((s) => s.boss > 0),
+      `a layout reached the leader ${JSON.stringify(scored)}`,
+    );
     // §37.61: a boss field ranks leader damage × (1 − leaks / FA_LEAK_SECONDS) first and stops no candidate early
     const value = (x) => x.boss * Math.max(0, 1 - x.leaks / FA_LEAK_SECONDS);
-    const rank = (a, b) => (Math.abs(value(a) - value(b)) > 1e-6 ? value(b) - value(a) : 0)
-      || a.leaks - b.leaks || b.boss - a.boss || b.killed - a.killed;
+    const rank = (a, b) =>
+      (Math.abs(value(a) - value(b)) > 1e-6 ? value(b) - value(a) : 0) ||
+      a.leaks - b.leaks ||
+      b.boss - a.boss ||
+      b.killed - a.killed;
     assert.equal(scored.length, 2, 'both boss candidates are scored (no early stop on a boss field)');
     assert.equal(job.best, rank(scored[0], scored[1]) <= 0 ? good : bad);
     checkInvariants(m);
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });

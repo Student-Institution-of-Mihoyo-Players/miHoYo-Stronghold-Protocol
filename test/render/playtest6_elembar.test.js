@@ -32,8 +32,13 @@ const OP = 'chess_char_1_10_a'; // 古米
 
 /** Remaining 元素值 share of the element with the least left (the sim's truth), null without a gauge. */
 function simLeft(u) {
-  let bv = 0, el = null;
-  for (const k of ELEMENT_ORDER) if (u.elem[k] > bv) { bv = u.elem[k]; el = k; }
+  let bv = 0,
+    el = null;
+  for (const k of ELEMENT_ORDER)
+    if (u.elem[k] > bv) {
+      bv = u.elem[k];
+      el = k;
+    }
   return el ? { el, left: 1 - bv / u.gaugeMax } : null;
 }
 
@@ -44,14 +49,17 @@ function simLeft(u) {
 function renderRun(keys, { mods = {}, seconds = 70 } = {}) {
   const h = makeBattle({ units: [{ chessId: OP, row: 10, col: 5 }], seed: 3, autoFinish: false, timeLimit: 600 });
   h.step();
-  const pos = [[10, 5.6], [10, 4.4]];
+  const pos = [
+    [10, 5.6],
+    [10, 4.4],
+  ];
   keys.forEach((k, i) => h.spawn(k, { pos: pos[i], routeIndex: 0, mods: { speedMul: 0, hpMul: 1000, ...mods } }));
   const u = h.allies()[0];
   const info = h.b.fieldMeta().units.find((x) => x.id === u.id);
   const v = new UnitView(fakeViewCtx(fake.P, { cam }), info);
   // the client runner's local feed (render/app.js setLocalFeed): ~2 frames of delay, the battle's speed
   const buf = new SnapshotBuffer({ delay: 0.034, rate: 2, maxRate: 8 });
-  const truth = new Map();      // snapshot time → the sim's gauge then
+  const truth = new Map(); // snapshot time → the sim's gauge then
   const out = new Map();
   const rows = [];
   for (let i = 0; i < seconds / TICK; i++) {
@@ -59,7 +67,7 @@ function renderRun(keys, { mods = {}, seconds = 70 } = {}) {
     if (u.alive) u.hp = u.s.maxHp; // keep the operator standing: only its gauge matters
     const snap = h.b.snapshot();
     truth.set(snap.t, { g: simLeft(u), lock: !!u.s.flags.burstLock });
-    const now = (i + 1) / 60;    // 60 ticks per real second at 2× (DESIGN §4)
+    const now = (i + 1) / 60; // 60 ticks per real second at 2× (DESIGN §4)
     buf.push({ ...snap, gt: snap.t }, now);
     const rt = buf.update(now);
     buf.sample(rt, out);
@@ -70,23 +78,39 @@ function renderRun(keys, { mods = {}, seconds = 70 } = {}) {
     const shownT = buf.snaps[Math.max(0, buf._indexAt(rt))].t;
     const r = v._elBar;
     rows.push({
-      t: snap.t, renderT: rt, sim: truth.get(shownT), el: r && r.root.visible ? v.el : null,
+      t: snap.t,
+      renderT: rt,
+      sim: truth.get(shownT),
+      el: r && r.root.visible ? v.el : null,
       share: r && r.root.visible ? (r.fill.visible ? r.fill.width / (r.bg.width - 2) : 0) : null,
-      tint: r ? r.fill.tint : null, v,
+      tint: r ? r.fill.tint : null,
+      v,
     });
   }
   return { rows, v };
 }
 
 function checkRows(rows) {
-  let bursts = 0, prevLock = false, lastLeftBefore = null;
+  let bursts = 0,
+    prevLock = false,
+    lastLeftBefore = null;
   for (const row of rows) {
-    assert.ok(row.t - row.renderT <= 3 * TICK + 1e-9, `the render clock trails by ≤ 3 ticks (${row.t} vs ${row.renderT})`);
+    assert.ok(
+      row.t - row.renderT <= 3 * TICK + 1e-9,
+      `the render clock trails by ≤ 3 ticks (${row.t} vs ${row.renderT})`,
+    );
     const { g, lock } = row.sim;
     if (lock) {
       assert.ok(row.el, 'the 爆发冷却 shows');
-      if (!prevLock) { bursts++; assert.ok(row.share < 0.02, `the refill starts empty (${row.share})`); }
-      assert.equal(row.tint, ELEMENT_RING[row.el].tint, `t=${row.t}: the refill is drawn in the element's colour, not white`);
+      if (!prevLock) {
+        bursts++;
+        assert.ok(row.share < 0.02, `the refill starts empty (${row.share})`);
+      }
+      assert.equal(
+        row.tint,
+        ELEMENT_RING[row.el].tint,
+        `t=${row.t}: the refill is drawn in the element's colour, not white`,
+      );
     } else if (!g) assert.equal(row.el, null, 'no gauge, no row');
     else {
       assert.equal(row.el, g.el, `t=${row.t}: the icon is the element with the least 元素值 left`);
@@ -101,7 +125,7 @@ function checkRows(rows) {
   return { bursts, lastLeftBefore };
 }
 
-test('底海滑动者 on 古米: the white bar drawn is the sim\'s remaining 元素值 every frame; the burst comes off a sliver', () => {
+test("底海滑动者 on 古米: the white bar drawn is the sim's remaining 元素值 every frame; the burst comes off a sliver", () => {
   const { rows } = renderRun(['enemy_1148_dssbr'], { seconds: 62 });
   const { bursts } = checkRows(rows);
   assert.equal(bursts, 1, 'the 神经 burst at ≈ 49 game s');
@@ -123,11 +147,17 @@ test('the gauge row belongs to its unit: under its own HP / SP bars and inside t
   const { rows, v } = renderRun(['enemy_1148_dssbr'], { seconds: 12 });
   assert.ok(rows.at(-1).el, 'a gauge shows');
   const r = v._elBar;
-  const x0 = v.hpBg.position.x + 1, bw = v.hpBg.width - 2;
-  const spBottom = v.spFill.visible ? v.spFill.position.y + v.spFill.height / 2 : v.hpFill.position.y + v.hpFill.height / 2;
-  const discR = r.disc.width * 0.5 * (43 / 64);  // the drawn disc (textures.js HUD_DISC of the cell)
-  assert.ok(r.disc.position.x - discR >= x0 - 0.5, 'the icon starts at the bars\' left edge');
-  assert.ok(r.bg.position.x + r.bg.width <= x0 + bw + 1.5, 'the bar ends at the bars\' right end (never beyond, over a neighbour)');
+  const x0 = v.hpBg.position.x + 1,
+    bw = v.hpBg.width - 2;
+  const spBottom = v.spFill.visible
+    ? v.spFill.position.y + v.spFill.height / 2
+    : v.hpFill.position.y + v.hpFill.height / 2;
+  const discR = r.disc.width * 0.5 * (43 / 64); // the drawn disc (textures.js HUD_DISC of the cell)
+  assert.ok(r.disc.position.x - discR >= x0 - 0.5, "the icon starts at the bars' left edge");
+  assert.ok(
+    r.bg.position.x + r.bg.width <= x0 + bw + 1.5,
+    "the bar ends at the bars' right end (never beyond, over a neighbour)",
+  );
   assert.ok(r.fill.position.x + r.fill.width <= x0 + bw + 0.5);
   assert.ok(r.disc.position.y - discR >= spBottom + EL_BAR.gap - 0.01, 'the row lies under the SP bar');
   assert.ok(r.bg.position.y - r.bg.height / 2 > spBottom, 'the white bar too');

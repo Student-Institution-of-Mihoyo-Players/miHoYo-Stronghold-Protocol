@@ -45,7 +45,9 @@ export function drawDisabledBonds(gd, rng) {
     // matches of BV11NW869ELq, 险境 / 绝境 / 终极 5 of 10); LOCAL training keeps its configured counts too.
     const half = Math.floor(core.length / 2);
     const shuffled = sample(core, core.length, rng);
-    const choice = gd.isSolo ? { groups: [shuffled.slice(0, half), shuffled.slice(half, half * 2)], picked: null } : null;
+    const choice = gd.isSolo
+      ? { groups: [shuffled.slice(0, half), shuffled.slice(half, half * 2)], picked: null }
+      : null;
     const coreOff = choice ? [] : shuffled.slice(0, nCore);
     const drawn = [...coreOff, ...sample(addon, nAddon, rng)].sort();
     return { drawn, staticOff, banned: bannedChessForBonds(gd, drawn, staticOff), ...(choice ? { choice } : {}) };
@@ -57,7 +59,7 @@ export function drawDisabledBonds(gd, rng) {
 /** Shared by the initial draw and a solo group's choice; no RNG or stock is consumed. */
 export function bannedChessForBonds(gd, drawn, staticOff) {
   const off = new Set([...drawn, ...staticOff]);
-  return gd.visibleChess.filter(id => gd.bondsExclude(gd.chess(id), off));
+  return gd.visibleChess.filter((id) => gd.bondsExclude(gd.chess(id), off));
 }
 
 function sample(arr, n, rng) {
@@ -86,9 +88,15 @@ export class SharedPool {
   }
 
   /** Whether a base chess is part of this match's pool (visible, not banned). */
-  has(baseId) { return this.entries.has(baseId); }
-  cap(baseId) { return this.entries.get(baseId)?.cap ?? 0; }
-  left(baseId) { return Math.max(0, this.entries.get(baseId)?.left ?? 0); }
+  has(baseId) {
+    return this.entries.has(baseId);
+  }
+  cap(baseId) {
+    return this.entries.get(baseId)?.cap ?? 0;
+  }
+  left(baseId) {
+    return Math.max(0, this.entries.get(baseId)?.left ?? 0);
+  }
 
   /** Take up to n copies; returns the number actually taken (0 when not in the pool / empty). */
   take(baseId, n = 1, { overdraw = false } = {}) {
@@ -140,7 +148,10 @@ export class SharedPool {
     for (const [, n] of el) total += n;
     if (total <= 0) return null;
     let r = rng() * total;
-    for (const [id, n] of el) { r -= n; if (r < 0) return id; }
+    for (const [id, n] of el) {
+      r -= n;
+      if (r < 0) return id;
+    }
     return el[el.length - 1][0];
   }
 
@@ -167,11 +178,19 @@ export class SharedPool {
    */
   rollItem(rng, maxTier, stock = null, bias = null) {
     const shares = this.tierShares(maxTier);
-    const tiers = Object.keys(shares).map(Number).sort((a, b) => a - b);
+    const tiers = Object.keys(shares)
+      .map(Number)
+      .sort((a, b) => a - b);
     let tier = null;
     if (tiers.length) {
       let r = rng();
-      for (const t of tiers) { r -= shares[t]; if (r < 0) { tier = t; break; } }
+      for (const t of tiers) {
+        r -= shares[t];
+        if (r < 0) {
+          tier = t;
+          break;
+        }
+      }
       if (tier == null) tier = tiers[tiers.length - 1];
     } else {
       tier = 1 + Math.floor(rng() * Math.max(1, maxTier));
@@ -230,12 +249,16 @@ export class SharedItemPool {
     /** @type {Map<string, number>} base id → copies taken past the cap by an already-displayed card */
     this.debt = new Map();
   }
-  cap(id) { return this.gd.itemPoolCopies(id); }
-  need(id) { return this.gd.isGolden(id) ? 2 : 1; }
+  cap(id) {
+    return this.gd.itemPoolCopies(id);
+  }
+  need(id) {
+    return this.gd.isGolden(id) ? 2 : 1;
+  }
   held(id) {
     const base = this.gd.baseIdOf(id);
     let count = 0;
-    const see = p => {
+    const see = (p) => {
       if (!p) return;
       if (p.kind === 'item' && this.gd.baseIdOf(p.id) === base) count += this.need(p.id);
       for (const item of p.items || []) if (this.gd.baseIdOf(item.id) === base) count += this.need(item.id);
@@ -248,10 +271,20 @@ export class SharedItemPool {
     return count;
   }
   /** Signed cap − held. Infinity when the item has no shop cap. */
-  rawLeft(id) { const cap = this.cap(id); return cap == null ? Infinity : cap - this.held(id); }
-  left(id) { const raw = this.rawLeft(id); return raw === Infinity ? Infinity : Math.max(0, raw); }
-  canGain(id) { return this.left(id) >= this.need(id); }
-  debtOf(id) { return this.debt.get(this.gd.baseIdOf(id)) || 0; }
+  rawLeft(id) {
+    const cap = this.cap(id);
+    return cap == null ? Infinity : cap - this.held(id);
+  }
+  left(id) {
+    const raw = this.rawLeft(id);
+    return raw === Infinity ? Infinity : Math.max(0, raw);
+  }
+  canGain(id) {
+    return this.left(id) >= this.need(id);
+  }
+  debtOf(id) {
+    return this.debt.get(this.gd.baseIdOf(id)) || 0;
+  }
   /** Record `copies` of debt on the base item. Uncapped items and non-positive counts record nothing. */
   owe(id, copies) {
     const n = Math.floor(Number(copies));
@@ -274,8 +307,8 @@ export class SharedItemPool {
   /** Stock gates eligibility, not probability: retain the existing uniform item draw or explicit data weights.
    * The measured stock table alone does not establish shop probabilities. */
   pick(rng, ids, weights = null) {
-    const list = [...new Set(ids)].filter(id => this.canGain(id));
-    const pairs = list.map(id => [id, weights ? Math.max(0, Number(weights.get(id)) || 0) : 1]);
+    const list = [...new Set(ids)].filter((id) => this.canGain(id));
+    const pairs = list.map((id) => [id, weights ? Math.max(0, Number(weights.get(id)) || 0) : 1]);
     const total = pairs.reduce((n, p) => n + Math.max(0, p[1]), 0);
     if (!(total > 0)) return null;
     let r = rng() * total;

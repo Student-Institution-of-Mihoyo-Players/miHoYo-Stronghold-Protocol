@@ -44,12 +44,16 @@ import { BOSS_ROW_OFFSET, COLS } from '../sim/constants.js';
 
 export const FIELD = GEO.FIELD; // { r0: 9, r1: 12, c0: 2, c1: 10 }
 export const tileKey = (r, c) => `${r},${c}`;
-export const parseKey = (k) => { const [r, c] = String(k).split(',').map(Number); return [r, c]; };
+export const parseKey = (k) => {
+  const [r, c] = String(k).split(',').map(Number);
+  return [r, c];
+};
 /** A board piece's direction (default RIGHT). */
 export const pieceDir = (piece) => (piece && isDir(piece.dir) ? piece.dir : DEFAULT_DIR);
 /** An intent's optional direction: undefined / null ⇒ RIGHT, a direction name ⇒ itself, anything else ⇒ null (invalid). */
 export const parseDir = (d) => (d === undefined || d === null ? DEFAULT_DIR : isDir(d) ? d : null);
-export const inField = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1;
+export const inField = (r, c) =>
+  Number.isInteger(r) && Number.isInteger(c) && r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1;
 
 const OBSTACLE_ROLES = new Set(['crate', 'mound']);
 const PLATFORM_ROLES = new Set(['platform']);
@@ -103,7 +107,8 @@ export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}
         if (t) {
           const b = t.buildable;
           if (t.height === 'LOW' && (b === 'ALL' || b === 'MELEE')) cls = 'melee';
-          else if ((t.height === 'HIGH' && (b === 'ALL' || b === 'RANGED')) || (t.height === 'LOW' && b === 'RANGED')) cls = 'ranged';
+          else if ((t.height === 'HIGH' && (b === 'ALL' || b === 'RANGED')) || (t.height === 'LOW' && b === 'RANGED'))
+            cls = 'ranged';
         }
       } else if (!stage) {
         // no stage data at all: an open board (tests / degraded data) — everything melee-deployable except col 9
@@ -118,7 +123,8 @@ export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}
     const [r, c] = boardTileOf(field, d.pos[0], d.pos[1]);
     if (!inField(r, c)) continue;
     let active;
-    if (d.alias != null && deviceOverrides && Object.hasOwn(deviceOverrides, d.alias)) active = !!deviceOverrides[d.alias];
+    if (d.alias != null && deviceOverrides && Object.hasOwn(deviceOverrides, d.alias))
+      active = !!deviceOverrides[d.alias];
     else if (typeof d.active === 'boolean') active = d.active;
     else active = !d.hidden;
     if (!active) continue;
@@ -224,7 +230,10 @@ export function legalTiles(map, pos) {
  */
 export function boardOrder(board) {
   return [...board.entries()]
-    .map(([k, p]) => { const [r, c] = parseKey(k); return { r, c, piece: p }; })
+    .map(([k, p]) => {
+      const [r, c] = parseKey(k);
+      return { r, c, piece: p };
+    })
     .sort((a, b) => b.r - a.r || a.c - b.c);
 }
 
@@ -240,7 +249,12 @@ export function boardOrder(board) {
  * @returns {{ key: string, dir?: string, r: number, c: number } | null}
  */
 export function mergeTile(tiles, legal = () => true) {
-  const sorted = (tiles || []).map((t) => { const [r, c] = parseKey(t.key); return { ...t, r, c }; }).sort((a, b) => a.c - b.c || b.r - a.r);
+  const sorted = (tiles || [])
+    .map((t) => {
+      const [r, c] = parseKey(t.key);
+      return { ...t, r, c };
+    })
+    .sort((a, b) => a.c - b.c || b.r - a.r);
   return sorted.find((t) => inField(t.r, t.c) && legal(t.r, t.c)) || null;
 }
 

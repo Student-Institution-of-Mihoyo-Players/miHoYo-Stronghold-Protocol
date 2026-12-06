@@ -13,7 +13,8 @@ const isAi = (pid) => pid.startsWith('ai_');
 /** the stable humans-first partition of a drawn order */
 const humansFirst = (order) => [...order.filter((p) => !isAi(p)), ...order.filter(isAi)];
 /** humans first, then AI seats, each in seat order — 1 host + 3 AI by default */
-const seatsOf = (ids) => ids.map((playerId, seat) => ({ seat, playerId, name: playerId, isBot: isAi(playerId), connected: true }));
+const seatsOf = (ids) =>
+  ids.map((playerId, seat) => ({ seat, playerId, name: playerId, isBot: isAi(playerId), connected: true }));
 
 /** A match driven to BAND_DRAFT (every human confirms the briefing); `before(m)` runs while still in INFO_CHECK. */
 function toBandDraft(o, before) {
@@ -29,20 +30,31 @@ function toBandDraft(o, before) {
 function bandOrder(o, before) {
   const h = toBandDraft(o, before);
   const order = h.m.draft.order.slice();
-  const draws = { draft: h.m.rngDraft(), shop: h.m.rngShop(), bots: h.m.rngBots(), meta: h.m.rngMeta(), waves: h.m.rngWaves() };
+  const draws = {
+    draft: h.m.rngDraft(),
+    shop: h.m.rngShop(),
+    bots: h.m.rngBots(),
+    meta: h.m.rngMeta(),
+    waves: h.m.rngWaves(),
+  };
   h.m.dispose();
   return { order, draws };
 }
 
 test('the option: off by default, on only when opts.aiPicksLast === true, never in solo', () => {
-  const mk = (o) => { const h = makeMatch(o); const v = h.m.aiPicksLast; h.m.dispose(); return v; };
+  const mk = (o) => {
+    const h = makeMatch(o);
+    const v = h.m.aiPicksLast;
+    h.m.dispose();
+    return v;
+  };
   assert.equal(mk({ mode: 'coop', humans: 1, bots: 3 }), false);
   assert.equal(mk({ mode: 'coop', humans: 1, bots: 3, aiPicksLast: true }), true);
   assert.equal(mk({ mode: 'coop', humans: 1, bots: 3, aiPicksLast: 'yes' }), false, 'only a real boolean');
   assert.equal(mk({ mode: 'solo', humans: 1, aiPicksLast: true }), false, 'solo: nothing to order');
 });
 
-test('band draft, option off: the order is exactly today\'s for the same seed (no option = off)', () => {
+test("band draft, option off: the order is exactly today's for the same seed (no option = off)", () => {
   let humanNotFirst = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const o = { seats: seatsOf(['p_0', 'ai_0', 'ai_1', 'ai_2']), seed };
@@ -51,7 +63,10 @@ test('band draft, option off: the order is exactly today\'s for the same seed (n
     assert.deepEqual(off, def, `seed ${seed}`);
     if (def.order[0] !== 'p_0') humanNotFirst++;
   }
-  assert.ok(humanNotFirst > 0, 'the shuffle does put an AI first without the option (so the next test means something)');
+  assert.ok(
+    humanNotFirst > 0,
+    'the shuffle does put an AI first without the option (so the next test means something)',
+  );
 });
 
 test('band draft, option on, 1 human + 3 AI: the human always picks first; the same shuffle, every random stream unchanged', () => {
@@ -76,16 +91,25 @@ test('band draft, option on, 2 humans + 2 AI on interleaved seats: both humans f
     assert.deepEqual(on.order.slice(0, 2).sort(), ['p_0', 'p_1']);
     seen.add(on.order[0]);
   }
-  assert.equal(seen.size, 2, 'the humans\' own order is still drawn (either may lead)');
+  assert.equal(seen.size, 2, "the humans' own order is still drawn (either may lead)");
 });
 
-test('band draft, option on: all humans, or all AI seats (tools/matchrun), keep today\'s order', () => {
-  for (const ids of [['p_0', 'p_1', 'p_2', 'p_3'], ['ai_0', 'ai_1', 'ai_2', 'ai_3']]) {
+test("band draft, option on: all humans, or all AI seats (tools/matchrun), keep today's order", () => {
+  for (const ids of [
+    ['p_0', 'p_1', 'p_2', 'p_3'],
+    ['ai_0', 'ai_1', 'ai_2', 'ai_3'],
+  ]) {
     for (let seed = 1; seed <= 4; seed++) {
       const o = { seats: seatsOf(ids), seed };
       if (ids[0] === 'ai_0') {
         // no human: INFO_CHECK ends by itself
-        const run = (x) => { const h = makeMatch({ mode: 'coop', ...x }).start(); h.run(() => h.m.phase !== PHASE.INFO_CHECK); const r = h.m.draft.order.slice(); h.m.dispose(); return r; };
+        const run = (x) => {
+          const h = makeMatch({ mode: 'coop', ...x }).start();
+          h.run(() => h.m.phase !== PHASE.INFO_CHECK);
+          const r = h.m.draft.order.slice();
+          h.m.dispose();
+          return r;
+        };
         assert.deepEqual(run({ ...o, aiPicksLast: true }), run(o), `all AI, seed ${seed}`);
       } else {
         assert.deepEqual(bandOrder({ ...o, aiPicksLast: true }), bandOrder(o), `all humans, seed ${seed}`);
@@ -108,7 +132,7 @@ test('band draft, option on: a human under AI 托管, disconnected or departed i
   }
 });
 
-test('band draft, option on: a skip passes the turn to the other humans, ahead of the AI seats; the last human\'s skip goes to the end [ASSUMED]', () => {
+test("band draft, option on: a skip passes the turn to the other humans, ahead of the AI seats; the last human's skip goes to the end [ASSUMED]", () => {
   const h = toBandDraft({ seats: seatsOf(['p_0', 'ai_0', 'p_1', 'ai_1']), seed: 3, aiPicksLast: true });
   const m = h.m;
   const [h1, h2, a1, a2] = m.draft.order;
@@ -156,13 +180,20 @@ function toSpDraft(o, r, flip) {
 }
 
 test('机变 draft, option off vs on from the same state: on = the humans-first partition of the same shuffle; no random stream moves', () => {
-  for (const [ids, seed] of [[['p_0', 'ai_0', 'ai_1', 'ai_2'], 14], [['p_0', 'ai_0', 'p_1', 'ai_1'], 5], [['p_0', 'ai_0', 'ai_1', 'ai_2'], 2]]) {
+  for (const [ids, seed] of [
+    [['p_0', 'ai_0', 'ai_1', 'ai_2'], 14],
+    [['p_0', 'ai_0', 'p_1', 'ai_1'], 5],
+    [['p_0', 'ai_0', 'ai_1', 'ai_2'], 2],
+  ]) {
     const o = { seats: seatsOf(ids), seed };
     const off = toSpDraft(o, 3);
-    const on = toSpDraft(o, 3, (m) => { m.aiPicksLast = true; });
+    const on = toSpDraft(o, 3, (m) => {
+      m.aiPicksLast = true;
+    });
     assert.deepEqual(on.m.sp.order, humansFirst(off.m.sp.order), `seed ${seed}`);
     assert.deepEqual(on.m.sp.cards, off.m.sp.cards, 'the same cards');
-    for (const k of ['rngDraft', 'rngShop', 'rngBots', 'rngMeta', 'rngWaves']) assert.equal(on.m[k](), off.m[k](), `${k} unchanged (seed ${seed})`);
+    for (const k of ['rngDraft', 'rngShop', 'rngBots', 'rngMeta', 'rngWaves'])
+      assert.equal(on.m[k](), off.m[k](), `${k} unchanged (seed ${seed})`);
     off.m.dispose();
     on.m.dispose();
   }
@@ -170,7 +201,14 @@ test('机变 draft, option off vs on from the same state: on = the humans-first 
 
 test('机变 draft, option on, 1 human + 3 AI: the human picks first in every 机变 round of the match', () => {
   for (const seed of [1, 14]) {
-    const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', fake: true, seats: seatsOf(['p_0', 'ai_0', 'ai_1', 'ai_2']), seed, aiPicksLast: true }).start();
+    const h = makeMatch({
+      mode: 'coop',
+      difficulty: 'NORMAL',
+      fake: true,
+      seats: seatsOf(['p_0', 'ai_0', 'ai_1', 'ai_2']),
+      seed,
+      aiPicksLast: true,
+    }).start();
     const m = h.m;
     const firsts = {};
     const enter = m.enterSpDraft;
@@ -189,7 +227,9 @@ test('机变 draft, option on, 1 human + 3 AI: the human picks first in every �
 
 test('机变 draft, option on, 2 humans + 2 AI interleaved, one under AI 托管: both humans ahead of the AI seats', () => {
   const o = { seats: seatsOf(['p_0', 'ai_0', 'p_1', 'ai_1']), seed: 5 };
-  const h = toSpDraft({ ...o, aiPicksLast: true }, 3, (m) => { m.handle('p_1', { t: 'g.autoplay', on: true }); });
+  const h = toSpDraft({ ...o, aiPicksLast: true }, 3, (m) => {
+    m.handle('p_1', { t: 'g.autoplay', on: true });
+  });
   assert.deepEqual(h.m.sp.order.slice(0, 2).sort(), ['p_0', 'p_1']);
   assert.ok(h.m.sp.order.slice(2).every(isAi));
   h.m.dispose();

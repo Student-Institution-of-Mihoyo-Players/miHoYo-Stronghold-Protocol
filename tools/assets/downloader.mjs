@@ -32,10 +32,15 @@ import { guardDefaultFetch } from './env-proxy.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class HttpError extends Error {
-  constructor(status, url) { super(`HTTP ${status} ${url}`); this.status = status; }
+  constructor(status, url) {
+    super(`HTTP ${status} ${url}`);
+    this.status = status;
+  }
 }
 
-function fmtMB(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+function fmtMB(n) {
+  return (n / 1048576).toFixed(1) + ' MB';
+}
 
 export class Downloader {
   /**
@@ -55,7 +60,22 @@ export class Downloader {
    * @param {MirrorPolicy} [o.mirrorPolicy] invocation-wide policy and mirror circuit breaker
    * @param {import('./source-verifier.mjs').SourceVerifier} [o.verifier]
    */
-  constructor({ root, ledgerPath, concurrency = 16, retries = 3, timeoutMs = 120000, force = false, keepExisting = false, log = console.log, fetchImpl = globalThis.fetch, backoffMs = 400, source = 'direct', proxyPrefix, mirrorPolicy, verifier }) {
+  constructor({
+    root,
+    ledgerPath,
+    concurrency = 16,
+    retries = 3,
+    timeoutMs = 120000,
+    force = false,
+    keepExisting = false,
+    log = console.log,
+    fetchImpl = globalThis.fetch,
+    backoffMs = 400,
+    source = 'direct',
+    proxyPrefix,
+    mirrorPolicy,
+    verifier,
+  }) {
     if (verifier && keepExisting) throw new Error('source verification is incompatible with keepExisting');
     this.verifier = verifier;
     this.root = root;
@@ -85,7 +105,9 @@ export class Downloader {
     try {
       const j = JSON.parse(await readFile(this.ledgerPath, 'utf8'));
       if (j && typeof j === 'object' && j.files && typeof j.files === 'object') this.ledger = j;
-    } catch { /* first run */ }
+    } catch {
+      /* first run */
+    }
   }
 
   /** Persist the ledger. */
@@ -106,19 +128,31 @@ export class Downloader {
     if (this.force) return -1;
     const abs = join(this.root, job.rel);
     let st;
-    try { st = await stat(abs); } catch { return -1; }
+    try {
+      st = await stat(abs);
+    } catch {
+      return -1;
+    }
     if (!st.isFile() || st.size <= 0) return -1;
     if (this.keepExisting) return st.size;
     const led = this.ledger.files[job.rel];
     if (job.mutable) {
       // Post-processed files (atlases) change size; validate content instead.
-      try { return validate(job.kind, await readFile(abs)) ? st.size : -1; } catch { return -1; }
+      try {
+        return validate(job.kind, await readFile(abs)) ? st.size : -1;
+      } catch {
+        return -1;
+      }
     }
     if (led && led.bytes === st.size) return st.size;
     if (job.bytes && job.bytes === st.size) return st.size;
     if (led && led.bytes !== st.size) return -1; // changed since we wrote it
     // Unknown provenance (e.g. ledger deleted): keep it only if it validates.
-    try { return validate(job.kind, await readFile(abs)) ? st.size : -1; } catch { return -1; }
+    try {
+      return validate(job.kind, await readFile(abs)) ? st.size : -1;
+    } catch {
+      return -1;
+    }
   }
 
   /**
@@ -131,17 +165,30 @@ export class Downloader {
     const attempts = this.network.isProxy(url) ? 1 : this.retries;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
-        const res = await this.network.request(url, this.fetch, {
-          headers: { 'user-agent': 'stronghold-protocol-fetch-assets/1.0' },
-          redirect: 'follow',
-        }, this.timeoutMs);
+        const res = await this.network.request(
+          url,
+          this.fetch,
+          {
+            headers: { 'user-agent': 'stronghold-protocol-fetch-assets/1.0' },
+            redirect: 'follow',
+          },
+          this.timeoutMs,
+        );
         if (res.status === 404 || res.status === 410) {
-          try { await res.body?.cancel(); } catch { /* ignore */ }
+          try {
+            await res.body?.cancel();
+          } catch {
+            /* ignore */
+          }
           this.network.succeeded(url); // a missing asset is not a proxy outage
           return { notFound: true };
         }
         if (!res.ok) {
-          try { await res.body?.cancel(); } catch { /* ignore */ }
+          try {
+            await res.body?.cancel();
+          } catch {
+            /* ignore */
+          }
           throw new HttpError(res.status, url);
         }
         const buf = await this.network.readBody(url, res);
@@ -157,7 +204,8 @@ export class Downloader {
       } catch (e) {
         lastErr = e?.message || String(e);
         this.network.failed(url);
-        if (attempt < attempts && this.backoffMs) await sleep(this.backoffMs * 2 ** (attempt - 1) + Math.floor(Math.random() * this.backoffMs));
+        if (attempt < attempts && this.backoffMs)
+          await sleep(this.backoffMs * 2 ** (attempt - 1) + Math.floor(Math.random() * this.backoffMs));
       }
     }
     return { error: lastErr };
@@ -184,7 +232,10 @@ export class Downloader {
       for (const src of sources) {
         const r = await this.fetchWithRetries(src, job.kind, verifiedSource);
         if (r.notFound || r.skipped) continue;
-        if (r.error) { lastError = r.error; continue; }
+        if (r.error) {
+          lastError = r.error;
+          continue;
+        }
         const abs = join(this.root, job.rel);
         await mkdir(dirname(abs), { recursive: true });
         const tmp = `${abs}.part${process.pid}`;
@@ -192,7 +243,11 @@ export class Downloader {
           await writeFile(tmp, r.buf);
           await rename(tmp, abs);
         } catch (e) {
-          try { await unlink(tmp); } catch { /* ignore */ }
+          try {
+            await unlink(tmp);
+          } catch {
+            /* ignore */
+          }
           return { status: 'error', bytes: 0, error: `write failed: ${e.message}` };
         }
         this.ledger.files[job.rel] = verifiedSource
@@ -205,14 +260,17 @@ export class Downloader {
       }
     }
     if (lastError) this.network.directFailureHint();
-    return lastError ? { status: 'error', bytes: 0, error: lastError } : { status: 'miss', bytes: 0, error: 'not found (404) on all sources' };
+    return lastError
+      ? { status: 'error', bytes: 0, error: lastError }
+      : { status: 'miss', bytes: 0, error: 'not found (404) on all sources' };
   }
 
   /** Resolve today's candidate before considering old bytes or ledger provenance. */
   async verifiedCandidate(job, url) {
     let source;
-    try { source = await this.verifier.resolve(url); }
-    catch (e) {
+    try {
+      source = await this.verifier.resolve(url);
+    } catch (e) {
       return { result: { status: 'error', bytes: 0, error: e.message } };
     }
     if (!source) return {};
@@ -225,7 +283,9 @@ export class Downloader {
           this.dirty++;
           return { result: { status: 'skip', bytes: buf.length, url } };
         }
-      } catch { /* Missing or rejected bytes: fetch this candidate, not an old ledger URL. */ }
+      } catch {
+        /* Missing or rejected bytes: fetch this candidate, not an old ledger URL. */
+      }
     }
     return { source };
   }
@@ -238,7 +298,9 @@ export class Downloader {
       const buf = await readFile(join(this.root, job.rel));
       this.verifier.verify(buf, { blob: led.blob, url: led.url || job.rel });
       return validate(job.kind, buf);
-    } catch { /* No verified fallback is available. */ }
+    } catch {
+      /* No verified fallback is available. */
+    }
     return false;
   }
 
@@ -251,40 +313,62 @@ export class Downloader {
   async run(jobs, label = 'download') {
     const unique = [];
     const seen = new Set();
-    for (const j of jobs) { if (!seen.has(j.rel)) { seen.add(j.rel); unique.push(j); } }
+    for (const j of jobs) {
+      if (!seen.has(j.rel)) {
+        seen.add(j.rel);
+        unique.push(j);
+      }
+    }
     const results = new Map();
     const t0 = Date.now();
-    let done = 0; let bytes = 0; let lastLog = 0;
+    let done = 0;
+    let bytes = 0;
+    let lastLog = 0;
     const counts = { ok: 0, skip: 0, miss: 0, error: 0 };
     const progress = (force) => {
       const now = Date.now();
       if (!force && now - lastLog < 2000) return;
       lastLog = now;
       const secs = Math.max(0.001, (now - t0) / 1000);
-      this.log(`[${label}] ${done}/${unique.length} ok=${counts.ok} skip=${counts.skip} miss=${counts.miss} err=${counts.error} ` +
-        `${fmtMB(bytes)} ${(bytes / 1048576 / secs).toFixed(2)} MB/s`);
+      this.log(
+        `[${label}] ${done}/${unique.length} ok=${counts.ok} skip=${counts.skip} miss=${counts.miss} err=${counts.error} ` +
+          `${fmtMB(bytes)} ${(bytes / 1048576 / secs).toFixed(2)} MB/s`,
+      );
     };
     let next = 0;
     const worker = async () => {
       while (next < unique.length) {
         const job = unique[next++];
         let r;
-        try { r = await this.runJob(job); } catch (e) { r = { status: 'error', bytes: 0, error: e?.message || String(e) }; }
+        try {
+          r = await this.runJob(job);
+        } catch (e) {
+          r = { status: 'error', bytes: 0, error: e?.message || String(e) };
+        }
         results.set(job.rel, r);
         // Source absence does not invalidate local bytes. Keep them on disk even
         // without provenance, but publish only a revalidated fallback.
         const succeeded = r.status === 'ok' || r.status === 'skip';
         if (succeeded) this.preserved.delete(job.rel);
-        if (succeeded || (this.verifier && await this.retainExisting(job))) this.accepted.add(job.rel);
+        if (succeeded || (this.verifier && (await this.retainExisting(job)))) this.accepted.add(job.rel);
         else this.accepted.delete(job.rel);
         counts[r.status]++;
         this.totals[r.status]++;
-        if (r.status === 'ok') { bytes += r.bytes; this.totals.bytesDownloaded += r.bytes; }
+        if (r.status === 'ok') {
+          bytes += r.bytes;
+          this.totals.bytesDownloaded += r.bytes;
+        }
         if (r.sizeChanged) this.totals.sizeChanged++;
         done++;
         if (this.dirty >= 200 && !this.saving) {
           this.saving = true;
-          try { await this.saveLedger(); } catch { /* retried at the end */ } finally { this.saving = false; }
+          try {
+            await this.saveLedger();
+          } catch {
+            /* retried at the end */
+          } finally {
+            this.saving = false;
+          }
         }
         progress(false);
       }

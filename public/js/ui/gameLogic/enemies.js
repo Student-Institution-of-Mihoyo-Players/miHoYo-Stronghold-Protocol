@@ -3,7 +3,6 @@
 import { layoutPen } from '../../render/pen.js';
 import { isObj } from './shared.js';
 
-
 // ---- enemies ------------------------------------------------------------------------------------------------
 
 const TAG_ORDER = { boss: 0, bounty: 1, escort: 2 };
@@ -24,18 +23,38 @@ export function groupEnemies(list, getEnemy = () => null) {
     cur.count += Number.isFinite(e.count) && e.count > 0 ? e.count : 1;
     map.set(k, cur);
   }
-  return [...map.values()].map((row) => {
-    const en = getEnemy(row.enemyKey);
-    return { ...row, name: en?.name || row.enemyKey, rank: en?.rank || 'NORMAL', acTypes: Array.isArray(en?.acTypes) ? en.acTypes : (en?.acType ? [en.acType] : []), fly: en?.stats?.motion === 'FLY' || !!en?.isFlyEnemy };
-  }).sort((a, b) => (TAG_ORDER[a.tag] ?? 9) - (TAG_ORDER[b.tag] ?? 9)
-    || (RANK_ORDER[a.rank] ?? 9) - (RANK_ORDER[b.rank] ?? 9)
-    || b.count - a.count || (a.enemyKey < b.enemyKey ? -1 : 1));
+  return [...map.values()]
+    .map((row) => {
+      const en = getEnemy(row.enemyKey);
+      return {
+        ...row,
+        name: en?.name || row.enemyKey,
+        rank: en?.rank || 'NORMAL',
+        acTypes: Array.isArray(en?.acTypes) ? en.acTypes : en?.acType ? [en.acType] : [],
+        fly: en?.stats?.motion === 'FLY' || !!en?.isFlyEnemy,
+      };
+    })
+    .sort(
+      (a, b) =>
+        (TAG_ORDER[a.tag] ?? 9) - (TAG_ORDER[b.tag] ?? 9) ||
+        (RANK_ORDER[a.rank] ?? 9) - (RANK_ORDER[b.rank] ?? 9) ||
+        b.count - a.count ||
+        (a.enemyKey < b.enemyKey ? -1 : 1),
+    );
 }
 
 // ---- enemy preview pen (research 09 §2, research 08 §4.2) ---------------------------------------------------
 
 /** Pen rect and zones: rows 14–18 × cols 7–13, row 16 unused; lower-gate zone rows 14–15, upper-gate zone rows 17–18. */
-export const PEN = Object.freeze({ r0: 14, r1: 18, c0: 7, c1: 13, emptyRow: 16, cap: 50, anchors: Object.freeze({ lower: [15, 7], upper: [18, 7] }) });
+export const PEN = Object.freeze({
+  r0: 14,
+  r1: 18,
+  c0: 7,
+  c1: 13,
+  emptyRow: 16,
+  cap: 50,
+  anchors: Object.freeze({ lower: [15, 7], upper: [18, 7] }),
+});
 
 /** Zone tiles in row-major order (low row first, col 7→13), without the zone's anchor (tile_start) — 13 per zone. */
 export function penZoneTiles(gate) {
@@ -66,7 +85,17 @@ export function penPlacement(entries, opts = {}) {
     const key = `${f.row},${f.col}`;
     const slot = perTile.get(key) || 0;
     perTile.set(key, slot + 1);
-    return { enemyKey: f.enemyKey, gate: f.zone === 'upper' ? 'upper' : 'lower', row: f.row, col: f.col, slot, fly: !!f.fly, elite: !!f.elite, boss: !!f.boss, k };
+    return {
+      enemyKey: f.enemyKey,
+      gate: f.zone === 'upper' ? 'upper' : 'lower',
+      row: f.row,
+      col: f.col,
+      slot,
+      fly: !!f.fly,
+      elite: !!f.elite,
+      boss: !!f.boss,
+      k,
+    };
   });
 }
 
@@ -89,7 +118,7 @@ export function previewEnemyKey(e) {
 export function factionTypes(factions) {
   const out = [];
   for (const f of Array.isArray(factions) ? factions : []) {
-    const t = typeof f === 'string' ? f : isObj(f) ? (f.type || f.id || f.key) : null;
+    const t = typeof f === 'string' ? f : isObj(f) ? f.type || f.id || f.key : null;
     if (typeof t === 'string' && t && !out.includes(t)) out.push(t);
   }
   return out;

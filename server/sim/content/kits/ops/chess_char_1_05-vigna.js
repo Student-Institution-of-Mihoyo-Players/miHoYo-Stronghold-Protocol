@@ -12,22 +12,38 @@ export default {
     const tb = traitBb(chess);
     return {
       skill: { kind: 'duration', mods: { atkPct: num(bb.atk), batPct: batMod(bb.base_attack_time, chess) } },
-      talents: [{ install(battle, unit) {
-        const key = 'vigna:proc';
-        battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit) return;
-          const p = unit.skill?.active ? num(t.prob2) : num(t.prob1);
-          if (p > 0 && battle.rng.chance(p)) {
-            battle.addBuff(unit, { key, duration: 0.1, mods: { atkPct: num(t.atk) } });
-            battle.fx('crit', { x: unit.x, y: unit.y, id: unit.id });
-          }
-        }, { owner: unit });
-        // melee hits resolve synchronously inside the attack: the one-attack buff is dropped right after it
-        battle.on('attack', (ctx) => { if (ctx.attacker === unit && unit.findBuff(key)) battle.removeBuff(unit, key); }, { owner: unit });
-        if (tb.hp_ratio != null && num(tb.atk_scale, 1) !== 1) {
-          onHitBy(battle, unit, ({ target, dmg }) => { if (dmg.isAttack && target.hpRatio < num(tb.hp_ratio)) dmg.amount *= num(tb.atk_scale, 1); });
-        }
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const key = 'vigna:proc';
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                if (ctx.attacker !== unit) return;
+                const p = unit.skill?.active ? num(t.prob2) : num(t.prob1);
+                if (p > 0 && battle.rng.chance(p)) {
+                  battle.addBuff(unit, { key, duration: 0.1, mods: { atkPct: num(t.atk) } });
+                  battle.fx('crit', { x: unit.x, y: unit.y, id: unit.id });
+                }
+              },
+              { owner: unit },
+            );
+            // melee hits resolve synchronously inside the attack: the one-attack buff is dropped right after it
+            battle.on(
+              'attack',
+              (ctx) => {
+                if (ctx.attacker === unit && unit.findBuff(key)) battle.removeBuff(unit, key);
+              },
+              { owner: unit },
+            );
+            if (tb.hp_ratio != null && num(tb.atk_scale, 1) !== 1) {
+              onHitBy(battle, unit, ({ target, dmg }) => {
+                if (dmg.isAttack && target.hpRatio < num(tb.hp_ratio)) dmg.amount *= num(tb.atk_scale, 1);
+              });
+            }
+          },
+        },
+      ],
     };
   },
 };

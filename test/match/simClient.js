@@ -45,7 +45,11 @@ export class SimClient {
   /** Stop every timer (the page closed). */
   close() {
     this.closed = true;
-    for (const e of this.battles.values()) if (e.timer) { this.o.clearTimeout(e.timer); e.timer = null; }
+    for (const e of this.battles.values())
+      if (e.timer) {
+        this.o.clearTimeout(e.timer);
+        e.timer = null;
+      }
   }
 
   onMessage(msg) {
@@ -58,7 +62,8 @@ export class SimClient {
   _start(msg) {
     this.starts.push(msg);
     const cur = this.battles.get(msg.battleId);
-    if (cur) { // resend (reconnect / watch back / authority handover): keep the running battle
+    if (cur) {
+      // resend (reconnect / watch back / authority handover): keep the running battle
       const was = cur.authoritative;
       cur.authoritative = !!msg.authoritative;
       if (cur.authoritative && !was) {
@@ -68,8 +73,21 @@ export class SimClient {
       }
       return;
     }
-    const entry = { spec: msg.spec, battleId: msg.battleId, fieldId: msg.fieldId, authoritative: !!msg.authoritative, finished: false, sentResult: false, timer: null, lastProgress: -Infinity };
-    entry.battle = createBattleFromSpec(msg.spec, this.o.ds, { BattleClass: this.o.BattleClass, recordEvents: false, quiet: true });
+    const entry = {
+      spec: msg.spec,
+      battleId: msg.battleId,
+      fieldId: msg.fieldId,
+      authoritative: !!msg.authoritative,
+      finished: false,
+      sentResult: false,
+      timer: null,
+      lastProgress: -Infinity,
+    };
+    entry.battle = createBattleFromSpec(msg.spec, this.o.ds, {
+      BattleClass: this.o.BattleClass,
+      recordEvents: false,
+      quiet: true,
+    });
     entry.meter = attachLpMeter(entry.battle);
     this.battles.set(msg.battleId, entry);
     // catch up to the field's clock (reconnect / observing a running field)
@@ -90,8 +108,17 @@ export class SimClient {
     this.ends.push(msg);
     const e = this.battles.get(msg.battleId);
     if (!e) return;
-    if (msg.reason === 'takeover') { e.authoritative = false; if (e.timer) this.o.clearTimeout(e.timer); e.timer = null; return; }
-    try { e.battle.forceEnd(msg.reason === 'timeout' ? 'timeout' : 'forced'); } catch { /* ignore */ }
+    if (msg.reason === 'takeover') {
+      e.authoritative = false;
+      if (e.timer) this.o.clearTimeout(e.timer);
+      e.timer = null;
+      return;
+    }
+    try {
+      e.battle.forceEnd(msg.reason === 'timeout' ? 'timeout' : 'forced');
+    } catch {
+      /* ignore */
+    }
     if (e.authoritative) this._schedule(e, 0);
   }
 
@@ -103,7 +130,10 @@ export class SimClient {
 
   _schedule(e, ms) {
     if (e.timer) this.o.clearTimeout(e.timer);
-    e.timer = this.o.setTimeout(() => { e.timer = null; this._slice(e); }, ms);
+    e.timer = this.o.setTimeout(() => {
+      e.timer = null;
+      this._slice(e);
+    }, ms);
   }
 
   _slice(e) {
@@ -132,7 +162,14 @@ export class SimClient {
 
   _progress(e) {
     const p = battleProgress(e.battle);
-    const msg = { t: 'b.progress', battleId: e.battleId, gt: p.gt, killed: Math.min(p.killed, p.total), total: p.total, done: p.done };
+    const msg = {
+      t: 'b.progress',
+      battleId: e.battleId,
+      gt: p.gt,
+      killed: Math.min(p.killed, p.total),
+      total: p.total,
+      done: p.done,
+    };
     // the HUD capsule's numerator, like public/js/battle/runner.js (kept only when the battle reports one)
     if (Number.isFinite(p.resolved)) msg.resolved = Math.min(p.resolved, p.total);
     const bossLike = e.spec.kind === 'boss' || e.spec.kind === 'hidden';
@@ -163,14 +200,18 @@ export function attachSimClients(h, opts = {}) {
   for (const ps of m.players.values()) {
     if (ps.isBot) continue;
     const c = new SimClient(ps.playerId, {
-      send: (msg) => { const r = m.handle(ps.playerId, msg); if (r && r.error && opts.onError) opts.onError(ps.playerId, msg, r); },
+      send: (msg) => {
+        const r = m.handle(ps.playerId, msg);
+        if (r && r.error && opts.onError) opts.onError(ps.playerId, msg, r);
+      },
       setTimeout: (fn, ms) => h.sched.setTimeout(fn, ms),
       clearTimeout: (t) => h.sched.clearTimeout(t),
       ds: m.ds,
       BattleClass: opts.BattleClass,
       speed: m.gameSpeed,
       ...(opts.perPlayer && opts.perPlayer[ps.playerId] ? opts.perPlayer[ps.playerId] : {}),
-      pace: (opts.perPlayer && opts.perPlayer[ps.playerId] && opts.perPlayer[ps.playerId].pace) || opts.pace || 'instant',
+      pace:
+        (opts.perPlayer && opts.perPlayer[ps.playerId] && opts.perPlayer[ps.playerId].pace) || opts.pace || 'instant',
     });
     clients.set(ps.playerId, c);
   }
@@ -178,7 +219,10 @@ export function attachSimClients(h, opts = {}) {
   const pending = new Set();
   const deliver = (c, ps, msg) => {
     // delivered after the server call that produced it (a real socket is never re-entrant)
-    const t = h.sched.setTimeout(() => { pending.delete(t); if (ps.connected && !ps.left) c.onMessage(msg); }, 0);
+    const t = h.sched.setTimeout(() => {
+      pending.delete(t);
+      if (ps.connected && !ps.left) c.onMessage(msg);
+    }, 0);
     pending.add(t);
   };
   h.onSend.push((pid, msg) => {
@@ -211,7 +255,9 @@ export function attachSimClients(h, opts = {}) {
  */
 export function attachWsSimClient(tc, opts = {}) {
   const sc = new SimClient(tc.id, {
-    send: (msg) => { if (tc.isOpen) tc.send({ ...msg, rid: null }); },
+    send: (msg) => {
+      if (tc.isOpen) tc.send({ ...msg, rid: null });
+    },
     setTimeout: (fn, ms) => setTimeout(fn, ms),
     clearTimeout: (t) => clearTimeout(t),
     ...opts,
@@ -219,8 +265,16 @@ export function attachWsSimClient(tc, opts = {}) {
   tc.ws.on('message', (data, isBinary) => {
     if (isBinary) return;
     let msg;
-    try { msg = JSON.parse(String(data)); } catch { return; }
-    try { sc.onMessage(msg); } catch (e) { sc.error = e; }
+    try {
+      msg = JSON.parse(String(data));
+    } catch {
+      return;
+    }
+    try {
+      sc.onMessage(msg);
+    } catch (e) {
+      sc.error = e;
+    }
   });
   return sc;
 }
@@ -238,7 +292,12 @@ export function attachWsSimClient(tc, opts = {}) {
  * @param {{ BattleClass?: Function }} [opts]
  */
 export function simulateRehearsal(task, ds, { BattleClass } = {}) {
-  const run = new RehearsalRun(task.specs.map((spec) => () => createBattleFromSpec(spec, ds, { BattleClass, quiet: true, recordEvents: false })), task.playerId, task.cap, task.limits || {});
+  const run = new RehearsalRun(
+    task.specs.map((spec) => () => createBattleFromSpec(spec, ds, { BattleClass, quiet: true, recordEvents: false })),
+    task.playerId,
+    task.cap,
+    task.limits || {},
+  );
   run.run();
   return run.score.index;
 }
@@ -256,13 +315,29 @@ export function simulateRehearsal(task, ds, { BattleClass } = {}) {
  * @param {{ players?: string[]|null, mute?: boolean, error?: boolean, delayMs?: number, tamper?: Function|null,
  *   manual?: boolean, sync?: boolean, ds?: any, BattleClass?: Function }} [o]
  */
-export function attachRehearsalHost(h, { players = null, mute = false, error = false, delayMs = 0, tamper = null, manual = false, sync = false, ds = null, BattleClass = undefined } = {}) {
+export function attachRehearsalHost(
+  h,
+  {
+    players = null,
+    mute = false,
+    error = false,
+    delayMs = 0,
+    tamper = null,
+    manual = false,
+    sync = false,
+    ds = null,
+    BattleClass = undefined,
+  } = {},
+) {
   const m = h.m;
   const host = { tasks: [], cancels: [], answered: 0 };
   const watched = (pid) => (players ? players.includes(pid) : !m.players.get(pid)?.isBot);
   h.onSend.push((pid, msg) => {
     if (!watched(pid)) return;
-    if (msg.t === 'b.rehearsalCancel') { host.cancels.push(msg.taskId); return; }
+    if (msg.t === 'b.rehearsalCancel') {
+      host.cancels.push(msg.taskId);
+      return;
+    }
     if (msg.t !== 'b.rehearsal') return;
     const task = { playerId: pid, frame: msg };
     host.tasks.push(task);
@@ -272,9 +347,13 @@ export function attachRehearsalHost(h, { players = null, mute = false, error = f
       host.answered++;
       m.handle(pid, { t: 'b.rehearsalResult', taskId: msg.taskId, ...(error ? { error: true } : { choice }) });
     };
-    if (sync) reply(); else h.sched.setTimeout(reply, delayMs);
+    if (sync) reply();
+    else h.sched.setTimeout(reply, delayMs);
   });
   /** Answer one collected task by hand (manual mode, or a late answer after a takeover). */
-  host.answer = (task, fields = {}) => { host.answered++; return m.handle(task.playerId, { t: 'b.rehearsalResult', taskId: task.frame.taskId, ...fields }); };
+  host.answer = (task, fields = {}) => {
+    host.answered++;
+    return m.handle(task.playerId, { t: 'b.rehearsalResult', taskId: task.frame.taskId, ...fields });
+  };
   return host;
 }

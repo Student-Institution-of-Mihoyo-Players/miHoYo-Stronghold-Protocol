@@ -12,50 +12,87 @@ export default {
   // skill, so 火力支援's larger magazine applies to it too).
   chess_char_1_01_a: (bb, chess, def) => {
     const t = talentBb(chess, 0);
-    const dur = num(t.duration), selfAmmo = num(t.self_ammo), allyAmmo = num(t.ally_ammo);
+    const dur = num(t.duration),
+      selfAmmo = num(t.self_ammo),
+      allyAmmo = num(t.ally_ammo);
     const s1 = skillBbOf(chess, 'skchr_inside_1');
     return {
       skill: {
-        kind: 'ammo', ammo: num(bb['attack@trigger_time'], 1),
-        mods: { atkPct: num(bb.atk), batPct: batMod(bb.base_attack_time, chess, def?.skill?.description ?? chess?.skill?.desc), taunt: -1 },
+        kind: 'ammo',
+        ammo: num(bb['attack@trigger_time'], 1),
+        mods: {
+          atkPct: num(bb.atk),
+          batPct: batMod(bb.base_attack_time, chess, def?.skill?.description ?? chess?.skill?.desc),
+          taunt: -1,
+        },
         targeting: { priority: 'ranged' },
       },
       skills: {
-        skchr_inside_1: { kind: 'ammo', ammo: Math.max(1, Math.floor(num(s1['attack@trigger_time'], 4))), attack: { atkScale: num(s1['attack@atk_scale'], 1) } },
+        skchr_inside_1: {
+          kind: 'ammo',
+          ammo: Math.max(1, Math.floor(num(s1['attack@trigger_time'], 4))),
+          attack: { atkScale: num(s1['attack@atk_scale'], 1) },
+        },
       },
-      talents: [{ install(battle, unit) {
-        const onField = () => up(unit) && battle.time - unit.deployedAt + 1e-9 >= dur;
-        battle.on('skillStart', ({ unit: u, skill }) => {
-          if (u === unit && skill.kind === 'ammo' && onField() && selfAmmo > 0) skill.addAmmo(selfAmmo);
-        }, { owner: unit });
-        if (!(allyAmmo > 0)) return;
-        // elite: once per deployment, `duration` s after it, one random other 【拉特兰】 operator with an ammo skill gets
-        // +ally_ammo for as long as this deployment lasts (one grant per source — redeploying never stacks it)
-        battle.on('deploy', ({ unit: u }) => {
-          if (u !== unit) return;
-          const seq = unit.deploySeq;
-          battle.after(dur, () => {
-            // (the larger magazine applies from the next activation: a running skill keeps its rounds)
-            if (!up(unit) || unit.deploySeq !== seq) return;
-            const pool = battle.allyUnits.filter((a) => a !== unit && a.kind === 'op' && a.ownerId === unit.ownerId && a.alive
-              && (a.def.bonds || []).includes('lateranoShip') && a.skill && a.skill.kind === 'ammo');
-            const pick = battle.rng.pick(pool);
-            if (!pick) return;
-            (pick.mem.insiderAmmo ??= new Map()).set(unit.id, { src: unit, seq, n: allyAmmo });
-            battle.fx('buff', { x: pick.x, y: pick.y, id: pick.id, kind: 'ammo' });
-          }, { owner: unit });
-        }, { owner: unit });
-        once(battle, 'insider:bonusAmmo', () => battle.on('skillStart', ({ unit: u, skill }) => {
-          const m = u.mem.insiderAmmo;
-          if (!m || skill.kind !== 'ammo') return;
-          let n = 0;
-          for (const [k, g] of m) {
-            if (up(g.src) && g.src.deploySeq === g.seq) n += g.n;
-            else m.delete(k);
-          }
-          if (n > 0) skill.addAmmo(n);
-        }));
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const onField = () => up(unit) && battle.time - unit.deployedAt + 1e-9 >= dur;
+            battle.on(
+              'skillStart',
+              ({ unit: u, skill }) => {
+                if (u === unit && skill.kind === 'ammo' && onField() && selfAmmo > 0) skill.addAmmo(selfAmmo);
+              },
+              { owner: unit },
+            );
+            if (!(allyAmmo > 0)) return;
+            // elite: once per deployment, `duration` s after it, one random other 【拉特兰】 operator with an ammo skill gets
+            // +ally_ammo for as long as this deployment lasts (one grant per source — redeploying never stacks it)
+            battle.on(
+              'deploy',
+              ({ unit: u }) => {
+                if (u !== unit) return;
+                const seq = unit.deploySeq;
+                battle.after(
+                  dur,
+                  () => {
+                    // (the larger magazine applies from the next activation: a running skill keeps its rounds)
+                    if (!up(unit) || unit.deploySeq !== seq) return;
+                    const pool = battle.allyUnits.filter(
+                      (a) =>
+                        a !== unit &&
+                        a.kind === 'op' &&
+                        a.ownerId === unit.ownerId &&
+                        a.alive &&
+                        (a.def.bonds || []).includes('lateranoShip') &&
+                        a.skill &&
+                        a.skill.kind === 'ammo',
+                    );
+                    const pick = battle.rng.pick(pool);
+                    if (!pick) return;
+                    (pick.mem.insiderAmmo ??= new Map()).set(unit.id, { src: unit, seq, n: allyAmmo });
+                    battle.fx('buff', { x: pick.x, y: pick.y, id: pick.id, kind: 'ammo' });
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
+            once(battle, 'insider:bonusAmmo', () =>
+              battle.on('skillStart', ({ unit: u, skill }) => {
+                const m = u.mem.insiderAmmo;
+                if (!m || skill.kind !== 'ammo') return;
+                let n = 0;
+                for (const [k, g] of m) {
+                  if (up(g.src) && g.src.deploySeq === g.seq) n += g.n;
+                  else m.delete(k);
+                }
+                if (n > 0) skill.addAmmo(n);
+              }),
+            );
+          },
+        },
+      ],
     };
   },
 };

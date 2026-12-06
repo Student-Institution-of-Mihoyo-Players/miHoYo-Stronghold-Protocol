@@ -4,7 +4,18 @@
 import { canTargetEnemy } from '../../../targeting.js';
 import { bodyDist } from '../../../body.js';
 import {
-  num, defOf, talentBb, moduleTalentBb, altSkills, instantKindOf, groundAspd, alive, fx, enemiesOn, isLeader, giveSp,
+  num,
+  defOf,
+  talentBb,
+  moduleTalentBb,
+  altSkills,
+  instantKindOf,
+  groundAspd,
+  alive,
+  fx,
+  enemiesOn,
+  isLeader,
+  giveSp,
 } from '../shared/tier3.js';
 
 /** The unit's own profile damage multiplier on `target` (fastshot fly bonus …) for damage a kit deals itself. */
@@ -15,7 +26,9 @@ function profileMul(battle, unit, target) {
 }
 /** Targetable enemies within `r` tiles of (x, y), nearest first (spawn order breaks ties), excluding `skip`. */
 function enemiesAround(battle, unit, x, y, r, skip = null) {
-  const out = battle.foesInRadius(x, y, r).filter((e) => !(skip && skip.has(e)) && canTargetEnemy(unit, e, { canHitFly: true }));
+  const out = battle
+    .foesInRadius(x, y, r)
+    .filter((e) => !(skip && skip.has(e)) && canTargetEnemy(unit, e, { canHitFly: true }));
   const d = (e) => bodyDist(e, x, y);
   return out.sort((a, b) => d(a) - d(b) || (a.spawnSeq ?? a.id) - (b.spawnSeq ?? b.id));
 }
@@ -31,7 +44,8 @@ export default {
   //      ISW-A (集成战略 only): no range bonus here.
   chess_char_3_21_a: (bb, chess, def) => {
     const d = defOf(chess, def);
-    const t0 = talentBb(d, 0), t1 = talentBb(d, 1);
+    const t0 = talentBb(d, 0),
+      t1 = talentBb(d, 1);
     const mod = moduleTalentBb(chess);
     const skill = {
       kind: 'duration',
@@ -42,7 +56,13 @@ export default {
     if (num(bb.ability_range_forward_extend) > 0) tg.rangeExtend = Math.round(bb.ability_range_forward_extend);
     if (num(bb['attack@max_target']) > 1) tg.maxTargets = Math.floor(bb['attack@max_target']);
     if (Object.keys(tg).length) skill.targeting = tg;
-    const physHit = (battle, unit, e, scale, tag) => battle.dealDamage(unit, e, { amount: unit.s.atk * scale * profileMul(battle, unit, e), type: 'phys', isSkill: true, tags: ['skill', tag] });
+    const physHit = (battle, unit, e, scale, tag) =>
+      battle.dealDamage(unit, e, {
+        amount: unit.s.atk * scale * profileMul(battle, unit, e),
+        type: 'phys',
+        isSkill: true,
+        tags: ['skill', tag],
+      });
     const kit = {
       skill,
       skills: altSkills(chess, d, bb, {
@@ -54,7 +74,8 @@ export default {
             attack: {
               atkScale: num(s.bb.atk_scale, 1),
               onHit({ battle, unit, target, x, y }) {
-                const cx = target ? target.x : x, cy = target ? target.y : y;
+                const cx = target ? target.x : x,
+                  cy = target ? target.y : y;
                 if (!Number.isFinite(cx) || !Number.isFinite(cy) || !(more > 0)) return;
                 const others = enemiesAround(battle, unit, cx, cy, AROUND_R, new Set([target])).slice(0, more);
                 for (const e of others) physHit(battle, unit, e, sc2, 'archetScatter');
@@ -75,9 +96,15 @@ export default {
               const fire = (from, target, n) => {
                 seen.add(target);
                 battle.addProjectile({
-                  from, target, speed: 16, visual: 'arrow', source: unit, hitDead: true,
+                  from,
+                  target,
+                  speed: 16,
+                  visual: 'arrow',
+                  source: unit,
+                  hitDead: true,
                   onHit: ({ target: t, x, y }) => {
-                    if (t && t.alive) for (let i = 0; i < n && t.alive; i++) physHit(battle, unit, t, sc, 'archetPursuit');
+                    if (t && t.alive)
+                      for (let i = 0; i < n && t.alive; i++) physHit(battle, unit, t, sc, 'archetPursuit');
                     if (n <= 1) return;
                     const next = enemiesAround(battle, unit, x, y, AROUND_R, seen)[0];
                     if (next) fire({ x, y }, next, n - 1);
@@ -91,29 +118,46 @@ export default {
         },
       }),
       talents: [
-        { install(battle, unit) { // 兰登战术
-          unit.mem.archetTactics = true;
-          battle.every(num(t0.interval, 2.5), () => {
-            if (!alive(unit) || !isLeader(battle, unit, 'archetTactics')) return;
-            for (const a of battle.allies(unit.ownerId)) {
-              if (a.kind === 'op' && a.def?.profession === 'SNIPER' && a.skill?.spType === 'attack') giveSp(a, num(t0.sp, 1), 'talent');
-            }
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 铁弦
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            battle.addBuff(unit, {
-              key: 'talent:archet_shield', shieldHits: 1, visible: true,
-              onRemove: ({ unit: u, buff }) => {
-                if (buff.shieldHits > 0 || !u.alive) return;
-                giveSp(u, num(t1.sp), 'talent');
-                fx(battle, 'shieldBreak', u);
+        {
+          install(battle, unit) {
+            // 兰登战术
+            unit.mem.archetTactics = true;
+            battle.every(
+              num(t0.interval, 2.5),
+              () => {
+                if (!alive(unit) || !isLeader(battle, unit, 'archetTactics')) return;
+                for (const a of battle.allies(unit.ownerId)) {
+                  if (a.kind === 'op' && a.def?.profession === 'SNIPER' && a.skill?.spType === 'attack')
+                    giveSp(a, num(t0.sp, 1), 'talent');
+                }
               },
-            });
-            fx(battle, 'shield', unit);
-          }, { owner: unit });
-        } },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 铁弦
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                battle.addBuff(unit, {
+                  key: 'talent:archet_shield',
+                  shieldHits: 1,
+                  visible: true,
+                  onRemove: ({ unit: u, buff }) => {
+                    if (buff.shieldHits > 0 || !u.alive) return;
+                    giveSp(u, num(t1.sp), 'talent');
+                    fx(battle, 'shieldBreak', u);
+                  },
+                });
+                fx(battle, 'shield', unit);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
     };
     if (mod && num(mod.attack_speed) > 0) kit.install = groundAspd('trait:archet_ground', num(mod.attack_speed));

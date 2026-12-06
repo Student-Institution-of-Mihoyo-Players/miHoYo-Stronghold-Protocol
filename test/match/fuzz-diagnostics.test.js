@@ -15,7 +15,9 @@ function fixture(t, seed, fail = true) {
   const dir = mkdtempSync(join(tmpdir(), 'sp-fuzz-diagnostics-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const preload = join(dir, 'fault.mjs');
-  writeFileSync(preload, `
+  writeFileSync(
+    preload,
+    `
     import { Match } from ${JSON.stringify(MATCH)};
     const start = Match.prototype.start;
     Match.prototype.start = function (...args) {
@@ -27,7 +29,8 @@ function fixture(t, seed, fail = true) {
       const result = handle.apply(this, args);
       return ${fail} && this.seed === ${seed} ? { error: 'CONTROLLED_REPRO_FAILURE' } : result;
     };
-  `);
+  `,
+  );
   const env = { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(preload).href}` };
   delete env.MATCH_FUZZ_SEED;
   return env;
@@ -36,20 +39,36 @@ function fixture(t, seed, fail = true) {
 function run(pattern, env) {
   env = { ...env };
   delete env.NODE_TEST_CONTEXT; // This is a new runner, not a nested test-runner child.
-  const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-name-pattern=${pattern}`, SUITE], {
-    cwd: ROOT, env, encoding: 'utf8', timeout: 60_000, maxBuffer: 1024 * 1024,
-  });
+  const result = spawnSync(
+    process.execPath,
+    ['--test', '--test-reporter=tap', `--test-name-pattern=${pattern}`, SUITE],
+    {
+      cwd: ROOT,
+      env,
+      encoding: 'utf8',
+      timeout: 60_000,
+      maxBuffer: 1024 * 1024,
+    },
+  );
   assert.ifError(result.error);
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
-for (const [fake, seed, pattern] of [[true, 7, '^fuzz with FakeBattle:'], [false, 103, '^fuzz with the real simulation:'], [true, 201, '^fuzz with all four rules enabled: FakeBattle$'], [false, 301, '^fuzz with all four rules enabled: real simulation$']]) {
+for (const [fake, seed, pattern] of [
+  [true, 7, '^fuzz with FakeBattle:'],
+  [false, 103, '^fuzz with the real simulation:'],
+  [true, 201, '^fuzz with all four rules enabled: FakeBattle$'],
+  [false, 301, '^fuzz with all four rules enabled: real simulation$'],
+]) {
   test(`fuzz ${fake ? 'FakeBattle' : 'real simulation'} failure prints a command that replays only seed ${seed}`, (t) => {
     const env = fixture(t, seed);
     const failed = run(pattern, env);
     assert.equal(failed.status, 1, failed.output);
     assert.match(failed.output, /bad reply.*CONTROLLED_REPRO_FAILURE/);
-    const command = /# Reproduce: MATCH_FUZZ_SEED=(\d+) node --test --test-name-pattern="([^"]+)" test\/match\/fuzz.test.js/.exec(failed.output);
+    const command =
+      /# Reproduce: MATCH_FUZZ_SEED=(\d+) node --test --test-name-pattern="([^"]+)" test\/match\/fuzz.test.js/.exec(
+        failed.output,
+      );
     assert.ok(command, `failure needs a copyable reproduction command:\n${failed.output}`);
     assert.equal(Number(command[1]), seed);
     assert.equal(command[2], pattern);
@@ -64,7 +83,10 @@ for (const [fake, seed, pattern] of [[true, 7, '^fuzz with FakeBattle:'], [false
     // Execute the env assignment and Node arguments from the printed command without platform-specific shell syntax.
     const replay = run(command[2], { ...env, MATCH_FUZZ_SEED: command[1] });
     assert.equal(replay.status, 1, replay.output);
-    assert.deepEqual([...replay.output.matchAll(/# FUZZ_STARTED (\d+)/g)].map((m) => Number(m[1])), [seed]);
+    assert.deepEqual(
+      [...replay.output.matchAll(/# FUZZ_STARTED (\d+)/g)].map((m) => Number(m[1])),
+      [seed],
+    );
     const originalRequest = /bad reply \{"error":"CONTROLLED_REPRO_FAILURE"\} to (\{[^\n]+\})/.exec(failed.output);
     const replayRequest = /bad reply \{"error":"CONTROLLED_REPRO_FAILURE"\} to (\{[^\n]+\})/.exec(replay.output);
     assert.ok(originalRequest, failed.output);
@@ -78,7 +100,10 @@ test('a successful single-seed replay has no failure diagnostic or aggregate int
   const env = fixture(t, 7, false);
   const result = run('^fuzz with FakeBattle:', { ...env, MATCH_FUZZ_SEED: '7' });
   assert.equal(result.status, 0, result.output);
-  assert.deepEqual([...result.output.matchAll(/# FUZZ_STARTED (\d+)/g)].map((m) => Number(m[1])), [7]);
+  assert.deepEqual(
+    [...result.output.matchAll(/# FUZZ_STARTED (\d+)/g)].map((m) => Number(m[1])),
+    [7],
+  );
   assert.doesNotMatch(result.output, /Fuzz failure:|Reproduce:/);
 });
 

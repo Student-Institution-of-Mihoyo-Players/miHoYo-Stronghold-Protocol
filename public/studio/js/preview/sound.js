@@ -13,24 +13,55 @@ import { slotLabel } from '../labels.js';
 /** The one sound playing now (stopped when another starts). */
 let playing = null;
 const listeners = new Set();
-const tell = () => { for (const fn of [...listeners]) fn(); };
+const tell = () => {
+  for (const fn of [...listeners]) fn();
+};
 
 /** Play a URL (or stop it when it is the one playing). @param {string} url */
 export function playSound(url) {
-  if (playing) { const same = playing.url === url; try { playing.audio.pause(); } catch { /* gone */ } playing = null; tell(); if (same) return; }
+  if (playing) {
+    const same = playing.url === url;
+    try {
+      playing.audio.pause();
+    } catch {
+      /* gone */
+    }
+    playing = null;
+    tell();
+    if (same) return;
+  }
   if (!url) return;
   const audio = new Audio(url);
   playing = { url, audio };
-  audio.onended = () => { if (playing?.audio === audio) { playing = null; tell(); } };
-  audio.onerror = () => { if (playing?.audio === audio) { playing = null; tell(); } };
-  audio.play().catch(() => { if (playing?.audio === audio) { playing = null; tell(); } });
+  audio.onended = () => {
+    if (playing?.audio === audio) {
+      playing = null;
+      tell();
+    }
+  };
+  audio.onerror = () => {
+    if (playing?.audio === audio) {
+      playing = null;
+      tell();
+    }
+  };
+  audio.play().catch(() => {
+    if (playing?.audio === audio) {
+      playing = null;
+      tell();
+    }
+  });
   tell();
 }
 
 /** Re-render while the playing sound changes. */
 function usePlaying() {
   const [, set] = useState(0);
-  useEffect(() => { const fn = () => set((n) => n + 1); listeners.add(fn); return () => listeners.delete(fn); }, []);
+  useEffect(() => {
+    const fn = () => set((n) => n + 1);
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }, []);
   return playing?.url || null;
 }
 
@@ -43,8 +74,13 @@ export function pluginAt(at, target) {
 /** The URLs of a sound value: a file, a list of them, a track { intro?, loop }. */
 function urlsOf(v) {
   if (typeof v === 'string') return [{ url: v, part: '' }];
-  if (Array.isArray(v)) return v.filter((x) => typeof x === 'string').map((url, i) => ({ url, part: v.length > 1 ? `${i + 1}` : '' }));
-  if (v && typeof v === 'object' && typeof v.loop === 'string') return [...(typeof v.intro === 'string' ? [{ url: v.intro, part: t('前奏') }] : []), { url: v.loop, part: t('循环') }];
+  if (Array.isArray(v))
+    return v.filter((x) => typeof x === 'string').map((url, i) => ({ url, part: v.length > 1 ? `${i + 1}` : '' }));
+  if (v && typeof v === 'object' && typeof v.loop === 'string')
+    return [
+      ...(typeof v.intro === 'string' ? [{ url: v.intro, part: t('前奏') }] : []),
+      { url: v.loop, part: t('循环') },
+    ];
   return [];
 }
 
@@ -52,8 +88,12 @@ function urlsOf(v) {
 function Players({ value, now, testid }) {
   const list = urlsOf(value);
   if (!list.length) return html`<span class="st-none">${t('无')}</span>`;
-  return html`<span class="st-players">${list.map((x) => html`<button type="button" key=${x.url} class=${`st-play${now === x.url ? ' is-on' : ''}`} data-testid=${testid}
-      onClick=${() => playSound(x.url)} title=${x.url}>${now === x.url ? '■' : '▶'}${x.part ? ` ${x.part}` : ''}</button>`)}</span>`;
+  return html`<span class="st-players">${list.map(
+    (
+      x,
+    ) => html`<button type="button" key=${x.url} class=${`st-play${now === x.url ? ' is-on' : ''}`} data-testid=${testid}
+      onClick=${() => playSound(x.url)} title=${x.url}>${now === x.url ? '■' : '▶'}${x.part ? ` ${x.part}` : ''}</button>`,
+  )}</span>`;
 }
 
 /**

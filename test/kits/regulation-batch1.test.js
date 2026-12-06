@@ -37,7 +37,10 @@ function skillBb(charId, skillId, elite = false) {
 }
 
 function close(actual, expected, eps, what) {
-  assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) <= eps, `${what}: got ${actual}, expected ${expected}`);
+  assert.ok(
+    Number.isFinite(actual) && Math.abs(actual - expected) <= eps,
+    `${what}: got ${actual}, expected ${expected}`,
+  );
 }
 
 function use(t) {
@@ -55,7 +58,8 @@ function field(t, specs, extra = {}) {
     units: specs.map((s, i) => ({
       uid: s.uid ?? i + 1,
       chessId: chessId(s.charId, !!s.elite),
-      row: s.row, col: s.col,
+      row: s.row,
+      col: s.col,
       skillIndex: s.skillIndex ?? null,
     })),
   });
@@ -82,7 +86,9 @@ function foe(h, pos, mods = {}, extra = {}) {
 }
 
 function cars(h, owner) {
-  return h.battle.allyUnits.filter((a) => a.alive && a.deployed && a.ownerUnit === owner && a.defId === TOKEN && !a.mem?.mitmWreck);
+  return h.battle.allyUnits.filter(
+    (a) => a.alive && a.deployed && a.ownerUnit === owner && a.defId === TOKEN && !a.mem?.mitmWreck,
+  );
 }
 
 function wrecks(h, owner) {
@@ -120,9 +126,15 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     assert.equal(j.s.dodgePhys, 1);
     // A melee enemy only strikes the operator blocking it, so it has to walk onto him.
     const wolf = foe(h2, [10, 8], { hpMul: 80, atkMul: 1, speedMul: 1 });
-    assert.ok(h2.runUntil(() => wolf.blockedBy === j, 8), 'wolf blocked');
+    assert.ok(
+      h2.runUntil(() => wolf.blockedBy === j, 8),
+      'wolf blocked',
+    );
     const before = wolf.hp;
-    assert.ok(h2.runUntil(() => wolf.hp < before - 0.5, 8), 'counter landed');
+    assert.ok(
+      h2.runUntil(() => wolf.hp < before - 0.5, 8),
+      'counter landed',
+    );
     close(before - wolf.hp, j.s.atk * s2['attack@atk_scale'], 0.05, 'jaksel counter');
     const aspd = j.findBuff('jaksel:evadeAspd');
     assert.ok(aspd, 'evade aspd');
@@ -138,7 +150,10 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     h.step();
     cast(u);
     u.atkCd = 0;
-    assert.ok(h.runUntil(() => e.hp < e.s.maxHp - 0.5, 4), 'frostl s1 hit');
+    assert.ok(
+      h.runUntil(() => e.hp < e.s.maxHp - 0.5, 4),
+      'frostl s1 hit',
+    );
     u.atkCd = 1e9;
     e.base.moveSpeed = 1;
     e.markDirty();
@@ -153,7 +168,10 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     cast(f);
     assert.equal(f.s.aspd, f.base.aspd + s2.attack_speed);
     f.atkCd = 0;
-    assert.ok(h2.runUntil(() => e2.hp < e2.s.maxHp - 0.5, 4), 'frostl s2 hit');
+    assert.ok(
+      h2.runUntil(() => e2.hp < e2.s.maxHp - 0.5, 4),
+      'frostl s2 hit',
+    );
     f.atkCd = 1e9;
     e2.base.moveSpeed = 1;
     e2.markDirty();
@@ -166,7 +184,7 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     const grid = elite.talents[0].rangeGrid;
     assert.deepEqual(g.rangeGrid, grid);
     const add = elite.talents[0].bb.base_attack_time;
-    close(g.s.interval, (g.base.bat + add) * 100 / g.s.aspd, 1e-6, 'frostl elite interval');
+    close(g.s.interval, ((g.base.bat + add) * 100) / g.s.aspd, 1e-6, 'frostl elite interval');
   });
 
   test('拜松 talent DEF, S1 def%, S2 self DEF/taunt and the ally aura', (t) => {
@@ -268,8 +286,16 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     h2.step();
     assert.equal(fly.isFlying, true);
     c.atkCd = 0;
-    assert.ok(h2.runUntil(() => fly.findBuff('sluggish'), 4), 'sluggish');
-    close(fly.findBuff('sluggish').duration ?? fly.findBuff('sluggish').timeLeft, s2['attack@sluggish'], 0.2, 'sluggish dur');
+    assert.ok(
+      h2.runUntil(() => fly.findBuff('sluggish'), 4),
+      'sluggish',
+    );
+    close(
+      fly.findBuff('sluggish').duration ?? fly.findBuff('sluggish').timeLeft,
+      s2['attack@sluggish'],
+      0.2,
+      'sluggish dur',
+    );
   });
 
   test('渡桥 fields the car, S1 pays DP and wrecks it, the car returns, and it leaves with her', (t) => {
@@ -279,7 +305,12 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     assert.equal(h.battle.allyUnits.filter((a) => a.alive && a.defId === 'token_tactician_reinforce').length, 0);
     const car = cars(h, u)[0];
     assert.ok(car, 'car on deploy');
-    const spot = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    const spot = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]
       .map(([dr, dc]) => [car.tileR + dr, car.tileC + dc])
       .find(([r, c]) => h.battle.grid.inRect(r, c) && !(r === u.tileR && c === u.tileC));
     assert.ok(spot, 'orthogonal tile');
@@ -357,7 +388,10 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
       const wolf = foe(h3, [10, 6], { hpMul: 1 });
       wolf.hp = 1;
       e.atkCd = 0;
-      assert.ok(h3.runUntil(() => !wolf.alive, 5), `kill ${i}`);
+      assert.ok(
+        h3.runUntil(() => !wolf.alive, 5),
+        `kill ${i}`,
+      );
       e.atkCd = 1e9;
     }
     assert.ok(e.findBuff('sidero:kills'));
@@ -382,9 +416,13 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     allies[1].hp = allies[1].s.maxHp * 0.4;
     allies[2].hp = allies[2].s.maxHp * 0.6;
     const heals = [];
-    h.battle.on('heal', (ctx) => {
-      if (ctx.source === u && !ctx.opts?.regen && !ctx.opts?.turdusHoT) heals.push(ctx.target.id);
-    }, { priority: -100 });
+    h.battle.on(
+      'heal',
+      (ctx) => {
+        if (ctx.source === u && !ctx.opts?.regen && !ctx.opts?.turdusHoT) heals.push(ctx.target.id);
+      },
+      { priority: -100 },
+    );
     u.atkCd = 0;
     h.step();
     assert.equal(heals.length, 4, `talent chain ${heals.length}`);
@@ -400,13 +438,19 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     assert.equal(t1.skill.id, 'skchr_turdus_1');
     const line = [h2.unit(2), h2.unit(3), h2.unit(4), h2.unit(5)];
     t1.hp = t1.s.maxHp * 0.1;
-    line.forEach((a, i) => { a.hp = a.s.maxHp * (0.2 + i * 0.2); });
+    line.forEach((a, i) => {
+      a.hp = a.s.maxHp * (0.2 + i * 0.2);
+    });
     cast(t1);
     assert.equal(t1.s.aspd, t1.base.aspd + s1.attack_speed);
     const n = [];
-    h2.battle.on('heal', (ctx) => {
-      if (ctx.source === t1 && !ctx.opts?.regen && !ctx.opts?.turdusHoT) n.push(ctx.target.id);
-    }, { priority: -100 });
+    h2.battle.on(
+      'heal',
+      (ctx) => {
+        if (ctx.source === t1 && !ctx.opts?.regen && !ctx.opts?.turdusHoT) n.push(ctx.target.id);
+      },
+      { priority: -100 },
+    );
     t1.atkCd = 0;
     h2.step();
     assert.equal(n.length, 5, `s1 chain ${n.length}`);
@@ -421,9 +465,13 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     pal.hp = pal.s.maxHp * 0.1;
     const full = t2.hp;
     const hot = [];
-    h3.battle.on('heal', (ctx) => {
-      if (ctx.source === t2 && ctx.opts?.turdusHoT) hot.push(ctx.target.id);
-    }, { priority: -100 });
+    h3.battle.on(
+      'heal',
+      (ctx) => {
+        if (ctx.source === t2 && ctx.opts?.turdusHoT) hot.push(ctx.target.id);
+      },
+      { priority: -100 },
+    );
     cast(t2);
     close(t2.hp, full * (1 - s2['turdus_s2[self_damage].hp_ratio']), 0.05, 'turdus s2 self damage');
     assert.ok(pal.findBuff('camou'), 'camouflage');
@@ -464,7 +512,12 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
     const high = foe(h2, [10, 7], { hpMul: 80, atkMul: 5 }, { tag: 'boss' });
     h2.step();
     h2.run(0.6);
-    close(pal.findBuff('alga:aura').mods.atkPct, talent['alga[atk_up].atk'] + talent['alga[check_enemy].atk'], 1e-6, 'check aura');
+    close(
+      pal.findBuff('alga:aura').mods.atkPct,
+      talent['alga[atk_up].atk'] + talent['alga[check_enemy].atk'],
+      1e-6,
+      'check aura',
+    );
     cast(a);
     h2.run(0.6);
     const want = (talent['alga[atk_up].atk'] + talent['alga[check_enemy].atk']) * s2.talent_scale;
@@ -492,7 +545,11 @@ describe('regulation batch 1 kits', { concurrency: 1 }, () => {
       ['char_4224_turdus', 11, 6],
       ['char_4245_alga', 11, 7],
     ];
-    const h = field(t, seats.map(([charId, row, col]) => ({ charId, row, col })), { timeLimit: 120 });
+    const h = field(
+      t,
+      seats.map(([charId, row, col]) => ({ charId, row, col })),
+      { timeLimit: 120 },
+    );
     foe(h, [9, 16], { hpMul: 200, atkMul: 0, speedMul: 0 });
     h.step();
     h.run(60);

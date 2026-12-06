@@ -113,14 +113,20 @@ function aphrisPath(battle, unit, beam = false) {
   const relays = [];
   let [dr, dc] = dirVec(unit.dir);
   let reach = beam ? Infinity : baseReach(unit);
-  let r = unit.tileR, c = unit.tileC, steps = 0;
-  while (steps < reach) { // loop-cap: grid: breaks when the tile is off-board or already seen
-    const nr = r + dr, nc = c + dc;
+  let r = unit.tileR,
+    c = unit.tileC,
+    steps = 0;
+  while (steps < reach) {
+    // loop-cap: grid: breaks when the tile is off-board or already seen
+    const nr = r + dr,
+      nc = c + dc;
     const k = nr * COLS + nc;
     if (!battle.grid.inBounds(nr, nc) || index.has(k)) break;
     index.set(k, tiles.length);
     tiles.push([nr, nc]);
-    r = nr; c = nc; steps++;
+    r = nr;
+    c = nc;
+    steps++;
     const o = battle.unitAt(nr, nc);
     if (o && isRelayOf(o, unit)) {
       reach += RELAY_REACH;
@@ -166,46 +172,76 @@ function withdrawRelays(battle, unit, clear) {
 function relayDeployed(battle, unit, t) {
   if (!t.mem.aphrisRelay) {
     t.mem.aphrisRelay = true;
-    battle.addBuff(t, { key: RELAY_ABNORMAL_KEY, flags: { invulnerable: true, isolated: true, noHeal: true }, persist: true, allowDead: true });
+    battle.addBuff(t, {
+      key: RELAY_ABNORMAL_KEY,
+      flags: { invulnerable: true, isolated: true, noHeal: true },
+      persist: true,
+      allowDead: true,
+    });
     // back on its tile its respawnTime after it left (at once when its redeploy time was cleared), while she stands,
     // paying its DP — a token is otherwise removed for good: the piece is kept (`removed = false`) so its hooks survive
     // and `battle.redeploy` accepts it
-    battle.on('death', (c) => {
-      if (c.unit !== t || battle.finished) return;
-      t.removed = false;
-      t.mem.relayReadyAt = battle.time + (t.mem.relayCleared ? 0 : Math.max(0, num(t.base.respawnTime)));
-      t.mem.relayCleared = false;
-      if (t.mem.relayRetry) return;
-      t.mem.relayRetry = battle.every(RELAY_RETRY, (b, sched) => {
-        const stop = () => { sched.cancel(); t.mem.relayRetry = null; };
-        if (t.alive || t.removed || b.finished) { stop(); return; }
-        if (!up(unit) || b.time + 1e-9 < t.mem.relayReadyAt) return;
-        if (b.redeploy(t, { free: false })) stop();
-      }, { owner: t });
-    }, { owner: t, priority: -10 });
+    battle.on(
+      'death',
+      (c) => {
+        if (c.unit !== t || battle.finished) return;
+        t.removed = false;
+        t.mem.relayReadyAt = battle.time + (t.mem.relayCleared ? 0 : Math.max(0, num(t.base.respawnTime)));
+        t.mem.relayCleared = false;
+        if (t.mem.relayRetry) return;
+        t.mem.relayRetry = battle.every(
+          RELAY_RETRY,
+          (b, sched) => {
+            const stop = () => {
+              sched.cancel();
+              t.mem.relayRetry = null;
+            };
+            if (t.alive || t.removed || b.finished) {
+              stop();
+              return;
+            }
+            if (!up(unit) || b.time + 1e-9 < t.mem.relayReadyAt) return;
+            if (b.redeploy(t, { free: false })) stop();
+          },
+          { owner: t },
+        );
+      },
+      { owner: t, priority: -10 },
+    );
   }
-  t.mem.relayKept = marksRelays(unit);   // aphris_pc_t[with-draw] ON_BUFF_START: aphris_sk1_token
+  t.mem.relayKept = marksRelays(unit); // aphris_pc_t[with-draw] ON_BUFF_START: aphris_sk1_token
   const life = relayLife(t);
   if (!(life > 0)) return;
   const seq = t.deploySeq;
-  battle.after(life, () => {
-    if (!t.alive || t.deploySeq !== seq || t.mem.relayKept) return; // 连续映射's mark: "不再进行自动撤退"
-    battle.retreat(t, { reason: 'expired', permanent: true });
-  }, { owner: t });
+  battle.after(
+    life,
+    () => {
+      if (!t.alive || t.deploySeq !== seq || t.mem.relayKept) return; // 连续映射's mark: "不再进行自动撤退"
+      battle.retreat(t, { reason: 'expired', permanent: true });
+    },
+    { owner: t },
+  );
 }
 
 export default {
   char_4229_aphris: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     return {
       // PRTS 链路协议 备注 "索敌与攻击始终采用格子判定": her searches take the tile of an enemy's position, never its 0.1
       // collider (Battle.enemiesInKeys / anyEnemyInKeys / unitsInGrid read `rangeTiles`)
       trait: { rangeTiles: true },
       skills: {
         [S1]: {
-          kind: 'toggle', trigger: 'SP_FULL', mods: { atkPct: num(b1.atk) },
-          onStart({ battle, unit }) { for (const t of relaysOf(battle, unit)) if (t.alive) t.mem.relayKept = true; }, // aphris_sk1 → aphris_sk1_token
+          kind: 'toggle',
+          trigger: 'SP_FULL',
+          mods: { atkPct: num(b1.atk) },
+          onStart({ battle, unit }) {
+            for (const t of relaysOf(battle, unit)) if (t.alive) t.mem.relayKept = true;
+          }, // aphris_sk1 → aphris_sk1_token
         },
         [S2]: {
           kind: 'duration',
@@ -220,83 +256,159 @@ export default {
             if (!(iv > 0)) return;
             const t = (unit.mem.beamAt = (unit.mem.beamAt ?? 0) + dt);
             let guard = 0;
-            while (t >= unit.mem.beamNext - 1e-6 && skill.active && unit.alive && guard++ < STEP_PER_TICK) { // loop-cap: stepOf interval
+            while (t >= unit.mem.beamNext - 1e-6 && skill.active && unit.alive && guard++ < STEP_PER_TICK) {
+              // loop-cap: stepOf interval
               unit.mem.beamNext += iv;
               for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile)) {
-                battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.atk_scale), type: 'arts', isSkill: true, tags: ['skill', 'aphris:beam'] });
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * num(b2.atk_scale),
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['skill', 'aphris:beam'],
+                });
               }
             }
           },
         },
         [S3]: {
-          kind: 'ammo', ammo: num(b3['attack@trigger_time'], 20),
+          kind: 'ammo',
+          ammo: num(b3['attack@trigger_time'], 20),
           mods: { atkPct: num(b3.atk), batPct: batMod(b3.base_attack_time, chess) },
           attack: {
             atkScale: num(b3['attack@atk_scale'], 1),
-            onEachHit({ battle, unit, target }) { // aphris_sk3 on every enemy the attack hits
+            onEachHit({ battle, unit, target }) {
+              // aphris_sk3 on every enemy the attack hits
               if (!target || target.side !== 'enemy' || !target.alive) return;
               const max = num(b3['attack@max_times'], 1);
               const n = max >= 0 ? Math.min(max, relaysBefore(unit, target)) : relaysBefore(unit, target);
               const slow = num(b3['attack@origin_sluggish']) + num(b3['attack@extra_sluggish']) * n;
               if (slow > 0) battle.applyStatus(target, 'sluggish', { duration: slow, source: unit });
               const ex = num(b3['attack@extra_atk_scale']);
-              for (let i = 0; i < n && target.alive && ex > 0; i++) battle.dealDamage(unit, target, { amount: unit.s.atk * ex, type: 'arts', isSkill: true, tags: ['skill', 'aphris:relay'] });
+              for (let i = 0; i < n && target.alive && ex > 0; i++)
+                battle.dealDamage(unit, target, {
+                  amount: unit.s.atk * ex,
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['skill', 'aphris:relay'],
+                });
             },
           },
           onStart({ battle, unit }) {
             const ct = num(b3.charge_time);
-            if (ct > 0) battle.addBuff(unit, { key: CHARGE_KEY, duration: ct, flags: { disarm: true }, tags: ['skill'] }); // 强制缴械
-            withdrawRelays(battle, unit, true);   // aphris_sk3[token-withdraw]
+            if (ct > 0)
+              battle.addBuff(unit, { key: CHARGE_KEY, duration: ct, flags: { disarm: true }, tags: ['skill'] }); // 强制缴械
+            withdrawRelays(battle, unit, true); // aphris_sk3[token-withdraw]
           },
           onEnd({ battle, unit }) {
             battle.removeBuff(unit, CHARGE_KEY);
-            withdrawRelays(battle, unit, true);   // aphris_sk3[on_finish]
+            withdrawRelays(battle, unit, true); // aphris_sk3[on_finish]
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 链路协议: ATK +atk while one of her 中继器 stands (one buff however many)
-          const a = num(t0.atk);
-          if (a) toggleBuff(battle, unit, LINK_KEY, () => relaysOf(battle, unit).some((t) => t.alive && t.deployed), { atkPct: a });
-          // die_to_kill_token: her pieces leave with her; charge_token[born]: her (re)deployment makes a waiting one ready
-          battle.on('death', (c) => { if (c.unit === unit) withdrawRelays(battle, unit, false); }, { owner: unit });
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of relaysOf(battle, unit)) if (!t.alive && !t.removed) t.mem.relayReadyAt = battle.time;
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 取样优化: 法术穿透 +v on the allied operators of her path
-          const v = num(t1.magic_resist_penetrate_fixed);
-          if (!(v > 0)) return;
-          battle.every(AURA_IV, () => {
-            if (!up(unit) || !unit.rangeKeySet) return;
-            for (const a of battle.alliesFor(unit)) {
-              if (a.kind !== 'op' || !unit.rangeKeySet.has(a.tileR * COLS + a.tileC)) continue;
-              const cur = a.findBuff(SAMPLING_KEY);
-              if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) continue;
-              battle.addBuff(a, { key: SAMPLING_KEY, duration: AURA_DUR, mods: { resIgnoreFlat: v }, source: unit, data: { v }, tags: ['aura'] });
-            }
-          }, { owner: unit, immediate: true });
-        } },
+        {
+          install(battle, unit) {
+            // 链路协议: ATK +atk while one of her 中继器 stands (one buff however many)
+            const a = num(t0.atk);
+            if (a)
+              toggleBuff(battle, unit, LINK_KEY, () => relaysOf(battle, unit).some((t) => t.alive && t.deployed), {
+                atkPct: a,
+              });
+            // die_to_kill_token: her pieces leave with her; charge_token[born]: her (re)deployment makes a waiting one ready
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit === unit) withdrawRelays(battle, unit, false);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of relaysOf(battle, unit)) if (!t.alive && !t.removed) t.mem.relayReadyAt = battle.time;
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 取样优化: 法术穿透 +v on the allied operators of her path
+            const v = num(t1.magic_resist_penetrate_fixed);
+            if (!(v > 0)) return;
+            battle.every(
+              AURA_IV,
+              () => {
+                if (!up(unit) || !unit.rangeKeySet) return;
+                for (const a of battle.alliesFor(unit)) {
+                  if (a.kind !== 'op' || !unit.rangeKeySet.has(a.tileR * COLS + a.tileC)) continue;
+                  const cur = a.findBuff(SAMPLING_KEY);
+                  if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) continue;
+                  battle.addBuff(a, {
+                    key: SAMPLING_KEY,
+                    duration: AURA_DUR,
+                    mods: { resIgnoreFlat: v },
+                    source: unit,
+                    data: { v },
+                    tags: ['aura'],
+                  });
+                }
+              },
+              { owner: unit, immediate: true },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // the 延伸 path: rebuilt on any ally's arrival / departure (her 中继器, an operator S2 bends on), her skill's
         // start / end, and checked every tick
-        battle.on('deploy', (c) => {
-          const t = c.unit;
-          if (t === unit) unit.mem.aphrisSig = null;
-          else if (isRelayOf(t, unit)) relayDeployed(battle, unit, t);
-          if (t && t.side === 'ally') refreshPath(battle, unit);
-        }, { owner: unit });
-        battle.on('death', (c) => { if (c.unit && c.unit.side === 'ally' && c.unit !== unit) refreshPath(battle, unit); }, { owner: unit });
-        battle.on('skillStart', (c) => { if (c.unit === unit) refreshPath(battle, unit); }, { owner: unit });
-        battle.on('skillEnd', (c) => { if (c.unit === unit) refreshPath(battle, unit); }, { owner: unit });
+        battle.on(
+          'deploy',
+          (c) => {
+            const t = c.unit;
+            if (t === unit) unit.mem.aphrisSig = null;
+            else if (isRelayOf(t, unit)) relayDeployed(battle, unit, t);
+            if (t && t.side === 'ally') refreshPath(battle, unit);
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'death',
+          (c) => {
+            if (c.unit && c.unit.side === 'ally' && c.unit !== unit) refreshPath(battle, unit);
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'skillStart',
+          (c) => {
+            if (c.unit === unit) refreshPath(battle, unit);
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'skillEnd',
+          (c) => {
+            if (c.unit === unit) refreshPath(battle, unit);
+          },
+          { owner: unit },
+        );
         battle.on('tick', () => refreshPath(battle, unit), { owner: unit });
         // S2: the beam's path is its trigger range too (the owner's larger-range rule, see the header)
-        if (unit.skill?.id === S2) unit.skill.addTriggerRange(() => (up(unit) ? [aphrisPath(battle, unit, true).tiles.map(([r, c]) => r * COLS + c)] : []));
+        if (unit.skill?.id === S2)
+          unit.skill.addTriggerRange(() =>
+            up(unit) ? [aphrisPath(battle, unit, true).tiles.map(([r, c]) => r * COLS + c)] : [],
+          );
         // S3's 强制缴械 from the cast on: the attack loop goes on to the attack the cast was made for (ai.js updateAlly
         // checks `disarm` before the cast only) — no target, no attack, no bullet spent
-        battle.on('beforeAttack', (c) => { if (c.attacker === unit && unit.findBuff(CHARGE_KEY)) c.targets = []; }, { owner: unit });
+        battle.on(
+          'beforeAttack',
+          (c) => {
+            if (c.attacker === unit && unit.findBuff(CHARGE_KEY)) c.targets = [];
+          },
+          { owner: unit },
+        );
       },
     };
   },

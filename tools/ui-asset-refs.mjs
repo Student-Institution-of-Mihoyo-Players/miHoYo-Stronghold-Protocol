@@ -26,9 +26,21 @@ import { fileURLToPath } from 'node:url';
 import { EFFECT_TOKENS, versionAssetData } from './assets/versions.mjs';
 import { safeName } from './assets/sources.mjs';
 import {
-  bandIconUrl, bondIconUrl, chessAvatarUrl, chessPortraitUrl, enemyIconUrl, factionIconUrl,
-  itemIconUrl, moduleTypeIconUrl, profGlyphUrl, profIconUrl, skillRecordIconUrl, subProfIconUrl,
-  titleIconUrl, tokenAvatarUrl, uiUrl,
+  bandIconUrl,
+  bondIconUrl,
+  chessAvatarUrl,
+  chessPortraitUrl,
+  enemyIconUrl,
+  factionIconUrl,
+  itemIconUrl,
+  moduleTypeIconUrl,
+  profGlyphUrl,
+  profIconUrl,
+  skillRecordIconUrl,
+  subProfIconUrl,
+  titleIconUrl,
+  tokenAvatarUrl,
+  uiUrl,
 } from '../public/js/ui/assetUrls.js';
 import { tokenAvatarUrl as boardTokenAvatarUrl } from '../public/js/assets.js';
 
@@ -42,28 +54,83 @@ const str = (v) => (typeof v === 'string' && v ? v : null);
 // public/js/ui/assetUrls.js PROF_KEY. TOKEN is not a key: profIconUrl returns null for it on purpose
 // (the detail panel's summon class chip). Those are not missing files.
 const PROF_KEY = {
-  PIONEER: 'pioneer', WARRIOR: 'warrior', TANK: 'tank', SNIPER: 'sniper', CASTER: 'caster', MEDIC: 'medic',
-  SUPPORT: 'support', SPECIAL: 'special',
+  PIONEER: 'pioneer',
+  WARRIOR: 'warrior',
+  TANK: 'tank',
+  SNIPER: 'sniper',
+  CASTER: 'caster',
+  MEDIC: 'medic',
+  SUPPORT: 'support',
+  SPECIAL: 'special',
 };
 
 // public/js/ui/detailPanel.js garrisonTypeIconKey + EVENT_ICON. icon_battle → the small sprite s_icon_battle.
 const EVENT_ICON = {
-  IN_BATTLE: 's_icon_battle', SERVER_GAIN: 's_icon_bond', SERVER_PREP_START: 's_icon_bond', SERVER_PREP_FIN: 's_icon_bond',
-  SERVER_CHESS_SOLD: 's_icon_gold', SERVER_PRICE: 's_icon_gold', SERVER_REFRESH_SHOP: 's_icon_gold',
+  IN_BATTLE: 's_icon_battle',
+  SERVER_GAIN: 's_icon_bond',
+  SERVER_PREP_START: 's_icon_bond',
+  SERVER_PREP_FIN: 's_icon_bond',
+  SERVER_CHESS_SOLD: 's_icon_gold',
+  SERVER_PRICE: 's_icon_gold',
+  SERVER_REFRESH_SHOP: 's_icon_gold',
 };
 
 // Exact keys sources/arknights/07-assets.json autochessUi lists. A key outside the set uses the same folder
 // (the sibling convention) and is [ASSUMED]: the research file does not name that png.
 const CATALOGUED = {
-  enemyTypeIcon: ['dot_icon', 'element_icon', 'fly_icon', 'invisible_icon', 'reflection_icon', 'special_icon', 'times_icon'],
-  garrisonTypeIcon: ['icon_battle', 'icon_bond', 'icon_gold', 'icon_support', 's_icon_battle', 's_icon_bond', 's_icon_gold', 's_icon_support'],
+  enemyTypeIcon: [
+    'dot_icon',
+    'element_icon',
+    'fly_icon',
+    'invisible_icon',
+    'reflection_icon',
+    'special_icon',
+    'times_icon',
+  ],
+  garrisonTypeIcon: [
+    'icon_battle',
+    'icon_bond',
+    'icon_gold',
+    'icon_support',
+    's_icon_battle',
+    's_icon_bond',
+    's_icon_gold',
+    's_icon_support',
+  ],
   buffIcon: ['icon_boss_debuff', 'icon_enemy_debuff', 'icon_player_buff', 'icon_stage_buff', 'icon_team_buff'],
   modeIcon: ['mode_abyss_icon', 'mode_funny_icon', 'mode_hard_icon', 'mode_normal_icon', 'mode_training_icon'],
-  titleIcon: ['comment_icon_1', 'comment_icon_2', 'comment_icon_3', 'comment_icon_4', 'comment_icon_5', 'comment_icon_6'],
-  medalIcon: ['trophy_level1_icon', 'trophy_level2_icon', 'trophy_level3_icon', 'trophy_level4_icon', 'trophy_level5_icon'],
+  titleIcon: [
+    'comment_icon_1',
+    'comment_icon_2',
+    'comment_icon_3',
+    'comment_icon_4',
+    'comment_icon_5',
+    'comment_icon_6',
+  ],
+  medalIcon: [
+    'trophy_level1_icon',
+    'trophy_level2_icon',
+    'trophy_level3_icon',
+    'trophy_level4_icon',
+    'trophy_level5_icon',
+  ],
   elite: ['elite_0', 'elite_1', 'elite_2', 'elite_3'],
-  shopLevelSprite: ['shop_level_tag_1', 'shop_level_tag_2', 'shop_level_tag_3', 'shop_level_tag_4', 'shop_level_tag_5', 'shop_level_tag_6'],
-  shopCard: ['img_chess_level_1', 'img_chess_level_2', 'img_chess_level_3', 'img_chess_level_4', 'img_chess_level_5', 'img_chess_level_6'],
+  shopLevelSprite: [
+    'shop_level_tag_1',
+    'shop_level_tag_2',
+    'shop_level_tag_3',
+    'shop_level_tag_4',
+    'shop_level_tag_5',
+    'shop_level_tag_6',
+  ],
+  shopCard: [
+    'img_chess_level_1',
+    'img_chess_level_2',
+    'img_chess_level_3',
+    'img_chess_level_4',
+    'img_chess_level_5',
+    'img_chess_level_6',
+  ],
 };
 
 const CATALOGUE = Object.fromEntries(Object.entries(CATALOGUED).map(([k, list]) => [k, new Set(list)]));
@@ -157,14 +224,16 @@ function siblingIndex(assets, local, onDisk) {
       if (typeof url === 'string' && url) note(bucket, `${bucket}/${k}`, url);
     }
   }
-  for (const [k, rec] of Object.entries(assets?.enemies || {})) if (str(rec?.icon)) note('enemies', `enemies/${k}.icon`, rec.icon);
+  for (const [k, rec] of Object.entries(assets?.enemies || {}))
+    if (str(rec?.icon)) note('enemies', `enemies/${k}.icon`, rec.icon);
   for (const [k, rec] of Object.entries(assets?.chars || {})) {
     if (str(rec?.avatar)) note('char-avatar', `chars/${k}.avatar`, rec.avatar);
     if (str(rec?.avatarE2)) note('char-avatar', `chars/${k}.avatarE2`, rec.avatarE2);
     if (str(rec?.portrait)) note('char-portrait', `chars/${k}.portrait`, rec.portrait);
     if (str(rec?.portraitE2)) note('char-portrait', `chars/${k}.portraitE2`, rec.portraitE2);
   }
-  for (const [k, rec] of Object.entries(assets?.tokens || {})) if (str(rec?.avatar)) note('tokens', `tokens/${k}.avatar`, rec.avatar);
+  for (const [k, rec] of Object.entries(assets?.tokens || {}))
+    if (str(rec?.avatar)) note('tokens', `tokens/${k}.avatar`, rec.avatar);
   for (const kind of ['icon', 'large', 'sub', 'battlecard']) {
     for (const [k, url] of Object.entries(assets?.prof?.[kind] || {})) {
       if (typeof url === 'string' && url) note(`prof.${kind}`, `prof.${kind}/${k}`, url);
@@ -231,7 +300,8 @@ function push(ctx, row) {
 /** The kinds public/js/ui/assetUrls.js also resolves in the local extraction's ui/outer (factionIconUrl, titleIconUrl,
  *  medalIconUrl — 规程's critic / reborn, comment_icon_N_M and trophy_level6–8 live only there; history §37.201). */
 const OUTER_FALLBACK = new Set(['enemyTypeIcon', 'titleIcon', 'medalIcon']);
-const outerUrl = (ctx, group, sprite) => (OUTER_FALLBACK.has(group) ? localAssetPath(ctx.local, 'ui/outer', sprite) : null);
+const outerUrl = (ctx, group, sprite) =>
+  OUTER_FALLBACK.has(group) ? localAssetPath(ctx.local, 'ui/outer', sprite) : null;
 
 function uiRow(ctx, spec) {
   const key = `${spec.group}/${spec.sprite}`;
@@ -260,7 +330,9 @@ function checkFaction(ctx, typeId, rec) {
     localPath: `public/assets/ui/enemyTypeIcon/${icon}.png`,
     assumed: !catalogued,
     groups: ['ui:enemyTypeIcon'],
-    note: catalogued ? '' : '[ASSUMED] same folder as the catalogued enemyTypeIcon sprites; sources/arknights/07-assets.json autochessUi.enemyTypeIcon does not list this file',
+    note: catalogued
+      ? ''
+      : '[ASSUMED] same folder as the catalogued enemyTypeIcon sprites; sources/arknights/07-assets.json autochessUi.enemyTypeIcon does not list this file',
   });
 }
 
@@ -276,7 +348,9 @@ function checkBond(ctx, id, rec) {
     localPath: `public/assets/bond/${id}.png`,
     assumed: !iconId,
     groups: ['bonds'],
-    note: iconId ? 'board strip, detail dialog and HUD disc share this glyph' : '[ASSUMED] no iconId; path uses the bond id lowercased (plan.mjs bondicon/<iconId lowercased>)',
+    note: iconId
+      ? 'board strip, detail dialog and HUD disc share this glyph'
+      : '[ASSUMED] no iconId; path uses the bond id lowercased (plan.mjs bondicon/<iconId lowercased>)',
   });
 }
 
@@ -328,8 +402,11 @@ function checkEnemy(ctx, id, rec) {
     localPath: `public/assets/enemy/icon/${viaBase ? base : id}.png`,
     assumed: false,
     groups: ['enemies'],
-    note: viaBase ? `assetUrls enemyIconUrl fell back from ${id} to ${base}`
-      : (!url && base !== id ? `no icon; the _digits fallback ${base} is also absent` : ''),
+    note: viaBase
+      ? `assetUrls enemyIconUrl fell back from ${id} to ${base}`
+      : !url && base !== id
+        ? `no icon; the _digits fallback ${base} is also absent`
+        : '',
   });
 }
 
@@ -349,7 +426,8 @@ function portraitProbe(chess) {
   const id = raw || (str(chess?.charId) ? `${chess.charId}_1` : null);
   if (!id) return null;
   const base = /_(1|2)$/.test(id) ? id.slice(0, -2) : id;
-  if (chess?.isGolden || id.endsWith('_2')) return { key: `chars/${base}.portraitE2`, file: `${base}_2`, which: 'portraitE2' };
+  if (chess?.isGolden || id.endsWith('_2'))
+    return { key: `chars/${base}.portraitE2`, file: `${base}_2`, which: 'portraitE2' };
   return { key: `chars/${base}.portrait`, file: `${base}_1`, which: 'portrait' };
 }
 
@@ -406,7 +484,9 @@ function checkToken(ctx, id, rec) {
     note = onlyGeneric
       ? 'effect/marker token (tools/assets/versions.mjs EFFECT_TOKENS). The detail card and UnitThumb get no picture; assets.js then draws prof.battlecard.token. The manifest entry has no avatar, and the official client may ship none.'
       : 'effect/marker token (tools/assets/versions.mjs EFFECT_TOKENS); the manifest entry has no avatar. The official client may ship no portrait.';
-  } else if (onlyGeneric) note = 'no own avatar or owner avatar; assets.js falls back to prof.battlecard.token (a class chip, not this summon)';
+  } else if (onlyGeneric)
+    note =
+      'no own avatar or owner avatar; assets.js falls back to prof.battlecard.token (a class chip, not this summon)';
   else if (!url) note = 'tokenAvatarUrl: skin, then the token avatar, then the owner avatar';
   push(ctx, {
     category: 'token',
@@ -659,7 +739,9 @@ function checkShared(ctx, pack) {
       localPath: `public/assets/ui/titleIcon/${pic}.png`,
       assumed: assumedUi('titleIcon', pic),
       groups: ['ui:titleIcon'],
-      note: assumedUi('titleIcon', pic) ? '[ASSUMED] titleIcon folder of the catalogued comment_icon_* sprites; this picId is not in 07-assets.json' : '',
+      note: assumedUi('titleIcon', pic)
+        ? '[ASSUMED] titleIcon folder of the catalogued comment_icon_* sprites; this picId is not in 07-assets.json'
+        : '',
     });
   }
   for (const medal of pack.config?.trophies?.medals || []) {
@@ -705,7 +787,9 @@ function auditPack(pack, assets, local, onDisk, siblings) {
   for (const type of moduleTypesOf(pack)) checkModule(ctx, type);
   for (const [id, rec] of Object.entries(pack.garrisons || {})) checkGarrison(ctx, id, rec);
   checkShared(ctx, pack);
-  ctx.missing.sort((a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id) || a.key.localeCompare(b.key));
+  ctx.missing.sort(
+    (a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id) || a.key.localeCompare(b.key),
+  );
   return {
     id: pack.version.id,
     label: pack.version.label,
@@ -723,7 +807,9 @@ function auditPack(pack, assets, local, onDisk, siblings) {
 export function uiAssetRefs({ root, packs = null, assets = null, local = null, files = true }) {
   const loaded = packs || loadUiAssetPacks(root);
   const manifest = assets || read(join(root, 'data/assets.json'));
-  const localArt = local || (existsSync(join(root, 'data/local-assets.json')) ? read(join(root, 'data/local-assets.json')) : { groups: {} });
+  const localArt =
+    local ||
+    (existsSync(join(root, 'data/local-assets.json')) ? read(join(root, 'data/local-assets.json')) : { groups: {} });
   const onDisk = diskCache(root, files);
   const siblings = siblingIndex(manifest, localArt, onDisk);
   const versions = loaded.map((pack) => auditPack(pack, manifest, localArt, onDisk, siblings));
@@ -745,7 +831,8 @@ export function formatUiAssetRefs(result) {
   const groups = [];
   for (const row of rows) {
     const last = groups[groups.length - 1];
-    if (last && last.version === row.version && last.category === row.category && last.key === row.key) last.rows.push(row);
+    if (last && last.version === row.version && last.category === row.category && last.key === row.key)
+      last.rows.push(row);
     else groups.push({ version: row.version, category: row.category, key: row.key, rows: [row] });
   }
   for (const g of groups) {

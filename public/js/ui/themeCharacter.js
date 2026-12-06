@@ -19,7 +19,11 @@ function fitSpine(actor, app) {
   const viewH = Math.max(1, app.renderer.height / (app.renderer.resolution || 1));
   actor.position.set(0, 0);
   actor.scale.set(1);
-  try { actor.update(0); } catch { /* the first pose can throw before a clip exists */ }
+  try {
+    actor.update(0);
+  } catch {
+    /* the first pose can throw before a clip exists */
+  }
   const bounds = typeof actor.getLocalBounds === 'function' ? actor.getLocalBounds() : null;
   const bw = Math.max(1, bounds?.width || viewW);
   const bh = Math.max(1, bounds?.height || viewH);
@@ -50,14 +54,21 @@ export function mountThemeCharacter(host, character, opts = {}) {
   const playIdle = () => {
     if (!actor || dead) return;
     const names = clipNames(actor);
-    const name = names.has(idleName) ? idleName : (names.has('Default') ? 'Default' : [...names][0]);
+    const name = names.has(idleName) ? idleName : names.has('Default') ? 'Default' : [...names][0];
     if (!name) return;
-    try { actor.state.setAnimation(0, name, true); } catch { /* this skeleton has no such clip */ }
+    try {
+      actor.state.setAnimation(0, name, true);
+    } catch {
+      /* this skeleton has no such clip */
+    }
   };
 
   const onStem = (stem) => {
     if (gen !== mountGen || !actor || dead) return;
-    if (!stem) { playIdle(); return; }
+    if (!stem) {
+      playIdle();
+      return;
+    }
     const name = characterAnimName(character, stem);
     const names = clipNames(actor);
     if (!name || !names.has(name)) return;
@@ -66,10 +77,14 @@ export function mountThemeCharacter(host, character, opts = {}) {
       if (names.has(idleName)) actor.state.addAnimation(0, idleName, true, 0);
       if (track) {
         track.listener = {
-          complete: () => { if (!dead && gen === mountGen) playIdle(); },
+          complete: () => {
+            if (!dead && gen === mountGen) playIdle();
+          },
         };
       }
-    } catch { /* keep the idle loop */ }
+    } catch {
+      /* keep the idle loop */
+    }
   };
 
   if (voice) bindThemeCharacterVoice(onStem);
@@ -79,8 +94,11 @@ export function mountThemeCharacter(host, character, opts = {}) {
     if (voice && gen === mountGen) bindThemeCharacterVoice(null);
     if (app) {
       const view = app.view;
-      try { app.destroy(true, { children: true, texture: false, baseTexture: false }); }
-      catch { /* already destroyed */ }
+      try {
+        app.destroy(true, { children: true, texture: false, baseTexture: false });
+      } catch {
+        /* already destroyed */
+      }
       view?.remove?.();
       app = null;
     }
@@ -101,7 +119,8 @@ export function mountThemeCharacter(host, character, opts = {}) {
   // validSpine (the battle loader's check) wants an `anims` record on the entry itself; the character keeps its own
   // `anims` beside `spine` (the default robot of the 规程 shop had none and drew nothing).
   const blobs = character.spine?.blobs || null;
-  const entry = character.spine && !blobs ? { ...character.spine, anims: character.spine.anims || { idle: idleName } } : null;
+  const entry =
+    character.spine && !blobs ? { ...character.spine, anims: character.spine.anims || { idle: idleName } } : null;
   if (!entry && !blobs) return dispose;
   (async () => {
     try {

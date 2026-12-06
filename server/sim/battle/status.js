@@ -15,7 +15,11 @@ export class BattleStatus {
     const buff = makeBuff(b);
     const list = unit.buffs;
     let idx = -1;
-    for (let i = 0; i < list.length; i++) if (list[i].key === buff.key) { idx = i; break; }
+    for (let i = 0; i < list.length; i++)
+      if (list[i].key === buff.key) {
+        idx = i;
+        break;
+      }
     if (idx >= 0 && buff.refresh !== 'independent') {
       const old = list[idx];
       switch (buff.refresh) {
@@ -69,7 +73,10 @@ export class BattleStatus {
     let n = 0;
     for (const b of matches) {
       const i = unit.buffs.indexOf(b);
-      if (i >= 0) { this._removeBuffAt(unit, i, true); n++; }
+      if (i >= 0) {
+        this._removeBuffAt(unit, i, true);
+        n++;
+      }
     }
     return n;
   }
@@ -79,7 +86,7 @@ export class BattleStatus {
     if (!b) return;
     unit.buffs.splice(i, 1);
     unit.markDirty();
-    if ((b.visible || b.status)) {
+    if (b.visible || b.status) {
       const key = b.status ?? b.key;
       if (!unit.buffs.some((x) => (x.status ?? x.key) === key)) this._ev(['status', unit.id, key, 0]);
     }
@@ -95,7 +102,8 @@ export class BattleStatus {
     const arr = bufs[depth] ?? (bufs[depth] = []);
     this._buffDepth = depth + 1;
     try {
-      for (let i = 0, n = units.length; i < n; i++) { // units created by onTick handlers start ticking next tick
+      for (let i = 0, n = units.length; i < n; i++) {
+        // units created by onTick handlers start ticking next tick
         const u = units[i];
         if (!u.alive || u.removed) continue;
         if (u.buffs.length) {
@@ -111,7 +119,8 @@ export class BattleStatus {
               if (b.interval > 0) {
                 b._acc += dt;
                 let n = 0;
-                while (b._acc >= b.interval - 1e-9 && n++ < 8) { // loop-cap: at most 8 interval ticks
+                while (b._acc >= b.interval - 1e-9 && n++ < 8) {
+                  // loop-cap: at most 8 interval ticks
                   b._acc -= b.interval;
                   this._safe(() => b.onTick({ battle: this, unit: u, buff: b, dt: b.interval }), 'buff.onTick', u);
                 }
@@ -175,7 +184,8 @@ export class BattleStatus {
   applyStatus(target, key, opts = {}) {
     if (!target || !target.alive) return false;
     const src = opts.source;
-    if (src && src.side && src.side !== target.side && target.s.flags.invulnerable && target.s.flags.untargetable) return false;
+    if (src && src.side && src.side !== target.side && target.s.flags.invulnerable && target.s.flags.untargetable)
+      return false;
     if (!opts.ignoreSelect && target.s.flags.liftoff && evadesGround(src, target)) return false;
     const tpl = STATUS[key] || { flags: { [key]: true } };
     let duration = opts.duration == null ? Infinity : Number(opts.duration);
@@ -186,9 +196,17 @@ export class BattleStatus {
     // 浮空 Buff (PRTS 异常效果: "若单位数据上为飞行单位且不持有缚地异常或是持有浮空异常则Buff取消"; 行动方式 "行动类型（数据）为
     // 飞行的单位、以及已持有浮空异常的单位无法被施加浮空Buff"): refused on data flyers (`motion` FLY) that hold no 缚地 and on
     // units already levitated — a hovering 近地悬浮 enemy is WALK in its data, so it can be levitated (no 浮空强化 in this mode)
-    if (key === 'levitate' && ((target.motion === 'FLY' && !target.s.flags.groundbind) || target.s.flags.levitate)) return false;
+    if (key === 'levitate' && ((target.motion === 'FLY' && !target.s.flags.groundbind) || target.s.flags.levitate))
+      return false;
     if (this._hooks.beforeStatus) {
-      const c = this.emit('beforeStatus', { source: opts.source ?? null, target, status: key, duration, value, cancel: false });
+      const c = this.emit('beforeStatus', {
+        source: opts.source ?? null,
+        target,
+        status: key,
+        duration,
+        value,
+        cancel: false,
+      });
       if (c.cancel || !target.alive) return false;
       const d = Number(c.duration);
       if (d === Infinity || (Number.isFinite(d) && d > 0)) duration = d;
@@ -213,7 +231,9 @@ export class BattleStatus {
       const spans = [prev.timeLeft, duration].filter((t) => t === Infinity || (Number.isFinite(t) && t > 0));
       const freezeFor = spans.length ? Math.max(...spans) : COLD_FREEZE_DURATION;
       const froze = this.applyStatus(target, 'freeze', {
-        duration: freezeFor, source: opts.source, force: opts.force,
+        duration: freezeFor,
+        source: opts.source,
+        force: opts.force,
         ...(spans.length ? { resistApplied: true } : {}),
       });
       if (!target.alive) return false;
@@ -231,14 +251,33 @@ export class BattleStatus {
     }
     const source = opts.source ?? null;
     let entered = true;
-    if (opts.reenter !== true) for (const b of target.buffs) if ((b.status ?? b.key) === key) { entered = false; break; }
+    if (opts.reenter !== true)
+      for (const b of target.buffs)
+        if ((b.status ?? b.key) === key) {
+          entered = false;
+          break;
+        }
     if (tpl.palsy) {
       this.addBuff(target, { ...palsyBuff(value ?? 1), duration, source });
     } else if (tpl.valued != null && typeof tpl.mods === 'function' && opts.refresh == null) {
       this._applyValuedStatus(target, key, tpl, duration, value ?? tpl.valued, source, opts.stackAs);
     } else {
-      const mods = tpl.enemyOnlyMods && target.side !== 'enemy' ? null : typeof tpl.mods === 'function' ? tpl.mods(value) : (tpl.mods || null);
-      const b = this.addBuff(target, { key, duration, refresh: opts.refresh ?? 'extend', mods, flags: tpl.flags || null, status: key, visible: true, source });
+      const mods =
+        tpl.enemyOnlyMods && target.side !== 'enemy'
+          ? null
+          : typeof tpl.mods === 'function'
+            ? tpl.mods(value)
+            : tpl.mods || null;
+      const b = this.addBuff(target, {
+        key,
+        duration,
+        refresh: opts.refresh ?? 'extend',
+        mods,
+        flags: tpl.flags || null,
+        status: key,
+        visible: true,
+        source,
+      });
       if (tpl.attract && b) this._setAttractPoint(target, b, opts.point ?? value, source);
       // 恐惧: the hit position and the source's position of every application (fear.js — the fan of reachable tiles)
       if (key === 'fear' && b && target.side === 'enemy') stampFear(this, target, b, source);
@@ -246,7 +285,8 @@ export class BattleStatus {
     const f = tpl.flags;
     if (f && target.side === 'enemy' && (f.levitate || f.unblockable || f.fear || f.sleep)) this._unblock(target);
     if (f && target.side === 'ally' && f.noBlock) this.releaseBlocked(target);
-    if (this._hooks.statusApplied) this.emit('statusApplied', { source, target, status: key, duration, value, entered });
+    if (this._hooks.statusApplied)
+      this.emit('statusApplied', { source, target, status: key, duration, value, entered });
     return true;
   }
 
@@ -264,11 +304,22 @@ export class BattleStatus {
 
   /** 诱导 target point of an `attract` status buff (enemy walks there; see ai.js moveAttracted). */
   _setAttractPoint(target, buff, point, source) {
-    let r = null, c = null;
-    if (Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1])) { r = point[0]; c = point[1]; }
-    else if (point && typeof point === 'object' && Number.isFinite(point.x) && Number.isFinite(point.y)) { r = point.y; c = point.x; }
-    else if (source && Number.isFinite(source.x) && Number.isFinite(source.y)) { r = source.y; c = source.x; }
-    if (r == null) { if (!buff.data.attract) buff.data = { ...buff.data, attract: null }; return; }
+    let r = null,
+      c = null;
+    if (Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1])) {
+      r = point[0];
+      c = point[1];
+    } else if (point && typeof point === 'object' && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      r = point.y;
+      c = point.x;
+    } else if (source && Number.isFinite(source.x) && Number.isFinite(source.y)) {
+      r = source.y;
+      c = source.x;
+    }
+    if (r == null) {
+      if (!buff.data.attract) buff.data = { ...buff.data, attract: null };
+      return;
+    }
     const R = this.rect;
     r = Math.max(R.r0, Math.min(R.r1, Math.round(r)));
     c = Math.max(R.c0, Math.min(R.c1, Math.round(c)));
@@ -286,7 +337,8 @@ export class BattleStatus {
    * @param {{ duration: number, value: number, mods: (v: number) => object, source?: object|null }} opts
    */
   applyStrongest(target, key, { duration, value, mods, source = null } = {}) {
-    if (!target || !target.alive || !(Number(duration) > 0) || !Number.isFinite(value) || typeof mods !== 'function') return false;
+    if (!target || !target.alive || !(Number(duration) > 0) || !Number.isFinite(value) || typeof mods !== 'function')
+      return false;
     this._applyValuedStatus(target, key, { mods, valued: value, plain: true }, Number(duration), value, source);
     return true;
   }
@@ -318,9 +370,15 @@ export class BattleStatus {
       return { ...kept, tail: after(tail.tail, kept.until) };
     };
     const make = (v, dur, tail, s = null) => ({
-      ...(tpl.buff || null),   // extra buff fields of the status (抵抗: the 麻痹 decay tick)
-      key, duration: dur, refresh: 'replace', mods: tpl.mods(v), flags: tpl.flags || null, status: tpl.plain ? null : key,
-      visible: !tpl.plain, source,
+      ...(tpl.buff || null), // extra buff fields of the status (抵抗: the 麻痹 decay tick)
+      key,
+      duration: dur,
+      refresh: 'replace',
+      mods: tpl.mods(v),
+      flags: tpl.flags || null,
+      status: tpl.plain ? null : key,
+      visible: !tpl.plain,
+      source,
       data: entry(v, s, { tail }),
       onExpire: ({ battle, unit, buff }) => {
         const t = after(buff.data.tail, battle.time + 1e-6);
@@ -328,10 +386,14 @@ export class BattleStatus {
       },
     });
     const old = target.buffs.find((b) => b.key === key && (tpl.plain || b.status === key));
-    if (!old) { this.addBuff(target, make(value, duration, null, as)); return; }
+    if (!old) {
+      this.addBuff(target, make(value, duration, null, as));
+      return;
+    }
     const oldV = old.data && Number.isFinite(old.data.value) ? old.data.value : tpl.valued;
     const oldAs = old.data && Number.isFinite(old.data.stackAs) ? old.data.stackAs : null;
-    const oldEnd = this.time + old.timeLeft, newEnd = this.time + duration;
+    const oldEnd = this.time + old.timeLeft,
+      newEnd = this.time + duration;
     const oldTail = old.data && old.data.tail;
     if (strength(value, as) > strength(oldV, oldAs) + 1e-12) {
       // Stronger: take over now, retaining every old effect that can still become active afterwards.
@@ -339,7 +401,8 @@ export class BattleStatus {
       this.addBuff(target, make(value, duration, tail, as));
     } else if (strength(value, as) < strength(oldV, oldAs) - 1e-12) {
       // Weaker: insert among the waiting effects instead of replacing the one with the latest expiry.
-      if (newEnd > oldEnd) old.data = { ...old.data, value: oldV, tail: insertTail(oldTail, entry(value, as, { until: newEnd })) };
+      if (newEnd > oldEnd)
+        old.data = { ...old.data, value: oldV, tail: insertTail(oldTail, entry(value, as, { until: newEnd })) };
     } else if (duration > old.timeLeft) {
       old.timeLeft = duration;
       old.duration = Math.max(old.duration, duration);
@@ -347,5 +410,7 @@ export class BattleStatus {
     }
   }
 
-  removeStatus(target, key) { return this.removeBuff(target, key); }
+  removeStatus(target, key) {
+    return this.removeBuff(target, key);
+  }
 }

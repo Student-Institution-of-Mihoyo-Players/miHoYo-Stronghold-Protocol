@@ -90,13 +90,16 @@ export class SkillRuntime {
     this.id = s.id ?? d.id ?? 'skill';
     this.name = s.name ?? d.name ?? '';
     this.kind = s.kind ?? 'instant';
-    this.duration = Number.isFinite(+s.duration) ? +s.duration : (d.duration > 0 ? d.duration : 0);
+    this.duration = Number.isFinite(+s.duration) ? +s.duration : d.duration > 0 ? d.duration : 0;
     this.ammo = Math.max(0, Math.floor(+s.ammo || 0));
     this.baseSpCost = Math.max(0, Number.isFinite(+s.spCost) ? +s.spCost : (d.spCost ?? 0));
     this.initSp = Math.max(0, Number.isFinite(+s.initSp) ? +s.initSp : (d.initSp ?? 0));
-    this.maxCharges = Math.max(1, Math.floor(boundedCount(s.charges ?? d.maxCharges ?? 1, fieldCap('skill.maxCharges'), 1)));
+    this.maxCharges = Math.max(
+      1,
+      Math.floor(boundedCount(s.charges ?? d.maxCharges ?? 1, fieldCap('skill.maxCharges'), 1)),
+    );
     this.spType = s.spType ?? d.spType ?? 'time';
-    const trig = typeof s.trigger === 'string' ? { rule: s.trigger } : (s.trigger || d.trigger || {});
+    const trig = typeof s.trigger === 'string' ? { rule: s.trigger } : s.trigger || d.trigger || {};
     this.rule = String(trig.rule ?? 'DEFAULT').toUpperCase();
     if (this.rule === 'ALWAYS') this.rule = 'SP_FULL';
     if (this.rule === 'MANUAL') this.rule = 'NEVER';
@@ -111,25 +114,25 @@ export class SkillRuntime {
     // the official skill strategies automate the manual 开启: only MANUAL skills wait for the operation cooldown
     this.manual = String(d.skillType ?? 'MANUAL').toUpperCase() === 'MANUAL';
     this.cooldownUntil = -Infinity;
-    this.opReadyAt = -Infinity;   // no automatic cast before this battle time (AUTO_OP_COOLDOWN)
-    this.nextCastAt = -Infinity;  // instant / charges with no attack of its own: no cast from the tick before (GitHub #298)
+    this.opReadyAt = -Infinity; // no automatic cast before this battle time (AUTO_OP_COOLDOWN)
+    this.nextCastAt = -Infinity; // instant / charges with no attack of its own: no cast from the tick before (GitHub #298)
     if (this.kind === 'passive') this.baseSpCost = 0;
-    this._spCostMul = 1;          // content may set spCostMul (e.g. 绝技 ×0.7) — see the accessor below
+    this._spCostMul = 1; // content may set spCostMul (e.g. 绝技 ×0.7) — see the accessor below
     this.sp = 0;
     this.charges = 0;
     this.active = false;
     this.timeLeft = 0;
     this.ammoLeft = 0;
-    this.ammoMax = 0;             // ammo kind: the most bullets this activation held (snapshot's draining bar)
-    this.pending = false;         // instant/charges: next attack uses spec.attack
+    this.ammoMax = 0; // ammo kind: the most bullets this activation held (snapshot's draining bar)
+    this.pending = false; // instant/charges: next attack uses spec.attack
     this.activations = 0;
     this.lastStart = -Infinity;
     this._buffKey = `skill:${unit.id}`;
     this._trigKeys = null;
     this._trigSet = null;
-    this.triggerRanges = [];      // content trigger ranges (addTriggerRange)
+    this.triggerRanges = []; // content trigger ranges (addTriggerRange)
     this.attackTriggerRanges = new Set(); // special targeting checked only at the next attack
-    this.noSkill = !spec;         // unit without any skill spec
+    this.noSkill = !spec; // unit without any skill spec
   }
 
   /**
@@ -159,7 +162,11 @@ export class SkillRuntime {
     if (typeof fn !== 'function') return () => {};
     this.triggerRanges.push(fn);
     if (attackOnly) this.attackTriggerRanges.add(fn);
-    return () => { this.attackTriggerRanges.delete(fn); const i = this.triggerRanges.indexOf(fn); if (i >= 0) this.triggerRanges.splice(i, 1); };
+    return () => {
+      this.attackTriggerRanges.delete(fn);
+      const i = this.triggerRanges.indexOf(fn);
+      if (i >= 0) this.triggerRanges.splice(i, 1);
+    };
   }
 
   /** An enemy inside one of the content trigger ranges. */
@@ -171,10 +178,15 @@ export class SkillRuntime {
       const list = b._safe(() => fn(b, u), 'skill.triggerRange', u);
       if (!list || typeof list[Symbol.iterator] !== 'function') continue;
       for (const x of list) {
-        let keys = null, prof = TRIGGER_PROFILE;
+        let keys = null,
+          prof = TRIGGER_PROFILE;
         if (Array.isArray(x)) keys = x;
-        else if (x && typeof x === 'object' && x.side === 'ally' && x.alive && x.deployed && !x.hidden) keys = x.rangeKeys;
-        else if (x && typeof x === 'object' && Array.isArray(x.keys)) { keys = x.keys; if (x.profile) prof = x.profile; }
+        else if (x && typeof x === 'object' && x.side === 'ally' && x.alive && x.deployed && !x.hidden)
+          keys = x.rangeKeys;
+        else if (x && typeof x === 'object' && Array.isArray(x.keys)) {
+          keys = x.keys;
+          if (x.profile) prof = x.profile;
+        }
         if (keys && keys.length && (b.enemiesInKeys(keys, u, prof).length || this._allyTargetIn(keys))) return true;
       }
     }
@@ -221,17 +233,27 @@ export class SkillRuntime {
   }
 
   /** SP cost multiplier (content-writable). Invalid values count as 1; SP/charges are re-normalised immediately. */
-  get spCostMul() { return this._spCostMul; }
+  get spCostMul() {
+    return this._spCostMul;
+  }
   set spCostMul(v) {
     this._spCostMul = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 1;
     if (this.unit) this._normalize();
   }
 
-  get ready() { return !this.noSkill && this.kind !== 'passive' && this.charges >= 1 && this.battle.time >= this.cooldownUntil - 1e-9; }
+  get ready() {
+    return (
+      !this.noSkill && this.kind !== 'passive' && this.charges >= 1 && this.battle.time >= this.cooldownUntil - 1e-9
+    );
+  }
 
-  get isTimed() { return this.kind === 'duration' || this.kind === 'ammo' || this.kind === 'toggle'; }
+  get isTimed() {
+    return this.kind === 'duration' || this.kind === 'ammo' || this.kind === 'toggle';
+  }
 
-  _ctx(extra) { return { battle: this.battle, unit: this.unit, skill: this, bb: this.bb, ...extra }; }
+  _ctx(extra) {
+    return { battle: this.battle, unit: this.unit, skill: this, bb: this.bb, ...extra };
+  }
 
   _call(fnName, extra) {
     const fn = this.spec[fnName];
@@ -278,7 +300,7 @@ export class SkillRuntime {
     this._trigKeys = null;
     this._trigSet = null;
     this.cooldownUntil = -Infinity;
-    this.opReadyAt = -Infinity;   // (Battle._deploy starts the operation cooldown of the battle-start deployment)
+    this.opReadyAt = -Infinity; // (Battle._deploy starts the operation cooldown of the battle-start deployment)
     this.nextCastAt = -Infinity;
     if (this.noSkill) return;
     if (this.kind === 'passive') {
@@ -308,14 +330,25 @@ export class SkillRuntime {
       const u = this.unit;
       b._ev(['skill', u.id, 1]);
       u.skillAnimUntil = b.time + SKILL_ANIM_WINDOW;
-      b.after(SKILL_ANIM_WINDOW, () => { if (u.alive) b._ev(['skill', u.id, 0]); }, { owner: u });
+      b.after(
+        SKILL_ANIM_WINDOW,
+        () => {
+          if (u.alive) b._ev(['skill', u.id, 0]);
+        },
+        { owner: u },
+      );
     }
   }
 
   _applyMods() {
     const s = this.spec;
     if (s.mods || s.flags) {
-      this.battle.addBuff(this.unit, { key: this._buffKey, mods: s.mods || null, flags: s.flags || null, tags: ['skill'] });
+      this.battle.addBuff(this.unit, {
+        key: this._buffKey,
+        mods: s.mods || null,
+        flags: s.flags || null,
+        tags: ['skill'],
+      });
     }
     if (changesRange(s.targeting)) this.battle._refreshRange(this.unit);
   }
@@ -351,7 +384,8 @@ export class SkillRuntime {
     this.sp += amt;
     // within 1e-9 of the cost is the cost (the timer tolerance of `timeLeft` below; PR #402): 300 time gains of 1/30 SP
     // add up to 9.999999999999975 in floating point, which held a 10-SP charge one tick
-    while (this.sp > cost - 1e-9 && this.charges < this.maxCharges) { // loop-cap: fieldCap skill.maxCharges
+    while (this.sp > cost - 1e-9 && this.charges < this.maxCharges) {
+      // loop-cap: fieldCap skill.maxCharges
       this.charges++;
       if (this.charges < this.maxCharges) this.sp = Math.max(0, this.sp - cost);
       else this.sp = cost;
@@ -368,8 +402,15 @@ export class SkillRuntime {
   _normalize() {
     if (this.noSkill || this.kind === 'passive') return;
     const cost = this.spCost;
-    if (cost <= 0) { if (this.sp > 0) { this.sp = 0; this.charges = this.maxCharges; } return; } // became free
-    while (this.sp > cost - 1e-9 && this.charges < this.maxCharges) {   // loop-cap: fieldCap skill.maxCharges (the 1e-9 of gainSp)
+    if (cost <= 0) {
+      if (this.sp > 0) {
+        this.sp = 0;
+        this.charges = this.maxCharges;
+      }
+      return;
+    } // became free
+    while (this.sp > cost - 1e-9 && this.charges < this.maxCharges) {
+      // loop-cap: fieldCap skill.maxCharges (the 1e-9 of gainSp)
       this.charges++;
       this.sp = this.charges < this.maxCharges ? Math.max(0, this.sp - cost) : cost;
     }
@@ -385,7 +426,9 @@ export class SkillRuntime {
       if (this.spec.onTick) this._call('onTick', { dt });
       if (this.kind === 'duration' || (this.kind === 'ammo' && Number.isFinite(this.timeLeft))) {
         this.timeLeft -= dt;
-        if (this.timeLeft <= 1e-9) { this.end('duration'); }
+        if (this.timeLeft <= 1e-9) {
+          this.end('duration');
+        }
       }
     } else if (this.active && this.kind === 'passive' && this.spec.onTick) {
       this._call('onTick', { dt });
@@ -393,14 +436,27 @@ export class SkillRuntime {
     // natural SP recovery stops only under 阻回 (noSp; a running timed skill holds it too) — not while 晕眩 / 冻结 / 浮空
     // keep the unit from acting: PRTS 技能 "在阻回状态或技力条已满时，保留剩余冷却时间，计时暂停"; PRTS 异常效果 STUNNED
     // "无法攻击、释放技能、阻挡敌人类单位" says nothing of SP (community report #18: 洛洛's S2 self-stun froze her SP)
-    if (this.spType === 'time' && !(this.active && this.isTimed) && !u.s.flags.noSp && u.alive && u.deployed && !u.hidden) {
+    if (
+      this.spType === 'time' &&
+      !(this.active && this.isTimed) &&
+      !u.s.flags.noSp &&
+      u.alive &&
+      u.deployed &&
+      !u.hidden
+    ) {
       const rate = u.s.spRecovery;
       if (rate > 0) this.gainSp(rate * dt, 'time');
     }
     if (!u.canAct) return;
     // PRTS 卫戍协议/帮助, removed 2026-03-14: 斩业星熊 S3 closes after half its duration
     // when an enemy is in its running range. Use the manual close so the kit enters 临死模式.
-    if (this.rule === 'AUTO_STOP' && this.active && this.timeLeft < this.duration / 2 && !this._opCooling() && !u.s.flags.silence) {
+    if (
+      this.rule === 'AUTO_STOP' &&
+      this.active &&
+      this.timeLeft < this.duration / 2 &&
+      !this._opCooling() &&
+      !u.s.flags.silence
+    ) {
       if (this.battle.rangeChanged(u)) this.battle._refreshRange(u);
       if (this.battle.anyEnemyInKeys(u.rangeKeys, u)) {
         this.opReadyAt = this.battle.time + AUTO_OP_COOLDOWN;
@@ -428,15 +484,20 @@ export class SkillRuntime {
       const prof = u.profile;
       if (prof && (prof.noAttack || (prof.noAttackUnlessSkill && !this.active))) {
         if (this._defaultCondition()) this.activate('DEFAULT');
-      } else if (this.triggerRanges.length && !this.healSkill && this._extraTriggerSatisfied(false)) this.activate('DEFAULT');
+      } else if (this.triggerRanges.length && !this.healSkill && this._extraTriggerSatisfied(false))
+        this.activate('DEFAULT');
     }
   }
 
   /** The automatic operations of a MANUAL skill are cooling down (AUTO_OP_COOLDOWN). */
-  _opCooling() { return this.manual && this.battle.time < this.opReadyAt - 1e-9; }
+  _opCooling() {
+    return this.manual && this.battle.time < this.opReadyAt - 1e-9;
+  }
 
   /** Public form of the operation cooldown, for kits with their own automatic cast of a MANUAL skill. */
-  get opCooling() { return this._opCooling(); }
+  get opCooling() {
+    return this._opCooling();
+  }
 
   /**
    * Absolute tile keys of the trigger grid at the unit's current tile and direction (cached, with their Set). ACTIVE_RANGE
@@ -446,7 +507,7 @@ export class SkillRuntime {
   _triggerKeys() {
     const u = this.unit;
     const tile = u.tileR * COLS + u.tileC;
-    const ext = this.rule === 'ACTIVE_RANGE' && !this.spec.targeting?.noRangeExtend ? (u.s.baseRangeExtend || 0) : 0;
+    const ext = this.rule === 'ACTIVE_RANGE' && !this.spec.targeting?.noRangeExtend ? u.s.baseRangeExtend || 0 : 0;
     if (!this._trigKeys || this._trigTile !== tile || this._trigDir !== u.dir || this._trigExt !== ext) {
       this._trigKeys = absoluteRangeKeys(this.triggerGrid, u.tileR, u.tileC, u.dir, ext);
       this._trigSet = new Set(this._trigKeys);
@@ -462,7 +523,10 @@ export class SkillRuntime {
     const b = this.battle;
     const u = this.unit;
     let keys;
-    if (this.triggerGrid) { this._triggerKeys(); keys = this._trigSet; } else keys = u.baseRangeKeys || u.rangeKeys;
+    if (this.triggerGrid) {
+      this._triggerKeys();
+      keys = this._trigSet;
+    } else keys = u.baseRangeKeys || u.rangeKeys;
     const lim = this.triggerHpAtMost + 1e-9;
     return b.injuredAlliesInKeys(keys, u).some((a) => a.hpRatio <= lim);
   }
@@ -507,8 +571,11 @@ export class SkillRuntime {
     if (b.rangeChanged(u)) b._refreshRange(u);
     const keys = range || u.baseRangeKeys || u.rangeKeys;
     if (keys) {
-      if (this.healSkill) return b.injuredAlliesInKeys(keys, u, !!u.profile?.heal?.elementHealRatio).length > 0
-        || (this.triggerEnemies && b.enemiesInKeys(keys, u, TRIGGER_PROFILE).length > 0);
+      if (this.healSkill)
+        return (
+          b.injuredAlliesInKeys(keys, u, !!u.profile?.heal?.elementHealRatio).length > 0 ||
+          (this.triggerEnemies && b.enemiesInKeys(keys, u, TRIGGER_PROFILE).length > 0)
+        );
       if (b.enemiesInKeys(keys, u, u.profile).length > 0 || this._allyTargetIn(keys)) return true;
     }
     if (!this.healSkill && u.profile?.fortress) {
@@ -530,15 +597,27 @@ export class SkillRuntime {
     if (this.pending || this._opCooling()) return false;
     // Guardian charged heals supply their own attack target; no enemy is required (#406).
     if (this.triggerAllies ? !this._allyTriggerSatisfied() : !this._defaultCondition()) return false;
-    this._beforeAttack = true;   // the attack follows this cast in the same check (ai.js updateAlly): attacks pace it
-    try { return this.activate('DEFAULT'); } finally { this._beforeAttack = false; }
+    this._beforeAttack = true; // the attack follows this cast in the same check (ai.js updateAlly): attacks pace it
+    try {
+      return this.activate('DEFAULT');
+    } finally {
+      this._beforeAttack = false;
+    }
   }
 
   /** TAKE_DAMAGE trigger + INCREASE_WHEN_TAKEN_DAMAGE SP. */
   onDamaged() {
     if (this.noSkill) return;
     if (this.spType === 'hurt' && !(this.active && this.isTimed)) this.gainSp(1, 'hurt');
-    if (this.rule === 'TAKE_DAMAGE' && this.ready && !this.pending && !(this.active && this.isTimed) && this.unit.canAct && !this.unit.s.flags.silence && !this._opCooling()) {
+    if (
+      this.rule === 'TAKE_DAMAGE' &&
+      this.ready &&
+      !this.pending &&
+      !(this.active && this.isTimed) &&
+      this.unit.canAct &&
+      !this.unit.s.flags.silence &&
+      !this._opCooling()
+    ) {
       this.activate('TAKE_DAMAGE');
     }
   }
@@ -561,7 +640,12 @@ export class SkillRuntime {
     if (this.manual) this.opReadyAt = b.time + AUTO_OP_COOLDOWN;
     if (this.isTimed) {
       this.active = true;
-      this.timeLeft = this.kind === 'duration' ? Math.max(0.01, this.duration) : (this.kind === 'ammo' && this.duration > 0 ? this.duration : Infinity);
+      this.timeLeft =
+        this.kind === 'duration'
+          ? Math.max(0.01, this.duration)
+          : this.kind === 'ammo' && this.duration > 0
+            ? this.duration
+            : Infinity;
       this.ammoLeft = this.kind === 'ammo' ? Math.max(1, this.ammo) : 0;
       this.ammoMax = this.ammoLeft;
       this._applyMods();
@@ -587,7 +671,8 @@ export class SkillRuntime {
       // only: the cast is no attack, the unit's attacks / heals keep their own rhythm. [ASSUMED] one attack interval: PRTS
       // prints no 前后摇 for such casts. A cast made right before an attack (DEFAULT) is paced by those attacks already;
       // a cast onEnd opened again owns its own gap.
-      if (!this.active && !this.spec.attack && !this._beforeAttack && u.alive && u.s.interval > 0) this.nextCastAt = b.time + u.s.interval;
+      if (!this.active && !this.spec.attack && !this._beforeAttack && u.alive && u.s.interval > 0)
+        this.nextCastAt = b.time + u.s.interval;
     }
     return true;
   }
@@ -627,7 +712,7 @@ export class SkillRuntime {
    * fires — neither when onEnd re-activated the skill (the new cast owns both).
    */
   end(reason = 'end') {
-    if (!this.active || this.kind === 'passive' && reason !== 'death') return;
+    if (!this.active || (this.kind === 'passive' && reason !== 'death')) return;
     const u = this.unit;
     const b = this.battle;
     this.active = false;
@@ -651,7 +736,7 @@ export class SkillRuntime {
   attackOverride() {
     if (!this.active) return null;
     if (this.isTimed || this.kind === 'passive') return this.spec.attack || null;
-    return this.pending ? (this.spec.attack || null) : null;
+    return this.pending ? this.spec.attack || null : null;
   }
 
   targetingOverride() {
@@ -668,9 +753,17 @@ export class SkillRuntime {
     this.ammoLeft += n;
     if (this.ammoLeft > this.ammoMax) this.ammoMax = this.ammoLeft;
   }
-  extend(seconds) { if (this.active && Number.isFinite(this.timeLeft) && Number.isFinite(seconds)) this.timeLeft += seconds; }
-  addCharge(n = 1) { if (!Number.isFinite(n)) return; this.charges = Math.max(0, Math.min(this.maxCharges, this.charges + n)); if (this.charges >= this.maxCharges) this.sp = this.spCost; }
-  stop() { this.end('stopped'); }
+  extend(seconds) {
+    if (this.active && Number.isFinite(this.timeLeft) && Number.isFinite(seconds)) this.timeLeft += seconds;
+  }
+  addCharge(n = 1) {
+    if (!Number.isFinite(n)) return;
+    this.charges = Math.max(0, Math.min(this.maxCharges, this.charges + n));
+    if (this.charges >= this.maxCharges) this.sp = this.spCost;
+  }
+  stop() {
+    this.end('stopped');
+  }
 
   [Symbol.for('nodejs.util.inspect.custom')]() {
     return `Skill<${this.id} ${this.kind} sp=${this.sp.toFixed(2)}/${this.spCost} ch=${this.charges}${this.active ? ' active' : ''}>`;

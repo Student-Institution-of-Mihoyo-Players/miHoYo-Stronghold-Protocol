@@ -42,11 +42,14 @@ test('a full server refuses the next new player with SERVER_FULL, and leaves the
     try {
       const bob = await TestClient.connect(url);
       // the player sees the localized 「服务器已满」: the reply carries ERR.SERVER_FULL, not ERR.INTERNAL
-      await assert.rejects(() => bob.hello('Bob'), (e) => {
-        assert.match(e.message, /SERVER_FULL/);
-        assert.doesNotMatch(e.message, /INTERNAL/);
-        return true;
-      });
+      await assert.rejects(
+        () => bob.hello('Bob'),
+        (e) => {
+          assert.match(e.message, /SERVER_FULL/);
+          assert.doesNotMatch(e.message, /INTERNAL/);
+          return true;
+        },
+      );
       await bob.close();
 
       // the player already inside keeps playing: a repeat hello on that socket is still answered
@@ -62,10 +65,10 @@ test('a real disconnect can come back with the original token even when the cap 
   await withServer({ maxOnline: 1 }, async ({ url }) => {
     const alice = await TestClient.connect(url);
     const a = await alice.hello('Alice');
-    await alice.terminate();                     // the network drops; the session waits in the reconnect window
+    await alice.terminate(); // the network drops; the session waits in the reconnect window
 
     const bob = await TestClient.connect(url);
-    const b = await bob.hello('Bob');            // a new player takes the only seat
+    const b = await bob.hello('Bob'); // a new player takes the only seat
     assert.ok(b.token);
 
     const back = await TestClient.connect(url);
@@ -92,11 +95,14 @@ test('at the cap a live token with noReplace is refused by the claim rule (SESSI
 
     const second = await TestClient.connect(url);
     try {
-      await assert.rejects(() => second.hello('Alice', a.token, { noReplace: true }), (e) => {
-        assert.match(e.message, /SESSION_IN_USE/);
-        assert.doesNotMatch(e.message, /SERVER_FULL/);
-        return true;
-      });
+      await assert.rejects(
+        () => second.hello('Alice', a.token, { noReplace: true }),
+        (e) => {
+          assert.match(e.message, /SESSION_IN_USE/);
+          assert.doesNotMatch(e.message, /SERVER_FULL/);
+          return true;
+        },
+      );
       // the first socket was not detached: the old player keeps the seat
       assert.equal(alice.isOpen, true);
       const again = await alice.request({ t: 'hello', name: 'Alice', version: 1 });
@@ -115,8 +121,8 @@ test('an expired token is no longer a resume, so a full server refuses it as a n
     await alice.terminate();
 
     const bob = await TestClient.connect(url);
-    await bob.hello('Bob');                      // the only seat is taken
-    await new Promise((resolve) => setTimeout(resolve, 400));   // past the reconnect window
+    await bob.hello('Bob'); // the only seat is taken
+    await new Promise((resolve) => setTimeout(resolve, 400)); // past the reconnect window
 
     const stale = await TestClient.connect(url);
     await assert.rejects(() => stale.hello('Alice', a.token), /SERVER_FULL/);
@@ -152,10 +158,13 @@ test('the socket cap is checked first: a full socket list answers 503 at the upg
     await alice.hello('Alice');
     try {
       // no hello, no SERVER_FULL: the upgrade itself is refused, because maxConnections is the earlier check
-      await assert.rejects(() => TestClient.connect(url), (e) => {
-        assert.match(String(e.message ?? e), /50[0-9]|unexpected server response|service unavailable/i);
-        return true;
-      });
+      await assert.rejects(
+        () => TestClient.connect(url),
+        (e) => {
+          assert.match(String(e.message ?? e), /50[0-9]|unexpected server response|service unavailable/i);
+          return true;
+        },
+      );
     } finally {
       await alice.close();
     }

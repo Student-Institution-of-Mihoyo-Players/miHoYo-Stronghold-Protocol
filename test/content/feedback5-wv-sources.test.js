@@ -16,20 +16,29 @@ import { getDefaultSource } from '../../server/sim/simdata.js';
 
 const ds = getDefaultSource();
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, mass: 0, ...o });
-const approx = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
-const done = (h) => { checkInvariants(h.b); assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0])); };
+const approx = (a, b, msg, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const done = (h) => {
+  checkInvariants(h.b);
+  assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
+};
 const skillIndexOf = (id, skillId) => ds.rawChess(id).skills.find((s) => s.skillId === skillId).index;
 
 test('#4 忍冬 S2 坠刃拷问 (PRTS 备注 "无法选中被自身阻挡而没有位于技能范围内的敌人"): an enemy she blocks off her 3-12 is never hit; the one inside is', () => {
   for (const id of ['chess_char_3_18_a', 'chess_char_3_18_b']) {
     const h = makeBattle({
-      seed: 3, autoFinish: false, timeLimit: 60, hooks: ['damaged'], captureNoisy: true, defs: { enemies: { e: dummy('e') } },
+      seed: 3,
+      autoFinish: false,
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      defs: { enemies: { e: dummy('e') } },
       units: [{ chessId: id, row: 10, col: 5, skillIndex: skillIndexOf(id, 'skchr_vulpis_2') }],
     });
     h.step();
     const u = h.unit(id);
     const behind = h.spawn('e', { pos: [10, 4] });
-    behind.x = 4.4;   // in contact (0.6 < 0.71) but on the tile behind her: off the 3-12
+    behind.x = 4.4; // in contact (0.6 < 0.71) but on the tile behind her: off the 3-12
     h.step();
     assert.equal(behind.blockedBy, u, `${id}: she blocks it`);
     const inside = h.spawn('e', { pos: [10, 7] });
@@ -37,18 +46,25 @@ test('#4 忍冬 S2 坠刃拷问 (PRTS 备注 "无法选中被自身阻挡而没�
     assert.ok(u.skill.activate('test', { free: true }), `${id}: cast`);
     h.step();
     const hit = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.tags?.includes('vulpisTorture'));
-    assert.ok(hit.some((c) => c.target === inside), `${id}: the enemy inside the 3-12`);
+    assert.ok(
+      hit.some((c) => c.target === inside),
+      `${id}: the enemy inside the 3-12`,
+    );
     assert.ok(!hit.some((c) => c.target === behind), `${id}: not the blocked one off the skill range`);
     done(h);
   }
 });
 
-test('#4 深靛 S1 灯塔守卫者 (PRTS 备注): the energies she stored land with S1\'s attack@atk_scale × ATK, like its main hit', () => {
+test("#4 深靛 S1 灯塔守卫者 (PRTS 备注): the energies she stored land with S1's attack@atk_scale × ATK, like its main hit", () => {
   const id = 'chess_char_1_17_a';
   const r = ds.rawChess(id);
-  const rec = { ...r, talents: r.talents.map((t) => ({ ...t, bb: { ...t.bb, prob: 0 } })) };   // no random 柔光缚目 bind
+  const rec = { ...r, talents: r.talents.map((t) => ({ ...t, bb: { ...t.bb, prob: 0 } })) }; // no random 柔光缚目 bind
   const h = makeBattle({
-    seed: 3, autoFinish: false, timeLimit: 120, hooks: ['damaged', 'skillStart'], captureNoisy: true,
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 120,
+    hooks: ['damaged', 'skillStart'],
+    captureNoisy: true,
     defs: { chess: { [id]: rec }, enemies: { e: dummy('e') } },
     units: [{ chessId: id, row: 10, col: 4, skillIndex: skillIndexOf(id, 'skchr_indigo_1') }],
   });
@@ -56,15 +72,21 @@ test('#4 深靛 S1 灯塔守卫者 (PRTS 备注): the energies she stored land w
   const u = h.unit(id);
   const scale = ds.getChess(id, { skillIndex: skillIndexOf(id, 'skchr_indigo_1') }).skill.bb['attack@atk_scale'];
   assert.ok(scale > 0 && scale < 1, 'S1 strikes below 100 %');
-  assert.ok(h.runUntil(() => u.trait.stored === 3, 15), 'three energies stored with no target');
+  assert.ok(
+    h.runUntil(() => u.trait.stored === 3, 15),
+    'three energies stored with no target',
+  );
   u.skill.gainSp(999);
   h.spawn('e', { pos: [10, 6] });
-  assert.ok(h.runUntil(() => u.skill.active, u.s.interval + 1), 'S1 cast at her next attack check');
+  assert.ok(
+    h.runUntil(() => u.skill.active, u.s.interval + 1),
+    'S1 cast at her next attack check',
+  );
   h.run(1);
   const first = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg.isAttack);
   const id0 = first[0].dmg.attackId;
   const volley = first.filter((c) => c.dmg.attackId === id0);
   assert.equal(volley.length, 1 + 3, 'the S1 attack + its 3 energies');
-  for (const c of volley) approx(c.amount, u.s.atk * scale, 'S1\'s 攻击倍率 on each');
+  for (const c of volley) approx(c.amount, u.s.atk * scale, "S1's 攻击倍率 on each");
   done(h);
 });

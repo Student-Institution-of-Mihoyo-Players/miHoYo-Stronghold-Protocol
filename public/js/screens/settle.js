@@ -17,7 +17,16 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Icon, DifficultyIcon, Spinner } from '../ui/components.js';
-import { OperatorImage, useGameData, Img, Sprite, PromotionIcon, PlayerAvatar, BondGlyph, BandIcon } from '../ui/gameComponents.js';
+import {
+  OperatorImage,
+  useGameData,
+  Img,
+  Sprite,
+  PromotionIcon,
+  PlayerAvatar,
+  BondGlyph,
+  BandIcon,
+} from '../ui/gameComponents.js';
 import { normalizeResult, diyRecordFor, cardStandIn, standInForText } from '../ui/gameLogic.js';
 import { data } from '../data.js';
 import { itemIconUrl, enemyIconUrl, titleIconUrl } from '../ui/assetUrls.js';
@@ -56,7 +65,11 @@ function SettleTitle({ as: Tag = 'h1', class: cls, children }) {
     const box = ref.current;
     const text = box?.firstElementChild;
     if (!text) return undefined;
-    const fit = () => box.style.setProperty('--title-scale', String(titleScale(box.clientWidth, box.clientHeight, text.offsetWidth, text.offsetHeight)));
+    const fit = () =>
+      box.style.setProperty(
+        '--title-scale',
+        String(titleScale(box.clientWidth, box.clientHeight, text.offsetWidth, text.offsetHeight)),
+      );
     fit();
     // Observe the untransformed text too: late fonts and the text-size preference change its natural size.
     const ro = new ResizeObserver(fit);
@@ -119,7 +132,19 @@ export function dailyPointsFor(roundsPassed, table) {
  * @param {any[]} records
  * @param {{ id?: string|null, gain?: number, rounds?: number, trophies?: number, at?: number, counted?: boolean, rewards?: any, season?: string|null }} cur
  */
-export function levelProgress(records, { id = null, gain = 0, rounds = 0, trophies = 0, at: now = Date.now(), counted = true, rewards = null, season = null } = {}) {
+export function levelProgress(
+  records,
+  {
+    id = null,
+    gain = 0,
+    rounds = 0,
+    trophies = 0,
+    at: now = Date.now(),
+    counted = true,
+    rewards = null,
+    season = null,
+  } = {},
+) {
   // one season's records (DESIGN §35.23: 第一期 and 第二期 each have their own 卫戍认证 table — ui/stats.js recordsOfSeason)
   records = recordsOfSeason(records, season);
   const daily = rewards?.daily && rewards.daily.need > 0 ? rewards.daily : null;
@@ -131,11 +156,23 @@ export function levelProgress(records, { id = null, gain = 0, rounds = 0, trophi
   for (const rec of Array.isArray(records) ? records : []) {
     // a quit record had no settlement: nothing earned
     // (a 测试 match never counts: its record is not kept, and an old or imported one marked test is skipped too)
-    if (!rec || rec.id === id || !Number.isFinite(rec.t) || rec.t > now || rec.end === 'quit' || rec.test === true || isModdedRecord(rec)) continue;
+    if (
+      !rec ||
+      rec.id === id ||
+      !Number.isFinite(rec.t) ||
+      rec.t > now ||
+      rec.end === 'quit' ||
+      rec.test === true ||
+      isModdedRecord(rec)
+    )
+      continue;
     const row = selfRowOf(rec);
     total += int(row?.reward);
     cups += int(row?.trophies);
-    if (daily) { const k = dayKey(rec.t, reset); days.set(k, (days.get(k) || 0) + dailyPointsFor(row?.roundsPassed, table)); }
+    if (daily) {
+      const k = dayKey(rec.t, reset);
+      days.set(k, (days.get(k) || 0) + dailyPointsFor(row?.roundsPassed, table));
+    }
   }
   if (daily) for (const pts of days.values()) if (pts >= daily.need) total += int(daily.bonus);
   const today = daily ? days.get(dayKey(now, reset)) || 0 : 0;
@@ -143,7 +180,12 @@ export function levelProgress(records, { id = null, gain = 0, rounds = 0, trophi
   const bonus = daily && today < daily.need && today + pts >= daily.need ? int(daily.bonus) : 0;
   const g = counted ? int(gain) : 0;
   return {
-    gain: g, bonus, before: total, after: total + g + bonus, trophies: cups + (counted ? int(trophies) : 0), counted,
+    gain: g,
+    bonus,
+    before: total,
+    after: total + g + bonus,
+    trophies: cups + (counted ? int(trophies) : 0),
+    counted,
     daily: daily ? { name: daily.name, need: daily.need, today: Math.min(daily.need, today + pts) } : null,
   };
 }
@@ -193,7 +235,10 @@ function useCountUp(to, { ms = 700, delay = 0, from = 0, run = true } = {}) {
   const [v, setV] = useState(() => (reducedMotion() ? target : start));
   useEffect(() => {
     if (!run) return undefined;
-    if (reducedMotion() || target === start) { setV(target); return undefined; }
+    if (reducedMotion() || target === start) {
+      setV(target);
+      return undefined;
+    }
     const t0 = Date.now() + delay;
     const id = setInterval(() => {
       const k = Math.min(1, Math.max(0, (Date.now() - t0) / ms));
@@ -222,7 +267,10 @@ function useStageFit(ref) {
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
     ro?.observe(el);
     addEventListener('resize', fit);
-    return () => { ro?.disconnect(); removeEventListener('resize', fit); };
+    return () => {
+      ro?.disconnect();
+      removeEventListener('resize', fit);
+    };
   }, []);
 }
 
@@ -243,7 +291,9 @@ function Logo() {
 export function modePillName(r) {
   const d = r?.difficulty;
   if (!d) return '';
-  return ladderName({ modeId: r.modeId || undefined, difficulty: d }) || (DIFFICULTY_NAMES[d] ? t(DIFFICULTY_NAMES[d]) : d);
+  return (
+    ladderName({ modeId: r.modeId || undefined, difficulty: d }) || (DIFFICULTY_NAMES[d] ? t(DIFFICULTY_NAMES[d]) : d)
+  );
 }
 
 /** The mode pill: the official difficulty plate (its emblem, no text) under the mode's name (modePillName). */
@@ -259,17 +309,35 @@ function ModePill({ r }) {
 
 // ---- the radar intro ----------------------------------------------------------------------------------------------------
 
-const SEAT_BOX = [[640, 355], [1145, 355], [640, 640], [1145, 640]];
-const GHOSTS = [['left_up', 480, 200], ['right_up', 1310, 200], ['left_down', 480, 750], ['right_down', 1310, 750]];
+const SEAT_BOX = [
+  [640, 355],
+  [1145, 355],
+  [640, 640],
+  [1145, 640],
+];
+const GHOSTS = [
+  ['left_up', 480, 200],
+  ['right_up', 1310, 200],
+  ['left_down', 480, 750],
+  ['right_down', 1310, 750],
+];
 
 function SettleIntro({ players, myId, lose, onDone }) {
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
     const id = setTimeout(() => done.current(), INTRO_MS);
-    const skip = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done.current(); } };
+    const skip = (e) => {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        done.current();
+      }
+    };
     addEventListener('keydown', skip);
-    return () => { clearTimeout(id); removeEventListener('keydown', skip); };
+    return () => {
+      clearTimeout(id);
+      removeEventListener('keydown', skip);
+    };
   }, []);
   const s = lose ? 'f' : 's';
   const seats = SEAT_BOX.map((xy, i) => ({ xy, p: players.find((p) => p.seat === i) || null }));
@@ -279,11 +347,15 @@ function SettleIntro({ players, myId, lose, onDone }) {
       <${Sprite} k=${`settle/before_round_${s}`} class="sintro__ring" fallback=${html`<i class="sintro__ring sintro__ring--css"></i>`} />
       <${Sprite} k=${`settle/before_up_frame_${s}`} class="sintro__frame sintro__frame--up" />
       <${Sprite} k=${`settle/before_down_frame_${s}`} class="sintro__frame sintro__frame--down" />
-      ${GHOSTS.map(([k, x, y], i) => html`<span key=${k} class="sintro__ghost" style=${`${at(x, y)};--i:${i}`}>
-        <${Sprite} k=${k === 'right_down' ? 'settle/blank_right_down' : `settle/blank_${k}_${s}`} /></span>`)}
-      ${seats.map(({ xy: [x, y], p }, i) => html`<span key=${i} style=${`${at(x, y)};--i:${i}`}
+      ${GHOSTS.map(
+        ([k, x, y], i) => html`<span key=${k} class="sintro__ghost" style=${`${at(x, y)};--i:${i}`}>
+        <${Sprite} k=${k === 'right_down' ? 'settle/blank_right_down' : `settle/blank_${k}_${s}`} /></span>`,
+      )}
+      ${seats.map(
+        ({ xy: [x, y], p }, i) => html`<span key=${i} style=${`${at(x, y)};--i:${i}`}
           class=${cx('sintro__seat', !p && 'is-empty', p && p.playerId === myId && 'is-me', p && p.alive === false && 'is-out', p && p.left && 'is-left')}>
-        <${Sprite} k=${`settle/before_middle_${s}_${pad2(i + 1)}`} fallback=${html`<b class="sintro__tile num">${pad2(i + 1)}</b>`} /></span>`)}
+        <${Sprite} k=${`settle/before_middle_${s}_${pad2(i + 1)}`} fallback=${html`<b class="sintro__tile num">${pad2(i + 1)}</b>`} /></span>`,
+      )}
       <span class="sintro__core" style=${at(888, 469)}><${Sprite} k=${`settle/before_middle_${s}`} fallback=${html`<b class="sintro__tile num">00</b>`} /></span>
       <${Sprite} k="settle/img_text" class="sintro__foot" fallback=${html`<small class="sintro__foot">RHODES ISLAND STRONGHOLD PROTOCOL</small>`} />
       <${Logo} />
@@ -298,11 +370,23 @@ function SettleIntro({ players, myId, lose, onDone }) {
 // its target — at (389, 349) of the 1020×960 team-show art, the same terrain — falls on AIM.
 const AIM = [682, 345];
 const BG_AT = [AIM[0] - 389, AIM[1] - 349];
-const RAYS = [[1057, 192], [1410, 312], [1080, 402], [960, 585], [1080, 697], [900, 735], [682, 615]];
-const CROSSES = [[930, 240], [845, 640]];
+const RAYS = [
+  [1057, 192],
+  [1410, 312],
+  [1080, 402],
+  [960, 585],
+  [1080, 697],
+  [900, 735],
+  [682, 615],
+];
+const CROSSES = [
+  [930, 240],
+  [845, 640],
+];
 
 /** A quarter sprite turned four ways round its corner: the full ring / disc of the target. */
-const Quad = ({ k, cls }) => html`<span class=${cx('squad', cls)}>${[0, 1, 2, 3].map((n) => html`<${Sprite} key=${n} k=${k} class=${`squad__q squad__q--${n}`} />`)}</span>`;
+const Quad = ({ k, cls }) =>
+  html`<span class=${cx('squad', cls)}>${[0, 1, 2, 3].map((n) => html`<${Sprite} key=${n} k=${k} class=${`squad__q squad__q--${n}`} />`)}</span>`;
 
 function Target({ lose }) {
   const s = lose ? 'f' : 's';
@@ -331,17 +415,26 @@ function Rays({ lose }) {
         <${Sprite} k="settle/arrow_02" class="sray__arrow" />
       </span>`;
     })}
-    ${RAYS.map(([x, y], i) => html`<span key=${`e${i}`} class="sray__end" style=${`${at(x, y)};--i:${i}`}>
-      <${Sprite} k="settle/dot_line_round" fallback=${html`<i class="sray__ring"></i>`} /></span>`)}
-    ${lose ? CROSSES.map(([x, y], i) => html`<span key=${`x${i}`} class="sray__ban" style=${at(x, y)}>
-      <${Sprite} k="settle/dot_line_ban" fallback=${html`<${Icon} name="close" />`} /></span>`) : null}
+    ${RAYS.map(
+      ([x, y], i) => html`<span key=${`e${i}`} class="sray__end" style=${`${at(x, y)};--i:${i}`}>
+      <${Sprite} k="settle/dot_line_round" fallback=${html`<i class="sray__ring"></i>`} /></span>`,
+    )}
+    ${
+      lose
+        ? CROSSES.map(
+            ([x, y], i) => html`<span key=${`x${i}`} class="sray__ban" style=${at(x, y)}>
+      <${Sprite} k="settle/dot_line_ban" fallback=${html`<${Icon} name="close" />`} /></span>`,
+          )
+        : null
+    }
   </div>`;
 }
 
 /** One unit of a lineup as the cards draw it (自选 pick / 补位 stand-in resolved as on the report's thumbnails). */
 function unitView(u, gd) {
   const chess = u.kind === 'token' ? null : gd.chess(u.id);
-  const dr = u.diy && chess ? diyRecordFor(chess, u.diy, { chess: data.get('chess'), backups: data.get('backups') }) : null;
+  const dr =
+    u.diy && chess ? diyRecordFor(chess, u.diy, { chess: data.get('chess'), backups: data.get('backups') }) : null;
   const si = !dr && chess ? cardStandIn(chess, { unit: u, backups: gd.backups }) : null;
   const rec = dr || si || chess;
   const tier = Math.max(0, Math.min(6, Number(u.tier) || Number(rec?.tier) || 0));
@@ -351,7 +444,7 @@ function unitView(u, gd) {
     tier,
     golden: !!(u.golden ?? rec?.isGolden),
     name: rec?.name || '',
-    title: si ? t('{name}（{note}）', { name: si.name, note: standInForText(chess.name) }) : (rec?.name || ''),
+    title: si ? t('{name}（{note}）', { name: si.name, note: standInForText(chess.name) }) : rec?.name || '',
     items: (Array.isArray(u.items) ? u.items : []).map((id) => data.lookup('items', id)).filter(Boolean),
   };
 }
@@ -375,9 +468,11 @@ export function OpCard({ u, gd, i, ownerId }) {
     ${v.si ? html`<span class="sop__si" data-standin=${v.si.charId}>${t('替补')}</span>` : null}
     <span class="sop__slots">${[0, 1].map((k) => {
       const it = v.items[k];
-      return html`<i key=${k} class=${cx('sop__slot', it && 'has-item')} title=${it?.name || ''}>${it
-        ? html`<${Img} src=${itemIconUrl(gd.m, it)} fallback=${html`<b>${[...(it.name || '?')][0]}</b>`} />`
-        : html`<${Sprite} k="settle/operator_trap_bg" class="sop__trap" fallback=${html`<${NoInfo} />`} />`}</i>`;
+      return html`<i key=${k} class=${cx('sop__slot', it && 'has-item')} title=${it?.name || ''}>${
+        it
+          ? html`<${Img} src=${itemIconUrl(gd.m, it)} fallback=${html`<b>${[...(it.name || '?')][0]}</b>`} />`
+          : html`<${Sprite} k="settle/operator_trap_bg" class="sop__trap" fallback=${html`<${NoInfo} />`} />`
+      }</i>`;
     })}</span>
   </div>`;
 }
@@ -386,13 +481,24 @@ function BondBar({ bonds, gd }) {
   const list = resultBonds(bonds, (id) => gd.bond(id));
   const ref = useRef(null);
   const [more, setMore] = useState(false);
-  useLayoutEffect(() => { const el = ref.current; if (el) setMore(el.scrollWidth > el.clientWidth + 2); }, [list.length]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el) setMore(el.scrollWidth > el.clientWidth + 2);
+  }, [list.length]);
   return html`<div class="sbonds">
     <span class="sbonds__mark" aria-hidden="true"><${Sprite} k="settle/band_icon" fallback=${html`<small>BONDS</small>`} /></span>
     <div class="sbonds__list" ref=${ref}>
-      ${list.length ? list.map((b, i) => html`<span key=${b.bondId} class=${cx('sbond', b.active && 'is-on')} style=${`--i:${i}`} title=${gd.bond(b.bondId)?.name || b.bondId}>
-        <span class="sbond__disc"><${BondGlyph} bondId=${b.bondId} /></span>${b.hideLayers ? html`<b class="num">—</b>` : html`<b class="num">${b.layers ?? 0}</b>`}</span>`)
-        : html`<${Sprite} k="settle/band_noinfo" class="sbonds__none" fallback=${html`<span class="sbonds__none">NO INFO</span>`} />`}
+      ${
+        list.length
+          ? list.map(
+              (
+                b,
+                i,
+              ) => html`<span key=${b.bondId} class=${cx('sbond', b.active && 'is-on')} style=${`--i:${i}`} title=${gd.bond(b.bondId)?.name || b.bondId}>
+        <span class="sbond__disc"><${BondGlyph} bondId=${b.bondId} /></span>${b.hideLayers ? html`<b class="num">—</b>` : html`<b class="num">${b.layers ?? 0}</b>`}</span>`,
+            )
+          : html`<${Sprite} k="settle/band_noinfo" class="sbonds__none" fallback=${html`<span class="sbonds__none">NO INFO</span>`} />`
+      }
     </div>
     ${more ? html`<button type="button" class="sbonds__more" aria-label=${t('更多')} onClick=${() => ref.current?.scrollBy({ left: 300, behavior: 'smooth' })}><${Icon} name="chevronRight" /></button>` : null}
   </div>`;
@@ -417,11 +523,18 @@ function LevelStrip({ prog, milestones }) {
       ${lv.max ? null : html`<span class="slv__exp num"><b>${lv.into}</b><${Sprite} k="settle/num_line" class="slv__slash" fallback="/" />${lv.need}</span>`}
     </div>
     <div class="slv__gains">
-      ${prog.counted ? html`
+      ${
+        prog.counted
+          ? html`
         <span class="slv__gain"><${Sprite} k="settle/reward_normal_icon" class="slv__icon" />${t('获得卫戍认证 +{n}', { n: gain })}</span>
-        ${d ? html`<span class=${cx('slv__gain', 'slv__gain--daily', prog.bonus && 'is-done')} title=${t('每日防卫目标：{today}/{need}', { today: d.today, need: d.need })}>
-          <${Sprite} k="settle/reward_plus" class="slv__icon" />${t('每日防卫目标 +{n}', { n: prog.bonus })}<small class="num">${d.today}/${d.need}</small></span>` : null}`
-        : html`<span class="slv__gain slv__gain--off">${prog.test ? t('测试对局不计入等级') : t('非官方对局不计入等级')}</span>`}
+        ${
+          d
+            ? html`<span class=${cx('slv__gain', 'slv__gain--daily', prog.bonus && 'is-done')} title=${t('每日防卫目标：{today}/{need}', { today: d.today, need: d.need })}>
+          <${Sprite} k="settle/reward_plus" class="slv__icon" />${t('每日防卫目标 +{n}', { n: prog.bonus })}<small class="num">${d.today}/${d.need}</small></span>`
+            : null
+        }`
+          : html`<span class="slv__gain slv__gain--off">${prog.test ? t('测试对局不计入等级') : t('非官方对局不计入等级')}</span>`
+      }
     </div>
   </div>`;
 }
@@ -434,8 +547,11 @@ function Medal({ m, i }) {
     <${Sprite} k=${`settle/round_info_boss_bg${sp}`} class="smedal__bg" />
     <${Sprite} k=${`settle/round_info_boss_icon${sp}`} class="smedal__icon"
       fallback=${html`<${Img} src=${enemyIconUrl(m.gd.m, m.rec?.enemyKey)} class="smedal__icon" fallback=${html`<${Icon} name="crown" class="smedal__icon" />`} />`} />
-    ${m.done ? html`<${Sprite} k=${`settle/round_info_boss_complete${sp}`} class="smedal__check" fallback=${html`<i class="smedal__check"><${Icon} name="check" /></i>`} />`
-      : html`<i class="smedal__check is-miss"><${Icon} name="close" /></i>`}
+    ${
+      m.done
+        ? html`<${Sprite} k=${`settle/round_info_boss_complete${sp}`} class="smedal__check" fallback=${html`<i class="smedal__check"><${Icon} name="check" /></i>`} />`
+        : html`<i class="smedal__check is-miss"><${Icon} name="close" /></i>`
+    }
   </span>`;
 }
 
@@ -452,18 +568,27 @@ function SelfPage({ r, res, raw, self, gd, prog, content, onNext, version = null
   const rounds = useCountUp(self.roundsPassed, { ms: 700, delay: 350 });
   const boss = cleared && r.bossId ? gd.boss(r.bossId) : null;
   const hidden = cleared && r.hiddenReached && r.hiddenBossId ? gd.boss(r.hiddenBossId) : null;
-  const medals = [boss && { kind: 'boss', rec: boss, done: true, gd }, hidden && { kind: 'hidden', rec: hidden, done: r.hiddenCleared, gd }].filter(Boolean);
+  const medals = [
+    boss && { kind: 'boss', rec: boss, done: true, gd },
+    hidden && { kind: 'hidden', rec: hidden, done: r.hiddenCleared, gd },
+  ].filter(Boolean);
   const slots = Array.from({ length: 10 }, (_, i) => self.lineup[i] || null);
   const milestones = gd.config?.rewards?.milestones;
   useEffect(() => {
     audio.sfx(cleared ? 'settlementSucceed' : 'settlementFail');
     const sign = medals.length ? setTimeout(() => audio.sfx('settlementBossSign'), 900) : null;
     const focus = setTimeout(() => nextRef.current?.focus({ preventScroll: true }), 1800);
-    return () => { clearTimeout(sign); clearTimeout(focus); };
+    return () => {
+      clearTimeout(sign);
+      clearTimeout(focus);
+    };
   }, []);
   const next = () => {
     if (leaving) return;
-    if (reducedMotion()) { onNext(); return; }
+    if (reducedMotion()) {
+      onNext();
+      return;
+    }
     setLeaving(true);
     setTimeout(onNext, LEAVE_MS);
   };
@@ -518,7 +643,10 @@ function titleView(p, gd) {
   return {
     name,
     text: rec?.text || p.title?.text || '',
-    icon: titleIconUrl(gd.m, rec?.picId || p.title?.picId || String(p.title.id || '').replace('comment_', 'comment_icon_')),
+    icon: titleIconUrl(
+      gd.m,
+      rec?.picId || p.title?.picId || String(p.title.id || '').replace('comment_', 'comment_icon_'),
+    ),
   };
 }
 
@@ -533,8 +661,12 @@ function TeamCard({ p, i, gd, self, victory, raw }) {
     <div class="tcard__art">
       <${OperatorImage} m=${gd.m} chess=${v?.rec} ownerId=${p.playerId} skin=${ace?.skin} portrait avatarFallback portraitClass="tcard__img is-portrait" avatarClass="tcard__img is-avatar" fallback=${html`<span class="tcard__glyph">${[...(p.name || '?')][0]}</span>`} />
       ${p.left ? html`<span class="tcard__cut">${t('连接中断')}</span>` : null}
-      ${title ? html`<div class="tcard__title" title=${title.text}>
-        <${Img} src=${title.icon} class="tcard__ticon" fallback=${html`<${Icon} name="crown" class="tcard__ticon" />`} /><b>${title.name}</b></div>` : null}
+      ${
+        title
+          ? html`<div class="tcard__title" title=${title.text}>
+        <${Img} src=${title.icon} class="tcard__ticon" fallback=${html`<${Icon} name="crown" class="tcard__ticon" />`} /><b>${title.name}</b></div>`
+          : null
+      }
       <div class="tcard__rounds"><span>${t('通过回合')}</span><b class="num">${p.roundsPassed}</b></div>
     </div>
     <div class="tcard__plate">
@@ -554,7 +686,8 @@ function TeamCard({ p, i, gd, self, victory, raw }) {
 function TeamPage({ r, res, gd, myId, at: when, content, backLabel, onBack, onDetail, version = null }) {
   const rounds = useCountUp(r.roundsPassed, { ms: 900, delay: 450 });
   const backRef = useRef(null);
-  const rawOf = (pid) => (Array.isArray(res?.players) ? res.players.find((x) => x && x.playerId === pid) : null) || null;
+  const rawOf = (pid) =>
+    (Array.isArray(res?.players) ? res.players.find((x) => x && x.playerId === pid) : null) || null;
   const self = r.players.find((p) => p.playerId === myId) || null;
   const bg = self?.left ? 'quit' : r.victory ? 'success' : 'fail';
   useEffect(() => {
@@ -567,8 +700,14 @@ function TeamPage({ r, res, gd, myId, at: when, content, backLabel, onBack, onDe
     <div class="settle__stage">
       <${Logo} />
       <div class="steam__cards" style=${`--n:${r.players.length}`}>
-        ${r.players.length ? r.players.map((p, i) => html`<${TeamCard} key=${p.playerId} p=${p} i=${i} gd=${gd} self=${p.playerId === myId} victory=${r.victory} raw=${rawOf(p.playerId)} />`)
-          : html`<p class="steam__none">${t('暂无结算数据')}</p>`}
+        ${
+          r.players.length
+            ? r.players.map(
+                (p, i) =>
+                  html`<${TeamCard} key=${p.playerId} p=${p} i=${i} gd=${gd} self=${p.playerId === myId} victory=${r.victory} raw=${rawOf(p.playerId)} />`,
+              )
+            : html`<p class="steam__none">${t('暂无结算数据')}</p>`
+        }
       </div>
       <div class="settle__barbg steam__barbg" aria-hidden="true"><${Sprite} k="settle/bottom_bg" /></div>
       <div class="steam__outcome">
@@ -601,7 +740,8 @@ export function SettleFlow({ res, pub = null, myId = null, content = null, backL
   const gd = useGameData();
   const r = normalizeResult(res, pub);
   const self = r.players.find((p) => p.playerId === myId) || null;
-  const rawSelf = self && Array.isArray(res?.players) ? res.players.find((x) => x && x.playerId === myId) || null : null;
+  const rawSelf =
+    self && Array.isArray(res?.players) ? res.players.find((x) => x && x.playerId === myId) || null : null;
   const [page, setPage] = useState(() => (!self ? 'team' : reducedMotion() ? 'self' : 'intro'));
   const [detail, setDetail] = useState(false);
   // this device's records as the match ended (m.result is recorded as it arrives: the match's own record is left out)
@@ -613,10 +753,25 @@ export function SettleFlow({ res, pub = null, myId = null, content = null, backL
   }, []);
   // a 测试 match earns nothing toward the level or the daily goal (its server reward is 0 and its record is not kept)
   const isTest = res?.test === true;
-  const prog = useMemo(() => (self ? { ...levelProgress(ctx.records, {
-    id: ctx.id, gain: self.reward, rounds: self.roundsPassed, trophies: self.trophies, at: ctx.at,
-    counted: !isTest && !isModdedRoom(content ? { content } : null), rewards: gd.config?.rewards, season: seasonOf(version),
-  }), test: isTest } : null), [gd.config]);
+  const prog = useMemo(
+    () =>
+      self
+        ? {
+            ...levelProgress(ctx.records, {
+              id: ctx.id,
+              gain: self.reward,
+              rounds: self.roundsPassed,
+              trophies: self.trophies,
+              at: ctx.at,
+              counted: !isTest && !isModdedRoom(content ? { content } : null),
+              rewards: gd.config?.rewards,
+              season: seasonOf(version),
+            }),
+            test: isTest,
+          }
+        : null,
+    [gd.config],
+  );
   const rootRef = useRef(null);
   useStageFit(rootRef);
   const lose = self ? !rowCleared(rawSelf, self, r.victory) : !r.victory;
@@ -624,8 +779,12 @@ export function SettleFlow({ res, pub = null, myId = null, content = null, backL
     ${page === 'intro' ? html`<${SettleIntro} players=${r.players} myId=${myId} lose=${lose} onDone=${() => setPage('self')} />` : null}
     ${page === 'self' ? html`<${SelfPage} r=${r} res=${res} raw=${rawSelf} self=${self} gd=${gd} prog=${prog} content=${content} version=${version} onNext=${() => setPage('team')} />` : null}
     ${page === 'team' ? html`<${TeamPage} r=${r} res=${res} gd=${gd} myId=${myId} at=${ctx.at} content=${content} version=${version} backLabel=${backLabel} onBack=${onBack} onDetail=${() => setDetail(true)} />` : null}
-    ${detail ? html`<div class="settle__detail" data-testid="settle-detail">
-      <${ResultView} res=${res} pub=${pub} myId=${myId} quiet=${true} slot=${false} content=${content} version=${version} backLabel=${t('返回')} onBack=${() => setDetail(false)} /></div>` : null}
+    ${
+      detail
+        ? html`<div class="settle__detail" data-testid="settle-detail">
+      <${ResultView} res=${res} pub=${pub} myId=${myId} quiet=${true} slot=${false} content=${content} version=${version} backLabel=${t('返回')} onBack=${() => setDetail(false)} /></div>`
+        : null
+    }
   </div>`;
 }
 

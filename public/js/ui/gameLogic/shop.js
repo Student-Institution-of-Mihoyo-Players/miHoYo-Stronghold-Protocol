@@ -5,7 +5,6 @@ import { GEO } from '../../../../shared/constants.js';
 import { isObj } from './shared.js';
 import { t, tName } from '../../../../shared/i18n.js';
 
-
 // ---- shop ---------------------------------------------------------------------------------------------
 
 /**
@@ -39,8 +38,19 @@ export function mergeProgress(priv, chessId, getChess = () => null) {
   const need = Number.isInteger(c?.upgradeNum) && c.upgradeNum > 0 ? c.upgradeNum : 3;
   if (c?.isGolden) return { copies: 0, need };
   let copies = 0;
-  const pieces = [...(Array.isArray(priv?.board) ? priv.board : []), ...(Array.isArray(priv?.hand) ? priv.hand : []), ...(Array.isArray(priv?.temp) ? priv.temp : [])];
-  for (const p of pieces) if (p?.kind === 'chess' && !p.golden && (p.id === base || getChess(p.id)?.baseId === base) && !(getChess(p.id)?.isGolden ?? String(p.id).endsWith('_b'))) copies += 1;
+  const pieces = [
+    ...(Array.isArray(priv?.board) ? priv.board : []),
+    ...(Array.isArray(priv?.hand) ? priv.hand : []),
+    ...(Array.isArray(priv?.temp) ? priv.temp : []),
+  ];
+  for (const p of pieces)
+    if (
+      p?.kind === 'chess' &&
+      !p.golden &&
+      (p.id === base || getChess(p.id)?.baseId === base) &&
+      !(getChess(p.id)?.isGolden ?? String(p.id).endsWith('_b'))
+    )
+      copies += 1;
   return { copies, need };
 }
 
@@ -61,8 +71,15 @@ export function mergeTarget(priv, chessId, getChess = () => null) {
   if (!(copies > 0 && copies + 1 >= need)) return null;
   const c = getChess(chessId);
   const base = c?.baseId || chessId;
-  const board = (Array.isArray(priv?.board) ? priv.board : []).filter((p) => p?.kind === 'chess' && !p.golden && Number.isInteger(p.row) && Number.isInteger(p.col)
-    && !(getChess(p.id)?.isGolden ?? String(p.id).endsWith('_b')) && (p.id === base || getChess(p.id)?.baseId === base));
+  const board = (Array.isArray(priv?.board) ? priv.board : []).filter(
+    (p) =>
+      p?.kind === 'chess' &&
+      !p.golden &&
+      Number.isInteger(p.row) &&
+      Number.isInteger(p.col) &&
+      !(getChess(p.id)?.isGolden ?? String(p.id).endsWith('_b')) &&
+      (p.id === base || getChess(p.id)?.baseId === base),
+  );
   if (!board.length) return null;
   board.sort((a, b) => a.col - b.col || b.row - a.row);
   return { row: board[0].row, col: board[0].col, dir: board[0].dir || 'RIGHT' };
@@ -94,7 +111,11 @@ export function completesMerge(priv, slot, { getChess = () => null, getItem = ()
     const n = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : itemMergeCount;
     if (!(n > 1 && n < 100) || !getItem(rec.upgradeChessId || rec.goldenId)) return false;
     let have = 0;
-    const holders = [...(Array.isArray(priv?.board) ? priv.board : []), ...(Array.isArray(priv?.hand) ? priv.hand : []), ...(Array.isArray(priv?.temp) ? priv.temp : [])];
+    const holders = [
+      ...(Array.isArray(priv?.board) ? priv.board : []),
+      ...(Array.isArray(priv?.hand) ? priv.hand : []),
+      ...(Array.isArray(priv?.temp) ? priv.temp : []),
+    ];
     for (const p of holders) {
       if (!isObj(p)) continue;
       if (p.kind === 'item' && p.id === slot.id) have += 1;
@@ -105,7 +126,8 @@ export function completesMerge(priv, slot, { getChess = () => null, getItem = ()
   const rec = getChess(slot.id);
   if (!rec || rec.isGolden) return false;
   const base = getChess(rec.baseId) || rec;
-  const golden = (base.goldenId && getChess(base.goldenId)) || getChess(String(base.chessId || slot.id).replace(/_a$/, '_b'));
+  const golden =
+    (base.goldenId && getChess(base.goldenId)) || getChess(String(base.chessId || slot.id).replace(/_a$/, '_b'));
   if (!golden) return false;
   const { copies, need } = mergeProgress(priv, slot.id, getChess);
   return need > 1 && copies + 1 >= need;
@@ -129,10 +151,26 @@ export function offerHeader(offer) {
   const queued = isObj(offer) && Number.isInteger(offer.queued) && offer.queued > 0 ? offer.queued : 0;
   const tail = { queued, more: queued ? t('之后还有 {queued} 项', { queued }) : null };
   if (!items && (!isObj(offer) || offer.source === 'merge' || offer.source == null) && !label) {
-    return { title: t('晋升奖励'), micro: 'PROMOTION', sub: t('免费选择 1 名'), icon: 'crown', items: false, pill: t('晋升奖励待选择'), ...tail };
+    return {
+      title: t('晋升奖励'),
+      micro: 'PROMOTION',
+      sub: t('免费选择 1 名'),
+      icon: 'crown',
+      items: false,
+      pill: t('晋升奖励待选择'),
+      ...tail,
+    };
   }
   const title = label || (items ? t('装备补给') : t('特殊招募'));
-  return { title, micro: 'SPECIAL', sub: items ? t('免费选择 1 件') : t('免费选择 1 名'), icon: 'refresh', items, pill: t('{title}待选择', { title }), ...tail };
+  return {
+    title,
+    micro: 'SPECIAL',
+    sub: items ? t('免费选择 1 件') : t('免费选择 1 名'),
+    icon: 'refresh',
+    items,
+    pill: t('{title}待选择', { title }),
+    ...tail,
+  };
 }
 
 /**
@@ -147,9 +185,14 @@ export function shopBlockReason(kind, { priv, editable, slot, config = null } = 
   if (kind === 'ready') {
     if (priv.commandDraft) return t('请先完成指令选择');
     if (priv.personalChoice) return t('请先完成教鞭选择');
-    return priv.canReady === false ? (config?.version?.rules?.equipHand === true
-      ? t('暂存 {count} 个单位：{rule}', { count: priv.stashCount || 0, rule: t('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁') })
-      : t('临时整备区不为空，请先处理溢出的资源')) : null;
+    return priv.canReady === false
+      ? config?.version?.rules?.equipHand === true
+        ? t('暂存 {count} 个单位：{rule}', {
+            count: priv.stashCount || 0,
+            rule: t('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁'),
+          })
+        : t('临时整备区不为空，请先处理溢出的资源')
+      : null;
   }
   if (!editable) {
     if (kind === 'reward') return t('当前无法选择');
@@ -161,7 +204,8 @@ export function shopBlockReason(kind, { priv, editable, slot, config = null } = 
     if (!isObj(slot) || slot.sold) return kind === 'reward' ? t('已选择') : t('已售出');
     if ((Number(slot.price) || 0) > funds) return t('资金不足');
     // a full hand refuses every purchase / pick, a merge-completing one too (PRTS 卫戍协议/帮助 §手牌区, GitHub #82)
-    if (handFull(priv, slot.kind, config)) return slot.kind === 'item' && config?.version?.rules?.equipHand === true ? t('装备区已满') : t('整备区已满');
+    if (handFull(priv, slot.kind, config))
+      return slot.kind === 'item' && config?.version?.rules?.equipHand === true ? t('装备区已满') : t('整备区已满');
     return null;
   }
   if (kind === 'refresh') return (Number(shop.refreshPrice) || 0) > funds ? t('资金不足') : null;
@@ -190,7 +234,10 @@ export function readyFundsPrompt(priv, { ready = true, keptBands = null, autopla
   const kept = Array.isArray(keptBands) ? keptBands : ['band_cannot'];
   if (typeof priv.bandId === 'string' && kept.includes(priv.bandId)) return null;
   return {
-    title: t('剩余资金'), micro: 'FUNDS LEFT', okText: t('准备就绪'), cancelText: t('继续整备'),
+    title: t('剩余资金'),
+    micro: 'FUNDS LEFT',
+    okText: t('准备就绪'),
+    cancelText: t('继续整备'),
     text: t('还有 {funds} 资金未使用。休整期结束时，本回合的剩余资金将清零。确定准备就绪吗？', { funds }),
   };
 }
@@ -227,7 +274,10 @@ export function readyPrompt(funds, command) {
   return {
     title: funds && command ? t('准备就绪前') : funds ? funds.title : t('指令未使用'),
     micro: funds && command ? 'BEFORE READY' : funds ? funds.micro : 'COMMAND READY',
-    okText: t('准备就绪'), cancelText: t('继续整备'), lines, mutable: !!command,
+    okText: t('准备就绪'),
+    cancelText: t('继续整备'),
+    lines,
+    mutable: !!command,
   };
 }
 

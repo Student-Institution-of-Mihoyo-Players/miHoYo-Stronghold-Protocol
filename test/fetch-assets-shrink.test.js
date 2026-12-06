@@ -16,18 +16,29 @@ const MANIFEST = join(ROOT, 'data', 'assets.json');
 
 test('droppedEntries: leaves of the old manifest the new one lacks; build fields, additions and shape changes are no drops', () => {
   const prev = {
-    version: 1, hash: 'a', generator: 'x', stats: { files: 3 },
-    audio: { sfx: { ui: { timer: '/t.mp3', click: '/c.mp3' }, units: { u1: { hit: '/h.mp3', skills: { 0: '/s.mp3' } } } } },
+    version: 1,
+    hash: 'a',
+    generator: 'x',
+    stats: { files: 3 },
+    audio: {
+      sfx: { ui: { timer: '/t.mp3', click: '/c.mp3' }, units: { u1: { hit: '/h.mp3', skills: { 0: '/s.mp3' } } } },
+    },
     chars: { c1: { avatar: '/a.png', spine: { textures: ['/x.png'] } }, c2: { avatar: '/b.png' } },
     ui: { gone: {} },
   };
   const next = {
-    version: 2, hash: 'b', generator: 'y', stats: { files: 9 },
+    version: 2,
+    hash: 'b',
+    generator: 'y',
+    stats: { files: 9 },
     audio: { sfx: { ui: { click: '/c2.mp3', extra: '/e.mp3' }, units: {} } },
     chars: { c1: { avatar: { lo: '/a.png' }, spine: { textures: [] } }, c3: { avatar: '/z.png' } },
   };
   assert.deepEqual(droppedEntries(prev, next), [
-    'audio.sfx.ui.timer', 'audio.sfx.units.u1.hit', 'audio.sfx.units.u1.skills.0', 'chars.c2.avatar',
+    'audio.sfx.ui.timer',
+    'audio.sfx.units.u1.hit',
+    'audio.sfx.units.u1.skills.0',
+    'chars.c2.avatar',
   ]);
   assert.deepEqual(droppedEntries(next, prev), ['audio.sfx.ui.extra', 'chars.c3.avatar'], 'the other way round');
   assert.deepEqual(droppedEntries(prev, prev), []);
@@ -43,7 +54,10 @@ test('fetch-assets shrink guard: the committed manifest minus some audio entries
   const drop = (path) => {
     const keys = path.split('.');
     const parent = keys.slice(0, -1).reduce((o, k) => o?.[k], next);
-    if (parent && Object.hasOwn(parent, keys.at(-1))) { delete parent[keys.at(-1)]; gone.push(path); }
+    if (parent && Object.hasOwn(parent, keys.at(-1))) {
+      delete parent[keys.at(-1)];
+      gone.push(path);
+    }
   };
   // what PR #7's manifest lacked: UI sounds, boss BGM intros, per-unit sounds
   for (const k of ['timer', 'draft', 'battleStart', 'artPlace', 'killBossAll']) drop(`audio.sfx.ui.${k}`);
@@ -64,8 +78,16 @@ test('fetch-assets shrink guard: the committed manifest minus some audio entries
   const grown = JSON.parse(JSON.stringify(prev));
   grown.chars.char_new_test = { avatar: '/x.png' };
   grown.stats.files += 1;
-  assert.deepEqual(shrinkGuard(prev, grown, parseArgs([])), { dropped: [], write: true }, 'a manifest that only grows is written');
-  assert.deepEqual(shrinkGuard(null, next, parseArgs([])), { dropped: [], write: true }, 'no current manifest: written');
+  assert.deepEqual(
+    shrinkGuard(prev, grown, parseArgs([])),
+    { dropped: [], write: true },
+    'a manifest that only grows is written',
+  );
+  assert.deepEqual(
+    shrinkGuard(null, next, parseArgs([])),
+    { dropped: [], write: true },
+    'no current manifest: written',
+  );
   assert.equal(parseArgs(['--allow-shrink']).allowShrink, true);
   assert.throws(() => parseArgs(['--allow-shrinks']), /unknown option/);
   // 干员战斗语音: the prep-only slots are opt-in (DESIGN §21.30 — no battle requests them)
@@ -88,13 +110,21 @@ test('a server where the mirror emotes / 玩法说明 pages failed to download k
   const g = shrinkGuard(prev, next, parseArgs([]));
   assert.equal(g.write, false);
   assert.equal(g.dropped.length, 36 + 19);
-  for (const k of ['ui.emoticon/basic/pic_happy_battle', 'ui.emoticon/fooldoctor/pic_fooldoctor_08_battle', 'ui.guide/autochess_home_1', 'ui.guide/autochess_handbook_4']) {
+  for (const k of [
+    'ui.emoticon/basic/pic_happy_battle',
+    'ui.emoticon/fooldoctor/pic_fooldoctor_08_battle',
+    'ui.guide/autochess_home_1',
+    'ui.guide/autochess_handbook_4',
+  ]) {
     assert.ok(g.dropped.includes(k), k);
   }
 });
 
 test('fetch-assets still runs as a script: --help lists --allow-shrink', () => {
-  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'fetch-assets.mjs'), '--help'], { encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'fetch-assets.mjs'), '--help'], {
+    encoding: 'utf8',
+    timeout: 30000,
+  });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /--allow-shrink/);
   assert.match(r.stdout, /--prune .*\n.*implies --allow-shrink/);
@@ -115,25 +145,49 @@ test('--strict / SP_ASSETS_STRICT=1 fails a run that dropped a leaf for having n
   // the environment variable is the CI / packaging switch, like SP_ASSET_SOURCE
   const saved = process.env.SP_ASSETS_STRICT;
   try {
-    for (const v of ['1', 'true', 'YES', 'on']) { process.env.SP_ASSETS_STRICT = v; assert.equal(parseArgs([]).strict, true, `SP_ASSETS_STRICT=${v}`); }
-    for (const v of ['', '0', 'false', 'no', 'off']) { process.env.SP_ASSETS_STRICT = v; assert.equal(parseArgs([]).strict, false, `SP_ASSETS_STRICT=${v}`); }
+    for (const v of ['1', 'true', 'YES', 'on']) {
+      process.env.SP_ASSETS_STRICT = v;
+      assert.equal(parseArgs([]).strict, true, `SP_ASSETS_STRICT=${v}`);
+    }
+    for (const v of ['', '0', 'false', 'no', 'off']) {
+      process.env.SP_ASSETS_STRICT = v;
+      assert.equal(parseArgs([]).strict, false, `SP_ASSETS_STRICT=${v}`);
+    }
     delete process.env.SP_ASSETS_STRICT;
     assert.equal(parseArgs([]).strict, false, 'unset');
   } finally {
-    if (saved === undefined) delete process.env.SP_ASSETS_STRICT; else process.env.SP_ASSETS_STRICT = saved;
+    if (saved === undefined) delete process.env.SP_ASSETS_STRICT;
+    else process.env.SP_ASSETS_STRICT = saved;
   }
   // the exit code: a dropped leaf fails a strict run and only warns otherwise
   assert.equal(runExitCode({ droppedLeaves: 1 }), 0, 'default: reported, the run still succeeds');
   assert.equal(runExitCode({ droppedLeaves: 48, strict: true }), 1, '--strict: the drop is a failure');
   assert.equal(runExitCode({ droppedLeaves: 0, strict: true }), 0, 'nothing dropped: a strict run succeeds');
   assert.equal(runExitCode({}), 0);
-  assert.equal(runExitCode({ requiredMisses: 1 }), 1, 'unchanged: a missing avatar / portrait / Front Spine always fails');
+  assert.equal(
+    runExitCode({ requiredMisses: 1 }),
+    1,
+    'unchanged: a missing avatar / portrait / Front Spine always fails',
+  );
   assert.equal(runExitCode({ manifestWritten: false }), 1, 'unchanged: the shrink guard keeps the run red');
   // and the messages name the leaf
-  assert.match(strictLeafDropError([leaf]), /^ERROR: 1 leaf dropped for having no alternative on disk \(--strict \/ SP_ASSETS_STRICT=1\): audio\.sfx\.units\.char_x\.attack$/);
-  assert.match(strictLeafDropError([leaf].concat(Array.from({ length: 12 }, (_, i) => `ui.g${i}`))), /all 13 in \.cache/);
-  assert.equal(leafDropSummary([leaf]), '[assets] 1 leaf dropped: no alternative on disk (audio.sfx.units.char_x.attack)');
+  assert.match(
+    strictLeafDropError([leaf]),
+    /^ERROR: 1 leaf dropped for having no alternative on disk \(--strict \/ SP_ASSETS_STRICT=1\): audio\.sfx\.units\.char_x\.attack$/,
+  );
+  assert.match(
+    strictLeafDropError([leaf].concat(Array.from({ length: 12 }, (_, i) => `ui.g${i}`))),
+    /all 13 in \.cache/,
+  );
+  assert.equal(
+    leafDropSummary([leaf]),
+    '[assets] 1 leaf dropped: no alternative on disk (audio.sfx.units.char_x.attack)',
+  );
   assert.match(leafDropSummary(['a', 'b']), /^\[assets\] 2 leaves dropped: no alternative on disk \(a, b\)$/);
-  assert.match(leafDropSummary(Array.from({ length: 9 }, (_, i) => `f${i}`)), /\(f0, f1, f2, f3, f4, f5, f6, f7, …\)$/, 'long lists are truncated on the line');
+  assert.match(
+    leafDropSummary(Array.from({ length: 9 }, (_, i) => `f${i}`)),
+    /\(f0, f1, f2, f3, f4, f5, f6, f7, …\)$/,
+    'long lists are truncated on the line',
+  );
   assert.match(leafDropSummary([]), /^\[assets\] no leaf dropped: every planned leaf has a file on disk$/);
 });

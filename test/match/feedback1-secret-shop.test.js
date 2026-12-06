@@ -17,22 +17,38 @@ import { createRng } from '../../server/sim/rng.js';
 const OFFICIAL = JSON.parse(readFileSync(new URL('../fixtures/official-bounty-drafts.json', import.meta.url), 'utf8'));
 const SHOP = DATA.choices.shopDraft;
 const COIN = SHOP.coin;
-const itemByName = (name) => Object.values(DATA.items).find((i) => i.name === name && !i.isGolden && i.itemType === 'EQUIP');
+const itemByName = (name) =>
+  Object.values(DATA.items).find((i) => i.name === name && !i.isGolden && i.itemType === 'EQUIP');
 /** The official 机密商店: [{ match, cards: [[name, tier]] }]. */
-const SHOPS = Object.entries(OFFICIAL.matches).flatMap(([m, rs]) => Object.values(rs).filter((d) => d.family === 'shop').map((d) => ({ match: Number(m), cards: d.cards })));
+const SHOPS = Object.entries(OFFICIAL.matches).flatMap(([m, rs]) =>
+  Object.values(rs)
+    .filter((d) => d.family === 'shop')
+    .map((d) => ({ match: Number(m), cards: d.cards })),
+);
 const count = (list, pred) => list.filter(pred).length;
 
 test('机密商店 (4 official shops): six free items, two of them tier VI, a tier V and a 盟约之币 in each, the same item twice in three', () => {
-  assert.deepEqual(SHOPS.map((s) => s.match), [2, 4, 5, 8]);
+  assert.deepEqual(
+    SHOPS.map((s) => s.match),
+    [2, 4, 5, 8],
+  );
   assert.deepEqual(SHOP.seen, [2, 4, 5, 8]);
   let dupShops = 0;
   for (const { match, cards } of SHOPS) {
     assert.equal(cards.length, 6, `match ${match}`);
-    for (const [name, tier] of cards) assert.equal(itemByName(name)?.tier, tier, `match ${match}: ${name} is tier ${tier} in the data`);
-    assert.equal(count(cards, ([, t]) => t === 6), 2, `match ${match}: exactly two tier-VI items`);
+    for (const [name, tier] of cards)
+      assert.equal(itemByName(name)?.tier, tier, `match ${match}: ${name} is tier ${tier} in the data`);
+    assert.equal(
+      count(cards, ([, t]) => t === 6),
+      2,
+      `match ${match}: exactly two tier-VI items`,
+    );
     assert.ok(count(cards, ([, t]) => t === 5) >= 1, `match ${match}: a tier-V item`);
     assert.ok(count(cards, ([n]) => n === '盟约之币') >= 1, `match ${match}: a 盟约之币`);
-    assert.ok(cards.every(([n, t]) => t >= 3 || n === '盟约之币'), `match ${match}: no other tier-I / II item`);
+    assert.ok(
+      cards.every(([n, t]) => t >= 3 || n === '盟约之币'),
+      `match ${match}: no other tier-I / II item`,
+    );
     if (new Set(cards.map(([n]) => n)).size < cards.length) dupShops++;
   }
   assert.equal(dupShops, 3, '盟约之币 ×2 (matches 4, 5), 变形同构体 ×2 (match 8)');
@@ -51,8 +67,16 @@ test('机密商店 (4 official shops): six free items, two of them tier VI, a ti
   assert.deepEqual(SHOP.rounds, [11], 'the composition where the screenshots are: R11 (绝境 / 终极)');
   // an item's weight within its tier: 1 + the official cards it showed on
   const seen = {};
-  for (const { cards } of SHOPS) for (const [n] of cards) if (n !== '盟约之币') seen[itemByName(n).id] = (seen[itemByName(n).id] || 0) + 1;
-  assert.deepEqual(SHOP.itemWeights, Object.fromEntries(Object.entries(seen).map(([id, k]) => [id, 1 + k]).sort()));
+  for (const { cards } of SHOPS)
+    for (const [n] of cards) if (n !== '盟约之币') seen[itemByName(n).id] = (seen[itemByName(n).id] || 0) + 1;
+  assert.deepEqual(
+    SHOP.itemWeights,
+    Object.fromEntries(
+      Object.entries(seen)
+        .map(([id, k]) => [id, 1 + k])
+        .sort(),
+    ),
+  );
   assert.equal(SHOP.itemWeights[itemByName('变形同构体').id], 5, '变形同构体 on 4 of the 8 tier-VI cards');
 });
 
@@ -70,11 +94,22 @@ test('机密商店 generated (co-op 绝境 R11): the official composition, drawn
     assert.equal(d.name, '机密商店');
     assert.equal(d.cards.length, 6);
     const tiers = d.cards.map((c) => DATA.items[c.id].tier);
-    assert.equal(count(tiers, (t) => t === 6), 2, 'two tier-VI items');
+    assert.equal(
+      count(tiers, (t) => t === 6),
+      2,
+      'two tier-VI items',
+    );
     assert.ok(count(tiers, (t) => t === 5) >= 1, 'a tier-V item');
     assert.ok(count(d.cards, (c) => c.id === COIN) >= 1, 'a 盟约之币');
-    assert.ok(d.cards.every((c) => c.id === COIN || DATA.items[c.id].tier >= 3), 'no other tier-I / II item');
-    assert.deepEqual(d.cards.map((c) => c.idx), [0, 1, 2, 3, 4, 5], 'each card its own index');
+    assert.ok(
+      d.cards.every((c) => c.id === COIN || DATA.items[c.id].tier >= 3),
+      'no other tier-I / II item',
+    );
+    assert.deepEqual(
+      d.cards.map((c) => c.idx),
+      [0, 1, 2, 3, 4, 5],
+      'each card its own index',
+    );
     for (const c of d.cards) {
       assert.equal(c.kind, 'item');
       assert.equal(cardView(c).price, 0, '无需消耗资金');
@@ -87,11 +122,21 @@ test('机密商店 generated (co-op 绝境 R11): the official composition, drawn
     if (count(ids, (id) => id === COIN) >= 2) coins2++;
   }
   assert.equal(shops, 2000);
-  assert.ok(dup / shops > 0.45 && dup / shops < 0.75, `a repeated item in ${(100 * dup / shops).toFixed(0)} % (official 3 of 4)`);
-  assert.ok(coins2 / shops > 0.35 && coins2 / shops < 0.55, `盟约之币 ×2 in ${(100 * coins2 / shops).toFixed(0)} % (official 2 of 4)`);
-  assert.ok(dupItem / shops > 0.08, `another item twice in ${(100 * dupItem / shops).toFixed(0)} % (official: 变形同构体 ×2)`);
+  assert.ok(
+    dup / shops > 0.45 && dup / shops < 0.75,
+    `a repeated item in ${((100 * dup) / shops).toFixed(0)} % (official 3 of 4)`,
+  );
+  assert.ok(
+    coins2 / shops > 0.35 && coins2 / shops < 0.55,
+    `盟约之币 ×2 in ${((100 * coins2) / shops).toFixed(0)} % (official 2 of 4)`,
+  );
+  assert.ok(
+    dupItem / shops > 0.08,
+    `another item twice in ${((100 * dupItem) / shops).toFixed(0)} % (official: 变形同构体 ×2)`,
+  );
   // every shop item of tiers III–VI can come
-  for (const t of [3, 4, 5, 6]) for (const id of gd.shopItemsByTier[t]) assert.ok(offered.has(id), `${DATA.items[id].name} (tier ${t}) offered`);
+  for (const t of [3, 4, 5, 6])
+    for (const id of gd.shopItemsByTier[t]) assert.ok(offered.has(id), `${DATA.items[id].name} (tier ${t}) offered`);
   // solo: 3 of the slots
   const solo = new GameData(DATA, 'mode_single_hard');
   for (let seed = 1, n = 0; n < 30 && seed < 5000; seed++) {
@@ -106,8 +151,13 @@ test('机密商店 generated (co-op 绝境 R11): the official composition, drawn
 test('机密商店 outside R11 (标准 R3 / R9, 险境 R3 / R6 / R9 — no screenshot): the previous draw, any tier I–VI per card, with replacement', () => {
   // the data's shop events sit in three blocks (artifact_paid_1 by the R3 events, _2 / _3 by the R9 ones, _4 / _5 by
   // hardbuff_select), so an early 机密商店 need not look like the R11 one [ASSUMED: keep the previous draw]
-  const all = new Set([1, 2, 3, 4, 5, 6].flatMap((t) => new GameData(DATA, 'mode_multi_funny').shopItemsByTier[t] || []));
-  for (const [modeId, rounds] of [['mode_multi_funny', [3, 9]], ['mode_multi_normal', [3, 6, 9]]]) {
+  const all = new Set(
+    [1, 2, 3, 4, 5, 6].flatMap((t) => new GameData(DATA, 'mode_multi_funny').shopItemsByTier[t] || []),
+  );
+  for (const [modeId, rounds] of [
+    ['mode_multi_funny', [3, 9]],
+    ['mode_multi_normal', [3, 6, 9]],
+  ]) {
     assert.deepEqual(DATA.choices.schedule[modeId].spRounds, rounds);
     const gd = new GameData(DATA, modeId);
     for (const round of rounds) {
@@ -121,7 +171,10 @@ test('机密商店 outside R11 (标准 R3 / R9, 险境 R3 / R6 / R9 — no scree
         if (d.family !== 'shop') continue;
         shops++;
         assert.equal(d.cards.length, 6);
-        assert.deepEqual(d.cards.map((c) => c.idx), [0, 1, 2, 3, 4, 5]);
+        assert.deepEqual(
+          d.cards.map((c) => c.idx),
+          [0, 1, 2, 3, 4, 5],
+        );
         for (const c of d.cards) {
           assert.ok(all.has(c.id), `${modeId} R${round}: ${c.name} is a normal shop item`);
           assert.equal(cardView(c).price, 0);
@@ -134,9 +187,18 @@ test('机密商店 outside R11 (标准 R3 / R9, 险境 R3 / R6 / R9 — no scree
       }
       assert.equal(shops, 300, `${modeId} R${round}`);
       assert.deepEqual([...tiers].sort(), [1, 2, 3, 4, 5, 6], `${modeId} R${round}: every tier`);
-      assert.ok(twoVI / shops < 0.4, `${modeId} R${round}: two tier-VI items in ${(100 * twoVI / shops).toFixed(0)} % (R11: always)`);
-      assert.ok(lowTier / shops > 0.5, `${modeId} R${round}: a tier-I / II item besides 盟约之币 in ${(100 * lowTier / shops).toFixed(0)} %`);
-      assert.ok(dup / shops > 0.12 && dup / shops < 0.42, `${modeId} R${round}: a repeat in ${(100 * dup / shops).toFixed(0)} % (6 of 51, with replacement: about 26 %)`);
+      assert.ok(
+        twoVI / shops < 0.4,
+        `${modeId} R${round}: two tier-VI items in ${((100 * twoVI) / shops).toFixed(0)} % (R11: always)`,
+      );
+      assert.ok(
+        lowTier / shops > 0.5,
+        `${modeId} R${round}: a tier-I / II item besides 盟约之币 in ${((100 * lowTier) / shops).toFixed(0)} %`,
+      );
+      assert.ok(
+        dup / shops > 0.12 && dup / shops < 0.42,
+        `${modeId} R${round}: a repeat in ${((100 * dup) / shops).toFixed(0)} % (6 of 51, with replacement: about 26 %)`,
+      );
     }
   }
 });

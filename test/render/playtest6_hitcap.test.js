@@ -11,12 +11,25 @@ function recordingFx() {
   const cam = presetCamera('boss', { width: 1280, height: 720 });
   const calls = [];
   const fx = Object.create(FxSystem.prototype);
-  const rec = (name) => (...a) => { calls.push(name); return name === '_where' || name === '_point' ? { x: a[0], y: a[1], z: 0, v: null } : undefined; };
+  const rec =
+    (name) =>
+    (...a) => {
+      calls.push(name);
+      return name === '_where' || name === '_point' ? { x: a[0], y: a[1], z: 0, v: null } : undefined;
+    };
   Object.assign(fx, {
     ctx: { cam: () => cam, heightAt: () => 0, fieldRect: () => ({ r0: 0, r1: 5, c0: 0, c1: 20 }), timeScale: () => 2 },
-    _p: { x: 0, y: 0, s: 0, depth: 0 }, _q: { x: 0, y: 0, s: 0, depth: 0 }, locks: [],
-    _where: rec('_where'), _point: rec('_point'), particle: rec('particle'), ring: rec('ring'), burst: rec('burst'),
-    explosion: rec('explosion'), flashScreen: rec('flashScreen'), tileFlash: rec('tileFlash'),
+    _p: { x: 0, y: 0, s: 0, depth: 0 },
+    _q: { x: 0, y: 0, s: 0, depth: 0 },
+    locks: [],
+    _where: rec('_where'),
+    _point: rec('_point'),
+    particle: rec('particle'),
+    ring: rec('ring'),
+    burst: rec('burst'),
+    explosion: rec('explosion'),
+    flashScreen: rec('flashScreen'),
+    tileFlash: rec('tileFlash'),
   });
   fx._chest = (v, out) => Object.assign(out, cam.project(0, 0, 0.5, out));
   return { fx, calls };

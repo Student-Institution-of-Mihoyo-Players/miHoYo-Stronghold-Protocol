@@ -20,31 +20,49 @@ import { gpuArgs } from '../../tools/perfbench.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out');
-const CHROME = process.env.CHROME_PATH || {
-  win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  linux: '/usr/bin/google-chrome',
-}[process.platform];
+const CHROME =
+  process.env.CHROME_PATH ||
+  {
+    win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    linux: '/usr/bin/google-chrome',
+  }[process.platform];
 const hasFx = existsSync(path.join(ROOT, 'public/assets/local/fx/index.json'));
 const enabled = process.env.RENDER_E2E === '1' && !!CHROME && existsSync(CHROME) && hasFx;
 const skip = enabled ? false : 'set RENDER_E2E=1 (needs Chrome and the effects extracted from the local client)';
 
 const BG = [64, 64, 64];
-const W = 960, H = 540;
+const W = 960,
+  H = 540;
 
 /** Luminance statistics of a region of a decoded screenshot: changed pixels, brighter / darker than the background. */
 function region(img, cx, cy, r) {
-  let changed = 0, brighter = 0, darker = 0, n = 0, maxL = 0, minL = 255, sumR = 0, sumB = 0;
+  let changed = 0,
+    brighter = 0,
+    darker = 0,
+    n = 0,
+    maxL = 0,
+    minL = 255,
+    sumR = 0,
+    sumB = 0;
   const bgL = 0.299 * BG[0] + 0.587 * BG[1] + 0.114 * BG[2];
   for (let y = Math.max(0, Math.round(cy - r)); y < Math.min(img.h, Math.round(cy + r)); y++) {
     for (let x = Math.max(0, Math.round(cx - r)); x < Math.min(img.w, Math.round(cx + r)); x++) {
-      const o = (y * img.w + x) * 4, R = img.rgba[o], G = img.rgba[o + 1], B = img.rgba[o + 2];
+      const o = (y * img.w + x) * 4,
+        R = img.rgba[o],
+        G = img.rgba[o + 1],
+        B = img.rgba[o + 2];
       const L = 0.299 * R + 0.587 * G + 0.114 * B;
       n++;
-      if (Math.abs(R - BG[0]) + Math.abs(G - BG[1]) + Math.abs(B - BG[2]) > 12) { changed++; sumR += R; sumB += B; }
+      if (Math.abs(R - BG[0]) + Math.abs(G - BG[1]) + Math.abs(B - BG[2]) > 12) {
+        changed++;
+        sumR += R;
+        sumB += B;
+      }
       if (L > bgL + 25) brighter++;
       if (L < bgL - 20) darker++;
-      maxL = Math.max(maxL, L); minL = Math.min(minL, L);
+      maxL = Math.max(maxL, L);
+      minL = Math.min(minL, L);
     }
   }
   return { n, changed, brighter, darker, maxL, minL, bgL, blueTint: changed ? (sumB - sumR) / changed : 0 };
@@ -60,15 +78,22 @@ describe('official battle effects in headless Chrome', { skip }, () => {
     browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: gpuArgs() });
     mkdirSync(OUT, { recursive: true });
     page = await browser.newPage();
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
     await page.goto(`http://127.0.0.1:${srv.port}/dev/fx-viewer.html?panel=0&grid=0&bg=%23404040&key=common_hit_01`);
     await page.waitForFunction('window.__fx && window.__fx.ready', { timeout: 60000 });
     const err = await page.evaluate(() => window.__fx.error);
     assert.equal(err, null, `viewer: ${err}`);
-    await page.evaluate(() => { window.__fx.stopTicker(); window.__fx.setLoop(false); });
+    await page.evaluate(() => {
+      window.__fx.stopTicker();
+      window.__fx.setLoop(false);
+    });
   });
   after(async () => {
     await browser?.close();
@@ -79,18 +104,33 @@ describe('official battle effects in headless Chrome', { skip }, () => {
   async function shot(name, o) {
     await page.evaluate(async (opt) => {
       const fx = window.__fx;
-      fx.clear(); fx.stopDemo();
+      fx.clear();
+      fx.stopDemo();
       fx.setTier(opt.tier || 'full');
-      fx.setUnit(opt.unit || ''); fx.setFace(!!opt.left);
+      fx.setUnit(opt.unit || '');
+      fx.setFace(!!opt.left);
       if (opt.attack) fx.attackDemo(opt.attack, { kind: opt.kind });
       else await fx.play(opt.key, { seed: 11 });
     }, o);
     // prefabs, meshes and textures arrive while no battle time passes
-    for (let i = 0; i < 40; i++) { await page.evaluate(() => window.__fx.render()); await new Promise((r) => setTimeout(r, 25)); }
-    await page.evaluate((n) => { window.__fx.step(n, 1 / 60); window.__fx.render(); }, o.frames);
+    for (let i = 0; i < 40; i++) {
+      await page.evaluate(() => window.__fx.render());
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    await page.evaluate((n) => {
+      window.__fx.step(n, 1 / 60);
+      window.__fx.render();
+    }, o.frames);
     const file = path.join(OUT, `vfx-${name}.png`);
     const buf = await page.screenshot({ path: file });
-    const tile = await page.evaluate(() => { const t = window.__fx.unitTile(); return { a: window.__fx.project(t.col, t.row, 0.3), b: window.__fx.project(t.col + 3, t.row, 0.3), mid: window.__fx.project(t.col + 1.5, t.row, 0.3) }; });
+    const tile = await page.evaluate(() => {
+      const t = window.__fx.unitTile();
+      return {
+        a: window.__fx.project(t.col, t.row, 0.3),
+        b: window.__fx.project(t.col + 3, t.row, 0.3),
+        mid: window.__fx.project(t.col + 1.5, t.row, 0.3),
+      };
+    });
     return { img: decodePng(Buffer.from(buf)), ...tile, stats: await page.evaluate(() => window.__fx.stats()) };
   }
 
@@ -103,7 +143,7 @@ describe('official battle effects in headless Chrome', { skip }, () => {
     assert.ok(r.stats.particles > 0 && r.stats.programs > 0);
   });
 
-  test("the generic physical hit (common_hit_01): spark, flash and its dark base composite onto the board", async () => {
+  test('the generic physical hit (common_hit_01): spark, flash and its dark base composite onto the board', async () => {
     const r = await shot('common_hit_01', { key: 'common_hit_01', unit: 'char_498_inside', frames: 4 });
     const s = region(r.img, r.a.x, r.a.y, 50);
     assert.ok(s.changed > 100 && s.brighter > 40, JSON.stringify(s));
@@ -116,7 +156,11 @@ describe('official battle effects in headless Chrome', { skip }, () => {
   });
 
   test('the 冻结 loop (buff_autochess_frozen) tints the unit blue', async () => {
-    const r = await shot('buff_autochess_frozen', { key: 'buff_autochess_frozen', unit: 'char_498_inside', frames: 30 });
+    const r = await shot('buff_autochess_frozen', {
+      key: 'buff_autochess_frozen',
+      unit: 'char_498_inside',
+      frames: 30,
+    });
     const s = region(r.img, r.a.x, r.a.y - 15, 70);
     assert.ok(s.changed > 600, `changed ${s.changed}`);
     assert.ok(s.blueTint > 25, `blue tint ${s.blueTint}`);

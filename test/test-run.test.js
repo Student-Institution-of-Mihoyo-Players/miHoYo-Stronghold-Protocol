@@ -22,9 +22,17 @@ test('local npm test runs the boss benchmark after the parallel suite', () => {
   assert.deepEqual(parallel.slice(2), TEST_FILES);
   assert.match(parallel[1], /^--test-skip-pattern=/);
   assert.deepEqual(benchmark, [
-    '--test', parallel[1].replace('skip-pattern', 'name-pattern'), 'test/sim/robustness.test.js',
+    '--test',
+    parallel[1].replace('skip-pattern', 'name-pattern'),
+    'test/sim/robustness.test.js',
   ]);
-  for (const env of [{ CI: 'true' }, { PR_SHARD: '15' }, { SHARD: '0' }, { JUNIT: 'out.xml' }, { TEST_TIMINGS: 'times.xml' }]) {
+  for (const env of [
+    { CI: 'true' },
+    { PR_SHARD: '15' },
+    { SHARD: '0' },
+    { JUNIT: 'out.xml' },
+    { TEST_TIMINGS: 'times.xml' },
+  ]) {
     assert.deepEqual(testBatches(env), [runArgs(env)]);
   }
 });
@@ -42,7 +50,8 @@ test("SHARD=n: exactly that shard's files, and the shards together are the whole
 
 test('a shard outside the matrix is refused, not silently run as the whole suite', () => {
   for (const bad of ['4', '9', '-1', '1.5', 'two']) assert.throws(() => runArgs({ SHARD: bad }), /SHARD=/);
-  for (const bad of [String(PR_SHARD_COUNT), '-1', '1.5', 'two']) assert.throws(() => runArgs({ PR_SHARD: bad }), /PR_SHARD=/);
+  for (const bad of [String(PR_SHARD_COUNT), '-1', '1.5', 'two'])
+    assert.throws(() => runArgs({ PR_SHARD: bad }), /PR_SHARD=/);
   assert.throws(() => runArgs({ SHARD: '0', PR_SHARD: '0' }), /Set only one/);
 });
 
@@ -56,11 +65,17 @@ test('PR_SHARD=n selects exactly that shard of automatic CI', () => {
 test('JUNIT: a report beside the normal output, and nothing extra without it', () => {
   const args = runArgs({ SHARD: '1', JUNIT: 'junit-a.xml' });
   const split = shardsOf();
-  assert.deepEqual(args.slice(0, 5), [
-    '--test',
-    '--test-reporter=spec', '--test-reporter-destination=stdout',
-    '--test-reporter=junit', '--test-reporter-destination=junit-a.xml',
-  ], 'the reporters come before the files: node ignores a --test-reporter after a positional test file');
+  assert.deepEqual(
+    args.slice(0, 5),
+    [
+      '--test',
+      '--test-reporter=spec',
+      '--test-reporter-destination=stdout',
+      '--test-reporter=junit',
+      '--test-reporter-destination=junit-a.xml',
+    ],
+    'the reporters come before the files: node ignores a --test-reporter after a positional test file',
+  );
   assert.deepEqual(args.slice(5), split.files[1], 'and the files are still exactly that shard');
   assert.deepEqual(runArgs({}), ['--test', ...TEST_FILES], 'no JUNIT, no reporter arguments');
 });
@@ -70,7 +85,11 @@ test('the command line: --list prints the selected files, and a bad shard exits 
     const env = { ...process.env };
     delete env.SHARD;
     delete env.PR_SHARD;
-    return spawnSync(process.execPath, ['tools/test-run.mjs', '--list'], { cwd: ROOT, env: { ...env, ...shardEnv }, encoding: 'utf8' });
+    return spawnSync(process.execPath, ['tools/test-run.mjs', '--list'], {
+      cwd: ROOT,
+      env: { ...env, ...shardEnv },
+      encoding: 'utf8',
+    });
   };
   const split = shardsOf();
   const full = run();
@@ -87,7 +106,7 @@ test('the command line: --list prints the selected files, and a bad shard exits 
   assert.match(bad.stderr, /SHARD=9/);
 });
 
-test('TEST_TIMINGS writes one duration per file alongside TAP', t => {
+test('TEST_TIMINGS writes one duration per file alongside TAP', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-test-timings-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const report = path.join(dir, 'timings.xml');

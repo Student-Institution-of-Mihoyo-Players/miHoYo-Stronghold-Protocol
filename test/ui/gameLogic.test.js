@@ -8,12 +8,61 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  phaseMode, phaseBanner, isCombatPhase, isBossPhase, countdownState, phaseTotalSeconds, pregameStepCount, pregameStepIndex, sortBonds, bondTier, nextThreshold,
-  battleOverSfx, ownRoundLoss, uniteResultBox, battleResultBox, roundResultBox, RESULT_BOX_MS,
-  bondMembers, memberHeadCount, bannedPerBond, priceTone, mergeProgress, shopBlockReason, deploySets, indexPieces, placementContext, canPlace,
-  boardTargets, dropIntent, normalizeDraft, heldDraftPub, normalizeSp, normalizePersonalChoice, groupEnemies, factionTypes, snapHud, bossFrac, attackInterval, fmtNum,
-  rangeGridBox, shortcutFor, sanitizeSettings, DEFAULT_SETTINGS, normalizeResult, cycleField, fieldLabel, homeFieldId,
-  activeBubbles, sortedPlayers, tileKey, prepCapsuleLabel, prepCamera, dropFailureReason, terrainInfo, spTurnCueKey,
+  phaseMode,
+  phaseBanner,
+  isCombatPhase,
+  isBossPhase,
+  countdownState,
+  phaseTotalSeconds,
+  pregameStepCount,
+  pregameStepIndex,
+  sortBonds,
+  bondTier,
+  nextThreshold,
+  battleOverSfx,
+  ownRoundLoss,
+  uniteResultBox,
+  battleResultBox,
+  roundResultBox,
+  RESULT_BOX_MS,
+  bondMembers,
+  memberHeadCount,
+  bannedPerBond,
+  priceTone,
+  mergeProgress,
+  shopBlockReason,
+  deploySets,
+  indexPieces,
+  placementContext,
+  canPlace,
+  boardTargets,
+  dropIntent,
+  normalizeDraft,
+  heldDraftPub,
+  normalizeSp,
+  normalizePersonalChoice,
+  groupEnemies,
+  factionTypes,
+  snapHud,
+  bossFrac,
+  attackInterval,
+  fmtNum,
+  rangeGridBox,
+  shortcutFor,
+  sanitizeSettings,
+  DEFAULT_SETTINGS,
+  normalizeResult,
+  cycleField,
+  fieldLabel,
+  homeFieldId,
+  activeBubbles,
+  sortedPlayers,
+  tileKey,
+  prepCapsuleLabel,
+  prepCamera,
+  dropFailureReason,
+  terrainInfo,
+  spTurnCueKey,
 } from '../../public/js/ui/gameLogic.js';
 import { PHASE, GEO } from '../../shared/constants.js';
 import { setLang, setMessages } from '../../shared/i18n.js';
@@ -37,18 +86,42 @@ const EQUIP = 'chess_item_1_01_e_a';
 const MAGIC = 'chess_item_6_01_m';
 
 let uid = 0;
-const piece = (id, extra = {}) => ({ uid: ++uid, kind: 'chess', id, golden: false, tier: chess[id]?.tier ?? 1, items: [], ...extra });
+const piece = (id, extra = {}) => ({
+  uid: ++uid,
+  kind: 'chess',
+  id,
+  golden: false,
+  tier: chess[id]?.tier ?? 1,
+  items: [],
+  ...extra,
+});
 const item = (id) => ({ uid: ++uid, kind: 'item', id, golden: false, tier: 1 });
 
 function privWith({ board = [], hand = [], temp = [], deployCap = 8, ready = false, loadout = null } = {}) {
   const h = new Array(GEO.HAND_SIZE).fill(null);
-  hand.forEach((p, i) => { if (p) h[p.idx ?? i] = p.piece ?? p; });
+  hand.forEach((p, i) => {
+    if (p) h[p.idx ?? i] = p.piece ?? p;
+  });
   const t = new Array(GEO.TEMP_SIZE).fill(null);
-  temp.forEach((p, i) => { t[i] = p; });
-  return { alive: true, ready, funds: 10, board, hand: h, temp: t, deployCap, deployCount: board.filter((p) => p.kind === 'chess').length, canReady: !t.some(Boolean),
-    loadout, shop: { level: 3, maxLevel: 6, upgradePrice: 8, refreshPrice: 1, freeRefreshes: 0, frozen: false, slots: [] } };
+  temp.forEach((p, i) => {
+    t[i] = p;
+  });
+  return {
+    alive: true,
+    ready,
+    funds: 10,
+    board,
+    hand: h,
+    temp: t,
+    deployCap,
+    deployCount: board.filter((p) => p.kind === 'chess').length,
+    canReady: !t.some(Boolean),
+    loadout,
+    shop: { level: 3, maxLevel: 6, upgradePrice: 8, refreshPrice: 1, freeRefreshes: 0, frozen: false, slots: [] },
+  };
 }
-const ctxFor = (priv, editable = true) => placementContext({ priv, stage: STAGE, editable, getChess, getItem, getToken });
+const ctxFor = (priv, editable = true) =>
+  placementContext({ priv, stage: STAGE, editable, getChess, getItem, getToken });
 
 describe('phases', () => {
   test('phaseMode maps every phase', () => {
@@ -58,16 +131,23 @@ describe('phases', () => {
     assert.equal(phaseMode(PHASE.CUSTOM_CHECK), 'diy');
     assert.equal(phaseMode(PHASE.BATTLE_CHECK), 'boot');
     for (const p of [PHASE.PREP, PHASE.SP_DRAFT, PHASE.ROUND_START]) assert.equal(phaseMode(p), 'prep');
-    for (const p of [PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE]) assert.equal(phaseMode(p), 'combat');
+    for (const p of [PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE])
+      assert.equal(phaseMode(p), 'combat');
     assert.equal(phaseMode(PHASE.SETTLE), 'settle');
     assert.equal(phaseMode(PHASE.RESULT), 'result');
     assert.equal(phaseMode('SOMETHING_NEW'), 'prep');
   });
   test('pregame step headers follow enterSteps, and 选择自编 is 30s', () => {
-    const reg = { timers: { enterSteps: [
-      { step: 'INFO_CHECK', time: 50 }, { step: 'BAND_CHECK', time: 15 },
-      { step: 'CUSTOM_CHECK', time: 30 }, { step: 'BATTLE_CHECK', time: 5 },
-    ] } };
+    const reg = {
+      timers: {
+        enterSteps: [
+          { step: 'INFO_CHECK', time: 50 },
+          { step: 'BAND_CHECK', time: 15 },
+          { step: 'CUSTOM_CHECK', time: 30 },
+          { step: 'BATTLE_CHECK', time: 5 },
+        ],
+      },
+    };
     assert.equal(pregameStepCount(reg), 3);
     assert.equal(pregameStepIndex(reg, 'INFO_CHECK'), 1);
     assert.equal(pregameStepIndex(reg, 'BAND_DRAFT'), 2);
@@ -83,16 +163,22 @@ describe('phases', () => {
     assert.equal(phaseBanner(PHASE.UNITE, {}).title, '联防阶段');
     assert.equal(phaseBanner(PHASE.FINAL_ASSAULT, {}).title, '最终攻势');
     assert.equal(phaseBanner(PHASE.HIDDEN_CORE, {}).title, '隐秘核心');
-    for (const phase of [PHASE.PREP, PHASE.COMBAT, PHASE.SP_DRAFT]) assert.equal(phaseBanner(phase, {}), null, `${phase} is silent`);
+    for (const phase of [PHASE.PREP, PHASE.COMBAT, PHASE.SP_DRAFT])
+      assert.equal(phaseBanner(phase, {}), null, `${phase} is silent`);
     assert.match(phaseBanner(PHASE.ROUND_START, { round: 7 }).title, /7/);
     assert.equal(phaseBanner(PHASE.SETTLE, {}), null);
     assert.equal(prepCapsuleLabel(PHASE.PREP), '休息一下');
   });
   test('the round-start banner says 资金已到账 to a player still in only — 观战中 to an eliminated player and a spectator seat (GitHub #236)', () => {
     // round 2 after p_0 ran out of LP: p_1 is still in; the spectator seat s_spec has no row in m.public
-    const pub = { round: 2, phase: PHASE.ROUND_START, players: [
-      { playerId: 'p_0', seat: 0, alive: false }, { playerId: 'p_1', seat: 1, alive: true },
-    ] };
+    const pub = {
+      round: 2,
+      phase: PHASE.ROUND_START,
+      players: [
+        { playerId: 'p_0', seat: 0, alive: false },
+        { playerId: 'p_1', seat: 1, alive: true },
+      ],
+    };
     const round = (viewer) => phaseBanner(PHASE.ROUND_START, pub, viewer);
     // a player still in (the server paid the round's income)
     assert.equal(round({ alive: true, spectator: false }).sub, '资金已到账');
@@ -141,13 +227,21 @@ describe('phases', () => {
     assert.equal(battleOverSfx(cost({})), 'battleOverNormal');
     // the cap bounds it like settlement's charge (14 leaks with cap 10 is still a loss)
     assert.equal(battleOverSfx(cost({ leaks: 14, cap: 10 })), 'battleOverReduce');
-    assert.equal(battleOverSfx(cost({ leaks: 14, cap: undefined })), 'battleOverReduce', 'no cap known → the official 10');
+    assert.equal(
+      battleOverSfx(cost({ leaks: 14, cap: undefined })),
+      'battleOverReduce',
+      'no cap known → the official 10',
+    );
     // a 联防 round: the authority's charge decides, not the own battle's leaks — a leaker whose enemies the helpers
     // stopped paid 0 and hears NoReduce
     assert.equal(battleOverSfx(cost({ leaks: 3, unite: true }), 0), 'battleOverNoReduce');
     assert.equal(battleOverSfx(cost({ leaks: 3, unite: true }), 3), 'battleOverReduce');
     assert.equal(battleOverSfx(cost({ leaks: 0, unite: true }), 2), 'battleOverReduce');
-    assert.equal(battleOverSfx(cost({ leaks: 2, unite: true }), null), 'battleOverReduce', 'no 联防 figure → the own battle decides');
+    assert.equal(
+      battleOverSfx(cost({ leaks: 2, unite: true }), null),
+      'battleOverReduce',
+      'no 联防 figure → the own battle decides',
+    );
     assert.equal(battleOverSfx(cost({ leaks: 2, unite: true }), undefined), 'battleOverReduce');
     // this round's battle never seen (a spectator seat, an eliminated player, a reconnect landing on SETTLE)
     assert.equal(battleOverSfx(null), null);
@@ -163,9 +257,21 @@ describe('phases', () => {
     assert.equal(ownRoundLoss({ cap: 10 }), null, 'no leaks seen → no figure at all');
   });
   test('round result box: the official words — 作战结束 + 全员无伤！ (mint) / 生命值减少 −N (red)', () => {
-    assert.equal(RESULT_BOX_MS, 2800, 'inside SETTLE\'s 3 s (server DELAYS.SETTLE)');
-    assert.deepEqual(roundResultBox(0), { title: '作战结束', micro: 'BATTLE OVER', tone: 'mint', sub: '全员无伤！', duration: RESULT_BOX_MS });
-    assert.deepEqual(roundResultBox(4), { title: '作战结束', micro: 'BATTLE OVER', tone: 'red', sub: '生命值减少 −4', duration: RESULT_BOX_MS });
+    assert.equal(RESULT_BOX_MS, 2800, "inside SETTLE's 3 s (server DELAYS.SETTLE)");
+    assert.deepEqual(roundResultBox(0), {
+      title: '作战结束',
+      micro: 'BATTLE OVER',
+      tone: 'mint',
+      sub: '全员无伤！',
+      duration: RESULT_BOX_MS,
+    });
+    assert.deepEqual(roundResultBox(4), {
+      title: '作战结束',
+      micro: 'BATTLE OVER',
+      tone: 'red',
+      sub: '生命值减少 −4',
+      duration: RESULT_BOX_MS,
+    });
     assert.equal(roundResultBox(undefined).sub, '全员无伤！', 'an unknown loss reads as no loss');
     assert.equal(roundResultBox(-2).sub, '全员无伤！');
     assert.equal(roundResultBox(2.7).sub, '生命值减少 −2');
@@ -173,10 +279,16 @@ describe('phases', () => {
     try {
       setMessages('en', JSON.parse(readFileSync(path.join(ROOT, 'public/i18n/en.json'), 'utf8')));
       setLang('en');
-      assert.deepEqual([roundResultBox(0).title, roundResultBox(0).sub, roundResultBox(3).sub], ['Battle over', 'All unharmed!', 'LP reduced by 3']);
-    } finally { setLang('zh'); setMessages('en', {}); }
+      assert.deepEqual(
+        [roundResultBox(0).title, roundResultBox(0).sub, roundResultBox(3).sub],
+        ['Battle over', 'All unharmed!', 'LP reduced by 3'],
+      );
+    } finally {
+      setLang('zh');
+      setMessages('en', {});
+    }
   });
-  test('联防 result box: the viewer\'s own charge from the authority, the official words only when true', () => {
+  test("联防 result box: the viewer's own charge from the authority, the official words only when true", () => {
     const res = { through: 3, helpers: ['p_1', 'p_2'], leakers: ['p_0'], losses: { p_0: 3, p_1: 0, p_2: 0 } };
     // the leaker reads the LP settlement actually charged — word for word an ordinary round's box
     assert.deepEqual(uniteResultBox(res, 'p_0'), roundResultBox(3));
@@ -240,22 +352,45 @@ describe('countdown', () => {
   test('ceil seconds, warn at ≤10, gauge bars from total', () => {
     const now = 1_000_000;
     const a = countdownState(now + 60_000, now, 60);
-    assert.equal(a.remain, 60); assert.equal(a.bars, 5); assert.equal(a.warn, false); assert.equal(a.text, '60');
+    assert.equal(a.remain, 60);
+    assert.equal(a.bars, 5);
+    assert.equal(a.warn, false);
+    assert.equal(a.text, '60');
     const b = countdownState(now + 9_001, now, 60);
-    assert.equal(b.remain, 10); assert.equal(b.warn, true); assert.equal(b.bars, 1); assert.equal(b.text, '10');
+    assert.equal(b.remain, 10);
+    assert.equal(b.warn, true);
+    assert.equal(b.bars, 1);
+    assert.equal(b.text, '10');
     const c = countdownState(now + 4_200, now, 60);
     assert.equal(c.text, '05');
     const d = countdownState(now - 5000, now, 60);
-    assert.equal(d.remain, 0); assert.equal(d.bars, 0);
+    assert.equal(d.remain, 0);
+    assert.equal(d.bars, 0);
     assert.equal(countdownState(now + 30_000, now).bars, 5, 'no total ⇒ full gauge');
     assert.equal(countdownState(now + 2_000_000, now).text, '999', 'clamped to 3 digits');
   });
   test('phase totals from config', () => {
     assert.equal(phaseTotalSeconds({ phase: PHASE.INFO_CHECK }, config), config.timers.infoCheck);
-    assert.equal(phaseTotalSeconds({ phase: PHASE.PREP, modeId: 'mode_multi_hard', round: 4 }, config), config.modes.mode_multi_hard.rounds['4'].prepTime);
-    assert.equal(phaseTotalSeconds({ phase: PHASE.PREP, modeId: 'mode_single_hard', round: 4 }, config), null, 'solo prep untimed');
-    assert.equal(phaseTotalSeconds({ phase: PHASE.SP_DRAFT, sp: { cards: [], picks: {} }, players: [] }, config), config.timers.spFirst);
-    assert.equal(phaseTotalSeconds({ phase: PHASE.SP_DRAFT, sp: { cards: [{}, {}], picks: { a: 0 } }, players: [{ playerId: 'a' }] }, config), config.timers.spTurn);
+    assert.equal(
+      phaseTotalSeconds({ phase: PHASE.PREP, modeId: 'mode_multi_hard', round: 4 }, config),
+      config.modes.mode_multi_hard.rounds['4'].prepTime,
+    );
+    assert.equal(
+      phaseTotalSeconds({ phase: PHASE.PREP, modeId: 'mode_single_hard', round: 4 }, config),
+      null,
+      'solo prep untimed',
+    );
+    assert.equal(
+      phaseTotalSeconds({ phase: PHASE.SP_DRAFT, sp: { cards: [], picks: {} }, players: [] }, config),
+      config.timers.spFirst,
+    );
+    assert.equal(
+      phaseTotalSeconds(
+        { phase: PHASE.SP_DRAFT, sp: { cards: [{}, {}], picks: { a: 0 } }, players: [{ playerId: 'a' }] },
+        config,
+      ),
+      config.timers.spTurn,
+    );
     assert.equal(phaseTotalSeconds(null, config), null);
     // the strategy draft: one countdown, the turn's (m.public.draft.turnSeconds; user playtest #4 item 4)
     assert.equal(phaseTotalSeconds({ phase: PHASE.BAND_DRAFT, draft: { turnSeconds: 30 } }, config), 30);
@@ -270,7 +405,8 @@ describe('bonds', () => {
       { bondId: 'preciShip', active: true, layers: 3, count: 2, tier: 1 },
       { bondId: 'yanShip', active: true, layers: 3, count: 2, tier: 1 },
       { bondId: 'swiftShip', active: true, layers: 9, count: 2, tier: 1 },
-      null, { nope: 1 },
+      null,
+      { nope: 1 },
     ];
     const sorted = sortBonds(list, (id) => bonds[id]).map((b) => b.bondId);
     assert.deepEqual(sorted, ['swiftShip', 'yanShip', 'preciShip', 'deputShip']);
@@ -323,16 +459,20 @@ describe('bonds', () => {
     assert.equal(byId.get(m1).onBoard, true);
     assert.equal(byId.get(m2).inHand, true);
     assert.equal(byId.get(m2).onBoard, false);
-    if (invest.visibleMembers[2]) assert.equal(byId.get(invest.visibleMembers[2]).inHand, false, 'a temporary-slot copy is not in hand');
+    if (invest.visibleMembers[2])
+      assert.equal(byId.get(invest.visibleMembers[2]).inHand, false, 'a temporary-slot copy is not in hand');
     assert.equal(memberHeadCount(got, true), 2, 'the board member and the hand member, not the temporary slot');
     assert.equal(memberHeadCount(got, false), 1, 'without countsHand the hand member is left out');
   });
   test('sortBonds puts a mode-off bond after every live bond', () => {
-    const sorted = sortBonds([
-      { bondId: 'investShip', off: true, active: false, layers: 99, count: 3, tier: 0 },
-      { bondId: 'yanShip', active: true, layers: 1, count: 3, tier: 1 },
-      { bondId: 'raidShip', off: true, layers: 0, count: 1 },
-    ], (id) => bonds[id]).map((b) => b.bondId);
+    const sorted = sortBonds(
+      [
+        { bondId: 'investShip', off: true, active: false, layers: 99, count: 3, tier: 0 },
+        { bondId: 'yanShip', active: true, layers: 1, count: 3, tier: 1 },
+        { bondId: 'raidShip', off: true, layers: 0, count: 1 },
+      ],
+      (id) => bonds[id],
+    ).map((b) => b.bondId);
     assert.deepEqual(sorted, ['yanShip', 'investShip', 'raidShip']);
   });
   test('bannedPerBond counts banned visible members', () => {
@@ -353,7 +493,11 @@ describe('shop', () => {
     assert.equal(priceTone(null), 'gold');
   });
   test('mergeProgress counts normal copies on board, hand and temp', () => {
-    const priv = privWith({ board: [{ ...piece(MELEE), row: 9, col: 3 }], hand: [piece(MELEE), piece(chess[MELEE].goldenId, { golden: true })], temp: [piece(MELEE)] });
+    const priv = privWith({
+      board: [{ ...piece(MELEE), row: 9, col: 3 }],
+      hand: [piece(MELEE), piece(chess[MELEE].goldenId, { golden: true })],
+      temp: [piece(MELEE)],
+    });
     assert.deepEqual(mergeProgress(priv, MELEE, getChess), { copies: 3, need: 3 });
     assert.deepEqual(mergeProgress(privWith(), 'chess_char_2_11_a', getChess).need, chess.chess_char_2_11_a.upgradeNum);
   });
@@ -362,10 +506,23 @@ describe('shop', () => {
     assert.equal(shopBlockReason('buy', { priv, editable: true, slot: { price: 3, sold: false } }), null);
     assert.equal(shopBlockReason('buy', { priv, editable: true, slot: { price: 30 } }), '资金不足');
     assert.equal(shopBlockReason('buy', { priv, editable: true, slot: { price: 1, sold: true } }), '已售出');
-    assert.equal(shopBlockReason('buy', { priv: { ...priv, ready: true }, editable: false, slot: {} }), '已准备就绪，取消准备后才能操作');
-    assert.equal(shopBlockReason('levelUp', { priv: { ...priv, shop: { ...priv.shop, level: 6 } }, editable: true }), '调度中心已达最高等级');
+    assert.equal(
+      shopBlockReason('buy', { priv: { ...priv, ready: true }, editable: false, slot: {} }),
+      '已准备就绪，取消准备后才能操作',
+    );
+    assert.equal(
+      shopBlockReason('levelUp', { priv: { ...priv, shop: { ...priv.shop, level: 6 } }, editable: true }),
+      '调度中心已达最高等级',
+    );
     assert.equal(shopBlockReason('refresh', { priv: { ...priv, funds: 0 }, editable: true }), '资金不足');
-    assert.equal(shopBlockReason('refresh', { priv: { ...priv, funds: 0, shop: { ...priv.shop, refreshPrice: 0 } }, editable: true }), null, 'free refresh');
+    assert.equal(
+      shopBlockReason('refresh', {
+        priv: { ...priv, funds: 0, shop: { ...priv.shop, refreshPrice: 0 } },
+        editable: true,
+      }),
+      null,
+      'free refresh',
+    );
     assert.match(shopBlockReason('ready', { priv: { ...priv, canReady: false } }), /临时整备区/);
     assert.equal(shopBlockReason('ready', { priv }), null);
     assert.equal(shopBlockReason('buy', { priv: { ...priv, alive: false }, editable: true }), '你已被淘汰');
@@ -393,11 +550,19 @@ describe('placement mirror (canPlace)', () => {
     const chest = privWith({ hand: [piece(MELEE)] });
     chest.prepMapChars = [{ uid: -20, defId: 'enemy_9038_achest', x: 3, y: 9, kind: 'enemy' }];
     const blocked = ctxFor(chest);
-    assert.equal(canPlace(blocked, chest.hand[0].uid, { area: 'board', row: 9, col: 3 }).ok, false, '模拟宝藏 occupies the tile');
+    assert.equal(
+      canPlace(blocked, chest.hand[0].uid, { area: 'board', row: 9, col: 3 }).ok,
+      false,
+      '模拟宝藏 occupies the tile',
+    );
     assert.equal(canPlace(blocked, chest.hand[0].uid, { area: 'board', row: 9, col: 5 }).ok, true);
     const medic = privWith({ hand: [piece(MELEE)] });
     medic.prepMapChars = [{ uid: -1, defId: 'char_605_cmedic', x: 3, y: 9, kind: 'token' }];
-    assert.equal(canPlace(ctxFor(medic), medic.hand[0].uid, { area: 'board', row: 9, col: 3 }).ok, true, 'the reserve medic does not block deploy');
+    assert.equal(
+      canPlace(ctxFor(medic), medic.hand[0].uid, { area: 'board', row: 9, col: 3 }).ok,
+      true,
+      'the reserve medic does not block deploy',
+    );
     assert.equal(canPlace(ctx, m.uid, { area: 'board', row: 10, col: 4 }).ok, false, 'melee on high ground');
     assert.equal(canPlace(ctx, r.uid, { area: 'board', row: 10, col: 4 }).ok, true);
     assert.equal(canPlace(ctx, r.uid, { area: 'board', row: 9, col: 3 }).ok, true, 'ranged may use melee tiles');
@@ -411,29 +576,70 @@ describe('placement mirror (canPlace)', () => {
     assert.equal(canPlace(ctx, m.uid, { area: 'temp', idx: 0 }).ok, false, 'no temp target');
   });
   test('every trait holder (歌蕾蒂娅, 崖心, 见行者, normal and elite) lights the 高台 whatever the module; a plain melee stays on the ground', () => {
-    const holders = ['chess_char_4_12_a', 'chess_char_4_12_b', 'chess_char_2_03_a', 'chess_char_2_03_b', 'chess_char_3_07_a', 'chess_char_3_07_b'].map((id) => piece(id));
+    const holders = [
+      'chess_char_4_12_a',
+      'chess_char_4_12_b',
+      'chess_char_2_03_a',
+      'chess_char_2_03_b',
+      'chess_char_3_07_a',
+      'chess_char_3_07_b',
+    ].map((id) => piece(id));
     const m = piece(MELEE);
     const every = STAGE.deployTiles.normal.melee.length + STAGE.deployTiles.normal.rangedOnly.length;
     // the module does not matter: the default, HOK-Y, HOK-X and none on 歌蕾蒂娅; 崖心's HOK-X; none on 见行者
-    for (const loadout of [null, { chess_char_4_12_a: { module: 'uniequip_003_glady' } }, { chess_char_4_12_a: { module: 'uniequip_002_glady' } },
-      { chess_char_4_12_a: { module: 'none' }, chess_char_2_03_a: { module: 'none' }, chess_char_3_07_a: { module: 'none' } }]) {
+    for (const loadout of [
+      null,
+      { chess_char_4_12_a: { module: 'uniequip_003_glady' } },
+      { chess_char_4_12_a: { module: 'uniequip_002_glady' } },
+      {
+        chess_char_4_12_a: { module: 'none' },
+        chess_char_2_03_a: { module: 'none' },
+        chess_char_3_07_a: { module: 'none' },
+      },
+    ]) {
       const ctx = ctxFor(privWith({ hand: [...holders, m], loadout }));
       for (const p of holders) {
-        for (const [row, col] of [[10, 4], [11, 4], [12, 4], [9, 3]]) assert.equal(canPlace(ctx, p.uid, { area: 'board', row, col }).ok, true, `${p.id} on ${row},${col} (${JSON.stringify(loadout)})`);
+        for (const [row, col] of [
+          [10, 4],
+          [11, 4],
+          [12, 4],
+          [9, 3],
+        ])
+          assert.equal(
+            canPlace(ctx, p.uid, { area: 'board', row, col }).ok,
+            true,
+            `${p.id} on ${row},${col} (${JSON.stringify(loadout)})`,
+          );
         assert.equal(boardTargets(ctx, p.uid).legal.length, every, `${p.id}: every deploy tile lit`);
       }
-      assert.deepEqual(canPlace(ctx, m.uid, { area: 'board', row: 10, col: 4 }), { ok: false, code: 'BAD_TILE', reason: '近战单位只能部署在地面' }, '角峰');
+      assert.deepEqual(
+        canPlace(ctx, m.uid, { area: 'board', row: 10, col: 4 }),
+        { ok: false, code: 'BAD_TILE', reason: '近战单位只能部署在地面' },
+        '角峰',
+      );
       assert.equal(canPlace(ctx, m.uid, { area: 'board', row: 9, col: 3 }).ok, true, '角峰 on the ground');
     }
   });
   test('not editable ⇒ nothing is legal', () => {
     const m = piece(MELEE);
-    assert.equal(canPlace(ctxFor(privWith({ hand: [m] }), false), m.uid, { area: 'board', row: 9, col: 3 }).code, 'WRONG_PHASE');
+    assert.equal(
+      canPlace(ctxFor(privWith({ hand: [m] }), false), m.uid, { area: 'board', row: 9, col: 3 }).code,
+      'WRONG_PHASE',
+    );
     assert.equal(canPlace(null, m.uid, { area: 'board', row: 9, col: 3 }).ok, false);
   });
   test('deploy cap counts chess on board only; swap keeps count', () => {
     const board = [];
-    const tiles = [[9, 3], [9, 4], [9, 5], [9, 7], [9, 8], [9, 9], [10, 5], [10, 7]];
+    const tiles = [
+      [9, 3],
+      [9, 4],
+      [9, 5],
+      [9, 7],
+      [9, 8],
+      [9, 9],
+      [10, 5],
+      [10, 7],
+    ];
     for (const [row, col] of tiles) board.push({ ...piece(MELEE), row, col });
     // the 狼群's owner: 伺夜 facing UP on (9,4) — her range (rows 9–12 × cols 3–5) covers the tiles tried below
     // ("只能部署在召唤者攻击范围内", player report #9 after 0.1.0)
@@ -441,21 +647,50 @@ describe('placement mirror (canPlace)', () => {
     const extra = piece(MELEE);
     const ctx = ctxFor(privWith({ board, hand: [extra] }));
     const full = canPlace(ctx, extra.uid, { area: 'board', row: 11, col: 5 });
-    assert.equal(full.ok, false); assert.equal(full.code, 'BOARD_FULL');
-    assert.deepEqual(canPlace(ctx, extra.uid, { area: 'board', row: 9, col: 3 }), { ok: true, action: 'swap' }, 'swap with a deployed unit');
+    assert.equal(full.ok, false);
+    assert.equal(full.code, 'BOARD_FULL');
+    assert.deepEqual(
+      canPlace(ctx, extra.uid, { area: 'board', row: 9, col: 3 }),
+      { ok: true, action: 'swap' },
+      'swap with a deployed unit',
+    );
     const onBoard = board[0];
-    assert.equal(canPlace(ctx, onBoard.uid, { area: 'board', row: 11, col: 5 }).ok, true, 'moving on the board never hits the cap');
+    assert.equal(
+      canPlace(ctx, onBoard.uid, { area: 'board', row: 11, col: 5 }).ok,
+      true,
+      'moving on the board never hits the cap',
+    );
     // tokens don't use deploy slots
     const tok = { uid: ++uid, kind: 'token', id: 'token_10028_vigil_wolf', count: 1, ownerUid: board[1].uid };
     const ctx2 = ctxFor(privWith({ board, hand: [tok] }));
     assert.equal(canPlace(ctx2, tok.uid, { area: 'board', row: 11, col: 5 }).ok, true);
-    assert.equal(canPlace(ctx2, tok.uid, { area: 'board', row: 10, col: 4 }).ok, false, 'MELEE token not on high ground');
-    assert.equal(canPlace(ctx2, tok.uid, { area: 'board', row: 9, col: 3 }).code, 'BAD_TILE', 'a hand token never swaps into an occupied tile');
+    assert.equal(
+      canPlace(ctx2, tok.uid, { area: 'board', row: 10, col: 4 }).ok,
+      false,
+      'MELEE token not on high ground',
+    );
+    assert.equal(
+      canPlace(ctx2, tok.uid, { area: 'board', row: 9, col: 3 }).code,
+      'BAD_TILE',
+      'a hand token never swaps into an occupied tile',
+    );
     const orphan = { uid: ++uid, kind: 'token', id: 'token_10028_vigil_wolf', count: 1, ownerUid: 777777 };
     const ctx3 = ctxFor(privWith({ board, hand: [orphan] }));
-    assert.equal(canPlace(ctx3, orphan.uid, { area: 'board', row: 11, col: 5 }).code, 'BAD_TARGET', 'summoner must be deployed');
+    assert.equal(
+      canPlace(ctx3, orphan.uid, { area: 'board', row: 11, col: 5 }).code,
+      'BAD_TARGET',
+      'summoner must be deployed',
+    );
     // a hand chess swapping with a board token takes a deploy slot (cap applies)
-    const bTok = { uid: ++uid, kind: 'token', id: 'token_10028_vigil_wolf', count: 1, ownerUid: board[1].uid, row: 11, col: 5 };
+    const bTok = {
+      uid: ++uid,
+      kind: 'token',
+      id: 'token_10028_vigil_wolf',
+      count: 1,
+      ownerUid: board[1].uid,
+      row: 11,
+      col: 5,
+    };
     const ctx4 = ctxFor(privWith({ board: [...board, bTok], hand: [extra] }));
     assert.equal(canPlace(ctx4, extra.uid, { area: 'board', row: 11, col: 5 }).code, 'BOARD_FULL');
   });
@@ -463,21 +698,44 @@ describe('placement mirror (canPlace)', () => {
     const m = { ...piece(MELEE), row: 9, col: 3 };
     const r = { ...piece(RANGED), row: 10, col: 4 };
     const ctx = ctxFor(privWith({ board: [m, r] }));
-    assert.equal(canPlace(ctx, r.uid, { area: 'board', row: 9, col: 3 }).ok, false, 'the melee unit cannot go to the high tile');
+    assert.equal(
+      canPlace(ctx, r.uid, { area: 'board', row: 9, col: 3 }).ok,
+      false,
+      'the melee unit cannot go to the high tile',
+    );
     assert.equal(canPlace(ctx, m.uid, { area: 'board', row: 10, col: 4 }).ok, false);
     // its own tile: legal — the direction wheel re-orients it in place (research 09 §1.2)
     assert.deepEqual(canPlace(ctx, m.uid, { area: 'board', row: 9, col: 3 }), { ok: true, action: 'orient' });
-    assert.deepEqual(dropIntent(ctx, m.uid, { area: 'board', row: 9, col: 3 }), { t: 'g.move', fields: { uid: m.uid, to: { area: 'board', row: 9, col: 3 } } });
+    assert.deepEqual(dropIntent(ctx, m.uid, { area: 'board', row: 9, col: 3 }), {
+      t: 'g.move',
+      fields: { uid: m.uid, to: { area: 'board', row: 9, col: 3 } },
+    });
   });
   test('hand targets: move, swap, same slot, board unit vs hand item', () => {
     const b = { ...piece(RANGED), row: 10, col: 4 };
     const h0 = piece(MELEE);
     const it = item(EQUIP);
-    const ctx = ctxFor(privWith({ board: [b], hand: [{ idx: 0, piece: h0 }, { idx: 1, piece: it }] }));
+    const ctx = ctxFor(
+      privWith({
+        board: [b],
+        hand: [
+          { idx: 0, piece: h0 },
+          { idx: 1, piece: it },
+        ],
+      }),
+    );
     assert.deepEqual(canPlace(ctx, b.uid, { area: 'hand', idx: 5 }), { ok: true, action: 'move' });
     assert.equal(canPlace(ctx, b.uid, { area: 'hand', idx: 0 }).ok, false, 'melee hand unit cannot take the high tile');
-    assert.deepEqual(canPlace(ctx, b.uid, { area: 'hand', idx: 1 }), { ok: true, action: 'move' }, 'withdrawn onto an item slot: the server uses another free slot');
-    assert.deepEqual(canPlace(ctx, h0.uid, { area: 'hand', idx: 1 }), { ok: true, action: 'swap' }, 'hand ↔ hand swap with an item');
+    assert.deepEqual(
+      canPlace(ctx, b.uid, { area: 'hand', idx: 1 }),
+      { ok: true, action: 'move' },
+      'withdrawn onto an item slot: the server uses another free slot',
+    );
+    assert.deepEqual(
+      canPlace(ctx, h0.uid, { area: 'hand', idx: 1 }),
+      { ok: true, action: 'swap' },
+      'hand ↔ hand swap with an item',
+    );
     assert.equal(canPlace(ctx, h0.uid, { area: 'hand', idx: 0 }).code, 'ALREADY');
     assert.equal(canPlace(ctx, h0.uid, { area: 'hand', idx: 10 }).ok, false);
     assert.equal(canPlace(ctx, h0.uid, { area: 'hand', idx: -1 }).ok, false);
@@ -529,7 +787,9 @@ describe('placement mirror (canPlace)', () => {
   test('summoner withdrawal: freed space does not bypass an illegal chess swap', () => {
     const b = { ...piece('chess_char_2_02_a'), row: 10, col: 4 };
     const stack = { uid: ++uid, kind: 'token', id: 'token_10000_silent_healrb', ownerUid: b.uid, count: 1 };
-    const ctx = ctxFor(privWith({ board: [b], hand: [piece(MELEE), ...Array.from({ length: 8 }, () => item(EQUIP)), stack] }));
+    const ctx = ctxFor(
+      privWith({ board: [b], hand: [piece(MELEE), ...Array.from({ length: 8 }, () => item(EQUIP)), stack] }),
+    );
     const to = { area: 'hand', idx: 0 };
     assert.equal(canPlace(ctx, b.uid, to).code, 'BAD_TILE');
     assert.equal(dropIntent(ctx, b.uid, to), null);
@@ -540,15 +800,32 @@ describe('placement mirror (canPlace)', () => {
     const tok = { uid: ++uid, kind: 'token', id: 'token_10028_vigil_wolf', count: 1, row: 9, col: 4 };
     const eq = item(EQUIP);
     const art = item(MAGIC);
-    const ctx = ctxFor(privWith({ board: [b, tok], hand: [{ idx: 0, piece: hChess }, { idx: 1, piece: eq }, { idx: 2, piece: art }] }));
+    const ctx = ctxFor(
+      privWith({
+        board: [b, tok],
+        hand: [
+          { idx: 0, piece: hChess },
+          { idx: 1, piece: eq },
+          { idx: 2, piece: art },
+        ],
+      }),
+    );
     assert.deepEqual(canPlace(ctx, eq.uid, { area: 'board', row: 9, col: 3 }), { ok: true, action: 'equip' });
     assert.deepEqual(canPlace(ctx, eq.uid, { area: 'hand', idx: 0 }), { ok: true, action: 'equip' });
     assert.equal(canPlace(ctx, eq.uid, { area: 'board', row: 9, col: 4 }).ok, false, 'tokens cannot carry items');
     assert.equal(canPlace(ctx, eq.uid, { area: 'board', row: 9, col: 5 }).ok, false, 'empty tile');
-    assert.deepEqual(canPlace(ctx, eq.uid, { area: 'hand', idx: 7 }), { ok: true, action: 'move' }, 'rearranging the hand');
+    assert.deepEqual(
+      canPlace(ctx, eq.uid, { area: 'hand', idx: 7 }),
+      { ok: true, action: 'move' },
+      'rearranging the hand',
+    );
     assert.deepEqual(canPlace(ctx, art.uid, { area: 'board', row: 11, col: 6 }), { ok: true, action: 'art' });
     assert.equal(canPlace(ctx, art.uid, { area: 'hand', idx: 0 }).ok, false, 'arts are not equipped');
-    assert.deepEqual(canPlace(ctx, art.uid, { area: 'hand', idx: 1 }), { ok: true, action: 'swap' }, 'item ↔ item swap in the hand');
+    assert.deepEqual(
+      canPlace(ctx, art.uid, { area: 'hand', idx: 1 }),
+      { ok: true, action: 'swap' },
+      'item ↔ item swap in the hand',
+    );
   });
   test('信标 is not a legal drop on a 自选 operator; a hammer still is (GitHub #913)', () => {
     const diy = { ...piece('chess_char_5_diy1_a'), row: 9, col: 3 };
@@ -556,7 +833,11 @@ describe('placement mirror (canPlace)', () => {
     const beacon = item('chess_item_5_04_e_a');
     const hammer = item(EQUIP);
     const ctx = ctxFor(privWith({ board: [diy, normal], hand: [beacon, hammer] }));
-    assert.deepEqual(canPlace(ctx, beacon.uid, { area: 'board', row: 9, col: 3 }), { ok: false, code: 'BAD_TARGET', reason: '无法装备给自选干员' });
+    assert.deepEqual(canPlace(ctx, beacon.uid, { area: 'board', row: 9, col: 3 }), {
+      ok: false,
+      code: 'BAD_TARGET',
+      reason: '无法装备给自选干员',
+    });
     assert.equal(dropIntent(ctx, beacon.uid, { area: 'board', row: 9, col: 3 }), null);
     assert.deepEqual(canPlace(ctx, beacon.uid, { area: 'board', row: 9, col: 4 }), { ok: true, action: 'equip' });
     assert.deepEqual(canPlace(ctx, hammer.uid, { area: 'board', row: 9, col: 3 }), { ok: true, action: 'equip' });
@@ -580,24 +861,48 @@ describe('placement mirror (canPlace)', () => {
     const { validateC2S } = await import('../../shared/protocol.js');
     // two OTHER items equipped (an identical copy would merge with the incoming one instead: no replacement — see
     // test/ui/leftovers.test.js)
-    const b = { ...piece(MELEE), row: 9, col: 3, items: [{ uid: 900, id: 'chess_item_1_02_e_a' }, { uid: 901, id: 'chess_item_1_05_e_a' }] };
+    const b = {
+      ...piece(MELEE),
+      row: 9,
+      col: 3,
+      items: [
+        { uid: 900, id: 'chess_item_1_02_e_a' },
+        { uid: 901, id: 'chess_item_1_05_e_a' },
+      ],
+    };
     const h = piece(RANGED);
     const eq = item(EQUIP);
     const art = item(MAGIC);
-    const ctx = ctxFor(privWith({ board: [b], hand: [{ idx: 0, piece: h }, { idx: 1, piece: eq }, { idx: 2, piece: art }] }));
+    const ctx = ctxFor(
+      privWith({
+        board: [b],
+        hand: [
+          { idx: 0, piece: h },
+          { idx: 1, piece: eq },
+          { idx: 2, piece: art },
+        ],
+      }),
+    );
     const mv = dropIntent(ctx, h.uid, { area: 'board', row: 10, col: 4 });
     assert.deepEqual(mv, { t: 'g.move', fields: { uid: h.uid, to: { area: 'board', row: 10, col: 4 } } });
     const back = dropIntent(ctx, b.uid, { area: 'hand', idx: 6 });
     assert.deepEqual(back.fields.to, { area: 'hand', idx: 6 });
     const eqI = dropIntent(ctx, eq.uid, { area: 'board', row: 9, col: 3 });
-    assert.equal(eqI.t, 'g.equip'); assert.equal(eqI.confirmReplace, true, '2 items equipped ⇒ confirm');
+    assert.equal(eqI.t, 'g.equip');
+    assert.equal(eqI.confirmReplace, true, '2 items equipped ⇒ confirm');
     const eqH = dropIntent(ctx, eq.uid, { area: 'hand', idx: 0 });
     assert.equal(eqH.confirmReplace, false);
-    const consumable = Object.values(items).find((x) => x.itemType === 'EQUIP' && String(x.kind).startsWith('consume_on_equip'));
+    const consumable = Object.values(items).find(
+      (x) => x.itemType === 'EQUIP' && String(x.kind).startsWith('consume_on_equip'),
+    );
     const cons = item(consumable.id);
     const ctxC = ctxFor(privWith({ board: [b], hand: [{ idx: 3, piece: cons }] }));
     // consumed on equip: a full carrier still replaces first (GitHub #263, test/ui/leftovers.test.js)
-    assert.equal(dropIntent(ctxC, cons.uid, { area: 'board', row: 9, col: 3 }).confirmReplace, true, 'consumed on equip: still replaces on a full carrier');
+    assert.equal(
+      dropIntent(ctxC, cons.uid, { area: 'board', row: 9, col: 3 }).confirmReplace,
+      true,
+      'consumed on equip: still replaces on a full carrier',
+    );
     const ar = dropIntent(ctx, art.uid, { area: 'board', row: 12, col: 6 });
     assert.deepEqual(ar, { t: 'g.art', fields: { itemUid: art.uid, row: 12, col: 6 } });
     for (const i of [mv, back, eqI, eqH, ar]) assert.equal(validateC2S({ t: i.t, ...i.fields }), null, i.t);
@@ -605,18 +910,38 @@ describe('placement mirror (canPlace)', () => {
     assert.equal(dropIntent(ctx, h.uid, { area: 'outside', clientX: 1, clientY: 1 }), null);
   });
   test('indexPieces tolerates junk', () => {
-    const m = indexPieces({ board: [null, { uid: 'x' }, { uid: 5, row: 9, col: 3, kind: 'chess' }], hand: 'nope', temp: [undefined] });
+    const m = indexPieces({
+      board: [null, { uid: 'x' }, { uid: 5, row: 9, col: 3, kind: 'chess' }],
+      hand: 'nope',
+      temp: [undefined],
+    });
     assert.equal(m.size, 1);
     assert.equal(indexPieces(null).size, 0);
   });
 });
 
 describe('drafts', () => {
-  const players = [{ playerId: 'a', seat: 0 }, { playerId: 'b', seat: 1 }, { playerId: 'c', seat: 2 }];
+  const players = [
+    { playerId: 'a', seat: 0 },
+    { playerId: 'b', seat: 1 },
+    { playerId: 'c', seat: 2 },
+  ];
   test('heldDraftPub: the draft as it ended — the last picks plus the players’ bandId, no turn, no countdown', () => {
-    const last = { phase: 'BAND_DRAFT', round: 0, deadline: 99, players: [{ playerId: 'a' }, { playerId: 'b' }],
-      draft: { order: ['a', 'b'], turn: 1, picks: { a: 'band_x' }, turnDeadline: 99, skipsLeft: { a: 1 } } };
-    const now = { phase: 'BATTLE_CHECK', round: 1, players: [{ playerId: 'a', bandId: 'band_x' }, { playerId: 'b', bandId: 'band_y' }] };
+    const last = {
+      phase: 'BAND_DRAFT',
+      round: 0,
+      deadline: 99,
+      players: [{ playerId: 'a' }, { playerId: 'b' }],
+      draft: { order: ['a', 'b'], turn: 1, picks: { a: 'band_x' }, turnDeadline: 99, skipsLeft: { a: 1 } },
+    };
+    const now = {
+      phase: 'BATTLE_CHECK',
+      round: 1,
+      players: [
+        { playerId: 'a', bandId: 'band_x' },
+        { playerId: 'b', bandId: 'band_y' },
+      ],
+    };
     const h = heldDraftPub(last, now);
     assert.equal(h.phase, 'BAND_DRAFT', 'still the draft for the draft screen');
     assert.deepEqual(h.draft.picks, { a: 'band_x', b: 'band_y' });
@@ -627,24 +952,42 @@ describe('drafts', () => {
     assert.equal(h.players, now.players);
     const d = normalizeDraft(h.draft, h.players);
     assert.equal(d.turnPid, null);
-    assert.ok(d.order.every((pid) => d.picks.has(pid)), 'every pick in');
+    assert.ok(
+      d.order.every((pid) => d.picks.has(pid)),
+      'every pick in',
+    );
     assert.deepEqual(last.draft.picks, { a: 'band_x' }, 'the snapshot is left as it was');
   });
 
   test('normalizeDraft: index or id turn, object or array picks', () => {
     const d1 = normalizeDraft({ order: ['c', 'a', 'b'], turn: 1, picks: { c: 'band_x' } }, players);
-    assert.equal(d1.turnPid, 'a'); assert.equal(d1.picks.get('c'), 'band_x'); assert.equal(d1.done, false);
+    assert.equal(d1.turnPid, 'a');
+    assert.equal(d1.picks.get('c'), 'band_x');
+    assert.equal(d1.done, false);
     const d2 = normalizeDraft({ order: ['c', 'a'], turn: 'c', picks: ['band_y', null] }, players);
-    assert.equal(d2.turnPid, 'c'); assert.equal(d2.picks.get('c'), 'band_y'); assert.equal(d2.picks.has('a'), false);
+    assert.equal(d2.turnPid, 'c');
+    assert.equal(d2.picks.get('c'), 'band_y');
+    assert.equal(d2.picks.has('a'), false);
     const d3 = normalizeDraft({ picks: [{ playerId: 'a', bandId: 'z' }], skipsLeft: { a: 0 } }, players);
-    assert.deepEqual(d3.order, ['a', 'b', 'c']); assert.equal(d3.picks.get('a'), 'z'); assert.equal(d3.skipsLeft.get('a'), 0);
+    assert.deepEqual(d3.order, ['a', 'b', 'c']);
+    assert.equal(d3.picks.get('a'), 'z');
+    assert.equal(d3.skipsLeft.get('a'), 0);
     const d4 = normalizeDraft(null, []);
-    assert.equal(d4.turnPid, null); assert.equal(d4.done, false);
+    assert.equal(d4.turnPid, null);
+    assert.equal(d4.done, false);
     assert.equal(normalizeDraft({ order: ['a'], turn: 5 }).turnPid, null, 'out-of-range index');
     assert.equal(normalizeDraft({ order: ['a'], picks: { a: 'q' } }).done, true);
   });
   test('normalizeSp: picks map, array, takenBy; turn', () => {
-    const sp = normalizeSp({ family: 'bounty', cards: ['e1', { effectId: 'e2' }, { itemId: 'i3', takenBy: 'c' }, 7], turn: 'a', picks: { b: 0 } }, players);
+    const sp = normalizeSp(
+      {
+        family: 'bounty',
+        cards: ['e1', { effectId: 'e2' }, { itemId: 'i3', takenBy: 'c' }, 7],
+        turn: 'a',
+        picks: { b: 0 },
+      },
+      players,
+    );
     assert.equal(sp.cards.length, 4);
     assert.equal(sp.cards[0].id, 'e1');
     assert.equal(sp.cards[0].takenBy, 'b');
@@ -652,17 +995,41 @@ describe('drafts', () => {
     assert.equal(sp.pickOf.get('c'), 2);
     assert.equal(sp.turnPid, 'a');
     assert.equal(sp.pickedCount, 2);
-    const sp2 = normalizeSp({ cards: [{}, {}], order: ['b', 'a'], turn: 0, picks: [{ playerId: 'b', idx: 1 }, { playerId: 'x', idx: 9 }] }, players);
-    assert.equal(sp2.turnPid, 'b'); assert.equal(sp2.cards[1].takenBy, 'b'); assert.equal(sp2.pickOf.has('x'), false);
+    const sp2 = normalizeSp(
+      {
+        cards: [{}, {}],
+        order: ['b', 'a'],
+        turn: 0,
+        picks: [
+          { playerId: 'b', idx: 1 },
+          { playerId: 'x', idx: 9 },
+        ],
+      },
+      players,
+    );
+    assert.equal(sp2.turnPid, 'b');
+    assert.equal(sp2.cards[1].takenBy, 'b');
+    assert.equal(sp2.pickOf.has('x'), false);
     assert.equal(normalizeSp(null), null);
     assert.equal(normalizeSp({ cards: new Array(9).fill({}) }).cards.length, 6, 'at most 6 cards');
   });
   test('personal choice: only the living recipient in the current PREP, independent of the public draft', () => {
     const pub = { phase: PHASE.PREP, round: 14, sp: { family: 'supply', cards: ['global'] } };
-    const priv = { playerId: 'a', alive: true, canReady: false, temp: [], personalChoice: {
-      id: 'seed.choice.3', round: 14, sourceItemId: 'chess_item_6_03_m',
-      cards: [{ id: 'e1', kind: 'bounty', name: '战术特训', coin: 2 }, { id: 'e2', kind: 'bounty' }],
-    } };
+    const priv = {
+      playerId: 'a',
+      alive: true,
+      canReady: false,
+      temp: [],
+      personalChoice: {
+        id: 'seed.choice.3',
+        round: 14,
+        sourceItemId: 'chess_item_6_03_m',
+        cards: [
+          { id: 'e1', kind: 'bounty', name: '战术特训', coin: 2 },
+          { id: 'e2', kind: 'bounty' },
+        ],
+      },
+    };
     const before = JSON.stringify({ pub, priv });
     const sp = normalizePersonalChoice(pub, priv, 'a');
     assert.equal(sp.id, priv.personalChoice.id);
@@ -670,13 +1037,17 @@ describe('drafts', () => {
     assert.equal(sp.name, '教鞭 · 战术特训');
     assert.equal(sp.turnPid, 'a');
     assert.equal(sp.pickOf.size, 0);
-    assert.deepEqual(sp.cards.map((c) => c.idx), [0, 1]);
+    assert.deepEqual(
+      sp.cards.map((c) => c.idx),
+      [0, 1],
+    );
     assert.ok(sp.cards.every((c) => c.takenBy === null));
     assert.equal(JSON.stringify({ pub, priv }), before);
     assert.equal(shopBlockReason('ready', { priv, editable: true }), '请先完成教鞭选择');
     assert.equal(shopBlockReason('ready', { priv: { ...priv, temp: [{}] }, editable: true }), '请先完成教鞭选择');
     assert.match(shopBlockReason('ready', { priv: { ...priv, personalChoice: null }, editable: true }), /临时整备区/);
-    for (const phase of [PHASE.SP_DRAFT, PHASE.COMBAT, PHASE.ROUND_START]) assert.equal(normalizePersonalChoice({ ...pub, phase }, priv, 'a'), null);
+    for (const phase of [PHASE.SP_DRAFT, PHASE.COMBAT, PHASE.ROUND_START])
+      assert.equal(normalizePersonalChoice({ ...pub, phase }, priv, 'a'), null);
     assert.equal(normalizePersonalChoice(pub, null, 'a'), null, 'spectator has no private state');
     assert.equal(normalizePersonalChoice(pub, priv, 'b'), null);
     assert.equal(normalizePersonalChoice(pub, { ...priv, alive: false }, 'a'), null);
@@ -688,11 +1059,17 @@ describe('drafts', () => {
 describe('fields, players, emotes', () => {
   const pub = {
     players: [{ playerId: 'p2', seat: 1, name: 'B' }, { playerId: 'p1', seat: 0, name: 'A', fieldId: 'n:p1' }, null],
-    fields: [{ fieldId: 'n:p1', kind: 'normal', players: ['p1'], live: true }, { fieldId: 'n:p2', kind: 'normal', players: ['p2'], live: true },
-      { fieldId: 'u', kind: 'unite', players: ['p2'], live: false }],
+    fields: [
+      { fieldId: 'n:p1', kind: 'normal', players: ['p1'], live: true },
+      { fieldId: 'n:p2', kind: 'normal', players: ['p2'], live: true },
+      { fieldId: 'u', kind: 'unite', players: ['p2'], live: false },
+    ],
   };
   test('sortedPlayers by seat, junk dropped', () => {
-    assert.deepEqual(sortedPlayers(pub).map((p) => p.playerId), ['p1', 'p2']);
+    assert.deepEqual(
+      sortedPlayers(pub).map((p) => p.playerId),
+      ['p1', 'p2'],
+    );
     assert.deepEqual(sortedPlayers(null), []);
   });
   test('cycleField wraps over live fields only', () => {
@@ -709,35 +1086,81 @@ describe('fields, players, emotes', () => {
     assert.equal(fieldLabel({ fieldId: 'b2', kind: 'boss', players: ['p2'] }, pub, 'p1'), 'B');
     assert.equal(fieldLabel({ fieldId: 'u', kind: 'unite', players: ['p2'] }, pub, 'p1'), '联防阵地');
     assert.equal(homeFieldId(pub, 'p1'), 'n:p1');
-    assert.equal(homeFieldId({ ...pub, fields: [{ fieldId: 'b1', kind: 'boss', players: ['p1'], live: true }] }, 'p1'), 'b1');
+    assert.equal(
+      homeFieldId({ ...pub, fields: [{ fieldId: 'b1', kind: 'boss', players: ['p1'], live: true }] }, 'p1'),
+      'b1',
+    );
     assert.equal(homeFieldId({}, 'zz'), 'n:zz');
   });
   test('activeBubbles keeps the newest emote per player within ttl', () => {
     const now = 10_000;
-    const m = activeBubbles([{ seq: 1, playerId: 'a', id: 'hello', at: 8_000 }, { seq: 2, playerId: 'a', id: 'thanks', at: 9_000 },
-      { seq: 3, playerId: 'b', id: 'wow', at: 5_000 }, null], now, 3000);
-    assert.equal(m.get('a').id, 'thanks'); assert.equal(m.has('b'), false);
+    const m = activeBubbles(
+      [
+        { seq: 1, playerId: 'a', id: 'hello', at: 8_000 },
+        { seq: 2, playerId: 'a', id: 'thanks', at: 9_000 },
+        { seq: 3, playerId: 'b', id: 'wow', at: 5_000 },
+        null,
+      ],
+      now,
+      3000,
+    );
+    assert.equal(m.get('a').id, 'thanks');
+    assert.equal(m.has('b'), false);
     assert.equal(activeBubbles(undefined, now).size, 0);
   });
 });
 
 describe('enemies, HUD, stats', () => {
-  const enemies = { e1: { name: '甲', rank: 'NORMAL', stats: { motion: 'WALK' } }, e2: { name: '乙', rank: 'ELITE', acTypes: ['FLY'], stats: { motion: 'FLY' } }, e3: { name: '丙', rank: 'BOSS' } };
+  const enemies = {
+    e1: { name: '甲', rank: 'NORMAL', stats: { motion: 'WALK' } },
+    e2: { name: '乙', rank: 'ELITE', acTypes: ['FLY'], stats: { motion: 'FLY' } },
+    e3: { name: '丙', rank: 'BOSS' },
+  };
   test('groupEnemies merges and orders boss → bounty → elite → normal', () => {
-    const rows = groupEnemies([{ enemyKey: 'e1', count: 3 }, { enemyKey: 'e1', count: 2 }, { enemyKey: 'e2', count: 1 }, { enemyKey: 'e3', count: 1, tag: 'boss' },
-      { enemyKey: 'e1', count: 1, tag: 'bounty' }, { bogus: 1 }, null], (k) => enemies[k]);
-    assert.deepEqual(rows.map((r) => `${r.enemyKey}:${r.tag}:${r.count}`), ['e3:boss:1', 'e1:bounty:1', 'e2:null:1', 'e1:null:5']);
-    assert.equal(rows[2].fly, true); assert.deepEqual(rows[2].acTypes, ['FLY']);
+    const rows = groupEnemies(
+      [
+        { enemyKey: 'e1', count: 3 },
+        { enemyKey: 'e1', count: 2 },
+        { enemyKey: 'e2', count: 1 },
+        { enemyKey: 'e3', count: 1, tag: 'boss' },
+        { enemyKey: 'e1', count: 1, tag: 'bounty' },
+        { bogus: 1 },
+        null,
+      ],
+      (k) => enemies[k],
+    );
+    assert.deepEqual(
+      rows.map((r) => `${r.enemyKey}:${r.tag}:${r.count}`),
+      ['e3:boss:1', 'e1:bounty:1', 'e2:null:1', 'e1:null:5'],
+    );
+    assert.equal(rows[2].fly, true);
+    assert.deepEqual(rows[2].acTypes, ['FLY']);
     assert.equal(groupEnemies([{ enemyKey: 'x', count: -4 }])[0].count, 1);
   });
   test('factionTypes accepts strings and objects', () => {
-    assert.deepEqual(factionTypes(['FLY', { type: 'TIMES' }, { id: 'SPECIAL' }, 'FLY', 3, null]), ['FLY', 'TIMES', 'SPECIAL']);
+    assert.deepEqual(factionTypes(['FLY', { type: 'TIMES' }, { id: 'SPECIAL' }, 'FLY', 3, null]), [
+      'FLY',
+      'TIMES',
+      'SPECIAL',
+    ]);
   });
   test('snapHud / bossFrac', () => {
-    assert.deepEqual(snapHud({ killed: 3, total: 9, dp: 20 }), { killed: 3, resolved: 3, total: 9, dp: 20, boss: null });
+    assert.deepEqual(snapHud({ killed: 3, total: 9, dp: 20 }), {
+      killed: 3,
+      resolved: 3,
+      total: 9,
+      dp: 20,
+      boss: null,
+    });
     // the capsule's numerator: the field's own enemies knocked out or leaked (a runtime split / summon knocked down
     // counts in `killed` only, so the two may differ — 5/9 down but 3/9 of the round's own list resolved)
-    assert.deepEqual(snapHud({ killed: 5, resolved: 3, total: 9, dp: 20 }), { killed: 5, resolved: 3, total: 9, dp: 20, boss: null });
+    assert.deepEqual(snapHud({ killed: 5, resolved: 3, total: 9, dp: 20 }), {
+      killed: 5,
+      resolved: 3,
+      total: 9,
+      dp: 20,
+      boss: null,
+    });
     assert.deepEqual(snapHud({ boss: { hp: 50, max: 200 } }).boss, { hp: 50, max: 200 });
     assert.equal(snapHud(null), null);
     assert.equal(bossFrac({ hp: 50, max: 200 }), 0.25);
@@ -754,8 +1177,14 @@ describe('enemies, HUD, stats', () => {
     assert.equal(fmtNum(2_310_000), '231万');
     assert.equal(fmtNum(150_000), '15.0万');
     assert.equal(fmtNum('x'), '—');
-    const box = rangeGridBox([[1, 0], [0, 1], [-1, 2]]);
-    assert.equal(box.rows, 3); assert.equal(box.cols, 3); assert.ok(box.cells.has('0,1'));
+    const box = rangeGridBox([
+      [1, 0],
+      [0, 1],
+      [-1, 2],
+    ]);
+    assert.equal(box.rows, 3);
+    assert.equal(box.cols, 3);
+    assert.ok(box.cells.has('0,1'));
     const mir = rangeGridBox([[0, 2]], true);
     assert.ok(mir.cells.has('0,-2'));
     assert.equal(rangeGridBox(null).cells.size, 0);
@@ -787,7 +1216,11 @@ describe('keyboard & settings', () => {
     assert.equal(shortcutFor({ key: 'r', repeat: true }), null);
     assert.equal(shortcutFor({ key: 'Escape', repeat: true }), 'escape');
     assert.equal(shortcutFor({ key: 'r', target: { tagName: 'input' } }), null);
-    assert.equal(shortcutFor({ key: ' ', code: 'Space', target: { tagName: 'BUTTON' } }), 'ready', 'space readies even with a HUD button focused');
+    assert.equal(
+      shortcutFor({ key: ' ', code: 'Space', target: { tagName: 'BUTTON' } }),
+      'ready',
+      'space readies even with a HUD button focused',
+    );
     assert.equal(shortcutFor({ key: ' ', code: 'Space', target: { tagName: 'TEXTAREA' } }), null);
     assert.equal(shortcutFor({ key: 'd', target: { tagName: 'DIV', isContentEditable: true } }), null);
     assert.equal(shortcutFor({ key: 'z' }), null);
@@ -795,20 +1228,60 @@ describe('keyboard & settings', () => {
   });
   test('sanitizeSettings', () => {
     assert.deepEqual(sanitizeSettings(null), { ...DEFAULT_SETTINGS });
-    assert.deepEqual(sanitizeSettings({ bgm: 3, sfx: -1, voice: 2, muted: 'yes', damageNumbers: false, quality: 'ultra' }),
-      { bgm: 1, sfx: 0, voice: 1, voiceLang: 'cn', voiceNative: false, voiceOverrides: {}, muted: false, damageNumbers: false, officialDamageNumbers: false, ammoEnergyCount: false, fullscreenWakeLock: false, bondTimers: false, combatMetrics: false, prepDeployFold: true, quality: 'high', officialFx: 'auto', otherSkins: true, textSize: 'sm', uiTheme: '', themeMotion: true, keys: { ...DEFAULT_SETTINGS.keys } },
-      'a saved profile without `keys` (before 0.2.0) gets the default key map (test/ui/feedback5-hotkeys.test.js)');
+    assert.deepEqual(
+      sanitizeSettings({ bgm: 3, sfx: -1, voice: 2, muted: 'yes', damageNumbers: false, quality: 'ultra' }),
+      {
+        bgm: 1,
+        sfx: 0,
+        voice: 1,
+        voiceLang: 'cn',
+        voiceNative: false,
+        voiceOverrides: {},
+        muted: false,
+        damageNumbers: false,
+        officialDamageNumbers: false,
+        ammoEnergyCount: false,
+        fullscreenWakeLock: false,
+        bondTimers: false,
+        combatMetrics: false,
+        prepDeployFold: true,
+        quality: 'high',
+        officialFx: 'auto',
+        otherSkins: true,
+        textSize: 'sm',
+        uiTheme: '',
+        themeMotion: true,
+        keys: { ...DEFAULT_SETTINGS.keys },
+      },
+      'a saved profile without `keys` (before 0.2.0) gets the default key map (test/ui/feedback5-hotkeys.test.js)',
+    );
     // 主题动画 (§37.144): on by default; only `false` turns the official packs' tweens still
     assert.equal(DEFAULT_SETTINGS.themeMotion, true);
-    assert.equal(sanitizeSettings({ bgm: 0.5 }).themeMotion, true, 'a profile saved before the switch keeps the animations');
+    assert.equal(
+      sanitizeSettings({ bgm: 0.5 }).themeMotion,
+      true,
+      'a profile saved before the switch keeps the animations',
+    );
     assert.equal(sanitizeSettings({ themeMotion: false }).themeMotion, false);
     assert.equal(sanitizeSettings({ themeMotion: 0 }).themeMotion, true);
     // 显示其他玩家的皮肤 (docs/SKINS.md): on by default, and off only when the profile says so
     assert.equal(DEFAULT_SETTINGS.otherSkins, true);
-    assert.equal(sanitizeSettings({ bgm: 0.5 }).otherSkins, true, 'a profile saved before the switch draws other players\' skins');
+    assert.equal(
+      sanitizeSettings({ bgm: 0.5 }).otherSkins,
+      true,
+      "a profile saved before the switch draws other players' skins",
+    );
     assert.equal(sanitizeSettings({ otherSkins: false }).otherSkins, false);
-    assert.equal(sanitizeSettings({ otherSkins: 'no' }).otherSkins, true, 'only `false` turns it off (the renderer reads it the same way)');
-    assert.equal(sanitizeSettings({ bgm: 0.5 }).voice, DEFAULT_SETTINGS.voice, 'a saved profile without `voice` gets the default');
+    assert.equal(
+      sanitizeSettings({ otherSkins: 'no' }).otherSkins,
+      true,
+      'only `false` turns it off (the renderer reads it the same way)',
+    );
+    assert.equal(
+      sanitizeSettings({ bgm: 0.5 }).voice,
+      DEFAULT_SETTINGS.voice,
+      'a saved profile without `voice` gets the default',
+    );
     // 语音语言: 中文 by default. en / kr are dubs (0.3.0); anything else, including the per-operator 'native', stays 中文.
     assert.equal(DEFAULT_SETTINGS.voiceLang, 'cn');
     assert.equal(DEFAULT_SETTINGS.voiceNative, false);
@@ -827,7 +1300,8 @@ describe('keyboard & settings', () => {
     assert.equal(sanitizeSettings({ voiceLang: 'en' }).voiceLang, 'en');
     assert.equal(sanitizeSettings({ voiceLang: 'kr' }).voiceLang, 'kr');
     assert.equal(sanitizeSettings({ voiceNative: true }).voiceNative, true);
-    for (const bad of ['native', 'JP', 'ja', 1, null]) assert.equal(sanitizeSettings({ voiceLang: bad }).voiceLang, 'cn', String(bad));
+    for (const bad of ['native', 'JP', 'ja', 1, null])
+      assert.equal(sanitizeSettings({ voiceLang: bad }).voiceLang, 'cn', String(bad));
     assert.equal(sanitizeSettings(null).uiTheme, '');
     assert.equal(sanitizeSettings({ uiTheme: 'iron-fan' }).uiTheme, 'iron-fan');
     assert.equal(sanitizeSettings({ uiTheme: 'terminal' }).uiTheme, '', 'the built-in id is stored as empty');
@@ -840,8 +1314,10 @@ describe('keyboard & settings', () => {
     for (const profile of [null, undefined, {}, { bgm: 0.5 }, { fullscreenWakeLock: undefined }]) {
       assert.equal(sanitizeSettings(profile).fullscreenWakeLock, false);
     }
-    for (const value of [true, false]) assert.equal(sanitizeSettings({ fullscreenWakeLock: value }).fullscreenWakeLock, value);
-    for (const value of ['true', 1, null, {}, []]) assert.equal(sanitizeSettings({ fullscreenWakeLock: value }).fullscreenWakeLock, false);
+    for (const value of [true, false])
+      assert.equal(sanitizeSettings({ fullscreenWakeLock: value }).fullscreenWakeLock, value);
+    for (const value of ['true', 1, null, {}, []])
+      assert.equal(sanitizeSettings({ fullscreenWakeLock: value }).fullscreenWakeLock, false);
   });
   test('the old combat wake lock preference never enables fullscreen wake lock', () => {
     assert.equal(Object.hasOwn(DEFAULT_SETTINGS, 'screenWakeLock'), false);
@@ -860,17 +1336,40 @@ describe('keyboard & settings', () => {
 
 describe('result', () => {
   test('normalizeResult fills from m.public and sorts by seat', () => {
-    const pub = { lastRound: 14, difficulty: 'HARD', players: [{ playerId: 'b', seat: 1, name: 'B', lp: 4, bandId: 'band_x' }, { playerId: 'a', seat: 0, name: 'A' }] };
-    const r = normalizeResult({ victory: true, roundsPassed: 14, players: [{ playerId: 'b', title: 'comment_2', lineup: [{ id: 'c1' }], stats: { kills: 3 } }, { playerId: 'a', title: { id: 'comment_1', name: '卫戍之星' } }, null] }, pub);
+    const pub = {
+      lastRound: 14,
+      difficulty: 'HARD',
+      players: [
+        { playerId: 'b', seat: 1, name: 'B', lp: 4, bandId: 'band_x' },
+        { playerId: 'a', seat: 0, name: 'A' },
+      ],
+    };
+    const r = normalizeResult(
+      {
+        victory: true,
+        roundsPassed: 14,
+        players: [
+          { playerId: 'b', title: 'comment_2', lineup: [{ id: 'c1' }], stats: { kills: 3 } },
+          { playerId: 'a', title: { id: 'comment_1', name: '卫戍之星' } },
+          null,
+        ],
+      },
+      pub,
+    );
     assert.equal(r.victory, true);
-    assert.deepEqual(r.players.map((p) => p.playerId), ['a', 'b']);
+    assert.deepEqual(
+      r.players.map((p) => p.playerId),
+      ['a', 'b'],
+    );
     assert.equal(r.players[1].bandId, 'band_x');
     assert.equal(r.players[1].lp, 4);
     assert.deepEqual(r.players[1].title, { id: 'comment_2' });
     assert.equal(r.players[0].title.name, '卫戍之星');
     assert.equal(r.difficulty, 'HARD');
     const empty = normalizeResult(null, null);
-    assert.equal(empty.victory, false); assert.deepEqual(empty.players, []); assert.equal(empty.lastRound, 14);
+    assert.equal(empty.victory, false);
+    assert.deepEqual(empty.players, []);
+    assert.equal(empty.lastRound, 14);
     assert.equal(normalizeResult({ players: [{ playerId: 'x', roundsPassed: 9 }] }, null).roundsPassed, 9);
   });
 });
@@ -888,13 +1387,20 @@ describe('prepCamera (research 09 §1.2: the Final Assault prep on the own half 
     const players = [pl('d', 3), pl('a', 0), pl('c', 2), pl('b', 1)];
     for (const round of [14, 15]) {
       const sides = Object.fromEntries(players.map((p) => [p.playerId, prepCamera(pub(round, players), p.playerId)]));
-      assert.deepEqual(Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, `${v.kind}:${v.opts.side}`])),
-        { a: 'bossPrep:L', b: 'bossPrep:R', c: 'bossPrep:L', d: 'bossPrep:R' });
+      assert.deepEqual(Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, `${v.kind}:${v.opts.side}`])), {
+        a: 'bossPrep:L',
+        b: 'bossPrep:R',
+        c: 'bossPrep:L',
+        d: 'bossPrep:R',
+      });
     }
     // Legacy servers closed the ordered pairs up when somebody left; new servers publish bossPairs explicitly.
     const left = [pl('a', 0), pl('b', 1, false), pl('c', 2), pl('d', 3)];
     const groups = [[left[0], left[2]], [left[3]]];
-    for (const g of groups) g.forEach((p, j) => assert.equal(prepCamera(pub(14, left), p.playerId).opts.side, j === 1 ? 'R' : 'L', p.playerId));
+    for (const g of groups)
+      g.forEach((p, j) =>
+        assert.equal(prepCamera(pub(14, left), p.playerId).opts.side, j === 1 ? 'R' : 'L', p.playerId),
+      );
     assert.equal(prepCamera(pub(14, left), 'c').opts.side, 'R', 'c moves up to the right half');
     assert.equal(prepCamera(pub(14, left), 'b').kind, 'prep', 'an eliminated player has no half');
     // solo / a lone last player: the left half
@@ -906,18 +1412,42 @@ describe('prepCamera (research 09 §1.2: the Final Assault prep on the own half 
 // that tile — the highlighted tile; nothing is retargeted to a sprite drawn over another tile any more
 describe('equipment dropped on a tile goes to the unit on it', () => {
   test('the operator on the drop tile (board or bench), not the one whose head is drawn there; an empty tile says why', () => {
-    const front = { ...piece(RANGED), row: 9, col: 3 }, behind = { ...piece(RANGED), row: 10, col: 3 };
+    const front = { ...piece(RANGED), row: 9, col: 3 },
+      behind = { ...piece(RANGED), row: 10, col: 3 };
     const onBench = piece(RANGED);
-    const eq = item(EQUIP), art = item(MAGIC);
-    const ctx = ctxFor(privWith({ board: [front, behind], hand: [{ idx: 0, piece: eq }, { idx: 1, piece: art }, { idx: 4, piece: onBench }] }));
-    assert.deepEqual(dropIntent(ctx, eq.uid, { area: 'board', row: 9, col: 3 }).fields, { itemUid: eq.uid, targetUid: front.uid });
-    assert.deepEqual(dropIntent(ctx, eq.uid, { area: 'board', row: 10, col: 3 }).fields, { itemUid: eq.uid, targetUid: behind.uid });
-    assert.deepEqual(dropIntent(ctx, eq.uid, { area: 'hand', idx: 4 }).fields, { itemUid: eq.uid, targetUid: onBench.uid }, 'a bench operator');
+    const eq = item(EQUIP),
+      art = item(MAGIC);
+    const ctx = ctxFor(
+      privWith({
+        board: [front, behind],
+        hand: [
+          { idx: 0, piece: eq },
+          { idx: 1, piece: art },
+          { idx: 4, piece: onBench },
+        ],
+      }),
+    );
+    assert.deepEqual(dropIntent(ctx, eq.uid, { area: 'board', row: 9, col: 3 }).fields, {
+      itemUid: eq.uid,
+      targetUid: front.uid,
+    });
+    assert.deepEqual(dropIntent(ctx, eq.uid, { area: 'board', row: 10, col: 3 }).fields, {
+      itemUid: eq.uid,
+      targetUid: behind.uid,
+    });
+    assert.deepEqual(
+      dropIntent(ctx, eq.uid, { area: 'hand', idx: 4 }).fields,
+      { itemUid: eq.uid, targetUid: onBench.uid },
+      'a bench operator',
+    );
     // the empty tile behind `behind` (where its head is drawn) takes nothing — and the release says why
     assert.equal(dropIntent(ctx, eq.uid, { area: 'board', row: 11, col: 3 }), null);
     assert.equal(dropFailureReason(ctx, eq.uid, { row: 11, col: 3, area: 'board' }), '请将装备拖拽至干员身上');
     // an Art is used on the tile under the pointer itself
-    assert.deepEqual(dropIntent(ctx, art.uid, { area: 'board', row: 11, col: 3 }), { t: 'g.art', fields: { itemUid: art.uid, row: 11, col: 3 } });
+    assert.deepEqual(dropIntent(ctx, art.uid, { area: 'board', row: 11, col: 3 }), {
+      t: 'g.art',
+      fields: { itemUid: art.uid, row: 11, col: 3 },
+    });
   });
 });
 
@@ -942,12 +1472,17 @@ describe('special terrain tip', () => {
     assert.equal(tip.name, '活性源石');
     assert.equal(tip.tag, '特殊地形');
     assert.deepEqual([tip.row, tip.col], [inf.row, inf.col]);
-    assert.match(tip.lines[0], /每秒受到 70 点真实伤害/, 'damage from the stage\'s own bb');
+    assert.match(tip.lines[0], /每秒受到 70 点真实伤害/, "damage from the stage's own bb");
     assert.match(tip.lines[1], /攻击力 \+20%、攻击速度 \+20/);
     assert.match(tip.lines[2], /300 秒/);
     assert.deepEqual(tip.facts, ['可部署', '地面单位可通过']);
     // 沼泽 (战场#06): one 陷入沼泽 layer a second, −5% ASPD (−5% move for enemies), 2 layers at 重量 ≥ 3, 10 at most
-    const mire = terrainInfo(...(() => { const g = at('act2autochess_m02', 'm'); return [g.st, g.row, g.col]; })());
+    const mire = terrainInfo(
+      ...(() => {
+        const g = at('act2autochess_m02', 'm');
+        return [g.st, g.row, g.col];
+      })(),
+    );
     assert.equal(mire.name, '沼泽');
     assert.ok(mire.lines.some((l) => /攻击速度 −5%/.test(l) && /移动速度 −5%/.test(l)));
     assert.ok(mire.lines.some((l) => /重量 ≥ 3 的敌人一次获得 2 层/.test(l)));
@@ -969,7 +1504,12 @@ describe('special terrain tip', () => {
     assert.ok(seaTip.lines.some((l) => /拒绝部署/.test(l)));
     assert.ok(seaTip.facts.includes('不可部署'));
     // the gates and teleports every stage carries (tile_start / tile_end / tile_telin / tile_telout)
-    for (const [glyph, name] of [['S', '红门'], ['E', '蓝门'], ['I', '传送入口'], ['O', '传送出口']]) {
+    for (const [glyph, name] of [
+      ['S', '红门'],
+      ['E', '蓝门'],
+      ['I', '传送入口'],
+      ['O', '传送出口'],
+    ]) {
       const g = at('act1autochess_m04', glyph);
       const t = terrainInfo(g.st, g.row, g.col);
       assert.equal(t.name, name, glyph);
@@ -988,7 +1528,7 @@ describe('special terrain tip', () => {
         const col = st.rows[row].indexOf(glyph);
         if (col >= 0) found = { row, col };
       }
-      if (!found) continue;                       // a glyph this stage does not use says nothing to test
+      if (!found) continue; // a glyph this stage does not use says nothing to test
       assert.equal(terrainInfo(st, found.row, found.col), null, glyph);
     }
     assert.equal(terrainInfo(inf.st, -1, inf.col), null);
@@ -1007,11 +1547,17 @@ describe('special terrain tip', () => {
     assert.equal(terrainInfo({ rows: ['z'], tiles: { z: { tileKey: 'tile_floor', special: null } } }, 0, 0), null);
   });
 
-  test('the facts come from the tile\'s own legend entry; missing terrain parameters never crash', () => {
+  test("the facts come from the tile's own legend entry; missing terrain parameters never crash", () => {
     const stage = {
       rows: ['ih'],
       tiles: {
-        i: { tileKey: 'tile_infection', height: 'LOW', buildable: 'RANGED', groundPassable: false, special: 'infection' },
+        i: {
+          tileKey: 'tile_infection',
+          height: 'LOW',
+          buildable: 'RANGED',
+          groundPassable: false,
+          special: 'infection',
+        },
         h: { tileKey: 'tile_smog', height: 'HIGH', buildable: 'NONE', groundPassable: false, special: 'smog' },
       },
       special: {},
@@ -1021,9 +1567,15 @@ describe('special terrain tip', () => {
     // a stage whose `special` is missing: the mechanism is still explained, just without the stage's numbers
     const bare = { rows: ['ih'], tiles: stage.tiles };
     assert.deepEqual(terrainInfo(bare, 0, 0).lines, ['在其上的我方单位与经过的敌方单位持续受到伤害']);
-    assert.deepEqual(terrainInfo(bare, 0, 1).lines, ['站在排气格栅上的干员不会被敌方的远程攻击选中（效果相当于隐匿）', '但挡住敌人的干员仍会被它攻击到']);
+    assert.deepEqual(terrainInfo(bare, 0, 1).lines, [
+      '站在排气格栅上的干员不会被敌方的远程攻击选中（效果相当于隐匿）',
+      '但挡住敌人的干员仍会被它攻击到',
+    ]);
     // 沼泽 without its parameters falls back to the official template numbers
-    const mire = { rows: ['m'], tiles: { m: { tileKey: 'tile_mire', height: 'LOW', buildable: 'ALL', groundPassable: true, special: 'mire' } } };
+    const mire = {
+      rows: ['m'],
+      tiles: { m: { tileKey: 'tile_mire', height: 'LOW', buildable: 'ALL', groundPassable: true, special: 'mire' } },
+    };
     assert.match(terrainInfo(mire, 0, 0).lines[0], /每 1 秒获得 1 层/);
     assert.match(terrainInfo(mire, 0, 0).lines[2], /最多 10 层/);
   });

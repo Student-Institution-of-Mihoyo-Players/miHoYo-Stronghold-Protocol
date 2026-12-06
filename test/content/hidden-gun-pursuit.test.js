@@ -14,7 +14,13 @@ const W = JSON.parse(fs.readFileSync(new URL('../../data/waves.json', import.met
 const E = JSON.parse(fs.readFileSync(new URL('../../data/enemies.json', import.meta.url), 'utf8'));
 const GUN = 'enemy_9017_achunt_2';
 const SPRING = 'enemy_9020_actrpc';
-const wall = chessRec({ id: 'pursuit_wall', profession: 'TANK', stats: { maxHp: 1e9, atk: 0, def: 1000, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
+const wall = chessRec({
+  id: 'pursuit_wall',
+  profession: 'TANK',
+  stats: { maxHp: 1e9, atk: 0, def: 1000, blockCnt: 3 },
+  rangeGrid: [[0, 0]],
+  skill: null,
+});
 
 /** The real h08_02(_s) template (leader + parts only, or no spawns with `manual`), one non-attacking wall per side. */
 function arena({ solo = false, manual = false, cooldown = null } = {}) {
@@ -27,15 +33,49 @@ function arena({ solo = false, manual = false, cooldown = null } = {}) {
     skill.cooldown = cooldown;
   }
   return makeBattle({
-    kind: 'hidden', waveTemplate: tpl, content: 'generic', extraContent: [enemies, bosses], seed: 7,
-    autoFinish: false, timeLimit: 300, recordEvents: false, hooks: [],
-    defs: { chess: { pursuit_wall: wall } }, kits: { pursuit_wall: () => ({ trait: { noAttack: true } }) },
-    sharedBoss: { hp: 1e12, maxHp: 1e12, damage(pid, n) { this.hp -= n; } },
+    kind: 'hidden',
+    waveTemplate: tpl,
+    content: 'generic',
+    extraContent: [enemies, bosses],
+    seed: 7,
+    autoFinish: false,
+    timeLimit: 300,
+    recordEvents: false,
+    hooks: [],
+    defs: { chess: { pursuit_wall: wall } },
+    kits: { pursuit_wall: () => ({ trait: { noAttack: true } }) },
+    sharedBoss: {
+      hp: 1e12,
+      maxHp: 1e12,
+      damage(pid, n) {
+        this.hp -= n;
+      },
+    },
     players: [
-      { playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, chessId: 'pursuit_wall', row: 3, col: 5, abs: true }] },
-      ...solo ? [] : [{ playerId: 'p2', seat: 1, side: 'R', colOffset: 8, units: [{ uid: 2, chessId: 'pursuit_wall', row: 3, col: 15, abs: true }] }],
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 1, chessId: 'pursuit_wall', row: 3, col: 5, abs: true }],
+      },
+      ...(solo
+        ? []
+        : [
+            {
+              playerId: 'p2',
+              seat: 1,
+              side: 'R',
+              colOffset: 8,
+              units: [{ uid: 2, chessId: 'pursuit_wall', row: 3, col: 15, abs: true }],
+            },
+          ]),
     ],
-    setup(b) { b.enemyOverrides = tpl.overrides; b.opts.waveTemplate = tpl; b.opts.bossMirror = !manual; },
+    setup(b) {
+      b.enemyOverrides = tpl.overrides;
+      b.opts.waveTemplate = tpl;
+      b.opts.bossMirror = !manual;
+    },
   });
 }
 
@@ -55,7 +95,9 @@ function recordCalls(h) {
 test('隐秘核心铳 pair: each gun calls on its own data timer (20 s after it spawns, then every 45 s); the later call takes the springs', () => {
   const h = arena();
   const spawned = new Map();
-  h.b.on('enemySpawn', (c) => { if (c.enemy.defId === GUN) spawned.set(c.enemy, h.b.time); });
+  h.b.on('enemySpawn', (c) => {
+    if (c.enemy.defId === GUN) spawned.set(c.enemy, h.b.time);
+  });
   const calls = recordCalls(h);
   h.run(150);
   assert.equal(spawned.size, 2, 'the pair field has two guns (the mirrored one)');
@@ -63,11 +105,16 @@ test('隐秘核心铳 pair: each gun calls on its own data timer (20 s after it 
   for (const [gun, t0] of spawned) {
     const own = calls.filter((c) => c.gun === gun).map((c) => c.time);
     assert.equal(own.length, 3, 'three calls each in 150 s');
-    assert.ok(Math.abs(own[0] - t0 - skill.initCooldown) < h.TICK * 2, `first call ${skill.initCooldown} s after its spawn`);
-    for (let i = 1; i < own.length; i++) assert.ok(Math.abs(own[i] - own[i - 1] - skill.cooldown) < h.TICK * 2, `then every ${skill.cooldown} s`);
+    assert.ok(
+      Math.abs(own[0] - t0 - skill.initCooldown) < h.TICK * 2,
+      `first call ${skill.initCooldown} s after its spawn`,
+    );
+    for (let i = 1; i < own.length; i++)
+      assert.ok(Math.abs(own[i] - own[i - 1] - skill.cooldown) < h.TICK * 2, `then every ${skill.cooldown} s`);
   }
   // the two mirrored guns call within a tick or two of each other (no half-cooldown stagger), the later one wins
-  for (let i = 1; i < calls.length; i += 2) assert.ok(calls[i].time - calls[i - 1].time < h.TICK * 3, 'the two calls come together');
+  for (let i = 1; i < calls.length; i += 2)
+    assert.ok(calls[i].time - calls[i - 1].time < h.TICK * 3, 'the two calls come together');
   assert.equal(h.b.errorCount, 0);
   checkInvariants(h.b);
 });
@@ -96,20 +143,20 @@ test('隐秘核心铳: reaching a moving gun keeps pursuit, invulnerability and 
   assert.equal(h.b.errorCount, 0);
 });
 
-test('隐秘核心铳: the other gun\'s call during a chase retargets every spring to that gun for a new 5 s', () => {
+test("隐秘核心铳: the other gun's call during a chase retargets every spring to that gun for a new 5 s", () => {
   const h = arena({ manual: true, cooldown: 45 });
   h.step();
   const left = h.spawn(GUN, { pos: [3, 5], tag: 'boss', mods: { speedMul: 0 } });
   const right = h.spawn(GUN, { pos: [3, 15], tag: 'boss', mods: { speedMul: 0 } });
   const call = right.mem.ab.list.find((a) => a.cd === 45 && a.fire);
-  call.left = 999;   // the right gun's call is not ready yet
+  call.left = 999; // the right gun's call is not ready yet
   const spring = h.spawn(SPRING, { pos: [3, 10], tag: 'part' });
   h.step(2);
   const first = spring.mem.ab.dash;
   assert.ok(first && first.gun === left, 'the first call takes the spring to the left gun');
   h.run(1);
   assert.equal(spring.mem.ab.dash, first, 'chasing the left gun');
-  call.left = 0;     // the right gun's call comes ready mid-chase
+  call.left = 0; // the right gun's call comes ready mid-chase
   h.step(2);
   const second = spring.mem.ab.dash;
   assert.ok(second && second !== first && second.gun === right, 'the later call takes the spring at once');

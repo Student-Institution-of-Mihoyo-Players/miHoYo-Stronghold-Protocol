@@ -10,15 +10,18 @@ import { browserCommands, openBrowser } from '../scripts/open-browser.mjs';
 
 // 这一档是给 Windows 用的，CI 却在 Linux 上跑：探测「C:\Windows\explorer.exe 在不在」必须能被注入，
 // 否则测试就在断言**运行这台机器**的文件系统——Linux 上该路径不存在，测试自然红。
-const hasWin = () => true;      // 假装 SystemRoot 下该有的可执行文件都在
+const hasWin = () => true; // 假装 SystemRoot 下该有的可执行文件都在
 const noExplorer = (p) => !/explorer\.exe$/i.test(p); // 只缺 explorer.exe，rundll32 还在
-const emptyWin = () => false;   // 假装一个都没找到
+const emptyWin = () => false; // 假装一个都没找到
 const WIN = { platform: 'win32', env: { SystemRoot: 'C:\\Windows' }, exists: hasWin };
 
 describe('openBrowser: 默认浏览器 + 不提权', () => {
   test('explorer.exe 在就用它：URL 原样交给 shell，由默认浏览器打开', () => {
     const cmds = browserCommands('http://127.0.0.1:3000/', WIN);
-    assert.deepEqual(cmds.map((c) => c.label), ['explorer']);
+    assert.deepEqual(
+      cmds.map((c) => c.label),
+      ['explorer'],
+    );
     assert.equal(cmds[0].cmd, 'C:\\Windows\\explorer.exe', '走 Windows 绝对路径，且分隔符是反斜杠');
     assert.deepEqual(cmds[0].args, ['http://127.0.0.1:3000/'], 'URL 原样交给 shell，由默认浏览器打开');
     // 不能是 rundll32：从提权终端启动时它会把浏览器也提权
@@ -28,24 +31,46 @@ describe('openBrowser: 默认浏览器 + 不提权', () => {
   });
 
   test('explorer.exe 不在才退到 rundll32，且只有这一档', () => {
-    const cmds = browserCommands('http://x/', { platform: 'win32', env: { SystemRoot: 'C:\\Windows' }, exists: noExplorer });
-    assert.deepEqual(cmds.map((c) => c.label), ['rundll32']);
+    const cmds = browserCommands('http://x/', {
+      platform: 'win32',
+      env: { SystemRoot: 'C:\\Windows' },
+      exists: noExplorer,
+    });
+    assert.deepEqual(
+      cmds.map((c) => c.label),
+      ['rundll32'],
+    );
     assert.equal(cmds[0].cmd, 'C:\\Windows\\System32\\rundll32.exe');
     assert.deepEqual(cmds[0].args, ['url.dll,FileProtocolHandler', 'http://x/']);
   });
 
   test('两档都找不到时不猜裸命令名，直接没有候选（调用方只打印地址）', () => {
-    assert.deepEqual(browserCommands('http://x/', { platform: 'win32', env: { SystemRoot: 'C:\\Windows' }, exists: emptyWin }), []);
+    assert.deepEqual(
+      browserCommands('http://x/', { platform: 'win32', env: { SystemRoot: 'C:\\Windows' }, exists: emptyWin }),
+      [],
+    );
     // 没给 SystemRoot 时按默认的 C:\Windows 找绝对路径
-    assert.equal(browserCommands('http://x/', { platform: 'win32', env: {}, exists: hasWin })[0].cmd, 'C:\\Windows\\explorer.exe');
+    assert.equal(
+      browserCommands('http://x/', { platform: 'win32', env: {}, exists: hasWin })[0].cmd,
+      'C:\\Windows\\explorer.exe',
+    );
     // windir 也认
-    assert.equal(browserCommands('http://x/', { platform: 'win32', env: { windir: 'D:\\Win' }, exists: hasWin })[0].cmd, 'D:\\Win\\explorer.exe');
+    assert.equal(
+      browserCommands('http://x/', { platform: 'win32', env: { windir: 'D:\\Win' }, exists: hasWin })[0].cmd,
+      'D:\\Win\\explorer.exe',
+    );
   });
 
   test('macOS 用 open，无桌面的 Linux 不启动任何东西', () => {
-    assert.deepEqual(browserCommands('http://x/', { platform: 'darwin', env: {} }).map((c) => c.label), ['open']);
+    assert.deepEqual(
+      browserCommands('http://x/', { platform: 'darwin', env: {} }).map((c) => c.label),
+      ['open'],
+    );
     assert.deepEqual(browserCommands('http://x/', { platform: 'linux', env: {} }), []);
-    assert.deepEqual(browserCommands('http://x/', { platform: 'linux', env: { DISPLAY: ':0' } }).map((c) => c.label), ['xdg-open']);
+    assert.deepEqual(
+      browserCommands('http://x/', { platform: 'linux', env: { DISPLAY: ':0' } }).map((c) => c.label),
+      ['xdg-open'],
+    );
   });
 
   test('openBrowser 启动那一档并返回它的名字；spawn 失败是异步 error 事件，不影响返回值', () => {
@@ -56,7 +81,12 @@ describe('openBrowser: 默认浏览器 + 不提权', () => {
       spawnImpl: (cmd, args) => {
         spawned.push([cmd, args]);
         // 真实 ChildProcess：ENOENT / EACCES 不是抛出来，而是之后 emit('error')
-        return { unref() {}, on(ev) { if (ev === 'error') errorListener = true; } };
+        return {
+          unref() {},
+          on(ev) {
+            if (ev === 'error') errorListener = true;
+          },
+        };
       },
     });
     assert.equal(ok, 'explorer');
@@ -69,7 +99,16 @@ describe('openBrowser: 默认浏览器 + 不提权', () => {
     assert.equal(openBrowser('http://x/', { platform: 'win32', env: {}, exists: emptyWin }), null);
     // spawn 同步抛错（现实中不该发生）只会被记下来然后继续找下一档，这里没有下一档
     const logged = [];
-    assert.equal(openBrowser('http://x/', { ...WIN, spawnImpl: () => { throw new Error('no'); }, log: (m) => logged.push(m) }), null);
+    assert.equal(
+      openBrowser('http://x/', {
+        ...WIN,
+        spawnImpl: () => {
+          throw new Error('no');
+        },
+        log: (m) => logged.push(m),
+      }),
+      null,
+    );
     assert.equal(logged.length, 1);
   });
 
@@ -87,8 +126,12 @@ describe('openBrowser: 默认浏览器 + 不提权', () => {
   test('默认用真实文件系统探测（这台机器上跑得起来就说明探测没被写坏）', () => {
     // 不注入 exists：结果取决于当前主机，但**不该抛异常**，且候选数量与平台一致
     const cmds = browserCommands('http://x/', { platform: process.platform, env: process.env });
-    const want = process.platform === 'win32' || process.platform === 'darwin' ? 1
-      : (process.env.DISPLAY || process.env.WAYLAND_DISPLAY ? 1 : 0);
+    const want =
+      process.platform === 'win32' || process.platform === 'darwin'
+        ? 1
+        : process.env.DISPLAY || process.env.WAYLAND_DISPLAY
+          ? 1
+          : 0;
     assert.equal(cmds.length, want);
   });
 });

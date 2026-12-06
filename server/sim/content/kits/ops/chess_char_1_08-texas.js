@@ -13,7 +13,8 @@ export default {
   chess_char_1_08_a: (bb, chess, def) => ({
     skills: {
       'skcom_charge_cost[3]': {
-        kind: 'instant', trigger: 'SP_FULL',
+        kind: 'instant',
+        trigger: 'SP_FULL',
         onStart({ battle, unit }) {
           const n = num(skillBbOf(chess, 'skcom_charge_cost[3]').cost);
           battle.addDp(unit.ownerId, n, unit);
@@ -27,17 +28,29 @@ export default {
         battle.addDp(unit.ownerId, num(bb.cost), unit);
         battle.fx('dp', { x: unit.x, y: unit.y, n: num(bb.cost), id: unit.id });
         const grid = def?.skill?.rangeGrid;
-        const foes = grid ? enemiesInGrid(battle, unit, grid) : battle.foesInRadius(unit.x, unit.y, RING1).filter((e) => !e.s.flags.untargetable);
+        const foes = grid
+          ? enemiesInGrid(battle, unit, grid)
+          : battle.foesInRadius(unit.x, unit.y, RING1).filter((e) => !e.s.flags.untargetable);
         battle.fx('aoe', { x: unit.x, y: unit.y, radius: 2, id: unit.id, skill: 'swordRain' });
         for (const e of foes) {
-          for (let i = 0; i < 2 && e.alive; i++) battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale), type: 'arts', isSkill: true, tags: ['skill'] });
+          for (let i = 0; i < 2 && e.alive; i++)
+            battle.dealDamage(unit, e, {
+              amount: unit.s.atk * num(bb.atk_scale),
+              type: 'arts',
+              isSkill: true,
+              tags: ['skill'],
+            });
           if (e.alive) battle.applyStatus(e, 'stun', { duration: num(bb.stun), source: unit });
         }
       },
     },
-    talents: [{ install(battle, unit) {
-      const n = num(talentBb(chess, 0).cost);
-      if (n > 0) battle.on('battleStart', () => battle.addDp(unit.ownerId, n), { owner: unit });
-    } }],
+    talents: [
+      {
+        install(battle, unit) {
+          const n = num(talentBb(chess, 0).cost);
+          if (n > 0) battle.on('battleStart', () => battle.addDp(unit.ownerId, n), { owner: unit });
+        },
+      },
+    ],
   }),
 };

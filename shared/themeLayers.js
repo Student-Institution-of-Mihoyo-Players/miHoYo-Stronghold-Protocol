@@ -21,7 +21,10 @@ const state = new WeakMap();
 export function setThemeLayer(root, layer, props) {
   if (!THEME_LAYERS.includes(layer)) throw new Error(`unknown theme layer ${layer}`);
   let st = state.get(root);
-  if (!st) { st = { layers: new Map(), shown: new Map() }; state.set(root, st); }
+  if (!st) {
+    st = { layers: new Map(), shown: new Map() };
+    state.set(root, st);
+  }
   st.layers.set(layer, { ...props });
   /** @type {Map<string, string>} */
   const next = new Map();

@@ -10,10 +10,14 @@ const MAX_DEPTH = 64;
 
 /** Diff JSON values. null means use a full frame instead. Ops: [path, value] sets; [path] deletes an object key. */
 export function diffState(before, after) {
-  const ops = [], path = [];
+  const ops = [],
+    path = [];
   let overflow = false;
   const emit = (value, remove = false) => {
-    if (ops.length >= MAX_OPS || path.length > MAX_DEPTH) { overflow = true; return; }
+    if (ops.length >= MAX_OPS || path.length > MAX_DEPTH) {
+      overflow = true;
+      return;
+    }
     ops.push(remove ? [path.slice()] : [path.slice(), value]);
   };
   const child = (key, a, b) => {
@@ -23,21 +27,36 @@ export function diffState(before, after) {
   };
   const walk = (a, b) => {
     if (overflow || a === b) return;
-    if (path.length > MAX_DEPTH) { overflow = true; return; }
+    if (path.length > MAX_DEPTH) {
+      overflow = true;
+      return;
+    }
     if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       for (let i = 0; i < b.length && !overflow; i++) child(i, a[i], b[i]);
     } else if (record(a) && record(b)) {
       for (const key of Object.keys(a)) {
         if (!Object.hasOwn(b, key)) {
-          if (!safeKey(key)) { overflow = true; return; }
-          path.push(key); emit(undefined, true); path.pop();
+          if (!safeKey(key)) {
+            overflow = true;
+            return;
+          }
+          path.push(key);
+          emit(undefined, true);
+          path.pop();
         }
         if (overflow) return;
       }
       for (const key of Object.keys(b)) {
-        if (!safeKey(key)) { overflow = true; return; }
+        if (!safeKey(key)) {
+          overflow = true;
+          return;
+        }
         if (Object.hasOwn(a, key)) child(key, a[key], b[key]);
-        else { path.push(key); emit(b[key]); path.pop(); }
+        else {
+          path.push(key);
+          emit(b[key]);
+          path.pop();
+        }
         if (overflow) return;
       }
     } else {
@@ -71,8 +90,15 @@ export function applyStatePatch(base, ops) {
     return copy;
   };
   for (const op of ops) {
-    if (!Array.isArray(op) || (op.length !== 1 && op.length !== 2) || !Array.isArray(op[0])
-      || !op[0].length || op[0].length > MAX_DEPTH || op[0][0] === 't') throw new Error('bad op');
+    if (
+      !Array.isArray(op) ||
+      (op.length !== 1 && op.length !== 2) ||
+      !Array.isArray(op[0]) ||
+      !op[0].length ||
+      op[0].length > MAX_DEPTH ||
+      op[0][0] === 't'
+    )
+      throw new Error('bad op');
     next = update(next, op[0], 0, op);
   }
   return next;
@@ -85,7 +111,10 @@ export class StateReceiver {
     this.missing = new Set();
   }
 
-  reset() { this.states.clear(); this.missing.clear(); }
+  reset() {
+    this.states.clear();
+    this.missing.clear();
+  }
 
   /** @returns {{ message: any, resync: boolean }} */
   receive(frame) {
@@ -114,6 +143,8 @@ export class StateReceiver {
       const view = applyStatePatch(previous.view, frame.patch);
       this.states.set(kind, { seq, view });
       return { message: view, resync: false };
-    } catch { return fail(); }
+    } catch {
+      return fail();
+    }
   }
 }

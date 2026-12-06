@@ -54,7 +54,10 @@ const S3 = 'skchr_pallas_3';
 /** The nation of 英雄的诞生 / pallas_e_heal (the client's `minos` tag = character_table nationId minos). */
 const MINOS = 'minos';
 /** T2's heal area: her 1-1 (pallas_t_2 `_rangeId` 1-1) — her tile and the tile in front. */
-const RANGE_1_1 = Object.freeze([[0, 0], [0, 1]]);
+const RANGE_1_1 = Object.freeze([
+  [0, 0],
+  [0, 1],
+]);
 /** The one 精力充沛 buff of an ally (ba.strong "同类属性取最高"). */
 export const PEAK_KEY = 'talent:pallas:peak';
 /** The S3 holder's DEF / block buff, per 帕拉斯 (independentCharacterSource). */
@@ -94,18 +97,31 @@ function peakSources(battle) {
 export function blessingHolder(battle, unit) {
   const [fr, fc] = frontOf(unit.tileR, unit.tileC, unit.dir, 1);
   const a = battle.grid.inRect(fr, fc) ? battle.unitAt(fr, fc) : null;
-  if (a && a !== unit && a.side === 'ally' && a.kind === 'op' && a.deployed && a.ground !== false && battle.grid.isLow(fr, fc)
-    && battle.allySelectable(a, unit)) return a;
+  if (
+    a &&
+    a !== unit &&
+    a.side === 'ally' &&
+    a.kind === 'op' &&
+    a.deployed &&
+    a.ground !== false &&
+    battle.grid.isLow(fr, fc) &&
+    battle.allySelectable(a, unit)
+  )
+    return a;
   return unit;
 }
 
 export default {
   char_485_pallas: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // 英雄的诞生 (INS-X stage 3: hp_ratio 0.5, atk 0.3)
-    const t1 = talentBb(chess, 1);   // 女神的振奋 (INS-Y stage 3: value 65, pallas_e_t_2.value 40)
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const blessDef = num(b3['attack@def']), blessBlock = num(b3['attack@block_cnt']);
-    const blessHp = num(b3['attack@peak_performance.hp_ratio'], 0.8), blessAtk = num(b3['attack@peak_performance.atk']);
+    const t0 = talentBb(chess, 0); // 英雄的诞生 (INS-X stage 3: hp_ratio 0.5, atk 0.3)
+    const t1 = talentBb(chess, 1); // 女神的振奋 (INS-Y stage 3: value 65, pallas_e_t_2.value 40)
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const blessDef = num(b3['attack@def']),
+      blessBlock = num(b3['attack@block_cnt']);
+    const blessHp = num(b3['attack@peak_performance.hp_ratio'], 0.8),
+      blessAtk = num(b3['attack@peak_performance.atk']);
     /** Move 英勇的祝福 to the current holder (DEF / block here; its 精力充沛 goes through the shared tick). */
     const bless = ({ battle, unit }) => {
       const st = unit.mem.pallasBless ?? (unit.mem.pallasBless = { holder: null });
@@ -113,7 +129,14 @@ export default {
       if (st.holder === h) return;
       if (st.holder) battle.removeBuff(st.holder, holderKey(unit));
       st.holder = h;
-      if (h) battle.addBuff(h, { key: holderKey(unit), source: unit, mods: { defPct: blessDef, blockCnt: blessBlock }, tags: ['skill'], visible: true });
+      if (h)
+        battle.addBuff(h, {
+          key: holderKey(unit),
+          source: unit,
+          mods: { defPct: blessDef, blockCnt: blessBlock },
+          tags: ['skill'],
+          visible: true,
+        });
     };
     return {
       skills: {
@@ -140,29 +163,50 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 英雄的诞生 (and S3's 精力充沛, same 同类取最高 buff)
-          const hp0 = num(t0['peak_performance.hp_ratio'], 0.8), atk0 = num(t0['peak_performance.atk']);
-          peakSources(battle).add((a) => {
-            if (!up(unit) || !battle.allySelectable(a, unit)) return 0;
-            let v = 0;
-            if (atk0 > 0 && isMinos(a) && a.hpRatio > hp0) v = atk0;
-            if (blessAtk > 0 && unit.mem.pallasBless?.holder === a && unit.skill?.active && a.hpRatio > blessHp) v = Math.max(v, blessAtk);
-            return v;
-          });
-        } },
-        { install(battle, unit) { // 女神的振奋 (+ INS-Y stage 2+: the minos extra heal)
-          const value = num(t1.value), extra = num(t1['pallas_e_t_2.value']);
-          if (!(value > 0) && !(extra > 0)) return;
-          battle.on('damaged', (c) => {
-            if (c.source !== unit || !c.target || c.target.side !== 'enemy' || c.type === 'element' || !up(unit)) return;
-            if (value > 0) {
-              for (const a of alliesInGridOf(battle, unit, RANGE_1_1)) battle.heal(unit, a, value, { self: a === unit, ignoreHealFree: true, tags: ['talent'] });
-            }
-            if (extra > 0) {
-              for (const a of battle.alliesFor(unit)) if (isMinos(a)) battle.heal(unit, a, extra, { self: a === unit, ignoreHealFree: true, tags: ['talent', 'module'] });
-            }
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 英雄的诞生 (and S3's 精力充沛, same 同类取最高 buff)
+            const hp0 = num(t0['peak_performance.hp_ratio'], 0.8),
+              atk0 = num(t0['peak_performance.atk']);
+            peakSources(battle).add((a) => {
+              if (!up(unit) || !battle.allySelectable(a, unit)) return 0;
+              let v = 0;
+              if (atk0 > 0 && isMinos(a) && a.hpRatio > hp0) v = atk0;
+              if (blessAtk > 0 && unit.mem.pallasBless?.holder === a && unit.skill?.active && a.hpRatio > blessHp)
+                v = Math.max(v, blessAtk);
+              return v;
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 女神的振奋 (+ INS-Y stage 2+: the minos extra heal)
+            const value = num(t1.value),
+              extra = num(t1['pallas_e_t_2.value']);
+            if (!(value > 0) && !(extra > 0)) return;
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.source !== unit || !c.target || c.target.side !== 'enemy' || c.type === 'element' || !up(unit))
+                  return;
+                if (value > 0) {
+                  for (const a of alliesInGridOf(battle, unit, RANGE_1_1))
+                    battle.heal(unit, a, value, { self: a === unit, ignoreHealFree: true, tags: ['talent'] });
+                }
+                if (extra > 0) {
+                  for (const a of battle.alliesFor(unit))
+                    if (isMinos(a))
+                      battle.heal(unit, a, extra, {
+                        self: a === unit,
+                        ignoreHealFree: true,
+                        tags: ['talent', 'module'],
+                      });
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
     };
   },

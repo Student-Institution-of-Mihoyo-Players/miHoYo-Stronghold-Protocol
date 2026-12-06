@@ -40,28 +40,50 @@ export const LOOP_TTL = 8;
 export const WARM_MS = 2;
 
 /** Unity battle frame → board frame (x + 10, y + 9, −z) as a column-major matrix. */
-const U2B = (() => { const m = mat4(); m[10] = -1; m[12] = 10; m[13] = 9; return m; })();
+const U2B = (() => {
+  const m = mat4();
+  m[10] = -1;
+  m[12] = 10;
+  m[13] = 9;
+  return m;
+})();
 
 /**
  * View-projection of a projection.js Camera for a W × H CSS px viewport (board frame → clip space), exactly
  * Camera.project's pinhole with an OpenGL depth range [near, far] along the view axis.
  */
 export function boardViewProj(cam, W, H, near = 0.5, far = 80, out = mat4()) {
-  const t = cam.tilt * Math.PI / 180, s = Math.sin(t), c = Math.cos(t);
+  const t = (cam.tilt * Math.PI) / 180,
+    s = Math.sin(t),
+    c = Math.cos(t);
   const k = cam.scale * cam.dist;
   const P = cam.position();
-  const ax = 2 * cam.cx / W - 1, ay = 1 - 2 * cam.cy / H;
-  const A = (far + near) / (far - near), B = -2 * far * near / (far - near);
+  const ax = (2 * cam.cx) / W - 1,
+    ay = 1 - (2 * cam.cy) / H;
+  const A = (far + near) / (far - near),
+    B = (-2 * far * near) / (far - near);
   // rows: x = (2k/W)·r + ax·f, y = (2k/H)·u + ay·f, z = A·f (+B), w = f; with r = (1,0,0), u = (0,c,s), f = (0,s,−c)
-  const rx = [2 * k / W, ax * s, -ax * c];
-  const ry = [0, (2 * k / H) * c + ay * s, (2 * k / H) * s - ay * c];
+  const rx = [(2 * k) / W, ax * s, -ax * c];
+  const ry = [0, ((2 * k) / H) * c + ay * s, ((2 * k) / H) * s - ay * c];
   const rz = [0, A * s, -A * c];
   const rw = [0, s, -c];
   const dot = (r) => r[0] * P.x + r[1] * P.y + r[2] * P.z;
-  out[0] = rx[0]; out[4] = rx[1]; out[8] = rx[2]; out[12] = -dot(rx);
-  out[1] = ry[0]; out[5] = ry[1]; out[9] = ry[2]; out[13] = -dot(ry);
-  out[2] = rz[0]; out[6] = rz[1]; out[10] = rz[2]; out[14] = -dot(rz) + B;
-  out[3] = rw[0]; out[7] = rw[1]; out[11] = rw[2]; out[15] = -dot(rw);
+  out[0] = rx[0];
+  out[4] = rx[1];
+  out[8] = rx[2];
+  out[12] = -dot(rx);
+  out[1] = ry[0];
+  out[5] = ry[1];
+  out[9] = ry[2];
+  out[13] = -dot(ry);
+  out[2] = rz[0];
+  out[6] = rz[1];
+  out[10] = rz[2];
+  out[14] = -dot(rz) + B;
+  out[3] = rw[0];
+  out[7] = rw[1];
+  out[11] = rw[2];
+  out[15] = -dot(rw);
   return out;
 }
 
@@ -76,19 +98,28 @@ export function heightfield(heightAt, rows = 19, cols = 21, bias = 0.02) {
   const out = [];
   const h = (r, c) => (r < 0 || c < 0 || r >= rows || c >= cols ? 0 : Math.max(0, Number(heightAt(r, c)) || 0));
   const quad = (a, b, c, d) => out.push(...a, ...b, ...c, ...a, ...c, ...d);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const z = h(r, c) - bias;
-    quad([c - 0.5, r - 0.5, z], [c + 0.5, r - 0.5, z], [c + 0.5, r + 0.5, z], [c - 0.5, r + 0.5, z]);
-    // walls towards lower neighbours (front and sides: the camera looks from −y)
-    for (const [dr, dc] of [[-1, 0], [0, -1], [0, 1], [1, 0]]) {
-      const zn = h(r + dr, c + dc) - bias;
-      if (zn >= z - 1e-3) continue;
-      if (dr === -1) quad([c - 0.5, r - 0.5, zn], [c + 0.5, r - 0.5, zn], [c + 0.5, r - 0.5, z], [c - 0.5, r - 0.5, z]);
-      else if (dr === 1) quad([c - 0.5, r + 0.5, zn], [c + 0.5, r + 0.5, zn], [c + 0.5, r + 0.5, z], [c - 0.5, r + 0.5, z]);
-      else if (dc === -1) quad([c - 0.5, r - 0.5, zn], [c - 0.5, r + 0.5, zn], [c - 0.5, r + 0.5, z], [c - 0.5, r - 0.5, z]);
-      else quad([c + 0.5, r - 0.5, zn], [c + 0.5, r + 0.5, zn], [c + 0.5, r + 0.5, z], [c + 0.5, r - 0.5, z]);
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const z = h(r, c) - bias;
+      quad([c - 0.5, r - 0.5, z], [c + 0.5, r - 0.5, z], [c + 0.5, r + 0.5, z], [c - 0.5, r + 0.5, z]);
+      // walls towards lower neighbours (front and sides: the camera looks from −y)
+      for (const [dr, dc] of [
+        [-1, 0],
+        [0, -1],
+        [0, 1],
+        [1, 0],
+      ]) {
+        const zn = h(r + dr, c + dc) - bias;
+        if (zn >= z - 1e-3) continue;
+        if (dr === -1)
+          quad([c - 0.5, r - 0.5, zn], [c + 0.5, r - 0.5, zn], [c + 0.5, r - 0.5, z], [c - 0.5, r - 0.5, z]);
+        else if (dr === 1)
+          quad([c - 0.5, r + 0.5, zn], [c + 0.5, r + 0.5, zn], [c + 0.5, r + 0.5, z], [c - 0.5, r + 0.5, z]);
+        else if (dc === -1)
+          quad([c - 0.5, r - 0.5, zn], [c - 0.5, r + 0.5, zn], [c - 0.5, r + 0.5, z], [c - 0.5, r - 0.5, z]);
+        else quad([c + 0.5, r - 0.5, zn], [c + 0.5, r + 0.5, zn], [c + 0.5, r + 0.5, z], [c + 0.5, r - 0.5, z]);
+      }
     }
-  }
   return new Float32Array(out);
 }
 
@@ -98,16 +129,36 @@ export function heightfield(heightAt, rows = 19, cols = 21, bias = 0.02) {
  * global uniforms while our program is still bound (WebGL INVALID_OPERATION).
  */
 export function resetPixi(renderer) {
-  try { renderer.shader.reset(); } catch { /* ignore */ }
-  try { renderer.batch.reset(); } catch { /* ignore */ }
-  try { renderer.geometry.reset(); } catch { /* ignore */ }
-  try { renderer.texture.reset(); } catch { /* ignore */ }
-  try { renderer.state.reset(); } catch { /* ignore */ }
+  try {
+    renderer.shader.reset();
+  } catch {
+    /* ignore */
+  }
+  try {
+    renderer.batch.reset();
+  } catch {
+    /* ignore */
+  }
+  try {
+    renderer.geometry.reset();
+  } catch {
+    /* ignore */
+  }
+  try {
+    renderer.texture.reset();
+  } catch {
+    /* ignore */
+  }
+  try {
+    renderer.state.reset();
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Draw order of two items: sorting layer, sorting order, render queue, then back to front (Unity's transparent sort). */
 function byUnityOrder(a, b) {
-  return (a.layer - b.layer) || (a.order - b.order) || (a.queue - b.queue) || (b.dist - a.dist) || (a.seq - b.seq);
+  return a.layer - b.layer || a.order - b.order || a.queue - b.queue || b.dist - a.dist || a.seq - b.seq;
 }
 
 export class OfficialFx {
@@ -137,11 +188,12 @@ export class OfficialFx {
     this.dropped = 0;
     this.hfSig = null;
     this.paused = false;
-    this.vpB = mat4(); this.vpU = mat4();
+    this.vpB = mat4();
+    this.vpU = mat4();
     this.camU = [0, 0, 0];
     this.seed = 1;
-    this.warmQueue = [];       // { kind, mat } programs / { tex } textures to put on the GPU ahead of their first draw
-    this.pool = new Map();     // compiled prefab → finished instances to reuse (this tier's)
+    this.warmQueue = []; // { kind, mat } programs / { tex } textures to put on the GPU ahead of their first draw
+    this.pool = new Map(); // compiled prefab → finished instances to reuse (this tier's)
     this.pooled = 0;
     const mk = (pass) => {
       const c = new this.P.Container();
@@ -153,14 +205,22 @@ export class OfficialFx {
   }
 
   /** Load the file list; resolves to `available`. */
-  init() { return this.lib.init(); }
+  init() {
+    return this.lib.init();
+  }
 
-  get available() { return this.lib.available; }
+  get available() {
+    return this.lib.available;
+  }
 
   /** Effects are drawn: a tier is on, the files exist and the context is WebGL2. */
-  get active() { return this.tier !== 'off' && !this.unsupported && this.lib.available; }
+  get active() {
+    return this.tier !== 'off' && !this.unsupported && this.lib.available;
+  }
 
-  get lite() { return this.tier === 'lite'; }
+  get lite() {
+    return this.tier === 'lite';
+  }
 
   setTier(t) {
     const tier = TIERS.includes(t) ? t : 'off';
@@ -185,23 +245,37 @@ export class OfficialFx {
     const lim = MAX_EFFECTS[this.tier] || 200;
     const important = !!opts.loop || !!opts.important;
     // [ASSUMED] Author loops never bypass tier budgets; pending plugin loads also count toward 128 instances.
-    if (k.startsWith('plugin:') && (this.effects.length + this.pending.length >= Math.min(128, lim) || this.particles >= (MAX_PARTICLES[this.tier] || 5000))) { this.dropped++; return null; }
-    if (!important && (this.effects.length >= lim || this.particles >= (MAX_PARTICLES[this.tier] || 5000))) { this.dropped++; return null; }
+    if (
+      k.startsWith('plugin:') &&
+      (this.effects.length + this.pending.length >= Math.min(128, lim) ||
+        this.particles >= (MAX_PARTICLES[this.tier] || 5000))
+    ) {
+      this.dropped++;
+      return null;
+    }
+    if (!important && (this.effects.length >= lim || this.particles >= (MAX_PARTICLES[this.tier] || 5000))) {
+      this.dropped++;
+      return null;
+    }
     const handle = new FxHandle(this, k, place, opts);
     const def = this.lib.def(k);
     if (def) handle._start(def);
-    else if (def === null && this.lib.defs.has(k)) return null; // known absent
+    else if (def === null && this.lib.defs.has(k))
+      return null; // known absent
     else {
       handle.t0 = this.time;
       this.pending.push(handle);
-      this.lib.load(k).then((d) => {
-        const i = this.pending.indexOf(handle);
-        if (i < 0) return;
-        this.pending.splice(i, 1);
-        if (!d || handle.cancelled || !this.active) return;
-        if (!important && this.time - handle.t0 > LATE_START) return;
-        handle._start(d);
-      }, () => {});
+      this.lib.load(k).then(
+        (d) => {
+          const i = this.pending.indexOf(handle);
+          if (i < 0) return;
+          this.pending.splice(i, 1);
+          if (!d || handle.cancelled || !this.active) return;
+          if (!important && this.time - handle.t0 > LATE_START) return;
+          handle._start(d);
+        },
+        () => {},
+      );
     }
     return handle;
   }
@@ -221,16 +295,24 @@ export class OfficialFx {
     const d = dt > 0 ? Math.min(dt, 0.25) : 0;
     this.time += d;
     this.frameNo++;
-    let w = 0, parts = 0;
+    let w = 0,
+      parts = 0;
     for (const fx of this.effects) {
       if (d > 0) fx.update(d);
-      if (fx.done) { if (fx.handle) { fx.handle.effect = null; fx.handle.done = true; } this._recycle(fx); continue; }
+      if (fx.done) {
+        if (fx.handle) {
+          fx.handle.effect = null;
+          fx.handle.done = true;
+        }
+        this._recycle(fx);
+        continue;
+      }
       for (const s of fx.sys) if (s) parts += s.count;
       this.effects[w++] = fx;
     }
     this.effects.length = w;
     for (const [owner, bucket] of this.unitBack) {
-      if (owner.root?.destroyed || !this.effects.some(fx => fx.owner === owner)) {
+      if (owner.root?.destroyed || !this.effects.some((fx) => fx.owner === owner)) {
         if (!bucket.container.destroyed) bucket.container.destroy();
         this.unitBack.delete(owner);
       }
@@ -275,12 +357,22 @@ export class OfficialFx {
         const mat = def.material(mi, this.lite);
         if (!mat) return;
         const id = `${kind}|${mat.key}`;
-        if (!seenP.has(id)) { seenP.add(id); this.warmQueue.push({ id, kind, mat }); }
-        for (const t of mat.textures) if (t.key && !seenP.has('t|' + t.key)) { seenP.add('t|' + t.key); this.warmQueue.push({ id: 't|' + t.key, tex: t.key, tries: 0 }); }
+        if (!seenP.has(id)) {
+          seenP.add(id);
+          this.warmQueue.push({ id, kind, mat });
+        }
+        for (const t of mat.textures)
+          if (t.key && !seenP.has('t|' + t.key)) {
+            seenP.add('t|' + t.key);
+            this.warmQueue.push({ id: 't|' + t.key, tex: t.key, tries: 0 });
+          }
       };
       for (let i = 0; i < def.n; i++) {
         const r = def.psr[i];
-        if (r && r.enabled && r.mode !== 'none') { add(r.mode === 'mesh' ? 'mesh' : 'quad', r.mats[0]); if (def.ps[i]?.trail) add('strip', r.mats[1]); }
+        if (r && r.enabled && r.mode !== 'none') {
+          add(r.mode === 'mesh' ? 'mesh' : 'quad', r.mats[0]);
+          if (def.ps[i]?.trail) add('strip', r.mats[1]);
+        }
         for (const x of [def.mesh[i]]) if (x) for (const mi of x.mats) add('mesh', mi);
         for (const x of [def.skinned[i], def.trail[i], def.line[i]]) if (x) for (const mi of x.mats) add('strip', mi);
       }
@@ -301,9 +393,17 @@ export class OfficialFx {
   _recycle(fx) {
     if (fx.lite !== this.lite) return;
     let list = this.pool.get(fx.def);
-    if (!list) { list = []; this.pool.set(fx.def, list); }
+    if (!list) {
+      list = [];
+      this.pool.set(fx.def, list);
+    }
     const cap = Math.min(POOL_MAX, Math.max(2, Number((fx.def.pe || fx.def.proj || {})._preloadCnt) || 2));
-    if (list.length < cap) { fx.handle = null; fx.track = null; fx.onFinish = null; list.push(fx); }
+    if (list.length < cap) {
+      fx.handle = null;
+      fx.track = null;
+      fx.onFinish = null;
+      list.push(fx);
+    }
   }
 
   /** A pooled instance of a prefab, reset for another play (null when none is free). */
@@ -340,7 +440,7 @@ export class OfficialFx {
     if (!bucket) {
       const container = new this.P.Container();
       bucket = { container, items: [] };
-      container._render = renderer => this.renderPass('unitBack', renderer, bucket.items);
+      container._render = (renderer) => this.renderPass('unitBack', renderer, bucket.items);
       owner.root.addChildAt(container, 0);
       this.unitBack.set(owner, bucket);
     }
@@ -359,36 +459,56 @@ export class OfficialFx {
   _prepare(renderer) {
     this.prepared = this.frameNo;
     const cam = this.ctx.cam();
-    const W = renderer.screen.width, H = renderer.screen.height;
+    const W = renderer.screen.width,
+      H = renderer.screen.height;
     boardViewProj(cam, W, H, 0.5, cam.dist + 60, this.vpB);
     mat4Mul(this.vpB, U2B, this.vpU);
     const P = cam.position();
-    this.camU[0] = P.x - 10; this.camU[1] = P.y - 9; this.camU[2] = -P.z;
+    this.camU[0] = P.x - 10;
+    this.camU[1] = P.y - 9;
+    this.camU[2] = -P.z;
     const basis = cameraBasis(cam.tilt, this.camU, H, 2 * Math.atan(H / 2 / Math.max(1e-6, cam.scale * cam.dist)));
     const fd = this.fd;
     fd.reset();
-    const g = this.items.ground, o = this.items.over;
-    g.length = 0; o.length = 0;
+    const g = this.items.ground,
+      o = this.items.over;
+    g.length = 0;
+    o.length = 0;
     for (const bucket of this.unitBack.values()) bucket.items.length = 0;
-    let seq = 0, depth = false;
+    let seq = 0,
+      depth = false;
     const sink = (e) => {
       e.seq = seq++;
       if (e.mat.state.zTest) depth = true;
       (e.unitBack ? this._unitBackground(e.effect.owner) || g : e.ground ? g : o).push(e);
     };
     for (const fx of this.effects) fx.gather(basis, sink);
-    const lists = [g, ...[...this.unitBack.values()].map(bucket => bucket.items), o];
+    const lists = [g, ...[...this.unitBack.values()].map((bucket) => bucket.items), o];
     for (const list of lists) list.sort(byUnityOrder);
     // geometry in draw order: neighbours of one material and kind become one draw (their ranges are contiguous)
     const frameNo = this.frameNo;
     for (const list of lists) {
-      let w = 0, prev = null;
+      let w = 0,
+        prev = null;
       for (const e of list) {
         const r = e.effect.build(e, basis, fd, frameNo);
         if (!r || !r.count) continue;
-        e.kind = r.kind; e.first = r.first; e.count = r.count;
-        if (prev && prev.mat === e.mat && prev.kind === e.kind && !prev.ov && !e.ov && prev.meshKey === e.meshKey && prev.submesh === e.submesh
-          && prev.first + prev.count === e.first) { prev.count += e.count; continue; }
+        e.kind = r.kind;
+        e.first = r.first;
+        e.count = r.count;
+        if (
+          prev &&
+          prev.mat === e.mat &&
+          prev.kind === e.kind &&
+          !prev.ov &&
+          !e.ov &&
+          prev.meshKey === e.meshKey &&
+          prev.submesh === e.submesh &&
+          prev.first + prev.count === e.first
+        ) {
+          prev.count += e.count;
+          continue;
+        }
         list[w++] = e;
         prev = e;
       }
@@ -403,21 +523,41 @@ export class OfficialFx {
     if (!this.active || (!this.effects.length && !this.warmQueue.length)) return;
     const gl = renderer.gl;
     if (!this.glr) {
-      if (!gl || renderer.context?.webGLVersion !== 2) { this.unsupported = true; return; }
+      if (!gl || renderer.context?.webGLVersion !== 2) {
+        this.unsupported = true;
+        return;
+      }
       try {
         this.glr = new FxGL(gl, this.lib);
         if (this._hf) this.glr.setHeightfield(this._hf);
-      } catch (err) { console.warn('[fx] renderer unavailable', err); this.unsupported = true; return; }
+      } catch (err) {
+        console.warn('[fx] renderer unavailable', err);
+        this.unsupported = true;
+        return;
+      }
     }
     renderer.batch.flush();
     try {
       if (pass === 'ground' || this.prepared !== this.frameNo) this._warmStep();
       if (this.prepared !== this.frameNo) this._prepare(renderer);
       const items = selectedItems || this.items[pass];
-      if (this.needDepth && this.depthDone !== this.frameNo) { this.glr.depthPrepass(this.vpB); this.depthDone = this.frameNo; }
-      if (items.length) this.glr.draw(items, { vp: this.vpU, cam: this.camU, time: this.time, half: this.lite, pass: this.frameNo * 3 + (pass === 'over' ? 2 : pass === 'unitBack' ? 1 : 0) });
+      if (this.needDepth && this.depthDone !== this.frameNo) {
+        this.glr.depthPrepass(this.vpB);
+        this.depthDone = this.frameNo;
+      }
+      if (items.length)
+        this.glr.draw(items, {
+          vp: this.vpU,
+          cam: this.camU,
+          time: this.time,
+          half: this.lite,
+          pass: this.frameNo * 3 + (pass === 'over' ? 2 : pass === 'unitBack' ? 1 : 0),
+        });
     } catch (err) {
-      if (!this._warned) { this._warned = true; console.error('[fx] render failed', err); }
+      if (!this._warned) {
+        this._warned = true;
+        console.error('[fx] render failed', err);
+      }
     } finally {
       resetPixi(renderer);
     }
@@ -427,14 +567,28 @@ export class OfficialFx {
     let systems = 0;
     for (const fx of this.effects) for (const s of fx.sys) if (s && s.count) systems++;
     return {
-      tier: this.tier, available: this.available, effects: this.effects.length, pending: this.pending.length, particles: this.particles, reused: this.pooled,
-      systems, dropped: this.dropped, draws: this.glr ? this.glr.stats.draws : 0, programs: this.glr ? this.glr.stats.programs : 0,
-      textures: this.glr ? this.glr.stats.textures : 0, texMB: this.glr ? Math.round(this.glr.stats.texBytes / 1048576) : 0,
+      tier: this.tier,
+      available: this.available,
+      effects: this.effects.length,
+      pending: this.pending.length,
+      particles: this.particles,
+      reused: this.pooled,
+      systems,
+      dropped: this.dropped,
+      draws: this.glr ? this.glr.stats.draws : 0,
+      programs: this.glr ? this.glr.stats.programs : 0,
+      textures: this.glr ? this.glr.stats.textures : 0,
+      texMB: this.glr ? Math.round(this.glr.stats.texBytes / 1048576) : 0,
     };
   }
 
   /** Per-frame counters reset (draw counts are per frame). */
-  frameStats() { if (this.glr) { this.glr.stats.draws = 0; this.glr.stats.tris = 0; } }
+  frameStats() {
+    if (this.glr) {
+      this.glr.stats.draws = 0;
+      this.glr.stats.tris = 0;
+    }
+  }
 
   /** The GL context was lost / restored: drop GPU objects (rebuilt lazily). */
   contextLost() {
@@ -444,7 +598,11 @@ export class OfficialFx {
 
   destroy() {
     this.clear();
-    try { this.glr?.destroy(); } catch { /* the context may be gone */ }
+    try {
+      this.glr?.destroy();
+    } catch {
+      /* the context may be gone */
+    }
     this.glr = null;
     this.ground.destroy();
     this.over.destroy();
@@ -476,20 +634,41 @@ export class FxHandle {
     // nobody owns (the wiring stops it at its end event) ends after LOOP_TTL at the latest
     if (!this.opts.loop && !this.opts.important) {
       const d = Number(def.stats?.duration);
-      fx.ttl = def.isLoop ? LOOP_TTL : Number.isFinite(d) && d > 0 ? Math.min(ONE_SHOT_TTL * 2, d + def.delayToPlay + 0.5) : ONE_SHOT_TTL;
+      fx.ttl = def.isLoop
+        ? LOOP_TTL
+        : Number.isFinite(d) && d > 0
+          ? Math.min(ONE_SHOT_TTL * 2, d + def.delayToPlay + 0.5)
+          : ONE_SHOT_TTL;
     }
     fx.data = this.opts.data ?? null;
     if (this.opts.onFinish) fx.onFinish = this.opts.onFinish;
     // a chained effect of the prefab itself (OnPlayEmitter) starts with the same placement and owner; a looping one
     // stops with it (OnFinishEmitter's start where it finished)
     this.children = [];
-    const own = { track: this.opts.track, data: this.opts.data, loop: this.opts.loop, important: this.opts.important, owner: this.opts.owner };
-    for (const e of def.onPlay) for (const k of e.keys) if (k !== def.key) { const c = s.spawn(k, this.placeArgs, own); if (c) this.children.push(c); }
+    const own = {
+      track: this.opts.track,
+      data: this.opts.data,
+      loop: this.opts.loop,
+      important: this.opts.important,
+      owner: this.opts.owner,
+    };
+    for (const e of def.onPlay)
+      for (const k of e.keys)
+        if (k !== def.key) {
+          const c = s.spawn(k, this.placeArgs, own);
+          if (c) this.children.push(c);
+        }
     const prev = fx.onFinish;
     fx.onFinish = (f) => {
       prev?.(f);
       this._stopChildren();
-      for (const k of def.onFinish) if (k !== def.key) s.spawn(k, { pos: f.anchor.slice(), yaw: f.yaw, mirror: f.mirror, groundZ: f.groundZ }, { track: this.opts.track, owner: this.opts.owner });
+      for (const k of def.onFinish)
+        if (k !== def.key)
+          s.spawn(
+            k,
+            { pos: f.anchor.slice(), yaw: f.yaw, mirror: f.mirror, groundZ: f.groundZ },
+            { track: this.opts.track, owner: this.opts.owner },
+          );
     };
     this.effect = fx;
     // started late (a cast whose wind-up began past the clip's start): advanced to where it would be
@@ -499,16 +678,31 @@ export class FxHandle {
     return fx;
   }
 
-  place(o) { Object.assign(this.placeArgs, o); this.effect?.place(o); return this; }
+  place(o) {
+    Object.assign(this.placeArgs, o);
+    this.effect?.place(o);
+    return this;
+  }
 
-  stop(o = {}) { this.stopped = o; this.cancelled = !this.effect; this.effect?.stop(o); this._stopChildren(); }
+  stop(o = {}) {
+    this.stopped = o;
+    this.cancelled = !this.effect;
+    this.effect?.stop(o);
+    this._stopChildren();
+  }
 
-  kill() { this.cancelled = true; this.effect?.kill(); for (const c of this.children || []) c.kill(); }
+  kill() {
+    this.cancelled = true;
+    this.effect?.kill();
+    for (const c of this.children || []) c.kill();
+  }
 
   /** The looping chained effects end with this one (a one-shot child plays out). */
   _stopChildren() {
     for (const c of this.children || []) if (this.sys.lib.def(c.key)?.isLoop) c.stop();
   }
 
-  get alive() { return !this.cancelled && !this.done && (!this.effect || !this.effect.done); }
+  get alive() {
+    return !this.cancelled && !this.done && (!this.effect || !this.effect.done);
+  }
 }

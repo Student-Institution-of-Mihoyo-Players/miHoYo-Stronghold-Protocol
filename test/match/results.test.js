@@ -8,7 +8,11 @@ import { DATA, makeMatch } from './harness.js';
 
 const gd = new GameData(DATA, 'mode_multi_hard');
 const fake = (seat, s = {}, layers = 0, lp = 10) => ({
-  playerId: `p${seat}`, seat, alive: true, lp, lpAtFinal: lp,
+  playerId: `p${seat}`,
+  seat,
+  alive: true,
+  lp,
+  lpAtFinal: lp,
   stats: { bossDamage: 0, merges: 0, itemsEquipped: 0, gold: 0, ...s },
   activatedLayers: () => layers,
 });
@@ -31,13 +35,23 @@ test('titles: each player ≤ 1 title, each title ≤ once, leaders first, 卫�
   for (const t of [...win.values(), ...loss.values()]) assert.ok(t.name && t.text && t.picId);
   // nobody gets a 'max' title for a zero stat; the 'min' title 坚若磐石 (least LP lost) goes to a player who lost none
   const none = assignTitles(gd, [fake(0, {}, 0, 0)], false);
-  assert.deepEqual([...none.values()].map((t) => t.id), ['comment_3']);
+  assert.deepEqual(
+    [...none.values()].map((t) => t.id),
+    ['comment_3'],
+  );
   const dead = assignTitles(gd, [{ ...fake(0, {}, 0, 0), alive: false }], false);
   assert.equal(dead.size, 0, 'an eliminated player gets nothing for zero stats');
 });
 
 test('m.result rows: lineup, bonds, stats, roundsPassed per player, trophies (co-op) and rewards', () => {
-  const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 2, seed: 80, fake: true, script: (b) => (b.round !== 2 ? {} : b.kind === 'unite' ? { survivors: { p_1: 10 } } : { leaks: { p_1: 10 } }) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'HARD',
+    humans: 2,
+    seed: 80,
+    fake: true,
+    script: (b) => (b.round !== 2 ? {} : b.kind === 'unite' ? { survivors: { p_1: 10 } } : { leaks: { p_1: 10 } }),
+  }).start();
   const m = h.m;
   h.toPrep(1);
   h.ps('p_1').lp = 5;
@@ -55,8 +69,34 @@ test('m.result rows: lineup, bonds, stats, roundsPassed per player, trophies (co
   assert.equal(rows.p_1.eliminatedRound, 2);
   assert.equal(rows.p_0.roundsPassed, 2);
   for (const p of r.players) {
-    for (const k of ['playerId', 'seat', 'name', 'isBot', 'victory', 'roundsPassed', 'lineup', 'bonds', 'stats', 'title', 'trophies', 'reward']) assert.ok(k in p, k);
-    for (const k of ['dmgDealt', 'kills', 'leaks', 'gold', 'refreshes', 'merges', 'itemsEquipped', 'bossDamage', 'activatedLayers', 'lpLost']) assert.ok(Number.isFinite(p.stats[k]), k);
+    for (const k of [
+      'playerId',
+      'seat',
+      'name',
+      'isBot',
+      'victory',
+      'roundsPassed',
+      'lineup',
+      'bonds',
+      'stats',
+      'title',
+      'trophies',
+      'reward',
+    ])
+      assert.ok(k in p, k);
+    for (const k of [
+      'dmgDealt',
+      'kills',
+      'leaks',
+      'gold',
+      'refreshes',
+      'merges',
+      'itemsEquipped',
+      'bossDamage',
+      'activatedLayers',
+      'lpLost',
+    ])
+      assert.ok(Number.isFinite(p.stats[k]), k);
   }
   assert.equal(rows.p_0.reward, Math.round(20 * 1.7 * 1.25), 'reward = base[rounds] × difficulty × mode');
   assert.equal(r.modeId, 'mode_multi_hard');
@@ -64,9 +104,16 @@ test('m.result rows: lineup, bonds, stats, roundsPassed per player, trophies (co
   m.dispose();
 });
 
-test('Final Assault: the result LP are the alive players\' shares of the merged team LP (a team beaten to 0 shows 0)', () => {
+test("Final Assault: the result LP are the alive players' shares of the merged team LP (a team beaten to 0 shows 0)", () => {
   // defeat: the boss is never hurt, the overtime drain empties the team pool
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, seed: 4, fake: true, script: (b) => (b.kind === 'boss' ? { bossDps: 0 } : {}) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 2,
+    seed: 4,
+    fake: true,
+    script: (b) => (b.kind === 'boss' ? { bossDps: 0 } : {}),
+  }).start();
   h.autoHumans();
   const end = h.runToEnd();
   assert.equal(h.m.teamLp, 0);
@@ -78,32 +125,57 @@ test('Final Assault: the result LP are the alive players\' shares of the merged 
     assert.equal(p.lp, 0, `${p.playerId}: a team beaten to 0 LP shows 0, not its pre-merge LP`);
     assert.equal(h.lastTo(p.playerId, 'm.private').lp, 0, 'm.private follows');
   }
-  assert.ok(h.lastBc('m.public').players.every((p) => p.lp === 0), 'm.public follows');
+  assert.ok(
+    h.lastBc('m.public').players.every((p) => p.lp === 0),
+    'm.public follows',
+  );
   h.m.dispose();
 
   // victory after losing LP in the boss fight: Σ shares = team LP, each share ∝ the LP the player brought in
   const h2 = makeMatch({
-    mode: 'coop', difficulty: 'FUNNY', humans: 3, seed: 7, fake: true,
-    script: (b) => (b.kind === 'boss' ? { bossDps: b.sharedBoss.maxHp / 8, leakEvents: b.fieldId === 'b1' ? [{ at: 1, lpr: 5 }, { at: 2, lpr: 6 }] : [] } : {}),
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 3,
+    seed: 7,
+    fake: true,
+    script: (b) =>
+      b.kind === 'boss'
+        ? {
+            bossDps: b.sharedBoss.maxHp / 8,
+            leakEvents:
+              b.fieldId === 'b1'
+                ? [
+                    { at: 1, lpr: 5 },
+                    { at: 2, lpr: 6 },
+                  ]
+                : [],
+          }
+        : {},
   }).start();
   h2.autoHumans();
   h2.drive(() => h2.m.phase === PHASE.PREP && h2.m.round === 14);
   const [a, b, c] = ['p_0', 'p_1', 'p_2'].map((id) => h2.ps(id));
-  a.lp = 30; b.lp = 21; c.lp = 9;
+  a.lp = 30;
+  b.lp = 21;
+  c.lp = 9;
   const r2 = h2.runToEnd();
   assert.equal(r2.victory, true);
   assert.equal(h2.m.teamLp, 60 - 11);
   assert.equal(r2.teamLp, 49);
   const lp = Object.fromEntries(r2.players.map((p) => [p.playerId, p.lp]));
   assert.equal(lp.p_0 + lp.p_1 + lp.p_2, 49);
-  for (const [id, brought] of [['p_0', 30], ['p_1', 21], ['p_2', 9]]) {
+  for (const [id, brought] of [
+    ['p_0', 30],
+    ['p_1', 21],
+    ['p_2', 9],
+  ]) {
     assert.ok(Math.abs(lp[id] - (49 * brought) / 60) < 1, `${id}: share ${lp[id]} of 49 for ${brought}/60`);
     assert.ok(lp[id] <= brought);
   }
   h2.m.dispose();
 });
 
-test('co-op trophies / victory follow each player\'s OWN rounds passed: a teammate eliminated in R6 gets the table value of 5 rounds, not the Hidden-Core row', async () => {
+test("co-op trophies / victory follow each player's OWN rounds passed: a teammate eliminated in R6 gets the table value of 5 rounds, not the Hidden-Core row", async () => {
   const { buildResult } = await import('../../server/match/results.js');
   const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 2, seed: 5, fake: true }).start();
   h.toPrep(6);
@@ -120,7 +192,11 @@ test('co-op trophies / victory follow each player\'s OWN rounds passed: a teamma
   assert.equal(row('p_0').trophies, tr.hiddenCore.HARD, 'the survivor cleared the Hidden Core');
   assert.equal(row('p_0').victory, true);
   assert.equal(row('p_1').roundsPassed, 5);
-  assert.equal(row('p_1').trophies, tr.byRoundsPassed.find((x) => 5 <= x.maxRound).HARD, 'own 5 rounds, not the Hidden-Core row');
+  assert.equal(
+    row('p_1').trophies,
+    tr.byRoundsPassed.find((x) => 5 <= x.maxRound).HARD,
+    'own 5 rounds, not the Hidden-Core row',
+  );
   assert.notEqual(row('p_1').trophies, tr.hiddenCore.HARD);
   assert.equal(row('p_1').victory, false, 'eliminated before the boss round: the clear is not its own');
   assert.equal(res.victory, true, 'the team result is still a win');

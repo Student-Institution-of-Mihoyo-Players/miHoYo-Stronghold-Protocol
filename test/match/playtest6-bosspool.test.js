@@ -22,7 +22,16 @@ import { makeMatch } from './harness.js';
 
 /** A real client-combat match (real sim) of 2 humans to the Final Assault on the user's stage and difficulty. */
 function realFinalAssault({ bossId, seed, clientCombat = true }) {
-  const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 2, bots: 0, seed, captureFrames: false, clientCombat, pace: 'paced' });
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'HARD',
+    humans: 2,
+    bots: 0,
+    seed,
+    captureFrames: false,
+    clientCombat,
+    pace: 'paced',
+  });
   h.setStage('act2autochess_m01');
   const m = h.m;
   m.bossId = bossId;
@@ -33,18 +42,29 @@ function realFinalAssault({ bossId, seed, clientCombat = true }) {
   h.autoHumans();
   m.start();
   let last = '';
-  h.run(() => {
-    const k = `${m.phase}:${m.round}`;
-    if (k !== last) { last = k; if (m.phase === PHASE.PREP && m.round === 1) for (const ps of m.players.values()) ps.lp = 300; }
-    return h.ended != null || m.phase === PHASE.FINAL_ASSAULT;
-  }, { maxSteps: 8e6 });
+  h.run(
+    () => {
+      const k = `${m.phase}:${m.round}`;
+      if (k !== last) {
+        last = k;
+        if (m.phase === PHASE.PREP && m.round === 1) for (const ps of m.players.values()) ps.lp = 300;
+      }
+      return h.ended != null || m.phase === PHASE.FINAL_ASSAULT;
+    },
+    { maxSteps: 8e6 },
+  );
   assert.equal(m.phase, PHASE.FINAL_ASSAULT, `${bossId} seed ${seed}: reached the Final Assault`);
   return h;
 }
 
 // (boss, seed) pairs whose fight stalled on v2.4.1: pool < 1 HP within 30 s, then ~11 minutes of overtime drain;
 // boss_3 / 11 and boss_10 / 12 ended as a 胜利 after the team LP ran out (the user's report), the others as a 失败
-const STALLED = [['boss_1', 12], ['boss_2', 12], ['boss_3', 11], ['boss_10', 12]];
+const STALLED = [
+  ['boss_1', 12],
+  ['boss_2', 12],
+  ['boss_3', 11],
+  ['boss_10', 12],
+];
 
 for (const [bossId, seed] of STALLED) {
   test(`#5 real match (client-side combat): ${bossId} seed ${seed} — the leader dies as soon as the shared pool is empty, victory, no overtime`, () => {
@@ -56,24 +76,34 @@ for (const [bossId, seed] of STALLED) {
     const t0 = h.sched.now();
     const lp0 = m.teamLp;
     const pools = [];
-    let emptyAt = null, endAt = null;
+    let emptyAt = null,
+      endAt = null;
     h.onBroadcast.push((msg) => {
       if (msg.t !== 'b.pool') return;
       pools.push(msg.hp);
       if (msg.hp < 1 && emptyAt == null) emptyAt = h.sched.now() - t0;
     });
-    h.onSend.push((pid, msg) => { if (msg.t === 'b.end' && endAt == null) endAt = h.sched.now() - t0; });
+    h.onSend.push((pid, msg) => {
+      if (msg.t === 'b.end' && endAt == null) endAt = h.sched.now() - t0;
+    });
     h.run(() => m.phase !== PHASE.FINAL_ASSAULT, { maxSteps: 8e6 });
     assert.ok(emptyAt != null, 'the team emptied the pool');
-    assert.ok(pools.every((hp) => hp === 0 || hp >= 1), `the pool never holds float dust (${pools.filter((hp) => hp > 0 && hp < 1)})`);
+    assert.ok(
+      pools.every((hp) => hp === 0 || hp >= 1),
+      `the pool never holds float dust (${pools.filter((hp) => hp > 0 && hp < 1)})`,
+    );
     assert.ok(endAt != null && endAt <= emptyAt, `b.end went out when the pool emptied (${endAt} ms vs ${emptyAt} ms)`);
     assert.equal(m._finalEnding, 'cleared');
     assert.equal(m.overtimeApplied, 0, 'no overtime drain');
     assert.ok(m.teamLp > 0 && m.teamLp >= lp0 - 30, `team LP kept (${lp0} → ${m.teamLp})`);
     const c = h.clients.get('p_0');
     const local = c.battles.get(f.battleId).battle;
-    assert.equal(local.reason, 'cleared', 'the authority\'s own battle saw the pool reach 0');
-    assert.deepEqual(local.enemies.filter((e) => e.alive && e.isBoss).map((e) => e.defId), [], 'no leader left standing');
+    assert.equal(local.reason, 'cleared', "the authority's own battle saw the pool reach 0");
+    assert.deepEqual(
+      local.enemies.filter((e) => e.alive && e.isBoss).map((e) => e.defId),
+      [],
+      'no leader left standing',
+    );
     assert.equal(local.sharedBoss.hp, 0);
     m.flush(true);
     const pub = h.lastBc('m.public');
@@ -92,10 +122,17 @@ test('#5 real match (server-run combat, SP_COMBAT=server): the Final Assault end
   const pool = m.bossPool;
   const seen = [];
   const orig = pool.damage.bind(pool);
-  pool.damage = (pid, amount) => { const d = orig(pid, amount); seen.push(pool.hp); return d; };
+  pool.damage = (pid, amount) => {
+    const d = orig(pid, amount);
+    seen.push(pool.hp);
+    return d;
+  };
   const end = h.runToEnd();
   assert.ok(seen.length > 0);
-  assert.ok(seen.every((hp) => hp === 0 || hp >= 1), 'the pool is 0 or at least 1 HP after every hit');
+  assert.ok(
+    seen.every((hp) => hp === 0 || hp >= 1),
+    'the pool is 0 or at least 1 HP after every hit',
+  );
   assert.equal(pool.hp, 0);
   assert.equal(end.victory, true);
   assert.equal(m.overtimeApplied, 0);
@@ -106,21 +143,43 @@ test('#5 real match (server-run combat, SP_COMBAT=server): the Final Assault end
 
 test('#5 client-side combat: a boss dps whose per-player credits used to leave 1.5e-11 in the pool ends the fight when the pool empties', () => {
   for (const dps of [3456.789, 24680.13]) {
-    const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 2, seed: 9110, fake: true, clientCombat: true, instant: false,
-      script: (b) => (b.kind === 'boss' ? { bossDps: dps } : { duration: 2 }) }).start();
+    const h = makeMatch({
+      mode: 'coop',
+      difficulty: 'FUNNY',
+      humans: 2,
+      seed: 9110,
+      fake: true,
+      clientCombat: true,
+      instant: false,
+      script: (b) => (b.kind === 'boss' ? { bossDps: dps } : { duration: 2 }),
+    }).start();
     const m = h.m;
     h.autoHumans();
     h.drive(() => m.phase === PHASE.FINAL_ASSAULT);
     const t0 = h.sched.now();
     const lp0 = m.teamLp;
-    let emptyAt = null, endAt = null;
+    let emptyAt = null,
+      endAt = null;
     const pools = [];
-    h.onBroadcast.push((msg) => { if (msg.t === 'b.pool') { pools.push(msg.hp); if (msg.hp < 1 && emptyAt == null) emptyAt = h.sched.now() - t0; } });
-    h.onSend.push((pid, msg) => { if (msg.t === 'b.end' && endAt == null) endAt = h.sched.now() - t0; });
+    h.onBroadcast.push((msg) => {
+      if (msg.t === 'b.pool') {
+        pools.push(msg.hp);
+        if (msg.hp < 1 && emptyAt == null) emptyAt = h.sched.now() - t0;
+      }
+    });
+    h.onSend.push((pid, msg) => {
+      if (msg.t === 'b.end' && endAt == null) endAt = h.sched.now() - t0;
+    });
     h.run(() => m.phase !== PHASE.FINAL_ASSAULT, { maxSteps: 5e6 });
     assert.ok(emptyAt != null, `dps ${dps}: the pool emptied`);
-    assert.ok(pools.every((hp) => hp === 0 || hp >= 1), `dps ${dps}: never float dust (${pools.filter((hp) => hp > 0 && hp < 1)})`);
-    assert.ok(endAt != null && endAt <= emptyAt, `dps ${dps}: b.end cleared went out with the empty pool (${emptyAt} / ${endAt} ms; v2.4.1 stalled until the drain at ~205 s)`);
+    assert.ok(
+      pools.every((hp) => hp === 0 || hp >= 1),
+      `dps ${dps}: never float dust (${pools.filter((hp) => hp > 0 && hp < 1)})`,
+    );
+    assert.ok(
+      endAt != null && endAt <= emptyAt,
+      `dps ${dps}: b.end cleared went out with the empty pool (${emptyAt} / ${endAt} ms; v2.4.1 stalled until the drain at ~205 s)`,
+    );
     assert.equal(m._finalEnding, 'cleared');
     assert.equal(m.teamLp, lp0, 'no overtime drain');
     const end = h.runToEnd();
@@ -129,15 +188,27 @@ test('#5 client-side combat: a boss dps whose per-player credits used to leave 1
   }
 });
 
-test('#5 verdict: once the team LP runs out the run is lost — a boss field\'s final result can never credit damage or turn it into a victory', () => {
-  const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 2, seed: 9109, fake: true, clientCombat: true, instant: false,
+test("#5 verdict: once the team LP runs out the run is lost — a boss field's final result can never credit damage or turn it into a victory", () => {
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 2,
+    seed: 9109,
+    fake: true,
+    clientCombat: true,
+    instant: false,
     script: (b) => (b.kind === 'boss' ? { bossDps: 0, leakEvents: [{ at: 4, lpr: 1 }] } : { duration: 2 }),
     // the authority's b.result after the forced end reports more boss damage than was ever credited (in flight / rounded)
-    perPlayer: { p_0: { tamper: (result, spec) => {
-      if (spec.kind !== 'boss') return result;
-      for (const pp of Object.values(result.perPlayer)) pp.bossDamage = 1e6;
-      return result;
-    } } } }).start();
+    perPlayer: {
+      p_0: {
+        tamper: (result, spec) => {
+          if (spec.kind !== 'boss') return result;
+          for (const pp of Object.values(result.perPlayer)) pp.bossDamage = 1e6;
+          return result;
+        },
+      },
+    },
+  }).start();
   const m = h.m;
   h.autoHumans();
   h.drive(() => m.phase === PHASE.FINAL_ASSAULT);
@@ -146,7 +217,10 @@ test('#5 verdict: once the team LP runs out the run is lost — a boss field\'s 
   m.bossPool.hp = 50; // a leader 50 HP from death
   h.run(() => m.phase !== PHASE.FINAL_ASSAULT, { maxSteps: 5e6 });
   assert.equal(m._finalEnding, 'forced', 'the team LP ran out first');
-  assert.ok(h.clients.get('p_0').log.some((x) => x.t === 'b.result'), 'the authority reported after b.end forced');
+  assert.ok(
+    h.clients.get('p_0').log.some((x) => x.t === 'b.result'),
+    'the authority reported after b.end forced',
+  );
   assert.equal(m.bossPool.hp, 50, 'nothing reported after the forced end is credited');
   const end = h.runToEnd();
   assert.equal(end.victory, false, 'defeat: the team LP reached 0 before the pool');

@@ -23,7 +23,10 @@ describe('committed perf specs (public/dev/perf)', () => {
   const ds = new DataSource(getData({ log: { warn() {}, error() {}, info() {} } }), null);
 
   test('the index lists one spec of each kind, each file a clean b.start', () => {
-    assert.deepEqual(index.map((s) => s.kind), ['normal', 'unite', 'boss', 'hidden']);
+    assert.deepEqual(
+      index.map((s) => s.kind),
+      ['normal', 'unite', 'boss', 'hidden'],
+    );
     for (const s of index) {
       const f = path.join(DIR, `${s.name}.json`);
       assert.ok(existsSync(f), s.name);
@@ -50,22 +53,48 @@ describe('committed perf specs (public/dev/perf)', () => {
 });
 
 describe('tools/capture-specs.mjs helpers', () => {
-  const start = (kind, n) => ({ t: 'b.start', kind, spec: { stageId: 'st', players: [{ units: Array(n).fill({}) }, { units: Array(n).fill({}) }] }, elapsed: 3.5, startAt: 9, serverNow: 9, authoritative: false });
+  const start = (kind, n) => ({
+    t: 'b.start',
+    kind,
+    spec: { stageId: 'st', players: [{ units: Array(n).fill({}) }, { units: Array(n).fill({}) }] },
+    elapsed: 3.5,
+    startAt: 9,
+    serverNow: 9,
+    authoritative: false,
+  });
   test('specMeta names and counts a b.start', () => {
-    assert.deepEqual(specMeta('HARD', start('unite', 8), 9), { name: 'hard-unite-r9', title: '联防 · 第 9 回合', kind: 'unite', round: 9, stageId: 'st', players: 2, units: 16 });
+    assert.deepEqual(specMeta('HARD', start('unite', 8), 9), {
+      name: 'hard-unite-r9',
+      title: '联防 · 第 9 回合',
+      kind: 'unite',
+      round: 9,
+      stageId: 'st',
+      players: 2,
+      units: 16,
+    });
   });
   test('pickDefaults keeps the latest normal / unite / boss / hidden, the last send of a resent battle', () => {
     const resent = start('boss', 8);
     const picked = pickDefaults([
-      { round: 4, msg: start('normal', 1) }, { round: 13, msg: start('normal', 8) }, { round: 7, msg: start('unite', 4) },
-      { round: 9, msg: start('unite', 8) }, { round: 14, msg: start('boss', 8) }, { round: 14, msg: resent },
+      { round: 4, msg: start('normal', 1) },
+      { round: 13, msg: start('normal', 8) },
+      { round: 7, msg: start('unite', 4) },
+      { round: 9, msg: start('unite', 8) },
+      { round: 14, msg: start('boss', 8) },
+      { round: 14, msg: resent },
     ]);
-    assert.deepEqual(picked.map((c) => `${c.msg.kind}-r${c.round}`), ['normal-r13', 'unite-r9', 'boss-r14']);
+    assert.deepEqual(
+      picked.map((c) => `${c.msg.kind}-r${c.round}`),
+      ['normal-r13', 'unite-r9', 'boss-r14'],
+    );
     assert.equal(picked[2].msg, resent);
   });
   test('cleanStart: from the start, authoritative, no capture clocks', () => {
     const c = cleanStart(start('normal', 1));
-    assert.deepEqual([c.elapsed, c.startAt, c.serverNow, c.authoritative, c.watch, c.done], [0, 0, 0, true, false, false]);
+    assert.deepEqual(
+      [c.elapsed, c.startAt, c.serverNow, c.authoritative, c.watch, c.done],
+      [0, 0, 0, true, false, false],
+    );
   });
 });
 
@@ -102,7 +131,7 @@ describe('tools/perfbench.mjs', () => {
         { id: 1, callFrame: cf('(root)', ''), children: [2, 6, 7] },
         { id: 2, callFrame: cf('frameBody', 'http://h/js/render/app.js'), children: [3] },
         { id: 3, callFrame: cf('update', 'http://h/js/render/spine.js'), children: [4] },
-        { id: 4, callFrame: cf('update', 'http://h/js/render/spine.js'), children: [5] },  // recursion: counted once
+        { id: 4, callFrame: cf('update', 'http://h/js/render/spine.js'), children: [5] }, // recursion: counted once
         { id: 5, callFrame: cf('apply', 'http://h/vendor/pixi-spine.js'), children: [] },
         { id: 6, callFrame: cf('(idle)', ''), children: [] },
         { id: 7, callFrame: cf('(program)', ''), children: [] },
@@ -112,7 +141,14 @@ describe('tools/perfbench.mjs', () => {
     };
     const s = aggregateProfile(profile);
     assert.equal(s.busyMs, 4);
-    assert.deepEqual(s.areas.map((a) => [a.area, a.pct]), [['spine', 50], ['render', 25], ['program', 25]]);
+    assert.deepEqual(
+      s.areas.map((a) => [a.area, a.pct]),
+      [
+        ['spine', 50],
+        ['render', 25],
+        ['program', 25],
+      ],
+    );
     const st = Object.fromEntries(s.stages.map((x) => [x.stage, x.pct]));
     assert.equal(st.spinePose, 75);
     assert.equal(st.frameBody, 75);

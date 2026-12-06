@@ -10,15 +10,19 @@ import { APP_VERSION } from '../../shared/constants.js';
  */
 export async function seedReleaseRead(page, { film = false, lang = 'zh' } = {}) {
   if (!film) await skipEntryFilm(page);
-  return page.evaluateOnNewDocument((version, defaultLang) => {
-    if (window.top !== window) return; // plugin sandbox frames do not have access to the host's storage
-    // Firefox BiDi also runs preloads in its initial opaque document, before the HTTP navigation.
-    if (!/^https?:$/.test(location.protocol)) return;
-    localStorage.setItem(`sp.pref.release-seen.${version}`, '1');
-    if (defaultLang && localStorage.getItem('sp.pref.lang') == null) {
-      localStorage.setItem('sp.pref.lang', JSON.stringify(defaultLang));
-    }
-  }, APP_VERSION, lang);
+  return page.evaluateOnNewDocument(
+    (version, defaultLang) => {
+      if (window.top !== window) return; // plugin sandbox frames do not have access to the host's storage
+      // Firefox BiDi also runs preloads in its initial opaque document, before the HTTP navigation.
+      if (!/^https?:$/.test(location.protocol)) return;
+      localStorage.setItem(`sp.pref.release-seen.${version}`, '1');
+      if (defaultLang && localStorage.getItem('sp.pref.lang') == null) {
+        localStorage.setItem('sp.pref.lang', JSON.stringify(defaultLang));
+      }
+    },
+    APP_VERSION,
+    lang,
+  );
 }
 
 /**
@@ -27,5 +31,7 @@ export async function seedReleaseRead(page, { film = false, lang = 'zh' } = {}) 
  * @param {any} page
  */
 export function skipEntryFilm(page) {
-  return page.evaluateOnNewDocument(() => { globalThis.__SP_ENTRY_FILM__ = 'off'; });
+  return page.evaluateOnNewDocument(() => {
+    globalThis.__SP_ENTRY_FILM__ = 'off';
+  });
 }

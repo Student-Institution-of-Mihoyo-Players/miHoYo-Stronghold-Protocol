@@ -18,10 +18,36 @@ import { TILE_H } from '../../public/js/render/style.js';
 import { AREAS } from '../../public/js/render/board3d/layout.js';
 import { resolveUvTable } from '../../public/js/render/board3d/atlas.js';
 import { presetCamera } from '../../public/js/render/projection.js';
-import { sceneMaterial, sceneWaterMaterial, sceneBlend, sceneEnvTexture, focusUniforms, SCENE_LIGHT, waterMaterial, applyWaterMaterial, WATER_DEFAULTS, SCENE_WATER_DEFAULTS, WATER_TUNING, boardMaterial, glassMaterial, trapMaterial } from '../../public/js/render/board3d/materials.js';
 import {
-  parseSceneChunks, sceneGroupRects, loadScenePack, sceneListed, resetBoardPack, sceneGroup, sceneMaterialKey, mergeSceneChunks,
-  SCENE_TEX_GROUP, SCENE_VERSION, SCENE_VERTEX_BYTES, isSceneWater, sceneWaterInfo,
+  sceneMaterial,
+  sceneWaterMaterial,
+  sceneBlend,
+  sceneEnvTexture,
+  focusUniforms,
+  SCENE_LIGHT,
+  waterMaterial,
+  applyWaterMaterial,
+  WATER_DEFAULTS,
+  SCENE_WATER_DEFAULTS,
+  WATER_TUNING,
+  boardMaterial,
+  glassMaterial,
+  trapMaterial,
+} from '../../public/js/render/board3d/materials.js';
+import {
+  parseSceneChunks,
+  sceneGroupRects,
+  loadScenePack,
+  sceneListed,
+  resetBoardPack,
+  sceneGroup,
+  sceneMaterialKey,
+  mergeSceneChunks,
+  SCENE_TEX_GROUP,
+  SCENE_VERSION,
+  SCENE_VERTEX_BYTES,
+  isSceneWater,
+  sceneWaterInfo,
 } from '../../public/js/render/board3d/load.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -36,9 +62,16 @@ const allStages = { ...stages };
 for (const dir of existsSync(path.join(ROOT, 'data/versions')) ? readdirSync(path.join(ROOT, 'data/versions')) : []) {
   const file = path.join(ROOT, 'data/versions', dir, 'stages.json');
   if (!existsSync(file)) continue;
-  for (const [id, stage] of Object.entries(JSON.parse(readFileSync(file, 'utf8')))) if (!allStages[id]) allStages[id] = stage;
+  for (const [id, stage] of Object.entries(JSON.parse(readFileSync(file, 'utf8'))))
+    if (!allStages[id]) allStages[id] = stage;
 }
-const manifest = (() => { try { return JSON.parse(readFileSync(path.join(ROOT, 'data/local-assets.json'), 'utf8')); } catch { return null; } })();
+const manifest = (() => {
+  try {
+    return JSON.parse(readFileSync(path.join(ROOT, 'data/local-assets.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+})();
 
 function py(code) {
   const src = `import sys, json, struct\nsys.path.insert(0, ${JSON.stringify(TOOL)})\nimport scenes as s\n${code}`;
@@ -49,7 +82,8 @@ function py(code) {
 
 /** One quad as a scene chunk record + its bytes (the layout of scenes.py pack_chunk). */
 function quadChunk({ x0 = 0, y0 = 0, z = 0, material = 'M', lightmap = 0, group = '' } = {}) {
-  const n = 4, idx = [0, 1, 2, 0, 2, 3];
+  const n = 4,
+    idx = [0, 1, 2, 0, 2, 3];
   const buf = new ArrayBuffer(n * SCENE_VERTEX_BYTES + idx.length * 2);
   new Float32Array(buf, 0, 12).set([x0, y0, z, x0 + 1, y0, z, x0 + 1, y0 + 1, z, x0, y0 + 1, z]);
   new Float32Array(buf, 48, 8).set([0, 0, 1, 0, 1, 1, 0, 1]);
@@ -57,7 +91,10 @@ function quadChunk({ x0 = 0, y0 = 0, z = 0, material = 'M', lightmap = 0, group 
   new Int8Array(buf, 112, 16).set([0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0]);
   new Uint8Array(buf, 128, 16).fill(255);
   new Uint16Array(buf, 144, 6).set(idx);
-  return { rec: { material, lightmap, group, verts: n, tris: 2, index32: false, bounds: [x0, y0, z, x0 + 1, y0 + 1, z] }, bytes: new Uint8Array(buf) };
+  return {
+    rec: { material, lightmap, group, verts: n, tris: 2, index32: false, bounds: [x0, y0, z, x0 + 1, y0 + 1, z] },
+    bytes: new Uint8Array(buf),
+  };
 }
 
 /** scene.json + scene.bin of a few quads. */
@@ -66,14 +103,46 @@ function fakeScene(parts) {
   const total = chunks.reduce((a, c) => a + c.bytes.length, 0);
   const bin = new Uint8Array(total);
   let off = 0;
-  const recs = chunks.map((c) => { bin.set(c.bytes, off); const r = { ...c.rec, offset: off }; off += c.bytes.length; return r; });
+  const recs = chunks.map((c) => {
+    bin.set(c.bytes, off);
+    const r = { ...c.rec, offset: off };
+    off += c.bytes.length;
+    return r;
+  });
   const doc = {
-    version: SCENE_VERSION, stage: 'act2autochess_m02', lightmaps: 1, lightRange: 8, binBytes: total,
+    version: SCENE_VERSION,
+    stage: 'act2autochess_m02',
+    lightmaps: 1,
+    lightRange: 8,
+    binBytes: total,
     light: { dir: [0.36, 0.45, 0.82], color: [1, 0.93, 0.87], intensity: 1.1 },
     materials: {
-      M: { shader: 'Torappu/Scene/StandardRealtimeShadow', keywords: [], colors: { _Color: [1, 1, 1, 1] }, floats: { _ShadowStrength: 0.9 }, textures: {}, kind: 'lit', map: 'TX_A' },
-      Cut: { shader: 'Torappu/Scene/StandardRealtimeShadow', keywords: ['_ALPHATEST_ON'], colors: {}, floats: { _Cutoff: 0.4 }, textures: {}, kind: 'lit', map: 'TX_A' },
-      W: { shader: 'Torappu/Scene/StylizedWater', keywords: [], colors: { _DeepWaterColor: [0, 0.27, 0.4, 0.67] }, floats: {}, textures: {}, kind: 'water' },
+      M: {
+        shader: 'Torappu/Scene/StandardRealtimeShadow',
+        keywords: [],
+        colors: { _Color: [1, 1, 1, 1] },
+        floats: { _ShadowStrength: 0.9 },
+        textures: {},
+        kind: 'lit',
+        map: 'TX_A',
+      },
+      Cut: {
+        shader: 'Torappu/Scene/StandardRealtimeShadow',
+        keywords: ['_ALPHATEST_ON'],
+        colors: {},
+        floats: { _Cutoff: 0.4 },
+        textures: {},
+        kind: 'lit',
+        map: 'TX_A',
+      },
+      W: {
+        shader: 'Torappu/Scene/StylizedWater',
+        keywords: [],
+        colors: { _DeepWaterColor: [0, 0.27, 0.4, 0.67] },
+        floats: {},
+        textures: {},
+        kind: 'water',
+      },
     },
     chunks: recs,
   };
@@ -81,19 +150,26 @@ function fakeScene(parts) {
 }
 
 const PARTS = [
-  { material: 'M', x0: 9, y0: 15 },                               // the base (pen side)
-  { material: 'W', x0: 20, y0: 12, lightmap: -1 },                 // water of the base
-  { material: 'M', x0: 4, y0: 9, group: 'HIDDEN@1' },              // left normal field
+  { material: 'M', x0: 9, y0: 15 }, // the base (pen side)
+  { material: 'W', x0: 20, y0: 12, lightmap: -1 }, // water of the base
+  { material: 'M', x0: 4, y0: 9, group: 'HIDDEN@1' }, // left normal field
   { material: 'Cut', x0: 5, y0: 9, group: 'HIDDEN@1' },
-  { material: 'M', x0: 16, y0: 9, group: 'HIDDEN@2' },             // right normal field
-  { material: 'M', x0: 10, y0: 3, group: 'HIDDEN@3' },             // boss field
+  { material: 'M', x0: 16, y0: 9, group: 'HIDDEN@2' }, // right normal field
+  { material: 'M', x0: 10, y0: 3, group: 'HIDDEN@3' }, // boss field
 ];
 
 function fakeScenePack() {
   const { doc, bin } = fakeScene(PARTS);
   const chunks = parseSceneChunks(doc, bin);
   const img = { width: 4, height: 4 };
-  return { key: 'scene-test', stage: doc.stage, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: { TX_A: img }, lm: [img] } };
+  return {
+    key: 'scene-test',
+    stage: doc.stage,
+    doc,
+    chunks,
+    groups: sceneGroupRects(chunks),
+    images: { tex: { TX_A: img }, lm: [img] },
+  };
 }
 
 function stubRenderer() {
@@ -104,27 +180,48 @@ function stubRenderer() {
     shadowMap: { enabled: true, needsUpdate: false },
     capabilities: { getMaxAnisotropy: () => 8 },
     info: { render: { calls: 7, triangles: 1234 }, memory: { textures: 3, geometries: 5 } },
-    setClearColor() {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() { calls.push(['dispose']); },
+    setClearColor() {},
+    setPixelRatio() {},
+    setSize() {},
+    render() {},
+    dispose() {
+      calls.push(['dispose']);
+    },
   };
 }
 
 function fakePack() {
   const img = { width: 4, height: 4 };
-  return { key: 'test', images: { D: img, common: img, gate: img, BG: img }, meshes: { gate: {} }, tiles: null, uv: resolveUvTable(null), materials: {} };
+  return {
+    key: 'test',
+    images: { D: img, common: img, gate: img, BG: img },
+    meshes: { gate: {} },
+    tiles: null,
+    uv: resolveUvTable(null),
+    materials: {},
+  };
 }
 
-const sceneMeshes = (board) => Object.entries(board.meshes).filter(([k, m]) => k.startsWith('scene') && m).map(([, m]) => m);
+const sceneMeshes = (board) =>
+  Object.entries(board.meshes)
+    .filter(([k, m]) => k.startsWith('scene') && m)
+    .map(([, m]) => m);
 
 describe('scenes.py (no UnityPy needed)', { skip: !PY && 'no python3' }, () => {
   test('scene table: one prebuilt scene per battlefield of data/stages.json, with the theme bundles of its materials', () => {
-    const r = spawnSync(PY, ['-I', '-B', path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV });
+    const r = spawnSync(PY, ['-I', '-B', path.join(TOOL, 'extract.py'), '--print-jobs'], {
+      encoding: 'utf8',
+      env: ENV,
+    });
     assert.equal(r.status, 0, r.stderr);
     const { scenes } = JSON.parse(r.stdout);
     assert.equal(scenes.sub, 'scene');
     assert.equal(scenes.tex, SCENE_TEX_GROUP);
     assert.equal(scenes.version, 4, 'manifest scene-record version; scene.json stays SCENE_VERSION');
     const ids = scenes.stages.map((x) => x.id);
-    const battlefields = Object.keys(stages).filter((id) => /^act\dautochess_m\d+$/.test(id)).sort();
+    const battlefields = Object.keys(stages)
+      .filter((id) => /^act\dautochess_m\d+$/.test(id))
+      .sort();
     assert.deepEqual([...ids].sort(), battlefields, 'every battlefield has a scene');
     for (const st of scenes.stages) {
       const season = st.id.replace(/_m\d+$/, '');
@@ -132,9 +229,25 @@ describe('scenes.py (no UnityPy needed)', { skip: !PY && 'no python3' }, () => {
       assert.ok(st.deps.length > 0 && st.deps.every((d) => d.startsWith('arts/maps/') && d.endsWith('.ab')), st.id);
     }
     const sand = scenes.stages.filter((x) => x.deps.includes('arts/maps/map_autochesssand/res.ab')).map((x) => x.id);
-    assert.deepEqual(sand, ['act1autochess_m01', 'act1autochess_m02', 'act1autochess_m03', 'act1autochess_m04', 'act1autochess_m05',
-      'act1autochess_m06', 'act1autochess_m07', 'act2autochess_m02', 'act2autochess_m04'], 'the sand-theme battlefields (official asset index)');
-    assert.ok(!scenes.stages.some((x) => x.deps.includes('arts/maps/map_autochess/res.ab')), 'no battlefield uses the metal theme');
+    assert.deepEqual(
+      sand,
+      [
+        'act1autochess_m01',
+        'act1autochess_m02',
+        'act1autochess_m03',
+        'act1autochess_m04',
+        'act1autochess_m05',
+        'act1autochess_m06',
+        'act1autochess_m07',
+        'act2autochess_m02',
+        'act2autochess_m04',
+      ],
+      'the sand-theme battlefields (official asset index)',
+    );
+    assert.ok(
+      !scenes.stages.some((x) => x.deps.includes('arts/maps/map_autochess/res.ab')),
+      'no battlefield uses the metal theme',
+    );
   });
 
   test('--only scene / scene/<id> selects scenes; a client without scene bundles skips them', () => {
@@ -166,14 +279,39 @@ print(json.dumps({
 }))`);
     assert.equal(out.n, 19);
     assert.deepEqual(out.boards, [...Array(19).keys()]);
-    assert.deepEqual(out.pins, [[0, 3, 0, 0], [7, 1, 0, 7], [8, 1, 1, 7], [9, 2, 1, 8], [13, 2, 5, 8], [14, 3, 7, 7], [18, 3, 11, 7]]);
+    assert.deepEqual(out.pins, [
+      [0, 3, 0, 0],
+      [7, 1, 0, 7],
+      [8, 1, 1, 7],
+      [9, 2, 1, 8],
+      [13, 2, 5, 8],
+      [14, 3, 7, 7],
+      [18, 3, 11, 7],
+    ]);
     assert.deepEqual(out.d, {
-      p1y0: 7, p1y1: 7, p1y3: null, pen: 7, y149: 7, y15: null, below: null, lip: 7,
-      p2r0: null, p2r1: 8, p2hi: null, p3r0: 0, p3r7: 7, p3r12: null, p3lo: 0,
+      p1y0: 7,
+      p1y1: 7,
+      p1y3: null,
+      pen: 7,
+      y149: 7,
+      y15: null,
+      below: null,
+      lip: 7,
+      p2r0: null,
+      p2r1: 8,
+      p2hi: null,
+      p3r0: 0,
+      p3r7: 7,
+      p3r12: null,
+      p3lo: 0,
     });
     assert.deepEqual(out.own, { '8,15': 1, '8,20': null, '6,10': 3, '10,0': 2 });
     assert.deepEqual(out.g, {
-      left: [8, 'HIDDEN@1'], right: [8, 'HIDDEN@2'], boss: [0, 'HIDDEN@3'], pen: [7, ''], stick: [0, ''],
+      left: [8, 'HIDDEN@1'],
+      right: [8, 'HIDDEN@2'],
+      boss: [0, 'HIDDEN@3'],
+      pen: [7, ''],
+      stick: [0, ''],
     });
   });
 
@@ -183,8 +321,17 @@ print(json.dumps({
   'slots': [list(r.atlas_slot(i, 1024)) for i in range(3)],
   'uv': [list(r.atlas_uv(u, v, i, 1024)) for i, u, v in ((0, 0, 0), (0, 1, 1), (1, 0, 0), (2, 0.5, 0.5))],
 }))`);
-    assert.deepEqual(out.slots, [[0, 0, 1008, 2048], [1, 0, 1008, 2048], [0, 1, 1008, 2048]]);
-    assert.deepEqual(out.uv, [[8 / 2048, 8 / 2048], [1016 / 2048, 1016 / 2048], [1032 / 2048, 8 / 2048], [512 / 2048, 1536 / 2048]]);
+    assert.deepEqual(out.slots, [
+      [0, 0, 1008, 2048],
+      [1, 0, 1008, 2048],
+      [0, 1, 1008, 2048],
+    ]);
+    assert.deepEqual(out.uv, [
+      [8 / 2048, 8 / 2048],
+      [1016 / 2048, 1016 / 2048],
+      [1032 / 2048, 8 / 2048],
+      [512 / 2048, 1536 / 2048],
+    ]);
   });
 
   test('规程 water is one quad of the shifted sheets; low ground outside a piece is kept, a dune is not', () => {
@@ -246,8 +393,11 @@ print(json.dumps({
     assert.equal(out.bg_few, false);
   });
 
-  test('规程 lightmap resize keeps indirect RGB where the shadowmask alpha is 0', { skip: !HAS_PIL && 'no Pillow' }, () => {
-    const out = py(`from PIL import Image
+  test(
+    '规程 lightmap resize keeps indirect RGB where the shadowmask alpha is 0',
+    { skip: !HAS_PIL && 'no Pillow' },
+    () => {
+      const out = py(`from PIL import Image
 import regulation_scenes as r
 im = Image.new('RGBA', (32, 32), (200, 100, 50, 0))
 im.putpixel((16, 16), (200, 100, 50, 255))
@@ -265,12 +415,13 @@ print(json.dumps({
   'share': r.lightmap_black_share(page, [(0, 0), (1, 1)]),
   'outside': r.lightmap_black_share(page, [(-0.1, 0.5)]),
 }))`);
-    assert.ok(out.straight[0] > 100 && out.straight[1] > 40, JSON.stringify(out.straight));
-    assert.deepEqual(out.prem, [0, 0, 0]);
-    assert.ok(out.atlas[0] > 100, JSON.stringify(out.atlas));
-    assert.equal(out.share, 0.5);
-    assert.equal(out.outside, 1);
-  });
+      assert.ok(out.straight[0] > 100 && out.straight[1] > 40, JSON.stringify(out.straight));
+      assert.deepEqual(out.prem, [0, 0, 0]);
+      assert.ok(out.atlas[0] > 100, JSON.stringify(out.atlas));
+      assert.equal(out.share, 0.5);
+      assert.equal(out.outside, 1);
+    },
+  );
 
   test('--only scene selects the ten 规程 stages without folding them into the covenant list', () => {
     const out = py(`import extract as e, regulation_scenes as r
@@ -283,38 +434,66 @@ print(json.dumps({
     assert.equal(out.all.length, 10);
     assert.deepEqual(out.scene, out.all);
     assert.deepEqual([...out.all].sort(), [
-      'act3autochess_m01', 'act3autochess_m02', 'act3autochess_m03', 'act3autochess_m04', 'act3autochess_m05',
-      'act3autochess_m06', 'act3autochess_m09', 'act3autochess_m10', 'act3autochess_m11', 'act3autochess_m12',
+      'act3autochess_m01',
+      'act3autochess_m02',
+      'act3autochess_m03',
+      'act3autochess_m04',
+      'act3autochess_m05',
+      'act3autochess_m06',
+      'act3autochess_m09',
+      'act3autochess_m10',
+      'act3autochess_m11',
+      'act3autochess_m12',
     ]);
     assert.deepEqual(out.one, ['act3autochess_m01']);
     assert.deepEqual(out.other, []);
     assert.equal(out.covenant, 11);
     assert.deepEqual(out.overlap, []);
-    assert.equal(out.prefab, 'battle/prefabs/levelprefabs/activities/act3autochess/level_act3autochess_m01/level_act3autochess_m01_sub_01/level_act3autochess_m01_sub_01.ab');
+    assert.equal(
+      out.prefab,
+      'battle/prefabs/levelprefabs/activities/act3autochess/level_act3autochess_m01/level_act3autochess_m01_sub_01/level_act3autochess_m01_sub_01.ab',
+    );
     assert.equal(out.missing, true);
   });
 
   test('规程 stages stay out of expectedGroups', () => {
-    const r = spawnSync(PY, ['-I', '-B', path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV });
+    const r = spawnSync(PY, ['-I', '-B', path.join(TOOL, 'extract.py'), '--print-jobs'], {
+      encoding: 'utf8',
+      env: ENV,
+    });
     assert.equal(r.status, 0, r.stderr);
     const j = JSON.parse(r.stdout);
     const ids = j.regulationScenes.stages.map((st) => st.id);
     assert.equal(j.scenes.stages.length, 11);
     assert.equal(ids.length, 10);
-    assert.ok(!j.expectedGroups.some((g) => g.startsWith('scene/act3autochess')), j.expectedGroups.filter((g) => g.startsWith('scene/')).join());
+    assert.ok(
+      !j.expectedGroups.some((g) => g.startsWith('scene/act3autochess')),
+      j.expectedGroups.filter((g) => g.startsWith('scene/')).join(),
+    );
     assert.equal(j.regulationScenes.stages[0].prefabs.length, 3);
     assert.ok(j.regulationScenes.stages[0].prefabs[0].endsWith('level_act3autochess_m01_sub_01.ab'));
     const depsOf = Object.fromEntries(j.regulationScenes.stages.map((st) => [st.id, st.deps]));
     assert.deepEqual(depsOf.act3autochess_m01, ['arts/maps/map_autochesssand/res.ab', 'arts/maps/effect.ab']);
-    assert.deepEqual(depsOf.act3autochess_m05, ['arts/maps/map_syracuse_metro/res.ab', 'arts/maps/common/meshes/s_background_common.ab']);
-    assert.deepEqual(depsOf.act3autochess_m09, ['arts/maps/map_icewild/res.ab', 'arts/maps/map_icewild/background_mesh/s_background_icewild.ab']);
-    assert.deepEqual(depsOf.act3autochess_m10, ['arts/maps/map_ltny2/res.ab', 'arts/maps/map_ltny2/background_mesh/bg_church_tower.ab']);
+    assert.deepEqual(depsOf.act3autochess_m05, [
+      'arts/maps/map_syracuse_metro/res.ab',
+      'arts/maps/common/meshes/s_background_common.ab',
+    ]);
+    assert.deepEqual(depsOf.act3autochess_m09, [
+      'arts/maps/map_icewild/res.ab',
+      'arts/maps/map_icewild/background_mesh/s_background_icewild.ab',
+    ]);
+    assert.deepEqual(depsOf.act3autochess_m10, [
+      'arts/maps/map_ltny2/res.ab',
+      'arts/maps/map_ltny2/background_mesh/bg_church_tower.ab',
+    ]);
     assert.deepEqual(depsOf.act3autochess_m11, depsOf.act3autochess_m09);
     assert.deepEqual(depsOf.act3autochess_m12, depsOf.act3autochess_m10);
   });
 
   test('a disabled group is kept for the duplicate check and left out of scene.bin (#918)', () => {
-    const out = py(`print(json.dumps({'off': s.chunk_group_exported('inactive'), 'base': s.chunk_group_exported(''), 'hidden': s.chunk_group_exported('HIDDEN@3'), 'none': s.chunk_group_exported(None)}))`);
+    const out = py(
+      `print(json.dumps({'off': s.chunk_group_exported('inactive'), 'base': s.chunk_group_exported(''), 'hidden': s.chunk_group_exported('HIDDEN@3'), 'none': s.chunk_group_exported(None)}))`,
+    );
     assert.deepEqual(out, { off: false, base: true, hidden: true, none: true });
   });
 
@@ -330,16 +509,36 @@ print(json.dumps({'board': s.to_board((-6.0, -4.0, -0.4), (-10.0, -9.0, 0.0)), '
   });
 
   test('pack_chunk: 36 bytes per vertex + 16-bit indices padded to 4 bytes (what load.js parseSceneChunks reads)', () => {
-    const out = py(`ch = {'pos': [(0, 0, 0), (1, 0, 0), (0, 1, 0.5)], 'uv': [(0, 0), (1, 0), (0, 1)], 'uv1': [(0.1, 0.2), (0.3, 0.2), (0.1, 0.4)],
+    const out =
+      py(`ch = {'pos': [(0, 0, 0), (1, 0, 0), (0, 1, 0.5)], 'uv': [(0, 0), (1, 0), (0, 1)], 'uv1': [(0.1, 0.2), (0.3, 0.2), (0.1, 0.4)],
   'nrm': [(0, 0, 1)] * 3, 'col': [(1, 0.5, 0, 1)] * 3, 'idx': [0, 1, 2]}
 data, idx32 = s.pack_chunk(ch)
 print(json.dumps({'len': len(data), 'idx32': idx32, 'hex': data.hex()}))`);
     assert.equal(out.idx32, false);
     assert.equal(out.len, 3 * SCENE_VERTEX_BYTES + 8, '3 vertices, 3 indices (6 bytes) padded to 8');
     const bin = Uint8Array.from(Buffer.from(out.hex, 'hex')).buffer;
-    const [c] = parseSceneChunks({ chunks: [{ material: 'M', lightmap: 0, group: '', verts: 3, tris: 1, offset: 0, index32: false, bounds: [0, 0, 0, 1, 1, 0.5] }] }, bin);
+    const [c] = parseSceneChunks(
+      {
+        chunks: [
+          {
+            material: 'M',
+            lightmap: 0,
+            group: '',
+            verts: 3,
+            tris: 1,
+            offset: 0,
+            index32: false,
+            bounds: [0, 0, 0, 1, 1, 0.5],
+          },
+        ],
+      },
+      bin,
+    );
     assert.deepEqual([...c.position], [0, 0, 0, 1, 0, 0, 0, 1, 0.5]);
-    assert.deepEqual([...c.uv1].map((v) => Math.round(v * 10) / 10), [0.1, 0.2, 0.3, 0.2, 0.1, 0.4]);
+    assert.deepEqual(
+      [...c.uv1].map((v) => Math.round(v * 10) / 10),
+      [0.1, 0.2, 0.3, 0.2, 0.1, 0.4],
+    );
     assert.deepEqual([...c.normal.slice(0, 4)], [0, 0, 127, 0]);
     assert.deepEqual([...c.color.slice(0, 4)], [255, 128, 0, 255]);
     assert.deepEqual([...c.index], [0, 1, 2]);
@@ -353,23 +552,31 @@ raw = struct.pack('<i', 2) + name('HIDDEN@1') + struct.pack('<ii', 1, 2) + ptr(1
     + name('HIDDEN@2') + struct.pack('<ii', 1, 1) + ptr(13) + struct.pack('<i', 0) + ptr(99)
 objs = {11: 1, 12: 1, 13: 1, 21: 1}
 print(json.dumps({str(k): v for k, v in s.hidden_groups(raw, objs).items()}))`);
-    assert.deepEqual(out, { 11: 'HIDDEN@1', 12: 'HIDDEN@1', 21: 'HIDDEN@1', 13: 'HIDDEN@2' }, 'pointers to objects of the file; an unknown id is no pointer');
+    assert.deepEqual(
+      out,
+      { 11: 'HIDDEN@1', 12: 'HIDDEN@1', 21: 'HIDDEN@1', 13: 'HIDDEN@2' },
+      'pointers to objects of the file; an unknown id is no pointer',
+    );
   });
 
-  test('decode_rgbm: the RGBM light in display space as 5 · A · RGB / LIGHT_RANGE; a page without alpha is kept', { skip: !HAS_PIL && 'no Pillow' }, () => {
-    const out = py(`from PIL import Image
+  test(
+    'decode_rgbm: the RGBM light in display space as 5 · A · RGB / LIGHT_RANGE; a page without alpha is kept',
+    { skip: !HAS_PIL && 'no Pillow' },
+    () => {
+      const out = py(`from PIL import Image
 img = Image.new('RGBA', (3, 1)); img.putdata([(255, 128, 0, 51), (255, 255, 255, 255), (40, 20, 10, 255)])
 d = s.decode_rgbm(img)
 print(json.dumps({'mode': d.mode, 'px': list(d.getdata()), 'range': s.LIGHT_RANGE, 'encoding': s.LIGHT_ENCODING, 'plain': s.decode_rgbm(Image.new('RGB', (1, 1), (9, 8, 7))).getpixel((0, 0))}))`);
-    assert.equal(out.mode, 'RGB');
-    assert.equal(out.encoding, 'gamma');
-    // texel (1, 0.5, 0, A = 0.2): Unity's gamma-space RGBM value 5 · 0.2 · rgb, stored / range
-    const want = (px, a) => px.map((c) => Math.min(255, Math.round(255 * 5 * a * (c / 255) / out.range)));
-    assert.deepEqual(out.px[0], want([255, 128, 0], 0.2));
-    assert.deepEqual(out.px[1], [255, 255, 255], 'clamped at the range');
-    assert.deepEqual(out.px[2], want([40, 20, 10], 1), 'a bright multiplier does not clamp a dark colour');
-    assert.deepEqual(out.plain, [9, 8, 7]);
-  });
+      assert.equal(out.mode, 'RGB');
+      assert.equal(out.encoding, 'gamma');
+      // texel (1, 0.5, 0, A = 0.2): Unity's gamma-space RGBM value 5 · 0.2 · rgb, stored / range
+      const want = (px, a) => px.map((c) => Math.min(255, Math.round((255 * 5 * a * (c / 255)) / out.range)));
+      assert.deepEqual(out.px[0], want([255, 128, 0], 0.2));
+      assert.deepEqual(out.px[1], [255, 255, 255], 'clamped at the range');
+      assert.deepEqual(out.px[2], want([40, 20, 10], 1), 'a bright multiplier does not clamp a dark colour');
+      assert.deepEqual(out.plain, [9, 8, 7]);
+    },
+  );
 
   test('fetch_scenes.py: CDN file names and the bundles of the scene table', () => {
     const src = `import sys, json\nsys.path.insert(0, ${JSON.stringify(TOOL)})\nimport fetch_scenes as f\nnames = ['arts/maps/map_autochess/res.ab', 'scenes/activities/act2autochess/level_act2autochess_m02/level_act2autochess_m02.ab', 'scenes/activities/act2autochess/level_act2autochess_m02/level_act2autochess_m02/lightingdata.ab', 'scenes/activities/act44side/level_act44side_01/level_act44side_01.ab']\nprint(json.dumps({'dat': f.dat_name('scenes/a/level_x/level_x.ab'), 'hash': f.dat_name('avg/a#1.ab'), 'wanted': f.wanted(names, ['act2autochess_m02'])}))`;
@@ -381,8 +588,11 @@ print(json.dumps({'mode': d.mode, 'px': list(d.getdata()), 'range': s.LIGHT_RANG
     assert.equal(out.wanted.length, 2, 'the scene and its lighting data, nothing else');
   });
 
-  test('data maps are lossless WebP; emission is exported only with _EMISSION', { skip: !HAS_PIL && 'no Pillow' }, () => {
-    const out = py(`import tempfile, os
+  test(
+    'data maps are lossless WebP; emission is exported only with _EMISSION',
+    { skip: !HAS_PIL && 'no Pillow' },
+    () => {
+      const out = py(`import tempfile, os
 from PIL import Image
 try:
     from PIL import features
@@ -407,21 +617,22 @@ print(json.dumps({
   'water': keys('water', ['HG_LIGHTMAP', '_EMISSION', '_METALLICGLOSSMAP', '_NORMALMAP']),
   'lossless': lossless.get('webp'), 'lossy': lossy.get('webp'), 'match': match,
 }))`);
-    assert.equal(out.mesh, SCENE_VERSION);
-    assert.equal(out.ver, 4);
-    assert.deepEqual(out.metro, ['map', 'normalMap', 'glossMap', 'emissionMap']);
-    assert.deepEqual(out.floor, ['map', 'normalMap', 'glossMap']);
-    assert.deepEqual(out.cut, ['map', 'normalMap', 'glossMap', 'emissionMap']);
-    assert.deepEqual(out.water, ['map']);
-    if (out.webp) {
-      assert.equal(out.lossless, 'lossless');
-      assert.equal(out.lossy, 'lossy');
-      assert.equal(out.match, true, 'lossless WebP keeps each texel, including chroma');
-    } else {
-      assert.equal(out.lossless, null);
-      assert.equal(out.lossy, null);
-    }
-  });
+      assert.equal(out.mesh, SCENE_VERSION);
+      assert.equal(out.ver, 4);
+      assert.deepEqual(out.metro, ['map', 'normalMap', 'glossMap', 'emissionMap']);
+      assert.deepEqual(out.floor, ['map', 'normalMap', 'glossMap']);
+      assert.deepEqual(out.cut, ['map', 'normalMap', 'glossMap', 'emissionMap']);
+      assert.deepEqual(out.water, ['map']);
+      if (out.webp) {
+        assert.equal(out.lossless, 'lossless');
+        assert.equal(out.lossy, 'lossy');
+        assert.equal(out.match, true, 'lossless WebP keeps each texel, including chroma');
+      } else {
+        assert.equal(out.lossless, null);
+        assert.equal(out.lossy, null);
+      }
+    },
+  );
 
   test('an emission map round-trips a saturated texel exactly', { skip: !HAS_PIL && 'no Pillow' }, () => {
     const out = py(`import tempfile, os
@@ -487,8 +698,15 @@ describe('scene chunks (load.js)', () => {
     assert.equal(sceneMaterialKey({ material: 'M', lightmap: 3 }, { kind: 'lit' }), 'M|3');
     assert.equal(sceneMaterialKey({ material: 'M', lightmap: 0 }, null), 'M|0');
     assert.equal(sceneMaterialKey({ material: 'W', lightmap: -1 }, { kind: 'water' }), 'W|');
-    assert.equal(sceneMaterialKey({ material: 'W', lightmap: 2 }, { kind: 'water' }), 'W|', 'water has no lightmap page');
-    const { doc, bin } = fakeScene([{ material: 'M', x0: 0, y0: 0 }, { material: 'M', x0: 3, y0: 1, group: 'HIDDEN@1' }]);
+    assert.equal(
+      sceneMaterialKey({ material: 'W', lightmap: 2 }, { kind: 'water' }),
+      'W|',
+      'water has no lightmap page',
+    );
+    const { doc, bin } = fakeScene([
+      { material: 'M', x0: 0, y0: 0 },
+      { material: 'M', x0: 3, y0: 1, group: 'HIDDEN@1' },
+    ]);
     const chunks = parseSceneChunks(doc, bin);
     assert.equal(mergeSceneChunks([chunks[0]]), chunks[0], 'a single chunk stays the scene.bin view');
     assert.equal(mergeSceneChunks([]), null);
@@ -505,14 +723,28 @@ describe('scene chunks (load.js)', () => {
     assert.deepEqual(merged.bounds, [0, 0, 0, 4, 2, 0]);
     const big = new Float32Array(65535 * 3);
     const one = {
-      material: 'M', lightmap: 0, group: '', bounds: null,
-      position: big, uv: new Float32Array(65535 * 2), uv1: new Float32Array(65535 * 2),
-      normal: new Int8Array(65535 * 4), color: new Uint8Array(65535 * 4), index: new Uint16Array([0, 0, 0]),
+      material: 'M',
+      lightmap: 0,
+      group: '',
+      bounds: null,
+      position: big,
+      uv: new Float32Array(65535 * 2),
+      uv1: new Float32Array(65535 * 2),
+      normal: new Int8Array(65535 * 4),
+      color: new Uint8Array(65535 * 4),
+      index: new Uint16Array([0, 0, 0]),
     };
     const extra = {
-      material: 'M', lightmap: 0, group: 'HIDDEN@1', bounds: null,
-      position: new Float32Array([9, 8, 7]), uv: new Float32Array(2), uv1: new Float32Array(2),
-      normal: new Int8Array(4), color: new Uint8Array(4), index: new Uint16Array([0, 0, 0]),
+      material: 'M',
+      lightmap: 0,
+      group: 'HIDDEN@1',
+      bounds: null,
+      position: new Float32Array([9, 8, 7]),
+      uv: new Float32Array(2),
+      uv1: new Float32Array(2),
+      normal: new Int8Array(4),
+      color: new Uint8Array(4),
+      index: new Uint16Array([0, 0, 0]),
     };
     const wide = mergeSceneChunks([one, extra]);
     assert.ok(wide.index instanceof Uint32Array, 'past 65535 vertices the index is 32-bit');
@@ -526,8 +758,11 @@ describe('scene chunks (load.js)', () => {
     const { doc, bin } = fakeScene(PARTS);
     const rects = sceneGroupRects(parseSceneChunks(doc, bin));
     assert.deepEqual(Object.keys(rects).sort(), ['HIDDEN@1', 'HIDDEN@2', 'HIDDEN@3']);
-    assert.deepEqual(rects['HIDDEN@1'], [4, 9, 6, 10], 'union of the group\'s chunks');
-    const shown = (areas) => Object.keys(rects).filter((g) => sceneGroupVisible(rects[g], areas, g)).sort();
+    assert.deepEqual(rects['HIDDEN@1'], [4, 9, 6, 10], "union of the group's chunks");
+    const shown = (areas) =>
+      Object.keys(rects)
+        .filter((g) => sceneGroupVisible(rects[g], areas, g))
+        .sort();
     assert.deepEqual(shown(AREAS.normal), ['HIDDEN@1'], 'own field');
     assert.deepEqual(shown(AREAS.unite), ['HIDDEN@1', 'HIDDEN@2'], 'both normal fields');
     assert.deepEqual(shown(AREAS.boss), ['HIDDEN@3'], 'the boss field');
@@ -540,7 +775,11 @@ describe('scene chunks (load.js)', () => {
       assert.equal(sceneGroupVisible(shadow, areas, 'inactive'), false, 'a disabled group stays off');
     }
     assert.equal(sceneGroupVisible(null, AREAS.boss, 'inactive'), false, 'missing bounds do not bring it back');
-    assert.equal(sceneGroupVisible(shadow, AREAS.boss, 'HIDDEN@3'), true, 'the boss sub-graphic at the same centre stays');
+    assert.equal(
+      sceneGroupVisible(shadow, AREAS.boss, 'HIDDEN@3'),
+      true,
+      'the boss sub-graphic at the same centre stays',
+    );
     assert.equal(sceneGroupVisible(shadow, AREAS.normal, 'HIDDEN@3'), false);
   });
 
@@ -548,12 +787,29 @@ describe('scene chunks (load.js)', () => {
     resetBoardPack();
     const { doc, bin } = fakeScene(PARTS);
     const group = sceneGroup('act2autochess_m02');
-    const urls = { [`${group}|scene`]: '/s/scene.json', [`${group}|bin`]: '/s/scene.bin', [`${group}|lm0`]: '/s/lm0.webp', [`${SCENE_TEX_GROUP}|TX_A`]: '/t/TX_A.webp' };
+    const urls = {
+      [`${group}|scene`]: '/s/scene.json',
+      [`${group}|bin`]: '/s/scene.bin',
+      [`${group}|lm0`]: '/s/lm0.webp',
+      [`${SCENE_TEX_GROUP}|TX_A`]: '/t/TX_A.webp',
+    };
     const seen = [];
-    const store = { local: async () => ({ groups: {} }), localUrl: (g, n) => urls[`${g}|${n}`] || null, image: async (u) => { seen.push(u); return { width: 8, height: 8 }; } };
+    const store = {
+      local: async () => ({ groups: {} }),
+      localUrl: (g, n) => urls[`${g}|${n}`] || null,
+      image: async (u) => {
+        seen.push(u);
+        return { width: 8, height: 8 };
+      },
+    };
     const original = globalThis.fetch;
     let json = doc;
-    globalThis.fetch = async (u) => (u === '/s/scene.json' ? { ok: true, json: async () => json } : u === '/s/scene.bin' ? { ok: true, arrayBuffer: async () => bin } : { ok: false });
+    globalThis.fetch = async (u) =>
+      u === '/s/scene.json'
+        ? { ok: true, json: async () => json }
+        : u === '/s/scene.bin'
+          ? { ok: true, arrayBuffer: async () => bin }
+          : { ok: false };
     try {
       assert.equal(await sceneListed(store, 'act2autochess_m02'), true);
       assert.equal(await sceneListed(store, 'act2autochess_m01'), false);
@@ -567,11 +823,26 @@ describe('scene chunks (load.js)', () => {
       assert.deepEqual(pack.images.data, {});
       assert.equal(pack.images.env, null, 'a scene extracted before the reflection atlas');
       resetBoardPack();
-      Object.assign(urls, { [`${group}|env`]: '/s/env.png', [`${SCENE_TEX_GROUP}|TX_N`]: '/t/TX_N.webp', [`${SCENE_TEX_GROUP}|TX_M`]: '/t/TX_M.webp', [`${SCENE_TEX_GROUP}|TX_E`]: '/t/TX_E.webp' });
+      Object.assign(urls, {
+        [`${group}|env`]: '/s/env.png',
+        [`${SCENE_TEX_GROUP}|TX_N`]: '/t/TX_N.webp',
+        [`${SCENE_TEX_GROUP}|TX_M`]: '/t/TX_M.webp',
+        [`${SCENE_TEX_GROUP}|TX_E`]: '/t/TX_E.webp',
+      });
       const first = Object.keys(doc.materials || {})[0] || 'M';
-      json = { ...doc, env: { size: 128, mips: 8, range: 1.5 }, materials: { ...doc.materials, [first]: { ...(doc.materials || {})[first], normalMap: 'TX_N', glossMap: 'TX_M', emissionMap: 'TX_E' } } };
+      json = {
+        ...doc,
+        env: { size: 128, mips: 8, range: 1.5 },
+        materials: {
+          ...doc.materials,
+          [first]: { ...(doc.materials || {})[first], normalMap: 'TX_N', glossMap: 'TX_M', emissionMap: 'TX_E' },
+        },
+      };
       const lit = await loadScenePack(store, 'act2autochess_m02');
-      assert.ok(lit.images.data.TX_N && lit.images.data.TX_M && lit.images.env, 'the normal / gloss maps and the reflection atlas');
+      assert.ok(
+        lit.images.data.TX_N && lit.images.data.TX_M && lit.images.env,
+        'the normal / gloss maps and the reflection atlas',
+      );
       assert.ok(lit.images.tex.TX_E && !lit.images.data.TX_E, 'emission is an sRGB colour map');
       assert.ok(!lit.images.tex.TX_N && !lit.images.tex.TX_M, 'data maps stay out of the sRGB textures');
       resetBoardPack();
@@ -579,8 +850,15 @@ describe('scene chunks (load.js)', () => {
       assert.equal(await loadScenePack(store, 'act2autochess_m02'), null, 'unknown version → the procedural board');
       json = doc;
       assert.ok(await loadScenePack(store, 'act2autochess_m02'), 'a failed load is not cached');
-      assert.equal(await loadScenePack(null, 'act2autochess_m02').catch(() => 'threw'), await loadScenePack(store, 'act2autochess_m02'), 'cached per stage');
-    } finally { globalThis.fetch = original; resetBoardPack(); }
+      assert.equal(
+        await loadScenePack(null, 'act2autochess_m02').catch(() => 'threw'),
+        await loadScenePack(store, 'act2autochess_m02'),
+        'cached per stage',
+      );
+    } finally {
+      globalThis.fetch = original;
+      resetBoardPack();
+    }
   });
 });
 
@@ -596,14 +874,22 @@ describe('scene materials', () => {
     const focus = focusUniforms(THREE);
     const map = new THREE.Texture();
     // MT_icewild: Standard-Ice, _Mode 0, no alpha keyword. The floor texels store ~0 in alpha.
-    const ice = sceneMaterial(THREE, {
-      map,
-      info: { shader: 'Torappu/Scene/Standard-Ice', keywords: ['_EMISSION', '_METALLICGLOSSMAP', '_NORMALMAP'] },
-    }, focus);
-    const cutout = sceneMaterial(THREE, {
-      map,
-      info: { keywords: ['_ALPHATEST_ON'], floats: { _Cutoff: 0.5 } },
-    }, focus);
+    const ice = sceneMaterial(
+      THREE,
+      {
+        map,
+        info: { shader: 'Torappu/Scene/Standard-Ice', keywords: ['_EMISSION', '_METALLICGLOSSMAP', '_NORMALMAP'] },
+      },
+      focus,
+    );
+    const cutout = sceneMaterial(
+      THREE,
+      {
+        map,
+        info: { keywords: ['_ALPHATEST_ON'], floats: { _Cutoff: 0.5 } },
+      },
+      focus,
+    );
     const blend = sceneMaterial(THREE, { map, info: { keywords: ['_ALPHABLEND_ON'] } }, focus);
     const premul = sceneMaterial(THREE, { map, info: { keywords: ['_ALPHAPREMULTIPLY_ON'] } }, focus);
     assert.equal(ice.defines.SCENE_BLEND, undefined);
@@ -631,40 +917,84 @@ describe('scene materials', () => {
 
   test('sceneMaterial: display-space tint, lightmap range by encoding, key light, cutoff; unlit fallback without a lightmap page', () => {
     const focus = focusUniforms(THREE);
-    const map = new THREE.Texture(), lm = new THREE.Texture();
-    const info = { keywords: ['_ALPHATEST_ON'], colors: { _Color: [0.5, 1, 1, 1] }, floats: { _Cutoff: 0.4, _ShadowStrength: 0.9 } };
+    const map = new THREE.Texture(),
+      lm = new THREE.Texture();
+    const info = {
+      keywords: ['_ALPHATEST_ON'],
+      colors: { _Color: [0.5, 1, 1, 1] },
+      floats: { _Cutoff: 0.4, _ShadowStrength: 0.9 },
+    };
     const light = { dir: [0, 0, 2], color: [1, 0.5, 1], intensity: 1.1 };
     const m = sceneMaterial(THREE, { map, lightMap: lm, info, lightRange: 3, lightEncoding: 'gamma', light }, focus);
     assert.equal(m.uniforms.uMap.value, map);
     assert.equal(m.uniforms.uLm.value, lm);
     assert.equal(m.uniforms.uColor.value.x, 0.5, 'the tint multiplies display values, as in the gamma-space client');
     assert.equal(m.uniforms.uCutoff.value, 0.4);
-    assert.equal(m.uniforms.uShadow, undefined, '_ShadowStrength scales the realtime shadow map only: the baked shadow is used whole');
+    assert.equal(
+      m.uniforms.uShadow,
+      undefined,
+      '_ShadowStrength scales the realtime shadow map only: the baked shadow is used whole',
+    );
     assert.ok(/shade = lm\.a;/.test(m.fragmentShader));
     assert.equal(m.uniforms.uLmScale.value, 3 * SCENE_LIGHT.indirect);
     assert.deepEqual(m.uniforms.uLightDir.value.toArray(), [0, 0, 1], 'normalised');
     assert.ok(Math.abs(m.uniforms.uLightColor.value.x - 1.1 * SCENE_LIGHT.direct) < 1e-6);
-    assert.ok(Math.abs(m.uniforms.uLightColor.value.y - 0.55 * SCENE_LIGHT.direct) < 1e-6, 'the light colour is not linearised');
+    assert.ok(
+      Math.abs(m.uniforms.uLightColor.value.y - 0.55 * SCENE_LIGHT.direct) < 1e-6,
+      'the light colour is not linearised',
+    );
     assert.equal(m.uniforms.uFocus, focus.uFocus, 'the shared focus falloff');
     assert.equal(m.uniforms.uFocusDim, focus.uFocusDim);
     assert.equal(m.transparent, false);
     assert.ok(m.defines.SCENE_MAP && m.defines.SCENE_LM && !m.defines.SCENE_LM_V1);
-    assert.ok(!m.defines.SCENE_PBS && !m.defines.SCENE_NORMAL && !m.defines.SCENE_GLOSS && !m.defines.SCENE_EMIS, 'no reflection atlas → the plain sum, and no emission without the keyword');
+    assert.ok(
+      !m.defines.SCENE_PBS && !m.defines.SCENE_NORMAL && !m.defines.SCENE_GLOSS && !m.defines.SCENE_EMIS,
+      'no reflection atlas → the plain sum, and no emission without the keyword',
+    );
     assert.equal(m.uniforms.uEnvScale.value, 0);
     // with the scene's reflection: the client's BRDF, its maps and the material's surface values
-    const env = new THREE.CubeTexture(), nrm = new THREE.Texture(), gloss = new THREE.Texture();
-    const surf = { ...info, floats: { ...info.floats, _BumpScale: 0.5, _Metallic: 0.25, _Glossiness: 0.3, _GlossMapScale: 0.8 } };
-    const full = sceneMaterial(THREE, { map, lightMap: lm, info: surf, lightRange: 3, lightEncoding: 'gamma', light, env, envRange: 1.5, normalMap: nrm, glossMap: gloss }, focus);
+    const env = new THREE.CubeTexture(),
+      nrm = new THREE.Texture(),
+      gloss = new THREE.Texture();
+    const surf = {
+      ...info,
+      floats: { ...info.floats, _BumpScale: 0.5, _Metallic: 0.25, _Glossiness: 0.3, _GlossMapScale: 0.8 },
+    };
+    const full = sceneMaterial(
+      THREE,
+      {
+        map,
+        lightMap: lm,
+        info: surf,
+        lightRange: 3,
+        lightEncoding: 'gamma',
+        light,
+        env,
+        envRange: 1.5,
+        normalMap: nrm,
+        glossMap: gloss,
+      },
+      focus,
+    );
     assert.ok(full.defines.SCENE_PBS && full.defines.SCENE_NORMAL && full.defines.SCENE_GLOSS);
     assert.equal(full.uniforms.uEnv.value, env);
     assert.equal(full.uniforms.uEnvScale.value, 1.5);
     assert.equal(full.uniforms.uNormal.value, nrm);
     assert.equal(full.uniforms.uGlossMap.value, gloss);
-    assert.deepEqual(full.uniforms.uSurface.value.toArray(), [0.5, 0.25, 0.8], 'bump scale, metallic, the gloss map\'s scale');
+    assert.deepEqual(
+      full.uniforms.uSurface.value.toArray(),
+      [0.5, 0.25, 0.8],
+      "bump scale, metallic, the gloss map's scale",
+    );
     const flat = sceneMaterial(THREE, { map, info: surf, env, light }, focus);
     assert.ok(flat.defines.SCENE_PBS && !flat.defines.SCENE_NORMAL && !flat.defines.SCENE_GLOSS);
-    assert.deepEqual(flat.uniforms.uSurface.value.toArray(), [0.5, 0.25, 0.3], 'without a gloss map: _Metallic / _Glossiness');
-    for (const term of ['0.779083729', '0.220916301', 'textureLod(uEnv', '0.28 * r2 * rough']) assert.ok(full.fragmentShader.includes(term), term);
+    assert.deepEqual(
+      flat.uniforms.uSurface.value.toArray(),
+      [0.5, 0.25, 0.3],
+      'without a gloss map: _Metallic / _Glossiness',
+    );
+    for (const term of ['0.779083729', '0.220916301', 'textureLod(uEnv', '0.28 * r2 * rough'])
+      assert.ok(full.fragmentShader.includes(term), term);
     assert.equal(sceneEnvTexture(THREE, {}, { size: 128, mips: 8 }), null, 'no DOM canvas (Node) → no reflection');
     // a scene extracted before lightEncoding: the page holds (L / 8)^(1/2.2), read back in the shader
     const old = sceneMaterial(THREE, { map, lightMap: lm, info, lightRange: 8, light }, focus);
@@ -702,10 +1032,16 @@ describe('scene materials', () => {
     assert.ok(brdf >= 0 && add > brdf && clampAt > add, 'added in display space after the BRDF and before the clamp');
     assert.ok(src.includes('vec3 lit = a.rgb * (light + uLightColor * max(dot(n, uLightDir), 0.0) * shade);'));
     assert.ok(!src.includes('uEmissionMap, vUv).rgb) * a.rgb'), 'not multiplied by albedo');
-    const floor = sceneMaterial(THREE, {
-      map, emissionMap: emis, env,
-      info: { keywords: ['_NORMALMAP', '_METALLICGLOSSMAP'], colors: { _EmissionColor: [1, 1, 1, 1] } },
-    }, focus);
+    const floor = sceneMaterial(
+      THREE,
+      {
+        map,
+        emissionMap: emis,
+        env,
+        info: { keywords: ['_NORMALMAP', '_METALLICGLOSSMAP'], colors: { _EmissionColor: [1, 1, 1, 1] } },
+      },
+      focus,
+    );
     assert.ok(!floor.defines.SCENE_EMIS, 'a map without _EMISSION stays unlit');
     assert.equal(floor.uniforms.uEmissionMap.value, null);
     const missing = sceneMaterial(THREE, { map, info, env }, focus);
@@ -736,7 +1072,10 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
   const vec = (m, name) => m.uniforms[name].value.toArray();
 
   test('surface selection uses shader or name, excludes platform decals and validates an explicit pick', () => {
-    const plain = { kind: 'lit' }, byName = { kind: 'water' }, a = record(), b = record();
+    const plain = { kind: 'lit' },
+      byName = { kind: 'water' },
+      a = record(),
+      b = record();
     const decal = { kind: 'water', shader: 'Torappu/Scene/DynamicWaterTile' };
     const materials = { rock: plain, other_water12: byName, sea: a, sea2: b, platform_water: decal };
     assert.equal(sceneWaterInfo({ materials }), a, 'shader wins over name fallback');
@@ -755,10 +1094,24 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
 
   test('every official parameter maps to its uniform, with field fallbacks and a board-space sun', () => {
     const info = record({
-      colors: { _DeepWaterColor: [0.1, 0.2, 0.3, 0.4], _ShallowWaterColor: [0.5, 0.6, 0.7, 0.8],
-        _WaterSpeed: [0.2, 0.3, 0, 0], _FlowSpeed: [-0.1, 0.4, 0, 0], _SunDir: [0, 0, -2, 0] },
-      floats: { _Tiling: 0.8, _NormalTiling: 0.9, _BumpScale: 0.4, _CausticsTiling: 0.3,
-        _CausticsSpeed: 0.1, _CausticsBrightness: 0.5, _SkyStrength: 0.6, _WaterColorIntensity: 1.2, _Glossiness: 0.5 },
+      colors: {
+        _DeepWaterColor: [0.1, 0.2, 0.3, 0.4],
+        _ShallowWaterColor: [0.5, 0.6, 0.7, 0.8],
+        _WaterSpeed: [0.2, 0.3, 0, 0],
+        _FlowSpeed: [-0.1, 0.4, 0, 0],
+        _SunDir: [0, 0, -2, 0],
+      },
+      floats: {
+        _Tiling: 0.8,
+        _NormalTiling: 0.9,
+        _BumpScale: 0.4,
+        _CausticsTiling: 0.3,
+        _CausticsSpeed: 0.1,
+        _CausticsBrightness: 0.5,
+        _SkyStrength: 0.6,
+        _WaterColorIntensity: 1.2,
+        _Glossiness: 0.5,
+      },
     });
     const w = waterMaterial(THREE, {}, focus, info);
     assert.deepEqual(vec(w, 'uDeep'), info.colors._DeepWaterColor);
@@ -767,14 +1120,25 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.deepEqual(vec(w, 'uFlowSpeed'), [-0.1, 0.4]);
     assert.deepEqual(vec(w, 'uSunDir'), [0, 0, 1]);
     assert.deepEqual(vec(w, 'uViewDir'), [0, 0, 0], 'use actual camera on scene water');
-    for (const [name, expected] of Object.entries({ uTiling: 0.8, uNormalTiling: 0.9, uBumpScale: 0.4,
-      uCausticsTiling: 0.3, uCausticsSpeed: 0.1, uCausticsGain: 0.5 * WATER_TUNING.causticsGain,
-      uSkyStrength: 0.6 * WATER_TUNING.skyGain, uColorIntensity: 1.2, uSpecPower: 64 })) {
+    for (const [name, expected] of Object.entries({
+      uTiling: 0.8,
+      uNormalTiling: 0.9,
+      uBumpScale: 0.4,
+      uCausticsTiling: 0.3,
+      uCausticsSpeed: 0.1,
+      uCausticsGain: 0.5 * WATER_TUNING.causticsGain,
+      uSkyStrength: 0.6 * WATER_TUNING.skyGain,
+      uColorIntensity: 1.2,
+      uSpecPower: 64,
+    })) {
       assert.equal(w.uniforms[name].value, expected, name);
     }
     assert.equal(sceneWaterMaterial, waterMaterial, 'compatibility entry point is the same function');
     assert.equal(w.uniforms.uFocus, focus.uFocus);
-    applyWaterMaterial(w, record({ colors: { _DeepWaterColor: [0, NaN] }, floats: { _Tiling: Infinity, _BumpScale: 0, _Glossiness: 0 } }));
+    applyWaterMaterial(
+      w,
+      record({ colors: { _DeepWaterColor: [0, NaN] }, floats: { _Tiling: Infinity, _BumpScale: 0, _Glossiness: 0 } }),
+    );
     assert.deepEqual(vec(w, 'uDeep'), SCENE_WATER_DEFAULTS.deep, 'invalid components fall back individually');
     assert.equal(w.uniforms.uTiling.value, SCENE_WATER_DEFAULTS.tiling);
     assert.equal(w.uniforms.uBumpScale.value, 0, 'valid zero is retained');
@@ -783,16 +1147,35 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
 
   test('no-record defaults retain procedural animation, opacity and approximately its displayed colour', () => {
     assert.deepEqual(WATER_DEFAULTS, {
-      deep: [0.189748, 0.484529, 0.556393, 0.9], shallow: [0.331830, 0.708370, 0.767376, 0.9],
-      tiling: 0.45, normalTiling: 0.765, bumpScale: 1 / 2.2,
-      waterSpeed: [0.03, 0.021], flowSpeed: [-0.025, 0.017],
-      causticsTiling: 0.6, causticsSpeed: 0.02, causticsBrightness: 1,
-      sunDir: [-0.45, -0.3, 0.84], viewDir: [0, -0.5, 0.866], skyStrength: 0, colorIntensity: 1, specPower: 40,
-      wet: [0.35, 0.45], causticsTint: [0.28, 0.25, 0.23], specTint: [0.8, 0.65, 0.6],
+      deep: [0.189748, 0.484529, 0.556393, 0.9],
+      shallow: [0.33183, 0.70837, 0.767376, 0.9],
+      tiling: 0.45,
+      normalTiling: 0.765,
+      bumpScale: 1 / 2.2,
+      waterSpeed: [0.03, 0.021],
+      flowSpeed: [-0.025, 0.017],
+      causticsTiling: 0.6,
+      causticsSpeed: 0.02,
+      causticsBrightness: 1,
+      sunDir: [-0.45, -0.3, 0.84],
+      viewDir: [0, -0.5, 0.866],
+      skyStrength: 0,
+      colorIntensity: 1,
+      specPower: 40,
+      wet: [0.35, 0.45],
+      causticsTint: [0.28, 0.25, 0.23],
+      specTint: [0.8, 0.65, 0.6],
     });
     const w = waterMaterial(THREE, {}, focus);
-    for (const [name, field] of [['uDeep', 'deep'], ['uShallow', 'shallow'], ['uWaterSpeed', 'waterSpeed'],
-      ['uFlowSpeed', 'flowSpeed'], ['uWet', 'wet'], ['uCausticsTint', 'causticsTint'], ['uSpecTint', 'specTint']]) {
+    for (const [name, field] of [
+      ['uDeep', 'deep'],
+      ['uShallow', 'shallow'],
+      ['uWaterSpeed', 'waterSpeed'],
+      ['uFlowSpeed', 'flowSpeed'],
+      ['uWet', 'wet'],
+      ['uCausticsTint', 'causticsTint'],
+      ['uSpecTint', 'specTint'],
+    ]) {
       assert.deepEqual(vec(w, name), WATER_DEFAULTS[field]);
     }
     assert.equal(w.uniforms.uTiling.value, 0.45);
@@ -804,21 +1187,27 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.equal(w.uniforms.uAlphaLift.value, 0);
     // CPU colour reference for a flat normal, no glint: compare old linear sum → sRGB to the new gamma sum.
     // This guards against a large fallback darkening; GPU screenshots still own the visual acceptance.
-    const display = (c) => c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
-    const linear = (c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    const wet = 0.35 + 0.45 * 0.84 / Math.hypot(0.45, 0.3, 0.84);
-    for (const ca of [0, 0.25, 0.5, 0.75, 1]) for (const dim of [1, 0.72]) {
-      for (let i = 0; i < 3; i++) {
-        const old = display((([0.03, 0.2, 0.27][i] * (1 - wet) + [0.09, 0.46, 0.55][i] * wet) + ca * [0.18, 0.32, 0.34][i]) * dim);
-        const lit = WATER_DEFAULTS.deep[i] * (1 - wet) + WATER_DEFAULTS.shallow[i] * wet + ca * WATER_DEFAULTS.causticsTint[i];
-        const current = display(linear(lit) * dim);
-        assert.ok(Math.abs(old - current) * 255 < 10, `ca=${ca}, focus=${dim}, channel=${i}`);
+    const display = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+    const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const wet = 0.35 + (0.45 * 0.84) / Math.hypot(0.45, 0.3, 0.84);
+    for (const ca of [0, 0.25, 0.5, 0.75, 1])
+      for (const dim of [1, 0.72]) {
+        for (let i = 0; i < 3; i++) {
+          const old = display(
+            ([0.03, 0.2, 0.27][i] * (1 - wet) + [0.09, 0.46, 0.55][i] * wet + ca * [0.18, 0.32, 0.34][i]) * dim,
+          );
+          const lit =
+            WATER_DEFAULTS.deep[i] * (1 - wet) + WATER_DEFAULTS.shallow[i] * wet + ca * WATER_DEFAULTS.causticsTint[i];
+          const current = display(linear(lit) * dim);
+          assert.ok(Math.abs(old - current) * 255 < 10, `ca=${ca}, focus=${dim}, channel=${i}`);
+        }
       }
-    }
   });
 
   test('reflection and gradient are exclusive; colour sums precede toLinear, waves and caustics fail independently', () => {
-    const env = new THREE.CubeTexture(), waterN = new THREE.Texture(), caustics = new THREE.Texture();
+    const env = new THREE.CubeTexture(),
+      waterN = new THREE.Texture(),
+      caustics = new THREE.Texture();
     const w = waterMaterial(THREE, { waterN, caustics }, focus, record(), { env, envRange: 1.54, envMips: 8 });
     assert.ok(w.defines.WATER_ENV && w.defines.WATER_NORMAL && w.defines.WATER_CAUSTICS);
     assert.equal(w.uniforms.uEnv.value, env);
@@ -827,10 +1216,19 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.equal(w.uniforms.uEnvLod.value, rough * (1.7 - 0.7 * rough) * 7);
     assert.equal(w.uniforms.uSkyStrength.value, 0.767 * 0.15);
     assert.equal(w.uniforms.uCausticsGain.value, 0.377 * 0.2);
-    assert.deepEqual(vec(w, 'uSpecTint'), [0.5, 0.6, 0.65].map((v) => v * 0.6));
+    assert.deepEqual(
+      vec(w, 'uSpecTint'),
+      [0.5, 0.6, 0.65].map((v) => v * 0.6),
+    );
     assert.equal(w.uniforms.uAlphaLift.value, 0.2);
-    assert.match(w.fragmentShader, /#ifdef WATER_ENV\n\s+vec3 sky = textureLod\(uEnv, vec3\(rd.x, rd.y, -rd.z\), uEnvLod\).rgb \* uEnvScale;\n\s+#else/);
-    assert.match(w.fragmentShader, /lit \+= ca \* uCausticsGain \* uCausticsTint \+ spec \* uSpecTint;\n\s+vec3 c = toLinear\(clamp\(lit, 0.0, 1.0\)\)/);
+    assert.match(
+      w.fragmentShader,
+      /#ifdef WATER_ENV\n\s+vec3 sky = textureLod\(uEnv, vec3\(rd.x, rd.y, -rd.z\), uEnvLod\).rgb \* uEnvScale;\n\s+#else/,
+    );
+    assert.match(
+      w.fragmentShader,
+      /lit \+= ca \* uCausticsGain \* uCausticsTint \+ spec \* uSpecTint;\n\s+vec3 c = toLinear\(clamp\(lit, 0.0, 1.0\)\)/,
+    );
     assert.ok(!w.fragmentShader.includes('vec3(2.2)'), 'no early approximate gamma decode');
     assert.match(w.fragmentShader, /c \* focusMask/);
     assert.ok(w.fragmentShader.includes('#include <colorspace_fragment>'));
@@ -842,7 +1240,10 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.equal(w.version, version + 1, 'changing cube branch recompiles');
     assert.equal(w.uniforms.uSkyStrength.value, 0.767 * 0.22);
     assert.equal(w.uniforms.uCausticsGain.value, 0.377 * 0.35);
-    assert.deepEqual(vec(w, 'uSpecTint'), [0.5, 0.6, 0.65].map((v) => v * 1.6));
+    assert.deepEqual(
+      vec(w, 'uSpecTint'),
+      [0.5, 0.6, 0.65].map((v) => v * 1.6),
+    );
     applyWaterMaterial(w, record());
     assert.equal(w.version, version + 1, 'same branch does not recompile');
     for (const tex of [{}, { waterN }, { caustics }]) {
@@ -865,7 +1266,11 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.equal(w.uniforms.uTime.value, 12);
     const other = { uniforms: { uDeep: { value: new THREE.Vector4(9, 8, 7, 6) }, uEnv: { value: 'other env' } } };
     assert.equal(applyWaterMaterial(other, record()), other);
-    assert.deepEqual(other.uniforms.uDeep.value.toArray(), [9, 8, 7, 6], 'coincident uniform names are not authorization');
+    assert.deepEqual(
+      other.uniforms.uDeep.value.toArray(),
+      [9, 8, 7, 6],
+      'coincident uniform names are not authorization',
+    );
     assert.equal(other.uniforms.uEnv.value, 'other env');
     for (const m of [null, undefined, {}, { uniforms: {} }, { uniforms: { uTime: { value: 2 } } }]) {
       assert.equal(applyWaterMaterial(m, record()), m);
@@ -876,7 +1281,8 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
 
   test('active stage owns the board parameters, cube and animation across preload, switch, replacement and removal', () => {
     const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
-    const stage = stages.act1autochess_m05, otherStage = stages.act2autochess_m04;
+    const stage = stages.act1autochess_m05,
+      otherStage = stages.act2autochess_m04;
     const pack = fakeScenePack();
     pack.doc.env = { size: 2, mips: 2, range: 1.54 };
     pack.images.env = { width: 12, height: 3 };
@@ -884,8 +1290,11 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     const original = globalThis.document;
     globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {} }) }) };
     let res;
-    try { res = board._sceneResources(pack); } finally {
-      if (original === undefined) delete globalThis.document; else globalThis.document = original;
+    try {
+      res = board._sceneResources(pack);
+    } finally {
+      if (original === undefined) delete globalThis.document;
+      else globalThis.document = original;
     }
     const env = res.env;
     assert.ok(env.isCubeTexture);
@@ -918,7 +1327,8 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.ok(!boardWater.defines.WATER_ENV, 'no cube in the second pack');
     board.setStage(stage);
     assert.equal(boardWater.uniforms.uEnv.value, env, 'cached stage restores its cube');
-    const replacement = fakeScenePack(); replacement.key = 'replacement';
+    const replacement = fakeScenePack();
+    replacement.key = 'replacement';
     board.setScenePack(stage.id, replacement);
     assert.equal(disposed, 1);
     assert.equal(boardWater.uniforms.uEnv.value, null, 'no reference to the disposed cube');
@@ -938,7 +1348,11 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
     const stage = stages.act1autochess_m05;
     const pack = fakeScenePack();
-    pack.doc.materials.W = { kind: 'water', shader: 'Torappu/Scene/DynamicWaterTile', colors: { _Color: [1, 0, 0, 1] } };
+    pack.doc.materials.W = {
+      kind: 'water',
+      shader: 'Torappu/Scene/DynamicWaterTile',
+      colors: { _Color: [1, 0, 0, 1] },
+    };
     board.setScenePack(stage.id, pack);
     board.setStage(stage);
     assert.equal(sceneWaterInfo(pack.doc), null);
@@ -946,7 +1360,13 @@ describe('shared board / scene water (#549, port of #555 onto #571)', () => {
     assert.ok(!board.sceneWater[0].userData.water, 'decal keeps its previous approximation');
     const hidden = fakeScene([{ material: 'W', x0: 10, y0: 3, group: 'HIDDEN@3' }]);
     const chunks = parseSceneChunks(hidden.doc, hidden.bin);
-    board.setScenePack(stage.id, { key: 'hidden', doc: hidden.doc, chunks, groups: sceneGroupRects(chunks), images: {} });
+    board.setScenePack(stage.id, {
+      key: 'hidden',
+      doc: hidden.doc,
+      chunks,
+      groups: sceneGroupRects(chunks),
+      images: {},
+    });
     assert.equal(board.official, null);
     assert.deepEqual(vec(board.mat.water, 'uDeep'), WATER_DEFAULTS.deep, 'failed scene build restores defaults');
     board.destroy();
@@ -963,11 +1383,21 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     assert.equal(board.official, null);
     assert.equal(board.setScenePack(stage.id, fakeScenePack()), true);
     assert.ok(board.official, 'official scene on');
-    assert.ok(!board.meshes.board && !board.meshes.glass && !board.meshes.decal && !board.meshes.pipe && !board.meshes.bg && !board.meshes.bgShadow);
+    assert.ok(
+      !board.meshes.board &&
+        !board.meshes.glass &&
+        !board.meshes.decal &&
+        !board.meshes.pipe &&
+        !board.meshes.bg &&
+        !board.meshes.bgShadow,
+    );
     assert.ok(board.meshes.crates && board.meshes.edges && board.meshes.mire, Object.keys(board.meshes).join());
     const meshes = sceneMeshes(board);
     assert.equal(meshes.length, 3, 'base + the left field: the two M quads share one mesh');
-    assert.deepEqual(meshes.map((m) => m.geometry.getAttribute('position').count).sort((a, b) => a - b), [4, 4, 8]);
+    assert.deepEqual(
+      meshes.map((m) => m.geometry.getAttribute('position').count).sort((a, b) => a - b),
+      [4, 4, 8],
+    );
     const xs = meshes.flatMap((m) => {
       const a = m.geometry.getAttribute('position').array;
       const out = [];
@@ -977,7 +1407,11 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     assert.ok(xs.includes(9) && xs.includes(4), 'base and the left field');
     assert.ok(!xs.includes(16) && !xs.includes(11), 'the right field and the boss field stay out');
     for (const m of meshes) {
-      assert.ok(m.geometry.getAttribute('aLm') && m.geometry.getAttribute('aColor').normalized && m.geometry.getAttribute('normal').normalized);
+      assert.ok(
+        m.geometry.getAttribute('aLm') &&
+          m.geometry.getAttribute('aColor').normalized &&
+          m.geometry.getAttribute('normal').normalized,
+      );
       assert.equal(m.castShadow, false);
     }
     const water = meshes.find((m) => m.material.uniforms.uDeep);
@@ -996,18 +1430,29 @@ describe('BoardScene with an official scene (stub renderer)', () => {
       { material: 'M', x0: 10, y0: 3, group: 'HIDDEN@3' },
     ]);
     const chunks = parseSceneChunks(doc, bin);
-    board.setScenePack(stage.id, { key: 'inactive', stage: stage.id, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: {}, lm: [] } });
-    board.setStage(stage);
-    const xsOf = () => sceneMeshes(board).flatMap((m) => {
-      const a = m.geometry.getAttribute('position').array;
-      const out = [];
-      for (let i = 0; i < a.length; i += 3) out.push(a[i]);
-      return out;
+    board.setScenePack(stage.id, {
+      key: 'inactive',
+      stage: stage.id,
+      doc,
+      chunks,
+      groups: sceneGroupRects(chunks),
+      images: { tex: {}, lm: [] },
     });
+    board.setStage(stage);
+    const xsOf = () =>
+      sceneMeshes(board).flatMap((m) => {
+        const a = m.geometry.getAttribute('position').array;
+        const out = [];
+        for (let i = 0; i < a.length; i += 3) out.push(a[i]);
+        return out;
+      });
     assert.ok(xsOf().includes(9) && !xsOf().includes(0), 'normal / prep: the base, not the disabled quad');
     board.setArea(AREAS.boss);
     const boss = xsOf();
-    assert.ok(boss.includes(9) && boss.includes(11) && !boss.includes(0), 'boss: base and HIDDEN@3, not the disabled quad');
+    assert.ok(
+      boss.includes(9) && boss.includes(11) && !boss.includes(0),
+      'boss: base and HIDDEN@3, not the disabled quad',
+    );
     board.setArea(AREAS.unite);
     assert.ok(xsOf().includes(9) && !xsOf().includes(0) && !xsOf().includes(11), '联防: the disabled quad stays off');
     board.destroy();
@@ -1025,21 +1470,29 @@ describe('BoardScene with an official scene (stub renderer)', () => {
   test('规程 field groups follow the built areas; the hand and the pen stay on', () => {
     const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
     const { doc, bin } = fakeScene([
-      { material: 'M', x0: 2, y0: 7 },                          // hand, always drawn
-      { material: 'M', x0: 8, y0: 15 },                         // preview pen, always drawn
-      { material: 'M', x0: 4, y0: 9, group: 'HIDDEN@1' },       // left road
-      { material: 'M', x0: 16, y0: 9, group: 'HIDDEN@2' },      // right road
-      { material: 'M', x0: 10, y0: 2, group: 'HIDDEN@3' },      // boss field
+      { material: 'M', x0: 2, y0: 7 }, // hand, always drawn
+      { material: 'M', x0: 8, y0: 15 }, // preview pen, always drawn
+      { material: 'M', x0: 4, y0: 9, group: 'HIDDEN@1' }, // left road
+      { material: 'M', x0: 16, y0: 9, group: 'HIDDEN@2' }, // right road
+      { material: 'M', x0: 10, y0: 2, group: 'HIDDEN@3' }, // boss field
     ]);
     const chunks = parseSceneChunks(doc, bin);
-    board.setScenePack(stage.id, { key: 'reg-areas', stage: stage.id, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: {}, lm: [] } });
-    board.setStage(stage);
-    const xsOf = () => sceneMeshes(board).flatMap((m) => {
-      const a = m.geometry.getAttribute('position').array;
-      const out = [];
-      for (let i = 0; i < a.length; i += 3) out.push(a[i]);
-      return out;
+    board.setScenePack(stage.id, {
+      key: 'reg-areas',
+      stage: stage.id,
+      doc,
+      chunks,
+      groups: sceneGroupRects(chunks),
+      images: { tex: {}, lm: [] },
     });
+    board.setStage(stage);
+    const xsOf = () =>
+      sceneMeshes(board).flatMap((m) => {
+        const a = m.geometry.getAttribute('position').array;
+        const out = [];
+        for (let i = 0; i < a.length; i += 3) out.push(a[i]);
+        return out;
+      });
     const has = (xs, ...want) => want.every((x) => xs.includes(x));
     const normal = xsOf();
     assert.ok(has(normal, 2, 8, 4) && !has(normal, 16) && !has(normal, 10), 'normal: hand, pen, left road');
@@ -1052,7 +1505,7 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     board.destroy();
   });
 
-  test('the scene\'s fields follow the built areas; materials and textures are reused across rebuilds', () => {
+  test("the scene's fields follow the built areas; materials and textures are reused across rebuilds", () => {
     const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
     const pack = fakeScenePack();
     board.setScenePack(stage.id, pack);
@@ -1089,8 +1542,20 @@ describe('BoardScene with an official scene (stub renderer)', () => {
 
   test('round 40: the 射击台 are the official model (trap_1106_achplat) on the scene and on the procedural board, lit by its material; without the model the slab stays', () => {
     // a 1 × 0.465 quad standing in for the model (OBJ in the exported centimetres, prefab scale 0.01)
-    const quad = parseObj(['v -50 0 -50', 'v 50 0 -50', 'v 50 46.5 -50', 'v -50 46.5 -50', 'vt 0 0', 'vt 1 0', 'vt 1 1', 'vt 0 1',
-      'vn 0 0 -1', 'f 1/1/1 2/2/1 3/3/1 4/4/1'].join('\n'));
+    const quad = parseObj(
+      [
+        'v -50 0 -50',
+        'v 50 0 -50',
+        'v 50 46.5 -50',
+        'v -50 46.5 -50',
+        'vt 0 0',
+        'vt 1 0',
+        'vt 1 1',
+        'vt 0 1',
+        'vn 0 0 -1',
+        'f 1/1/1 2/2/1 3/3/1 4/4/1',
+      ].join('\n'),
+    );
     const pack = fakePack();
     pack.images.platform = { width: 4, height: 4 };
     pack.meshes.platform = quad;
@@ -1151,7 +1616,14 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     ];
     const { doc, bin } = fakeScene(parts);
     const chunks = parseSceneChunks(doc, bin);
-    board.setScenePack(stage.id, { key: 'split', stage: stage.id, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: {}, lm: [] } });
+    board.setScenePack(stage.id, {
+      key: 'split',
+      stage: stage.id,
+      doc,
+      chunks,
+      groups: sceneGroupRects(chunks),
+      images: { tex: {}, lm: [] },
+    });
     board.setStage(stage);
     const meshes = sceneMeshes(board);
     assert.equal(meshes.length, 3, 'M|0, M|1, and one water mesh');
@@ -1166,7 +1638,14 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
     const { doc, bin } = fakeScene([{ material: 'M', x0: 10, y0: 3, group: 'HIDDEN@3' }]);
     const chunks = parseSceneChunks(doc, bin);
-    board.setScenePack(stage.id, { key: 'k2', stage: stage.id, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: {}, lm: [] } });
+    board.setScenePack(stage.id, {
+      key: 'k2',
+      stage: stage.id,
+      doc,
+      chunks,
+      groups: sceneGroupRects(chunks),
+      images: { tex: {}, lm: [] },
+    });
     board.setStage(stage);
     assert.equal(board.official, null);
     assert.ok(board.meshes.board && board.meshes.bg);
@@ -1245,8 +1724,17 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     assert.equal(board.envRT, null);
     let rt = 0;
     let tex = 0;
-    board.envRT = { dispose() { rt++; } };
-    board.envMap = { dispose() { tex++; }, userData: {} };
+    board.envRT = {
+      dispose() {
+        rt++;
+      },
+    };
+    board.envMap = {
+      dispose() {
+        tex++;
+      },
+      userData: {},
+    };
     board.setStage(stage);
     assert.equal(rt, 0, 'setStage does not drop the environment target');
     board.destroy();
@@ -1257,76 +1745,126 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     board.destroy();
     assert.equal(rt, 1, 'a second destroy is a no-op');
     const bare = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
-    bare.envMap = { dispose() { tex++; } };
+    bare.envMap = {
+      dispose() {
+        tex++;
+      },
+    };
     bare.destroy();
     assert.equal(tex, 1, 'no target: the texture is disposed');
   });
 });
 
-describe('extracted scenes (when scene bundles were extracted here)', { skip: !Object.keys(manifest?.groups || {}).some((g) => g.startsWith('scene/act')) && 'no scene in data/local-assets.json' }, () => {
-  const groups = manifest?.groups || {};
-  const file = (p) => path.join(ROOT, 'public', p.replace(/^\//, ''));
+describe(
+  'extracted scenes (when scene bundles were extracted here)',
+  {
+    skip:
+      !Object.keys(manifest?.groups || {}).some((g) => g.startsWith('scene/act')) &&
+      'no scene in data/local-assets.json',
+  },
+  () => {
+    const groups = manifest?.groups || {};
+    const file = (p) => path.join(ROOT, 'public', p.replace(/^\//, ''));
 
-  for (const g of Object.keys(groups).filter((k) => k.startsWith('scene/act'))) {
-    test(`${g}: scene.json records fit scene.bin; lightmap pages and textures are listed and on disk`, { skip: !existsSync(file(groups[g].scene?.path || '/x')) && 'files not on this machine' }, () => {
-      const doc = JSON.parse(readFileSync(file(groups[g].scene.path), 'utf8'));
-      const bin = readFileSync(file(groups[g].bin.path));
-      assert.equal(doc.version, SCENE_VERSION);
-      assert.equal(`scene/${doc.stage}`, g);
-      assert.equal(doc.binBytes, bin.length);
-      const chunks = parseSceneChunks(doc, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
-      assert.ok(chunks && chunks.length === doc.chunks.length && chunks.length > 0);
-      assert.ok(chunks.some((c) => !c.group), 'a base part');
-      for (const c of chunks) {
-        let max = 0;
-        for (const i of c.index) if (i > max) max = i;
-        assert.ok(max < c.position.length / 3, 'indices in range');
-        assert.ok(doc.materials[c.material], `material ${c.material}`);
-        if (c.lightmap >= 0) assert.ok(c.lightmap < doc.lightmaps && groups[g][`lm${c.lightmap}`], `lightmap page ${c.lightmap}`);
-      }
-      for (const m of Object.values(doc.materials)) {
-        for (const k of ['map', 'normalMap', 'glossMap', 'emissionMap']) if (m[k]) assert.ok(groups[SCENE_TEX_GROUP]?.[m[k]], `texture ${m[k]}`);
-      }
-      if (doc.env) {   // a scene extracted with its reflection: the atlas holds 6 faces × the mip chain
-        const e = groups[g].env;
-        assert.ok(e && existsSync(file(e.path)), 'the reflection atlas');
-        assert.ok(doc.env.size > 0 && doc.env.mips > 0 && doc.env.range > 0);
-        assert.equal(e.w, 6 * doc.env.size);
-        assert.equal(e.h, Array.from({ length: doc.env.mips }, (_, i) => Math.max(1, doc.env.size >> i)).reduce((a, b) => a + b, 0));
-      }
-      const L = doc.light;
-      assert.ok(L && Math.abs(Math.hypot(...L.dir) - 1) < 1e-3 && L.dir[2] > 0, 'the key light shines down on the board');
-    });
-  }
-
-  test('each built area is one mesh per material and lightmap, with every shown vertex and no switched-off part', () => {
-    const views = [['normal', AREAS.normal], ['boss', AREAS.boss], ['unite', AREAS.unite]];
     for (const g of Object.keys(groups).filter((k) => k.startsWith('scene/act'))) {
-      if (!existsSync(file(groups[g].scene?.path || '/x'))) continue;
-      const doc = JSON.parse(readFileSync(file(groups[g].scene.path), 'utf8'));
-      const bin = readFileSync(file(groups[g].bin.path));
-      const chunks = parseSceneChunks(doc, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
-      const rects = sceneGroupRects(chunks);
-      const stage = allStages[doc.stage];
-      const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
-      board.setScenePack(doc.stage, { key: g, stage: doc.stage, doc, chunks, groups: rects, images: { tex: {}, lm: [] } });
-      board.setStage(stage);
-      for (const [name, area] of views) {
-        board.setArea(area);
-        const shown = chunks.filter((c) => sceneGroupVisible(c.group ? rects[c.group] : null, area, c.group));
-        const keys = new Set(shown.map((c) => sceneMaterialKey(c, doc.materials[c.material])));
-        const meshes = sceneMeshes(board);
-        assert.equal(meshes.length, keys.size, `${doc.stage} ${name}: ${shown.length} chunks → ${keys.size} meshes`);
-        assert.ok(meshes.length > 0 && meshes.length <= 16, `${doc.stage} ${name}: ${meshes.length} scene draw calls`);
-        let verts = 0;
-        for (const m of meshes) verts += m.geometry.getAttribute('position').count;
-        assert.equal(verts, shown.reduce((a, c) => a + c.position.length / 3, 0), `${doc.stage} ${name} vertices`);
-        if (name !== 'unite') assert.ok(board.root.children.length <= 19, `${doc.stage} ${name}: ${board.root.children.length} meshes beside one battle device still fit 20 draws`);
-      }
-      assert.equal(board.meshes.board, undefined, `${doc.stage}: the scene replaces the metal tiles`);
-      board.setScenePack(doc.stage, null);
-      assert.ok(board.meshes.board && board.meshes.bg, `${doc.stage}: dropping the scene restores the metal board`);
-      board.destroy();
+      test(
+        `${g}: scene.json records fit scene.bin; lightmap pages and textures are listed and on disk`,
+        { skip: !existsSync(file(groups[g].scene?.path || '/x')) && 'files not on this machine' },
+        () => {
+          const doc = JSON.parse(readFileSync(file(groups[g].scene.path), 'utf8'));
+          const bin = readFileSync(file(groups[g].bin.path));
+          assert.equal(doc.version, SCENE_VERSION);
+          assert.equal(`scene/${doc.stage}`, g);
+          assert.equal(doc.binBytes, bin.length);
+          const chunks = parseSceneChunks(doc, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
+          assert.ok(chunks && chunks.length === doc.chunks.length && chunks.length > 0);
+          assert.ok(
+            chunks.some((c) => !c.group),
+            'a base part',
+          );
+          for (const c of chunks) {
+            let max = 0;
+            for (const i of c.index) if (i > max) max = i;
+            assert.ok(max < c.position.length / 3, 'indices in range');
+            assert.ok(doc.materials[c.material], `material ${c.material}`);
+            if (c.lightmap >= 0)
+              assert.ok(c.lightmap < doc.lightmaps && groups[g][`lm${c.lightmap}`], `lightmap page ${c.lightmap}`);
+          }
+          for (const m of Object.values(doc.materials)) {
+            for (const k of ['map', 'normalMap', 'glossMap', 'emissionMap'])
+              if (m[k]) assert.ok(groups[SCENE_TEX_GROUP]?.[m[k]], `texture ${m[k]}`);
+          }
+          if (doc.env) {
+            // a scene extracted with its reflection: the atlas holds 6 faces × the mip chain
+            const e = groups[g].env;
+            assert.ok(e && existsSync(file(e.path)), 'the reflection atlas');
+            assert.ok(doc.env.size > 0 && doc.env.mips > 0 && doc.env.range > 0);
+            assert.equal(e.w, 6 * doc.env.size);
+            assert.equal(
+              e.h,
+              Array.from({ length: doc.env.mips }, (_, i) => Math.max(1, doc.env.size >> i)).reduce((a, b) => a + b, 0),
+            );
+          }
+          const L = doc.light;
+          assert.ok(
+            L && Math.abs(Math.hypot(...L.dir) - 1) < 1e-3 && L.dir[2] > 0,
+            'the key light shines down on the board',
+          );
+        },
+      );
     }
-  });
-});
+
+    test('each built area is one mesh per material and lightmap, with every shown vertex and no switched-off part', () => {
+      const views = [
+        ['normal', AREAS.normal],
+        ['boss', AREAS.boss],
+        ['unite', AREAS.unite],
+      ];
+      for (const g of Object.keys(groups).filter((k) => k.startsWith('scene/act'))) {
+        if (!existsSync(file(groups[g].scene?.path || '/x'))) continue;
+        const doc = JSON.parse(readFileSync(file(groups[g].scene.path), 'utf8'));
+        const bin = readFileSync(file(groups[g].bin.path));
+        const chunks = parseSceneChunks(doc, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
+        const rects = sceneGroupRects(chunks);
+        const stage = allStages[doc.stage];
+        const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
+        board.setScenePack(doc.stage, {
+          key: g,
+          stage: doc.stage,
+          doc,
+          chunks,
+          groups: rects,
+          images: { tex: {}, lm: [] },
+        });
+        board.setStage(stage);
+        for (const [name, area] of views) {
+          board.setArea(area);
+          const shown = chunks.filter((c) => sceneGroupVisible(c.group ? rects[c.group] : null, area, c.group));
+          const keys = new Set(shown.map((c) => sceneMaterialKey(c, doc.materials[c.material])));
+          const meshes = sceneMeshes(board);
+          assert.equal(meshes.length, keys.size, `${doc.stage} ${name}: ${shown.length} chunks → ${keys.size} meshes`);
+          assert.ok(
+            meshes.length > 0 && meshes.length <= 16,
+            `${doc.stage} ${name}: ${meshes.length} scene draw calls`,
+          );
+          let verts = 0;
+          for (const m of meshes) verts += m.geometry.getAttribute('position').count;
+          assert.equal(
+            verts,
+            shown.reduce((a, c) => a + c.position.length / 3, 0),
+            `${doc.stage} ${name} vertices`,
+          );
+          if (name !== 'unite')
+            assert.ok(
+              board.root.children.length <= 19,
+              `${doc.stage} ${name}: ${board.root.children.length} meshes beside one battle device still fit 20 draws`,
+            );
+        }
+        assert.equal(board.meshes.board, undefined, `${doc.stage}: the scene replaces the metal tiles`);
+        board.setScenePack(doc.stage, null);
+        assert.ok(board.meshes.board && board.meshes.bg, `${doc.stage}: dropping the scene restores the metal board`);
+        board.destroy();
+      }
+    });
+  },
+);

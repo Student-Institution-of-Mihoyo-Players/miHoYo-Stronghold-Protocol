@@ -17,18 +17,34 @@ export class MatchPause {
   setPause(ps, on) {
     void ps;
     if (!this.isSolo) return fail(ERR.WRONG_PHASE, 'co-op battles never pause');
-    if (!on) { this._resume(); return OK; }
+    if (!on) {
+      this._resume();
+      return OK;
+    }
     if (this.paused) return OK;
-    const battlePhase = this.phase === PHASE.COMBAT || this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE;
-    if (!battlePhase || this._finalEnding || !this.fields.some((f) => f.live && !f.done)) return fail(ERR.WRONG_PHASE, 'no battle running');
+    const battlePhase =
+      this.phase === PHASE.COMBAT || this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE;
+    if (!battlePhase || this._finalEnding || !this.fields.some((f) => f.live && !f.done))
+      return fail(ERR.WRONG_PHASE, 'no battle running');
     this.paused = true;
     this._pausedAt = this.sched.now();
     for (const f of this.fields) {
       if (!f.cc) continue;
-      if (f.deadlineTimer) { this.cancel(f.deadlineTimer); f.deadlineTimer = null; f.rearmDeadline = true; }
-      if (f.doneTimer) { this.cancel(f.doneTimer); f.doneTimer = null; f.rearmRelease = true; }
+      if (f.deadlineTimer) {
+        this.cancel(f.deadlineTimer);
+        f.deadlineTimer = null;
+        f.rearmDeadline = true;
+      }
+      if (f.doneTimer) {
+        this.cancel(f.doneTimer);
+        f.doneTimer = null;
+        f.rearmRelease = true;
+      }
     }
-    if (this._bossClock) { this.cancel(this._bossClock); this._bossClock = null; }
+    if (this._bossClock) {
+      this.cancel(this._bossClock);
+      this._bossClock = null;
+    }
     this.markPublic();
     return OK;
   }
@@ -52,7 +68,11 @@ export class MatchPause {
       f.rearmDeadline = false;
       f.rearmRelease = false;
     }
-    if (this._bossClockOn && !this._bossClock && (this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE)) {
+    if (
+      this._bossClockOn &&
+      !this._bossClock &&
+      (this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE)
+    ) {
       this._bossClock = this.later(BOSS_CLOCK_MS, () => this._bossClockTick());
     }
     this.markPublic();
@@ -68,5 +88,7 @@ export class MatchPause {
   }
 
   /** The field clocks' "now": frozen at the pause instant while paused. */
-  _clockNow() { return this.paused ? this._pausedAt : this.sched.now(); }
+  _clockNow() {
+    return this.paused ? this._pausedAt : this.sched.now();
+  }
 }

@@ -47,10 +47,14 @@ export function normDir(d, fallback = DEFAULT_DIR) {
 export function rotateOffset(dr, dc, dir) {
   const z = (v) => (v === 0 ? 0 : v); // no −0
   switch (normDir(dir)) {
-    case 'UP': return [z(dc), z(-dr)];
-    case 'LEFT': return [z(-dr), z(-dc)];
-    case 'DOWN': return [z(-dc), z(dr)];
-    default: return [z(dr), z(dc)];
+    case 'UP':
+      return [z(dc), z(-dr)];
+    case 'LEFT':
+      return [z(-dr), z(-dc)];
+    case 'DOWN':
+      return [z(-dc), z(dr)];
+    default:
+      return [z(dr), z(dc)];
   }
 }
 
@@ -67,7 +71,8 @@ export function rangeTiles(grid, row, col, dir, { extend = 0, rows = GEO.ROWS, c
   const ext = Number.isInteger(extend) && extend > 0 ? extend : 0;
   const push = (dr, dc) => {
     const [rr, rc] = rotateOffset(dr, dc, dir);
-    const r = row + rr, c = col + rc;
+    const r = row + rr,
+      c = col + rc;
     if (r < 0 || r >= rows || c < 0 || c >= cols) return;
     const k = `${r},${c}`;
     if (seen.has(k)) return;
@@ -81,7 +86,9 @@ export function rangeTiles(grid, row, col, dir, { extend = 0, rows = GEO.ROWS, c
   if (ext) {
     // rangeExtend: every row of the grid grows by `ext` columns at its far (+dCol) end
     const rowsOf = new Map();
-    for (const g of list) if (Array.isArray(g) && Number.isFinite(g[0]) && Number.isFinite(g[1])) rowsOf.set(g[0], Math.max(rowsOf.get(g[0]) ?? -Infinity, g[1]));
+    for (const g of list)
+      if (Array.isArray(g) && Number.isFinite(g[0]) && Number.isFinite(g[1]))
+        rowsOf.set(g[0], Math.max(rowsOf.get(g[0]) ?? -Infinity, g[1]));
     for (const [dr, far] of rowsOf) for (let k = 1; k <= ext; k++) push(dr, far + k);
   }
   return out;
@@ -119,7 +126,11 @@ export function boardDir(dir, mirror = false) {
 /** Whether the view draws the prep board mirrored (right-hand Final Assault prep); false for views without the hook. */
 export function viewMirrored(view) {
   const raw = view && (view.raw || view);
-  try { return !!(raw && typeof raw.prepField === 'function' && raw.prepField()?.mirror); } catch { return false; }
+  try {
+    return !!(raw && typeof raw.prepField === 'function' && raw.prepField()?.mirror);
+  } catch {
+    return false;
+  }
 }
 
 /** Direction of an arrow key (keyboard alternative of the swipe). */
@@ -146,16 +157,31 @@ export function previewRecord(lookups, piece) {
   let rec = null;
   if (piece.kind === 'chess') {
     rec = lookups.getChess?.(piece.id);
-    if (rec && typeof lookups.chessRecord === 'function') { try { rec = lookups.chessRecord(rec) || rec; } catch { /* the data record */ } }
+    if (rec && typeof lookups.chessRecord === 'function') {
+      try {
+        rec = lookups.chessRecord(rec) || rec;
+      } catch {
+        /* the data record */
+      }
+    }
   } else if (piece.kind === 'token') rec = lookups.getToken?.(piece.id);
-  else if (piece.kind === 'item') { rec = lookups.getItem?.(piece.id); if (rec?.itemType !== 'MAGIC') return null; }
+  else if (piece.kind === 'item') {
+    rec = lookups.getItem?.(piece.id);
+    if (rec?.itemType !== 'MAGIC') return null;
+  }
   return rec;
 }
 
 /** The resolved placement record supplies both the grid and its healing colour. */
 export function previewGrid(lookups, piece) {
   const rec = previewRecord(lookups, piece);
-  const grid = !rec ? null : piece.kind === 'chess' ? attackRangeGrid(rec) : (Array.isArray(rec.rangeGrid) ? rec.rangeGrid : null);
+  const grid = !rec
+    ? null
+    : piece.kind === 'chess'
+      ? attackRangeGrid(rec)
+      : Array.isArray(rec.rangeGrid)
+        ? rec.rangeGrid
+        : null;
   return grid && grid.length ? grid : null;
 }
 
@@ -177,7 +203,8 @@ export function needsFacing(ctx, uid, target, res) {
   if (!res || !res.ok || !isObj(target) || target.area !== 'board') return false;
   const piece = ctx?.pieces?.get(uid)?.piece;
   if (!piece) return false;
-  if (piece.kind === 'chess' || piece.kind === 'token') return res.action === 'move' || res.action === 'swap' || res.action === 'orient';
+  if (piece.kind === 'chess' || piece.kind === 'token')
+    return res.action === 'move' || res.action === 'swap' || res.action === 'orient';
   if (piece.kind === 'item' && res.action === 'art') return artHasFacing(ctx.getItem?.(piece.id));
   return false;
 }
@@ -191,8 +218,12 @@ export function needsFacing(ctx, uid, target, res) {
  */
 export function facingIntent(piece, target, dir) {
   const d = normDir(dir);
-  if (piece?.kind === 'item') return { t: 'g.art', fields: { itemUid: piece.uid, row: target.row, col: target.col, dir: d } };
-  return { t: 'g.move', fields: { uid: piece.uid, to: { area: 'board', row: target.row, col: target.col, dir: d }, dir: d } };
+  if (piece?.kind === 'item')
+    return { t: 'g.art', fields: { itemUid: piece.uid, row: target.row, col: target.col, dir: d } };
+  return {
+    t: 'g.move',
+    fields: { uid: piece.uid, to: { area: 'board', row: target.row, col: target.col, dir: d }, dir: d },
+  };
 }
 
 /**
@@ -206,7 +237,8 @@ export function itemDestroyable(ctx, uid) {
   if (!e || e.piece?.kind !== 'item' || e.equipped) return false;
   if (e.area !== 'hand' && e.area !== 'temp') return false;
   for (const o of ctx.pieces.values()) {
-    if (o.piece?.kind === 'chess' && Array.isArray(o.piece.items) && o.piece.items.some((it) => it && it.uid === uid)) return false;
+    if (o.piece?.kind === 'chess' && Array.isArray(o.piece.items) && o.piece.items.some((it) => it && it.uid === uid))
+      return false;
   }
   return true;
 }

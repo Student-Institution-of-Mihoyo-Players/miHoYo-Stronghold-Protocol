@@ -10,48 +10,105 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  EMOTES, EMOTE_THEMES, EMOTE_CATALOG, EMOTE_THEME, EMOTE_LABEL, EMOTE_COOLDOWN_MS, EMOTE_BUBBLE_MS,
-  emoteInfo, emoteArtPath, emoteArtGroup,
+  EMOTES,
+  EMOTE_THEMES,
+  EMOTE_CATALOG,
+  EMOTE_THEME,
+  EMOTE_LABEL,
+  EMOTE_COOLDOWN_MS,
+  EMOTE_BUBBLE_MS,
+  emoteInfo,
+  emoteArtPath,
+  emoteArtGroup,
 } from '../../shared/constants.js';
 import { validateC2S } from '../../shared/protocol.js';
 import { buildEmotes, formatEmotes, THEME_DIRS } from '../../tools/build-emotes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = (rel) => JSON.parse(readFileSync(path.join(ROOT, rel), 'utf8'));
-const tryJson = (rel) => { try { return readJson(rel); } catch { return null; } };
+const tryJson = (rel) => {
+  try {
+    return readJson(rel);
+  } catch {
+    return null;
+  }
+};
 const EMOTES_JSON = readJson('data/emotes.json');
 
-const ENABLED = ['emoticon_autochess_basic', 'emoticon_originium_slug', 'emoticon_autochess_basic_2',
-  'emoticon_foolsday_doctor', 'emoticon_foolsday_amiya', 'emoticon_foolsday_wisdel'];
+const ENABLED = [
+  'emoticon_autochess_basic',
+  'emoticon_originium_slug',
+  'emoticon_autochess_basic_2',
+  'emoticon_foolsday_doctor',
+  'emoticon_foolsday_amiya',
+  'emoticon_foolsday_wisdel',
+];
 
 describe('emote catalog (shared/constants.js)', () => {
   test('6 themes × 6 battle emotes = 36 unique official ids, in wheel order', () => {
-    assert.deepEqual(EMOTE_THEMES.map((t) => t.themeId), ENABLED, 'pages follow autoChessData.enabledEmoticonThemeIdList');
+    assert.deepEqual(
+      EMOTE_THEMES.map((t) => t.themeId),
+      ENABLED,
+      'pages follow autoChessData.enabledEmoticonThemeIdList',
+    );
     for (const t of EMOTE_THEMES) {
       assert.equal(t.emotes.length, 6, t.themeId);
       const sorts = t.emotes.map((e) => e.sortId);
-      assert.deepEqual(sorts, [...sorts].sort((a, b) => a - b), `${t.themeId} by sortId`);
+      assert.deepEqual(
+        sorts,
+        [...sorts].sort((a, b) => a - b),
+        `${t.themeId} by sortId`,
+      );
     }
     assert.equal(EMOTES.length, 36);
     assert.equal(new Set(EMOTES).size, 36);
-    assert.deepEqual([...EMOTES], EMOTE_CATALOG.map((e) => e.id));
+    assert.deepEqual(
+      [...EMOTES],
+      EMOTE_CATALOG.map((e) => e.id),
+    );
     for (const id of EMOTES) assert.match(id, /^(slug_)?autochess_battle_[a-z0-9_]+$/, id);
     assert.ok(Object.isFrozen(EMOTES) && Object.isFrozen(EMOTE_THEMES) && Object.isFrozen(EMOTE_THEMES[0].emotes));
   });
 
   test('picId comes from the table, not from the id (fooldoctor 03–06 → pics 04/05/06/08)', () => {
     const doc = EMOTE_THEMES.find((t) => t.themeId === 'emoticon_foolsday_doctor');
-    assert.deepEqual(doc.emotes.map((e) => e.picId),
-      ['pic_fooldoctor_01_battle', 'pic_fooldoctor_02_battle', 'pic_fooldoctor_04_battle', 'pic_fooldoctor_05_battle', 'pic_fooldoctor_06_battle', 'pic_fooldoctor_08_battle']);
-    assert.equal(emoteArtPath('autochess_battle_fooldoctor_06'), '/assets/local/emoticon/fooldoctor/pic_fooldoctor_08_battle.png');
-    assert.equal(emoteArtPath('autochess_battle_nice_cooperate'), '/assets/local/emoticon/basic/pic_cooperate_battle.png');
+    assert.deepEqual(
+      doc.emotes.map((e) => e.picId),
+      [
+        'pic_fooldoctor_01_battle',
+        'pic_fooldoctor_02_battle',
+        'pic_fooldoctor_04_battle',
+        'pic_fooldoctor_05_battle',
+        'pic_fooldoctor_06_battle',
+        'pic_fooldoctor_08_battle',
+      ],
+    );
+    assert.equal(
+      emoteArtPath('autochess_battle_fooldoctor_06'),
+      '/assets/local/emoticon/fooldoctor/pic_fooldoctor_08_battle.png',
+    );
+    assert.equal(
+      emoteArtPath('autochess_battle_nice_cooperate'),
+      '/assets/local/emoticon/basic/pic_cooperate_battle.png',
+    );
     assert.equal(emoteArtPath('slug_autochess_battle_thanks'), '/assets/local/emoticon/slug/pic_thanks_battle.png');
     assert.equal(emoteArtGroup('autochess_battle_dying'), 'emoticon/basic_2');
     for (const e of EMOTE_CATALOG) assert.match(e.picId, /^pic_.+_battle$/, e.id);
   });
 
   test('lookups are safe for any input', () => {
-    for (const bad of ['happy', 'autochess_room_hello', '__proto__', 'constructor', 'toString', '', null, undefined, 42, {}]) {
+    for (const bad of [
+      'happy',
+      'autochess_room_hello',
+      '__proto__',
+      'constructor',
+      'toString',
+      '',
+      null,
+      undefined,
+      42,
+      {},
+    ]) {
       assert.equal(emoteInfo(bad), null, String(bad));
       assert.equal(emoteArtPath(bad), null, String(bad));
       assert.equal(emoteArtGroup(bad), null, String(bad));
@@ -69,7 +126,17 @@ describe('emote catalog (shared/constants.js)', () => {
 
   test('protocol accepts exactly the 36 official battle ids (g.emote { id })', () => {
     for (const id of EMOTES) assert.equal(validateC2S({ t: 'g.emote', id }), null, id);
-    for (const id of ['happy', 'thanks', 'autochess_room_hello', 'multiv3_battle_thanks', 'duel_battle_happy', '__proto__', '', 7, null]) {
+    for (const id of [
+      'happy',
+      'thanks',
+      'autochess_room_hello',
+      'multiv3_battle_thanks',
+      'duel_battle_happy',
+      '__proto__',
+      '',
+      7,
+      null,
+    ]) {
       assert.notEqual(validateC2S({ t: 'g.emote', id }), null, String(id));
     }
   });
@@ -81,55 +148,100 @@ describe('emote catalog (shared/constants.js)', () => {
     assert.equal(EMOTE_BUBBLE_MS, 3000);
     // the client reads the bubble time from config.timers (game.js) and the server rate-limits with the constant
     const timers = tryJson('data/config.json')?.timers;
-    if (timers) assert.deepEqual([timers.chatCd * 1000, timers.chatBubble * 1000], [EMOTE_COOLDOWN_MS, EMOTE_BUBBLE_MS]);
+    if (timers)
+      assert.deepEqual([timers.chatCd * 1000, timers.chatBubble * 1000], [EMOTE_COOLDOWN_MS, EMOTE_BUBBLE_MS]);
   });
 });
 
 describe('data/emotes.json (tools/build-emotes.mjs)', () => {
   test('is identical to the shared/constants.js table', () => {
-    assert.deepEqual(EMOTES_JSON.themes.map(({ themeId, dir, sortId, isBasic, name, emotes }) => ({ themeId, dir, sortId, isBasic, name, emotes })),
-      EMOTE_THEMES.map((t) => ({ themeId: t.themeId, dir: t.dir, sortId: t.sortId, isBasic: t.isBasic, name: t.name, emotes: t.emotes.map((e) => e.id) })));
-    assert.deepEqual(EMOTES_JSON.emotes, EMOTE_CATALOG.map((e) => ({
-      id: e.id, themeId: e.themeId, sortId: e.sortId, picId: e.picId, art: emoteArtPath(e.id), label: e.label,
-    })));
+    assert.deepEqual(
+      EMOTES_JSON.themes.map(({ themeId, dir, sortId, isBasic, name, emotes }) => ({
+        themeId,
+        dir,
+        sortId,
+        isBasic,
+        name,
+        emotes,
+      })),
+      EMOTE_THEMES.map((t) => ({
+        themeId: t.themeId,
+        dir: t.dir,
+        sortId: t.sortId,
+        isBasic: t.isBasic,
+        name: t.name,
+        emotes: t.emotes.map((e) => e.id),
+      })),
+    );
+    assert.deepEqual(
+      EMOTES_JSON.emotes,
+      EMOTE_CATALOG.map((e) => ({
+        id: e.id,
+        themeId: e.themeId,
+        sortId: e.sortId,
+        picId: e.picId,
+        art: emoteArtPath(e.id),
+        label: e.label,
+      })),
+    );
   });
 
-  test('regenerating from the cached official tables reproduces it byte for byte', {
-    skip: !existsSync(path.join(ROOT, '.cache/gamedata/excel/display_meta_table.json')) && 'no cached display_meta_table.json',
-  }, () => {
-    const { doc, warnings } = buildEmotes({
-      display: readJson('.cache/gamedata/excel/display_meta_table.json'),
-      activity: readJson('.cache/gamedata/excel/activity_table.json'),
-      items: tryJson('.cache/gamedata/excel/item_table.json'),
-    });
-    assert.deepEqual(warnings, []);
-    assert.equal(formatEmotes(doc), readFileSync(path.join(ROOT, 'data/emotes.json'), 'utf8'));
-  });
+  test(
+    'regenerating from the cached official tables reproduces it byte for byte',
+    {
+      skip:
+        !existsSync(path.join(ROOT, '.cache/gamedata/excel/display_meta_table.json')) &&
+        'no cached display_meta_table.json',
+    },
+    () => {
+      const { doc, warnings } = buildEmotes({
+        display: readJson('.cache/gamedata/excel/display_meta_table.json'),
+        activity: readJson('.cache/gamedata/excel/activity_table.json'),
+        items: tryJson('.cache/gamedata/excel/item_table.json'),
+      });
+      assert.deepEqual(warnings, []);
+      assert.equal(formatEmotes(doc), readFileSync(path.join(ROOT, 'data/emotes.json'), 'utf8'));
+    },
+  );
 
   test('builder: scene filter, enabled-list page order, sortId order, picId from the table, fallbacks', () => {
     const e = (id, type, sortId, picId) => ({ id, type, sortId, picId, desc: null });
-    const display = { emoticonData: {
-      emojiDataDict: {
-        a_room: e('a_room', 'AUTOCHESS_ROOM', 1, 'pic_a'),
-        a_2: e('a_2', 'AUTOCHESS_BATTLE', 20, 'pic_a2_battle'),
-        a_1: e('a_1', 'AUTOCHESS_BATTLE', 10, 'pic_a9_battle'),
-        b_1: e('b_1', 'AUTOCHESS_BATTLE', 5, 'pic_b_battle'),
-        b_multi: e('b_multi', 'ACTMULTIV3_BATTLE', 1, 'pic_m_battle'),
-        autochess_battle_happy: e('autochess_battle_happy', 'AUTOCHESS_BATTLE', 1, 'pic_happy_battle'),
+    const display = {
+      emoticonData: {
+        emojiDataDict: {
+          a_room: e('a_room', 'AUTOCHESS_ROOM', 1, 'pic_a'),
+          a_2: e('a_2', 'AUTOCHESS_BATTLE', 20, 'pic_a2_battle'),
+          a_1: e('a_1', 'AUTOCHESS_BATTLE', 10, 'pic_a9_battle'),
+          b_1: e('b_1', 'AUTOCHESS_BATTLE', 5, 'pic_b_battle'),
+          b_multi: e('b_multi', 'ACTMULTIV3_BATTLE', 1, 'pic_m_battle'),
+          autochess_battle_happy: e('autochess_battle_happy', 'AUTOCHESS_BATTLE', 1, 'pic_happy_battle'),
+        },
+        emoticonThemeDataDict: {
+          emoticon_x: ['a_room', 'a_2', 'a_1'],
+          emoticon_originium_slug: ['b_multi', 'b_1'],
+          emoticon_empty: ['a_room'],
+        },
+        emoticonThemeTypeDict: {
+          emoticon_x: { sortId: 7, isBasic: true },
+          emoticon_originium_slug: { sortId: 1001, isBasic: false },
+        },
       },
-      emoticonThemeDataDict: { emoticon_x: ['a_room', 'a_2', 'a_1'], emoticon_originium_slug: ['b_multi', 'b_1'], emoticon_empty: ['a_room'] },
-      emoticonThemeTypeDict: { emoticon_x: { sortId: 7, isBasic: true }, emoticon_originium_slug: { sortId: 1001, isBasic: false } },
-    } };
-    const activity = { autoChessData: {
-      enabledEmoticonThemeIdList: ['emoticon_originium_slug', 'emoticon_missing', 'emoticon_x', 'emoticon_empty'],
-      constData: { chatCD: 1, chatTime: 3 },
-    } };
+    };
+    const activity = {
+      autoChessData: {
+        enabledEmoticonThemeIdList: ['emoticon_originium_slug', 'emoticon_missing', 'emoticon_x', 'emoticon_empty'],
+        constData: { chatCD: 1, chatTime: 3 },
+      },
+    };
     const items = { items: { emoticon_originium_slug: { name: '表情套组：虫动' } } };
     const { doc, warnings } = buildEmotes({ display, activity, items });
-    assert.deepEqual(doc.themes.map((t) => [t.themeId, t.dir, t.emotes]), [
-      ['emoticon_originium_slug', 'slug', ['b_1']],
-      ['emoticon_x', 'x', ['a_1', 'a_2']],
-    ]);
+    assert.deepEqual(
+      doc.themes.map((t) => [t.themeId, t.dir, t.emotes]),
+      [
+        ['emoticon_originium_slug', 'slug', ['b_1']],
+        ['emoticon_x', 'x', ['a_1', 'a_2']],
+      ],
+    );
     assert.equal(doc.emotes.find((x) => x.id === 'a_1').art, '/assets/local/emoticon/x/pic_a9_battle.png');
     assert.equal(doc.emotes.find((x) => x.id === 'a_1').label, 'emoticon_x 1', 'no official text: generic aria label');
     assert.equal(doc.emotes.find((x) => x.id === 'b_1').label, '虫动 1');
@@ -145,21 +257,54 @@ describe('data/emotes.json (tools/build-emotes.mjs)', () => {
 
   test('builder: an emoji listed by two themes / a theme listed twice is kept once; art dirs must be unique', () => {
     const e = (id, sortId, picId = `pic_${id}_battle`) => ({ id, type: 'AUTOCHESS_BATTLE', sortId, picId, desc: null });
-    const display = { emoticonData: {
-      emojiDataDict: { a: e('a', 1), b: e('b', 2), c: e('c', 3), nopic: { id: 'nopic', type: 'AUTOCHESS_BATTLE', sortId: 4, picId: null } },
-      emoticonThemeDataDict: { emoticon_one: ['a', 'b', 'nopic', 'toString'], emoticon_two: ['b', 'c', '__proto__'] },
-      emoticonThemeTypeDict: {},
-    } };
-    const activity = { autoChessData: { enabledEmoticonThemeIdList: ['emoticon_one', 'emoticon_two', 'emoticon_one', 'constructor'] } };
+    const display = {
+      emoticonData: {
+        emojiDataDict: {
+          a: e('a', 1),
+          b: e('b', 2),
+          c: e('c', 3),
+          nopic: { id: 'nopic', type: 'AUTOCHESS_BATTLE', sortId: 4, picId: null },
+        },
+        emoticonThemeDataDict: { emoticon_one: ['a', 'b', 'nopic', 'toString'], emoticon_two: ['b', 'c', '__proto__'] },
+        emoticonThemeTypeDict: {},
+      },
+    };
+    const activity = {
+      autoChessData: { enabledEmoticonThemeIdList: ['emoticon_one', 'emoticon_two', 'emoticon_one', 'constructor'] },
+    };
     const { doc, warnings } = buildEmotes({ display, activity });
-    assert.deepEqual(doc.themes.map((t) => [t.themeId, t.emotes]), [['emoticon_one', ['a', 'b']], ['emoticon_two', ['c']]]);
-    assert.deepEqual(doc.emotes.map((x) => x.id), ['a', 'b', 'c'], 'every protocol id once');
+    assert.deepEqual(
+      doc.themes.map((t) => [t.themeId, t.emotes]),
+      [
+        ['emoticon_one', ['a', 'b']],
+        ['emoticon_two', ['c']],
+      ],
+    );
+    assert.deepEqual(
+      doc.emotes.map((x) => x.id),
+      ['a', 'b', 'c'],
+      'every protocol id once',
+    );
     assert.equal(new Set(doc.emotes.map((x) => x.art)).size, 3);
-    assert.ok(warnings.some((w) => /^b: already on an earlier page/.test(w)), warnings.join('; '));
+    assert.ok(
+      warnings.some((w) => /^b: already on an earlier page/.test(w)),
+      warnings.join('; '),
+    );
     assert.ok(warnings.some((w) => /emoticon_one: listed twice/.test(w)));
-    assert.ok(warnings.some((w) => /constructor: not in emoticonThemeDataDict/.test(w)), 'prototype keys are not themes');
-    assert.throws(() => buildEmotes({ display: { emoticonData: { ...display.emoticonData, emoticonThemeDataDict: { emoticon_x: ['a'], emticon_x: ['c'] } } },
-      activity: { autoChessData: { enabledEmoticonThemeIdList: ['emoticon_x', 'emticon_x'] } } }), /already used/);
+    assert.ok(
+      warnings.some((w) => /constructor: not in emoticonThemeDataDict/.test(w)),
+      'prototype keys are not themes',
+    );
+    assert.throws(
+      () =>
+        buildEmotes({
+          display: {
+            emoticonData: { ...display.emoticonData, emoticonThemeDataDict: { emoticon_x: ['a'], emticon_x: ['c'] } },
+          },
+          activity: { autoChessData: { enabledEmoticonThemeIdList: ['emoticon_x', 'emticon_x'] } },
+        }),
+      /already used/,
+    );
   });
 
   test('theme dirs agree between the builder, the constants and data/emotes.json', () => {
@@ -173,10 +318,16 @@ const PY_ENV = { ...process.env, PYTHONDONTWRITEBYTECODE: '1' };
 
 describe('local-client extraction (tools/local-extract/extract.py)', () => {
   test('extracts every emote theme (battle sprites only) into emoticon/<dir>', { skip: !PY && 'no python3' }, () => {
-    const r = spawnSync(PY, [path.join(ROOT, 'tools/local-extract/extract.py'), '--print-jobs'], { encoding: 'utf8', env: PY_ENV });
+    const r = spawnSync(PY, [path.join(ROOT, 'tools/local-extract/extract.py'), '--print-jobs'], {
+      encoding: 'utf8',
+      env: PY_ENV,
+    });
     assert.equal(r.status, 0, r.stderr);
     const { emoteThemes, jobs } = JSON.parse(r.stdout);
-    assert.deepEqual(emoteThemes, EMOTE_THEMES.map((t) => ({ themeId: t.themeId, dir: t.dir })));
+    assert.deepEqual(
+      emoteThemes,
+      EMOTE_THEMES.map((t) => ({ themeId: t.themeId, dir: t.dir })),
+    );
     for (const t of EMOTE_THEMES) {
       const job = jobs.find((j) => j.sub === `emoticon/${t.dir}`);
       assert.ok(job, t.themeId);
@@ -184,10 +335,15 @@ describe('local-client extraction (tools/local-extract/extract.py)', () => {
       assert.deepEqual(job.kinds, ['Sprite'], 'the Sprite (true aspect), not the padded Texture2D');
       const keep = new RegExp(job.keep);
       for (const e of t.emotes) assert.ok(keep.test(e.picId), e.picId);
-      for (const other of ['pic_hello', 'pic_thanks', 'pic_bg', 'pic_nice_work', 'pic_very_soon']) assert.ok(!keep.test(other), other);
+      for (const other of ['pic_hello', 'pic_thanks', 'pic_bg', 'pic_nice_work', 'pic_very_soon'])
+        assert.ok(!keep.test(other), other);
     }
     // the other jobs are untouched
-    for (const sub of ['map/autochess', 'ui/battle', 'ui/outer', 'guide']) assert.ok(jobs.some((j) => j.sub === sub && j.keep === null), sub);
+    for (const sub of ['map/autochess', 'ui/battle', 'ui/outer', 'guide'])
+      assert.ok(
+        jobs.some((j) => j.sub === sub && j.keep === null),
+        sub,
+      );
   });
 
   test('--only re-extracts a subset and merges it into the existing manifest', { skip: !PY && 'no python3' }, () => {
@@ -201,62 +357,103 @@ print(json.dumps({
     const r = spawnSync(PY, ['-c', code], { encoding: 'utf8', env: PY_ENV });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
-    assert.deepEqual(out.emo, EMOTE_THEMES.map((t) => `emoticon/${t.dir}`));
+    assert.deepEqual(
+      out.emo,
+      EMOTE_THEMES.map((t) => `emoticon/${t.dir}`),
+    );
     assert.deepEqual(out.slug, ['emoticon/slug']);
     assert.equal(out.all, true);
     assert.deepEqual(out.none, [], 'prefixes match whole path segments');
-    assert.deepEqual(out.merged, { 'emoticon/basic': { keep: 1 }, 'emoticon/slug': { pic_a_battle: 2, pic_z_battle: 1 }, 'ui/battle': { a: 2, b: 1 } });
-    assert.deepEqual(Object.keys(out.merged), ['emoticon/basic', 'emoticon/slug', 'ui/battle'], 'sorted, deterministic');
+    assert.deepEqual(out.merged, {
+      'emoticon/basic': { keep: 1 },
+      'emoticon/slug': { pic_a_battle: 2, pic_z_battle: 1 },
+      'ui/battle': { a: 2, b: 1 },
+    });
+    assert.deepEqual(
+      Object.keys(out.merged),
+      ['emoticon/basic', 'emoticon/slug', 'ui/battle'],
+      'sorted, deterministic',
+    );
   });
 
   const manifest = tryJson('data/local-assets.json');
-  test('the extracted manifest lists all 36 pictures under their picId', { skip: !manifest && 'no data/local-assets.json' }, () => {
-    for (const e of EMOTE_CATALOG) {
-      const entry = manifest.groups[emoteArtGroup(e.id)]?.[e.picId];
-      assert.ok(entry, `${e.id} → ${e.picId}`);
-      assert.equal(entry.path, emoteArtPath(e.id));
-      assert.ok(entry.w >= 64 && entry.h >= 64 && entry.w <= 160 && entry.h <= 160, `${e.picId} ${entry.w}×${entry.h}`);
-      assert.equal(entry.kind, 'Sprite');
-    }
-    for (const t of EMOTE_THEMES) {
-      const names = Object.keys(manifest.groups[`emoticon/${t.dir}`]);
-      assert.deepEqual(names.sort(), t.emotes.map((e) => e.picId).sort(), `${t.dir}: only the battle sprites`);
-    }
-    for (const n of ['emoji_bubble_bkg', 'emoji_bkg', 'emoji_cell_bkg', 'emoji_btn', 'emoji_btn_disable']) assert.ok(manifest.groups['ui/battle']?.[n], n);
-  });
+  test(
+    'the extracted manifest lists all 36 pictures under their picId',
+    { skip: !manifest && 'no data/local-assets.json' },
+    () => {
+      for (const e of EMOTE_CATALOG) {
+        const entry = manifest.groups[emoteArtGroup(e.id)]?.[e.picId];
+        assert.ok(entry, `${e.id} → ${e.picId}`);
+        assert.equal(entry.path, emoteArtPath(e.id));
+        assert.ok(
+          entry.w >= 64 && entry.h >= 64 && entry.w <= 160 && entry.h <= 160,
+          `${e.picId} ${entry.w}×${entry.h}`,
+        );
+        assert.equal(entry.kind, 'Sprite');
+      }
+      for (const t of EMOTE_THEMES) {
+        const names = Object.keys(manifest.groups[`emoticon/${t.dir}`]);
+        assert.deepEqual(names.sort(), t.emotes.map((e) => e.picId).sort(), `${t.dir}: only the battle sprites`);
+      }
+      for (const n of ['emoji_bubble_bkg', 'emoji_bkg', 'emoji_cell_bkg', 'emoji_btn', 'emoji_btn_disable'])
+        assert.ok(manifest.groups['ui/battle']?.[n], n);
+    },
+  );
 
-  test('the listed pictures exist on disk', { skip: (!manifest || !existsSync(path.join(ROOT, 'public/assets/local/emoticon'))) && 'no extracted art' }, () => {
-    for (const e of EMOTE_CATALOG) {
-      const file = path.join(ROOT, 'public', emoteArtPath(e.id));
-      assert.ok(existsSync(file), file);
-      const png = readFileSync(file);
-      assert.equal(png.subarray(1, 4).toString(), 'PNG', file);
-    }
-  });
+  test(
+    'the listed pictures exist on disk',
+    { skip: (!manifest || !existsSync(path.join(ROOT, 'public/assets/local/emoticon'))) && 'no extracted art' },
+    () => {
+      for (const e of EMOTE_CATALOG) {
+        const file = path.join(ROOT, 'public', emoteArtPath(e.id));
+        assert.ok(existsSync(file), file);
+        const png = readFileSync(file);
+        assert.equal(png.subarray(1, 4).toString(), 'PNG', file);
+      }
+    },
+  );
 });
 
 describe('public/js/ui/emotes.js helpers', () => {
   const store = new Map();
   globalThis.localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => { store.set(k, String(v)); },
-    removeItem: (k) => { store.delete(k); },
+    setItem: (k, v) => {
+      store.set(k, String(v));
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
   };
-  const manifest = { version: 1, groups: {
-    'emoticon/fooldoctor': { pic_fooldoctor_08_battle: { path: '/assets/local/emoticon/fooldoctor/pic_fooldoctor_08_battle.png', w: 115, h: 115 } },
-    'ui/battle': { emoji_bubble_bkg: { path: '/assets/local/ui/battle/emoji_bubble_bkg.png', w: 108, h: 97 } },
-  } };
+  const manifest = {
+    version: 1,
+    groups: {
+      'emoticon/fooldoctor': {
+        pic_fooldoctor_08_battle: {
+          path: '/assets/local/emoticon/fooldoctor/pic_fooldoctor_08_battle.png',
+          w: 115,
+          h: 115,
+        },
+      },
+      'ui/battle': { emoji_bubble_bkg: { path: '/assets/local/ui/battle/emoji_bubble_bkg.png', w: 108, h: 97 } },
+    },
+  };
   const realFetch = globalThis.fetch;
 
   test('art URLs come only from what the manifests list (here the local one, keyed by picId; data/assets.json absent); unknown / unlisted → null', async () => {
-    globalThis.fetch = async (url) => (String(url).endsWith('/local-assets.json')
-      ? { ok: true, status: 200, json: async () => manifest } : { ok: false, status: 404, json: async () => ({}) });
+    globalThis.fetch = async (url) =>
+      String(url).endsWith('/local-assets.json')
+        ? { ok: true, status: 200, json: async () => manifest }
+        : { ok: false, status: 404, json: async () => ({}) };
     try {
       const { data } = await import('../../public/js/data.js');
       await data.invalidate('local');
       await data.load('local');
       const { emoteArtUrl, emoteUiSprite } = await import('../../public/js/ui/emotes.js');
-      assert.equal(emoteArtUrl('autochess_battle_fooldoctor_06'), '/assets/local/emoticon/fooldoctor/pic_fooldoctor_08_battle.png');
+      assert.equal(
+        emoteArtUrl('autochess_battle_fooldoctor_06'),
+        '/assets/local/emoticon/fooldoctor/pic_fooldoctor_08_battle.png',
+      );
       assert.equal(emoteArtUrl('autochess_battle_fooldoctor_05'), null, 'unlisted');
       assert.equal(emoteArtUrl('happy'), null, 'v1 id');
       assert.equal(emoteArtUrl('__proto__'), null);
@@ -268,7 +465,8 @@ describe('public/js/ui/emotes.js helpers', () => {
   });
 
   test('pager helpers: clamp, swipe threshold, remembered theme', async () => {
-    const { clampPage, swipeStep, themeIndex, lastThemeIndex, rememberTheme } = await import('../../public/js/ui/emotes.js');
+    const { clampPage, swipeStep, themeIndex, lastThemeIndex, rememberTheme } =
+      await import('../../public/js/ui/emotes.js');
     assert.deepEqual([clampPage(-3), clampPage(2), clampPage(99), clampPage('x'), clampPage(2.7)], [0, 2, 5, 0, 2]);
     assert.deepEqual([swipeStep(-60), swipeStep(60), swipeStep(-10), swipeStep(0), swipeStep(-40)], [1, -1, 0, 0, 1]);
     assert.equal(themeIndex('emoticon_foolsday_amiya'), 4);
@@ -285,7 +483,7 @@ describe('public/js/ui/emotes.js helpers', () => {
     assert.equal(lastThemeIndex(), 0);
   });
 
-  test('wheel paging: one page per gesture — a trackpad swipe\'s momentum tail never skips themes', async () => {
+  test("wheel paging: one page per gesture — a trackpad swipe's momentum tail never skips themes", async () => {
     const { wheelStep, wheelDelta, WHEEL_GAP_MS, WHEEL_STEP_PX } = await import('../../public/js/ui/emotes.js');
     // one macOS trackpad swipe: 60 events 16 ms apart, decaying deltaX (≈ 750 px in total)
     const acc = { x: 0, t: -Infinity, spent: false };
@@ -309,7 +507,11 @@ describe('public/js/ui/emotes.js helpers', () => {
     assert.equal(wheelStep(acc, WHEEL_STEP_PX / 2, t), 0);
     assert.equal(wheelStep(acc, WHEEL_STEP_PX / 2, t + 16), 1);
     assert.equal(wheelStep(acc, 0, t + 1000), 0);
-    assert.equal(wheelStep({ x: 0, t: 5000, spent: true }, 100, 10), 1, 'a clock that went backwards starts a new gesture');
+    assert.equal(
+      wheelStep({ x: 0, t: 5000, spent: true }, 100, 10),
+      1,
+      'a clock that went backwards starts a new gesture',
+    );
     // Unity ScrollRect rule: a mostly vertical wheel drives the horizontal pager (down = next); lines / pages → px
     assert.equal(wheelDelta({ deltaX: 0, deltaY: 100 }), 100);
     assert.equal(wheelDelta({ deltaX: 0, deltaY: -100 }), -100);
@@ -359,13 +561,23 @@ describe('public/js/ui/emotes.js helpers', () => {
     const store = createDataStore({
       timeoutMs: 1000,
       retryDelays: [0],
-      wait: () => new Promise((r) => { releaseWait = r; }),
-      setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+      wait: () =>
+        new Promise((r) => {
+          releaseWait = r;
+        }),
+      setTimeout: (fn, ms) => {
+        timers.push({ fn, ms });
+        return timers.length;
+      },
       clearTimeout: () => {},
       fetch: () => {
         calls++;
         if (calls === 1) return new Promise(() => {});
-        return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, groups: { a: { pic: { path: '/p.png' } } } }) });
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, groups: { a: { pic: { path: '/p.png' } } } }),
+        });
       },
     });
     const states = [];
@@ -416,7 +628,10 @@ describe('public/js/ui/emotes.js helpers', () => {
       const gone = createDataStore({
         timeoutMs: 5,
         retryDelays: [],
-        setTimeout: (fn) => { timers.push(fn); return timers.length; },
+        setTimeout: (fn) => {
+          timers.push(fn);
+          return timers.length;
+        },
         clearTimeout: () => {},
         fetch: () => new Promise(() => {}),
       });
@@ -432,12 +647,17 @@ describe('public/js/ui/emotes.js helpers', () => {
         wait: async () => {},
         setTimeout: () => 1,
         clearTimeout: () => {},
-        fetch: async () => { n++; return { ok: false, status: 404, json: async () => ({}) }; },
+        fetch: async () => {
+          n++;
+          return { ok: false, status: 404, json: async () => ({}) };
+        },
       });
       assert.equal(await missing.load('assets'), null);
       assert.equal(missing.status('assets'), 'missing');
       assert.equal(n, 1, 'a 404 is not retried');
-    } finally { console.warn = warn; }
+    } finally {
+      console.warn = warn;
+    }
   });
 
   test('the art-manifest clock is not armed for other files; the default wait is ART_MANIFEST_TIMEOUT_MS', async () => {
@@ -446,11 +666,20 @@ describe('public/js/ui/emotes.js helpers', () => {
     const arms = [];
     let release;
     const store = createDataStore({
-      setTimeout: (fn, ms) => { arms.push(ms); return arms.length; },
+      setTimeout: (fn, ms) => {
+        arms.push(ms);
+        return arms.length;
+      },
       clearTimeout: () => {},
-      fetch: (url) => new Promise((resolve) => { release = () => resolve(String(url).includes('chess')
-        ? { ok: false, status: 404, json: async () => ({}) }
-        : { ok: true, status: 200, json: async () => ({ ok: 1 }) }); }),
+      fetch: (url) =>
+        new Promise((resolve) => {
+          release = () =>
+            resolve(
+              String(url).includes('chess')
+                ? { ok: false, status: 404, json: async () => ({}) }
+                : { ok: true, status: 200, json: async () => ({ ok: 1 }) },
+            );
+        }),
     });
     const local = store.load('local');
     assert.deepEqual(arms, [8000]);
@@ -467,7 +696,9 @@ describe('public/js/ui/emotes.js helpers', () => {
       release();
       await chess;
       assert.equal(store.status('chess'), 'missing');
-    } finally { console.warn = warn; }
+    } finally {
+      console.warn = warn;
+    }
   });
 
   test('emote UI never renders an emote label as text (aria-label only)', () => {

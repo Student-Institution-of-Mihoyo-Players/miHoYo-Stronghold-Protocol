@@ -121,35 +121,55 @@ const RAIN_SLOT = new WeakMap();
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 const tileOf = (key) => [Math.floor(key / COLS), key % COLS];
 /** S2 selects with 隐匿 ignored (PRTS; `_onlyIgnoreSomeOfTargetFreeCase`): a living enemy no 无法选中 or 沉睡 keeps out. */
-const retaliable = (e) => !!e && e.alive && e.deployed && !e.hidden && e.side === 'enemy' && !e.s.flags.untargetable && !e.s.flags.sleep;
+const retaliable = (e) =>
+  !!e && e.alive && e.deployed && !e.hidden && e.side === 'enemy' && !e.s.flags.untargetable && !e.s.flags.sleep;
 /** S3 is channelling on `u`. */
 const raining = (u) => !!u && u.alive && !!u.skill && u.skill.active && u.skill.id === S3 && !!u.mem.oxiRain;
 
 export default {
   char_4247_oxi: (bb, chess, def) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const ownGrid = def?.rangeGrid ?? chess?.rangeGrid ?? [[0, 0], [0, 1]];
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const ownGrid = def?.rangeGrid ??
+      chess?.rangeGrid ?? [
+        [0, 0],
+        [0, 1],
+      ];
 
     // ---- S2 阂断骤雪 -------------------------------------------------------------------------------------------------
     /** One oxi_s_2_stack layer count `n` for stack_duration s; at its end one layer goes and the time starts again. */
     const setStack = (battle, unit, n) => {
       const dur = num(b2.stack_duration);
-      if (!(n > 0) || !(dur > 0)) { battle.removeBuff(unit, STACK_KEY); return; }
+      if (!(n > 0) || !(dur > 0)) {
+        battle.removeBuff(unit, STACK_KEY);
+        return;
+      }
       battle.addBuff(unit, {
-        key: STACK_KEY, duration: dur, stacks: n, maxStacks: n, mods: { atkPct: num(b2.atk), defPct: num(b2.def) }, tags: ['skill'],
-        onExpire: ({ battle: b, unit: u, buff }) => { if (u.alive && buff.stacks > 1) setStack(b, u, buff.stacks - 1); },
+        key: STACK_KEY,
+        duration: dur,
+        stacks: n,
+        maxStacks: n,
+        mods: { atkPct: num(b2.atk), defPct: num(b2.def) },
+        tags: ['skill'],
+        onExpire: ({ battle: b, unit: u, buff }) => {
+          if (u.alive && buff.stacks > 1) setStack(b, u, buff.stacks - 1);
+        },
       });
     };
     /** 庇护 damage_resistance for shelter_hold_duration s, then linearly to 0 at skill_duration s: one shared application per tick. */
     const shelter = (battle, unit) => {
-      const v0 = num(b2.damage_resistance), dt = battle.dt;
+      const v0 = num(b2.damage_resistance),
+        dt = battle.dt;
       const total = Math.round(Math.min(num(b2.skill_duration), bbCap('skill_duration')) / dt);
       const hold = Math.min(total, Math.round(num(b2.shelter_hold_duration) / dt));
       if (!(v0 > 0) || !(total > 0)) return;
       // each application is in force through tick `m` after the cast and gone at the next one (its +0.5 tick)
       holdProtect(battle, unit, v0, (hold + 0.5) * dt, unit);
-      for (let m = hold + 1; m < total; m++) holdProtect(battle, unit, (v0 * (total - m)) / (total - hold), (m + 0.5) * dt, unit);
+      for (let m = hold + 1; m < total; m++)
+        holdProtect(battle, unit, (v0 * (total - m)) / (total - hold), (m + 0.5) * dt, unit);
     };
     /** S2's centre: the damage source, else an enemy she blocks, else a ground enemy of her 1-1 (隐匿 ignored). */
     const centreOf = (battle, unit, src) => {
@@ -164,12 +184,31 @@ export default {
       if (!up(unit)) return;
       const centre = centreOf(battle, unit, src);
       if (!centre) return;
-      const amount = unit.s.atk * num(b2.retaliate_atk_scale, 1), ratio = num(b2.heal_ratio);
-      const foes = [centre, ...battle.enemiesInRadius(centre.x, centre.y, RETALIATE_RADIUS).filter((e) => e !== centre && retaliable(e))];
-      battle.fx('blast', { x: centre.x, y: centre.y, r: RETALIATE_RADIUS, id: unit.id, element: 'burn', skill: 'oxi:retaliate' });
+      const amount = unit.s.atk * num(b2.retaliate_atk_scale, 1),
+        ratio = num(b2.heal_ratio);
+      const foes = [
+        centre,
+        ...battle.enemiesInRadius(centre.x, centre.y, RETALIATE_RADIUS).filter((e) => e !== centre && retaliable(e)),
+      ];
+      battle.fx('blast', {
+        x: centre.x,
+        y: centre.y,
+        r: RETALIATE_RADIUS,
+        id: unit.id,
+        element: 'burn',
+        skill: 'oxi:retaliate',
+      });
       for (const e of foes) {
         if (!e.alive) continue;
-        const removed = battle.dealDamage({ source: unit, target: e, amount, type: 'arts', isSkill: true, applyWay: 'MELEE', tags: ['skill', 'oxi:retaliate'] });
+        const removed = battle.dealDamage({
+          source: unit,
+          target: e,
+          amount,
+          type: 'arts',
+          isSkill: true,
+          applyWay: 'MELEE',
+          tags: ['skill', 'oxi:retaliate'],
+        });
         if (removed > 0 && ratio > 0 && up(unit)) battle.heal(unit, unit, removed * ratio, { self: true });
       }
     };
@@ -181,77 +220,134 @@ export default {
       if (holder && holder !== unit && raining(holder)) return;
       RAIN_SLOT.set(battle, unit);
       if (!unit.canAct) return;
-      const [fr, fc] = dirVec(unit.dir), R = battle.rect;
-      const across = fr === 0;   // facing left / right: the lanes are rows
-      const lo = across ? R.r0 : R.c0, hi = across ? R.r1 : R.c1, mine = across ? unit.tileR : unit.tileC;
-      let a = mine - half, b = mine + half;
-      if (hi - lo < b - a) { a = lo; b = hi; } else if (a < lo) { b += lo - a; a = lo; } else if (b > hi) { a -= b - hi; b = hi; }
-      const sign = across ? fc : fr, at = across ? unit.tileC : unit.tileR;
-      const back = sign > 0 ? (across ? R.c0 : R.r0) : (across ? R.c1 : R.r1), edge = sign > 0 ? (across ? R.c1 : R.r1) : (across ? R.c0 : R.r0);
+      const [fr, fc] = dirVec(unit.dir),
+        R = battle.rect;
+      const across = fr === 0; // facing left / right: the lanes are rows
+      const lo = across ? R.r0 : R.c0,
+        hi = across ? R.r1 : R.c1,
+        mine = across ? unit.tileR : unit.tileC;
+      let a = mine - half,
+        b = mine + half;
+      if (hi - lo < b - a) {
+        a = lo;
+        b = hi;
+      } else if (a < lo) {
+        b += lo - a;
+        a = lo;
+      } else if (b > hi) {
+        a -= b - hi;
+        b = hi;
+      }
+      const sign = across ? fc : fr,
+        at = across ? unit.tileC : unit.tileR;
+      const back = sign > 0 ? (across ? R.c0 : R.r0) : across ? R.c1 : R.r1,
+        edge = sign > 0 ? (across ? R.c1 : R.r1) : across ? R.c0 : R.r0;
       const from = sign > 0 ? Math.max(back, at - WAVE_MAX_BACK) : Math.min(back, at + WAVE_MAX_BACK);
       const to = edge + sign * num(b3.wave_exit_distance);
       const wave = { atk: unit.s.atk, hit: new Set() };
       const delay = num(b3.random_birth_delay);
       const shots = unit.mem.oxiShots ?? (unit.mem.oxiShots = []);
       for (let lane = a; lane <= b; lane++) {
-        shots.push({ x: across ? from : lane, y: across ? lane : from, dx: across ? sign : 0, dy: across ? 0 : sign,
-          left: Math.abs(to - from), age: 0, wait: delay > 0 ? battle.rng.range(0, delay) : 0, wave });
+        shots.push({
+          x: across ? from : lane,
+          y: across ? lane : from,
+          dx: across ? sign : 0,
+          dy: across ? 0 : sign,
+          left: Math.abs(to - from),
+          age: 0,
+          wait: delay > 0 ? battle.rng.range(0, delay) : 0,
+          wave,
+        });
       }
       battle.fx('heatwave', { x: unit.x, y: unit.y, dir: unit.dir, n: b - a + 1, id: unit.id, skill: 'oxi:heatwave' });
     };
     /** A 簇火 meets `target`: the explosion around it (cached ATK; 元素伤害 in a 灼燃 爆发冷却; ×same_wave_repeat on a repeat). */
     const explode = (battle, unit, s, target) => {
-      const r = num(b3.range_radius), base = num(b3.heatwave_atk_scale), again = num(b3.same_wave_repeat_damage_scale, 1);
-      const foes = [target, ...battle.foesInRadius(target.x, target.y, r).filter((e) => e !== target && canTargetEnemy(unit, e, AIR))];
+      const r = num(b3.range_radius),
+        base = num(b3.heatwave_atk_scale),
+        again = num(b3.same_wave_repeat_damage_scale, 1);
+      const foes = [
+        target,
+        ...battle.foesInRadius(target.x, target.y, r).filter((e) => e !== target && canTargetEnemy(unit, e, AIR)),
+      ];
       battle.fx('blast', { x: target.x, y: target.y, r, id: unit.id, element: 'burn', skill: 'oxi:heatwave' });
       for (const e of foes) {
         if (!e.alive) continue;
         const burst = !!e.findBuff('burnBurst');
-        battle.dealDamage({ source: unit, target: e, amount: s.wave.atk * base * (s.wave.hit.has(e) ? again : 1),
-          type: burst ? 'elemental' : 'arts', ...(burst ? { element: 'burn' } : null), isSkill: true, applyWay: 'RANGED',
-          calculation: 'precomputed', tags: ['skill', 'oxi:heatwave'] });
+        battle.dealDamage({
+          source: unit,
+          target: e,
+          amount: s.wave.atk * base * (s.wave.hit.has(e) ? again : 1),
+          type: burst ? 'elemental' : 'arts',
+          ...(burst ? { element: 'burn' } : null),
+          isSkill: true,
+          applyWay: 'RANGED',
+          calculation: 'precomputed',
+          tags: ['skill', 'oxi:heatwave'],
+        });
         s.wave.hit.add(e);
       }
     };
     const flyShots = (battle, unit, dt) => {
       const shots = unit.mem.oxiShots;
       if (!shots || !shots.length) return;
-      const speed = num(b3.wave_speed), reach = num(b3.projectile_range);
+      const speed = num(b3.wave_speed),
+        reach = num(b3.projectile_range);
       for (const s of shots) {
         if (s.done) continue;
-        if (s.wait > 0) { s.wait -= dt; continue; }
+        if (s.wait > 0) {
+          s.wait -= dt;
+          continue;
+        }
         const step = Math.min(speed * dt, s.left);
-        s.x += s.dx * step; s.y += s.dy * step; s.left -= step; s.age += dt;
-        let hit = null, best = Infinity;
+        s.x += s.dx * step;
+        s.y += s.dy * step;
+        s.left -= step;
+        s.age += dt;
+        let hit = null,
+          best = Infinity;
         for (const e of battle.foesInColliderRadius(s.x, s.y, reach)) {
           if (!canTargetEnemy(unit, e, AIR)) continue;
           const d = bodyDist(e, s.x, s.y);
-          if (d < best - 1e-9 || (Math.abs(d - best) <= 1e-9 && e.spawnSeq < hit.spawnSeq)) { best = d; hit = e; }
+          if (d < best - 1e-9 || (Math.abs(d - best) <= 1e-9 && e.spawnSeq < hit.spawnSeq)) {
+            best = d;
+            hit = e;
+          }
         }
-        if (hit) { s.done = true; explode(battle, unit, s, hit); } else if (s.left <= 1e-9 || s.age >= SHOT_LIFETIME - 1e-9) s.done = true;
+        if (hit) {
+          s.done = true;
+          explode(battle, unit, s, hit);
+        } else if (s.left <= 1e-9 || s.age >= SHOT_LIFETIME - 1e-9) s.done = true;
       }
       unit.mem.oxiShots = unit.mem.oxiShots.filter((s) => !s.done);
     };
 
     return {
-      trait: { dmgType: 'arts' },   // 绝不妥协 "攻击造成法术伤害"
+      trait: { dmgType: 'arts' }, // 绝不妥协 "攻击造成法术伤害"
       skills: {
         [S1]: {
           kind: 'instant',
           attack: {
-            atkScale: num(b1.atk_scale, 1), dmgType: 'arts',
+            atkScale: num(b1.atk_scale, 1),
+            dmgType: 'arts',
             onEachHit({ battle, unit, target }) {
-              if (target && target.alive && target.side === 'enemy') battle.applyStatus(target, 'fear', { duration: num(b1.fear), source: unit });
+              if (target && target.alive && target.side === 'enemy')
+                battle.applyStatus(target, 'fear', { duration: num(b1.fear), source: unit });
             },
           },
         },
         [S2]: {
-          kind: 'charges', trigger: 'NEVER',   // NeverTrigger: the guard manager casts it (install)
+          kind: 'charges',
+          trigger: 'NEVER', // NeverTrigger: the guard manager casts it (install)
           onStart({ battle, unit }) {
             const cast = unit.mem.oxiS2Cast;
             battle.addBuff(unit, { key: WINDOW_KEY, duration: num(b2.skill_duration), tags: ['skill'] });
             shelter(battle, unit);
-            setStack(battle, unit, Math.min(Math.max(1, Math.floor(num(b2.max_stack_cnt, 1))), (unit.findBuff(STACK_KEY)?.stacks ?? 0) + 1));
+            setStack(
+              battle,
+              unit,
+              Math.min(Math.max(1, Math.floor(num(b2.max_stack_cnt, 1))), (unit.findBuff(STACK_KEY)?.stacks ?? 0) + 1),
+            );
             battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
             const src = cast ? cast.source : null;
             if (cast && cast.defer) cast.defer(() => retaliate(battle, unit, src));
@@ -265,8 +361,13 @@ export default {
           onStart({ battle, unit, skill }) {
             const dt = battle.dt;
             unit.mem.oxiRain = {
-              n: 0, next: 0, over: false, total: Math.round(skill.duration / dt), half: Math.round(skill.duration / 2 / dt),
-              normal: Math.max(1, Math.round(num(b3.normal_interval) / dt)), overload: Math.max(1, Math.round(num(b3.overload_interval) / dt)),
+              n: 0,
+              next: 0,
+              over: false,
+              total: Math.round(skill.duration / dt),
+              half: Math.round(skill.duration / 2 / dt),
+              normal: Math.max(1, Math.round(num(b3.normal_interval) / dt)),
+              overload: Math.max(1, Math.round(num(b3.overload_interval) / dt)),
             };
             volley(battle, unit, Math.max(0, Math.floor(num(b3.normal_half_width))));
             unit.mem.oxiRain.next = unit.mem.oxiRain.normal;
@@ -275,7 +376,8 @@ export default {
             const r = unit.mem.oxiRain;
             if (!r) return;
             r.n++;
-            if (!r.over && r.n >= r.half) {   // 过载: the overload volleys replace the normal ones at once
+            if (!r.over && r.n >= r.half) {
+              // 过载: the overload volleys replace the normal ones at once
               r.over = true;
               r.next = r.n;
               battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
@@ -291,162 +393,301 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 绝不妥协: 灼燃损伤 on her arts damage; 【怒火】
-          const ep = num(t0.ep_damage_ratio), step = num(t0.arcane_step);
-          const max = step > 0 ? Math.round(Math.abs(num(t0.arcane_max) / step)) : 0;
-          const every = num(t0.arcane_step_interval), idle = num(t0.arcane_idle_delay);
-          const rage = () => unit.mem.oxiRage ?? (unit.mem.oxiRage = { n: 0, quietTo: 0, next: Infinity });
-          const deployed = () => { const r = rage(); r.n = 0; r.quietTo = battle.time + idle; r.next = every > 0 ? battle.time + every : Infinity; };
-          if (up(unit)) deployed();
-          battle.on('deploy', (c) => { if (c.unit === unit) deployed(); }, { owner: unit });
-          battle.on('tick', () => {
-            if (!up(unit)) return;
-            const r = rage();
-            let guard = 0;
-            while (battle.time >= r.next - 1e-9 && guard++ < 8) { // loop-cap: one step per arcane_step_interval, 8 per tick
-              r.next += every;
-              if (battle.time >= r.quietTo - 1e-9 && r.n < max) r.n++;
-            }
-          }, { owner: unit });
-          battle.on('attack', (c) => {
-            if (c.attacker !== unit || c.isSkill) return;
-            const r = rage();
-            r.n = Math.max(0, r.n - 1);
-            r.quietTo = battle.time + idle;
-          }, { owner: unit });
-          // (both on her buffs: none for a 簇火 still in flight once she left the field)
-          battle.on('damageOutput', (c) => {
-            if (c.source !== unit || !up(unit) || !c.dmg || (c.dmg.type !== 'arts' && c.dmg.type !== 'elemental')) return;
-            const n = unit.mem.oxiRage?.n ?? 0;
-            if (n > 0 && step > 0) c.amount *= 1 + step * n;
-          }, { owner: unit });
-          if (!(ep > 0)) return;
-          battle.on('damaged', (c) => {
-            const t = c.target;
-            if (c.source !== unit || !up(unit) || c.type !== 'arts' || !(c.amount > 0) || isHpLoss(c.dmg) || !t || t.side !== 'enemy' || !hasHp(t)) return;
-            battle.dealElementDamage({ source: unit, target: t, element: 'burn', amount: c.amount * ep, tags: ['talent', 'oxi:burn'] });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 我即火焰: footprints after 灼燃 bursts
-          const dur = num(t1.field_duration), every = num(t1.field_interval), scale = num(t1.field_atk_scale);
-          const cap = Math.max(0, Math.floor(num(t1.max_count))), life = every * FIELD_LIFETIME_RATIO;
-          if (!(dur > 0) || !(every > 0)) return;
-          const field = () => unit.mem.oxiField ?? (unit.mem.oxiField = { tiles: new Map(), trails: new Map(), burning: new Map() });
-          /** RefreshTimedTileLease: the tile `e` stands on, renewed for field_duration s; a new one only below max_count. */
-          const lease = (f, e) => {
-            const key = tileKeyOf(e);
-            if (key < 0) return;
-            const [r, c] = tileOf(key);
-            if (!battle.grid.groundPassable(r, c, true) || !battle.grid.isLow(r, c)) return;
-            const fresh = !f.tiles.has(key);
-            if (fresh && f.tiles.size >= cap) return;
-            f.tiles.set(key, battle.time + dur);
-            if (fresh) battle.fx('zone', { x: c, y: r, radius: 0.5, dur, id: unit.id, skill: 'oxi:footprint' });
-          };
-          /** Her footprints, trails and their ticks end with the deployment that made them (the abilities detach). */
-          const clear = () => { const f = unit.mem.oxiField; if (f) { f.tiles.clear(); f.trails.clear(); f.burning.clear(); } };
-          // every deployment starts without them — a revive inside the knock-out's `death` hooks (命结之秘, M3茧甲)
-          // comes back before her next tick
-          battle.on('deploy', (c) => { if (c.unit === unit) clear(); }, { owner: unit });
-          battle.on('elementBurst', (c) => {
-            const e = c.target;
-            if (c.element !== 'burn' || !e || e.side !== 'enemy' || !up(unit)) return;
-            const f = field();
-            f.trails.set(e, { until: battle.time + TRAIL_DURATION, tile: tileKeyOf(e), next: battle.time + every });
-            lease(f, e);
-          }, { owner: unit });
-          battle.on('tick', () => {
-            const f = unit.mem.oxiField;
-            if (!f) return;
-            if (!up(unit)) { clear(); return; }   // a knock-out or retreat with no revive
-            const now = battle.time;
-            for (const [key, until] of f.tiles) if (now >= until - 1e-9) f.tiles.delete(key);
-            for (const [e, tr] of f.trails) {
-              if (!e.alive || now >= tr.until - 1e-9) { f.trails.delete(e); continue; }
-              if (e.hidden) continue;
+        {
+          install(battle, unit) {
+            // 绝不妥协: 灼燃损伤 on her arts damage; 【怒火】
+            const ep = num(t0.ep_damage_ratio),
+              step = num(t0.arcane_step);
+            const max = step > 0 ? Math.round(Math.abs(num(t0.arcane_max) / step)) : 0;
+            const every = num(t0.arcane_step_interval),
+              idle = num(t0.arcane_idle_delay);
+            const rage = () => unit.mem.oxiRage ?? (unit.mem.oxiRage = { n: 0, quietTo: 0, next: Infinity });
+            const deployed = () => {
+              const r = rage();
+              r.n = 0;
+              r.quietTo = battle.time + idle;
+              r.next = every > 0 ? battle.time + every : Infinity;
+            };
+            if (up(unit)) deployed();
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) deployed();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'tick',
+              () => {
+                if (!up(unit)) return;
+                const r = rage();
+                let guard = 0;
+                while (battle.time >= r.next - 1e-9 && guard++ < 8) {
+                  // loop-cap: one step per arcane_step_interval, 8 per tick
+                  r.next += every;
+                  if (battle.time >= r.quietTo - 1e-9 && r.n < max) r.n++;
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'attack',
+              (c) => {
+                if (c.attacker !== unit || c.isSkill) return;
+                const r = rage();
+                r.n = Math.max(0, r.n - 1);
+                r.quietTo = battle.time + idle;
+              },
+              { owner: unit },
+            );
+            // (both on her buffs: none for a 簇火 still in flight once she left the field)
+            battle.on(
+              'damageOutput',
+              (c) => {
+                if (c.source !== unit || !up(unit) || !c.dmg || (c.dmg.type !== 'arts' && c.dmg.type !== 'elemental'))
+                  return;
+                const n = unit.mem.oxiRage?.n ?? 0;
+                if (n > 0 && step > 0) c.amount *= 1 + step * n;
+              },
+              { owner: unit },
+            );
+            if (!(ep > 0)) return;
+            battle.on(
+              'damaged',
+              (c) => {
+                const t = c.target;
+                if (
+                  c.source !== unit ||
+                  !up(unit) ||
+                  c.type !== 'arts' ||
+                  !(c.amount > 0) ||
+                  isHpLoss(c.dmg) ||
+                  !t ||
+                  t.side !== 'enemy' ||
+                  !hasHp(t)
+                )
+                  return;
+                battle.dealElementDamage({
+                  source: unit,
+                  target: t,
+                  element: 'burn',
+                  amount: c.amount * ep,
+                  tags: ['talent', 'oxi:burn'],
+                });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 我即火焰: footprints after 灼燃 bursts
+            const dur = num(t1.field_duration),
+              every = num(t1.field_interval),
+              scale = num(t1.field_atk_scale);
+            const cap = Math.max(0, Math.floor(num(t1.max_count))),
+              life = every * FIELD_LIFETIME_RATIO;
+            if (!(dur > 0) || !(every > 0)) return;
+            const field = () =>
+              unit.mem.oxiField ?? (unit.mem.oxiField = { tiles: new Map(), trails: new Map(), burning: new Map() });
+            /** RefreshTimedTileLease: the tile `e` stands on, renewed for field_duration s; a new one only below max_count. */
+            const lease = (f, e) => {
               const key = tileKeyOf(e);
-              if (key !== tr.tile) { tr.tile = key; lease(f, e); }
-              let guard = 0;
-              while (now >= tr.next - 1e-9 && guard++ < 8) { tr.next += every; lease(f, e); } // loop-cap: field_interval steps, 8 per tick
-            }
-            for (const [e, st] of f.burning) if (!e.alive || now >= st.until - 1e-9) f.burning.delete(e);
-            if (!f.tiles.size && !f.burning.size) return;
-            for (const e of battle.enemies) {
-              if (!e.alive || !e.deployed || e.hidden || e.isFlying) continue;
-              const on = f.tiles.size > 0 && bodyInKeys(e, f.tiles);
-              const st = f.burning.get(e);
-              if (!st) { if (on) f.burning.set(e, { next: now + every, until: now + life }); continue; }
-              if (now < st.next - 1e-9) continue;
-              st.next += every;
-              if (!on) continue;
-              st.until = now + life;
-              const fl = e.s.flags;
-              if (fl.untargetable || fl.invulnerable || (fl.stealth && enemyStealthed(e))) continue;
-              battle.dealDamage({ source: unit, target: e, amount: unit.s.atk * scale, type: 'arts', attackType: 'BUFF', applyWay: 'NONE',
-                calculation: 'precomputed', tags: ['talent', 'dot', 'oxi:footprint'] });
-            }
-          }, { owner: unit });
-        } },
+              if (key < 0) return;
+              const [r, c] = tileOf(key);
+              if (!battle.grid.groundPassable(r, c, true) || !battle.grid.isLow(r, c)) return;
+              const fresh = !f.tiles.has(key);
+              if (fresh && f.tiles.size >= cap) return;
+              f.tiles.set(key, battle.time + dur);
+              if (fresh) battle.fx('zone', { x: c, y: r, radius: 0.5, dur, id: unit.id, skill: 'oxi:footprint' });
+            };
+            /** Her footprints, trails and their ticks end with the deployment that made them (the abilities detach). */
+            const clear = () => {
+              const f = unit.mem.oxiField;
+              if (f) {
+                f.tiles.clear();
+                f.trails.clear();
+                f.burning.clear();
+              }
+            };
+            // every deployment starts without them — a revive inside the knock-out's `death` hooks (命结之秘, M3茧甲)
+            // comes back before her next tick
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) clear();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'elementBurst',
+              (c) => {
+                const e = c.target;
+                if (c.element !== 'burn' || !e || e.side !== 'enemy' || !up(unit)) return;
+                const f = field();
+                f.trails.set(e, { until: battle.time + TRAIL_DURATION, tile: tileKeyOf(e), next: battle.time + every });
+                lease(f, e);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'tick',
+              () => {
+                const f = unit.mem.oxiField;
+                if (!f) return;
+                if (!up(unit)) {
+                  clear();
+                  return;
+                } // a knock-out or retreat with no revive
+                const now = battle.time;
+                for (const [key, until] of f.tiles) if (now >= until - 1e-9) f.tiles.delete(key);
+                for (const [e, tr] of f.trails) {
+                  if (!e.alive || now >= tr.until - 1e-9) {
+                    f.trails.delete(e);
+                    continue;
+                  }
+                  if (e.hidden) continue;
+                  const key = tileKeyOf(e);
+                  if (key !== tr.tile) {
+                    tr.tile = key;
+                    lease(f, e);
+                  }
+                  let guard = 0;
+                  while (now >= tr.next - 1e-9 && guard++ < 8) {
+                    tr.next += every;
+                    lease(f, e);
+                  } // loop-cap: field_interval steps, 8 per tick
+                }
+                for (const [e, st] of f.burning) if (!e.alive || now >= st.until - 1e-9) f.burning.delete(e);
+                if (!f.tiles.size && !f.burning.size) return;
+                for (const e of battle.enemies) {
+                  if (!e.alive || !e.deployed || e.hidden || e.isFlying) continue;
+                  const on = f.tiles.size > 0 && bodyInKeys(e, f.tiles);
+                  const st = f.burning.get(e);
+                  if (!st) {
+                    if (on) f.burning.set(e, { next: now + every, until: now + life });
+                    continue;
+                  }
+                  if (now < st.next - 1e-9) continue;
+                  st.next += every;
+                  if (!on) continue;
+                  st.until = now + life;
+                  const fl = e.s.flags;
+                  if (fl.untargetable || fl.invulnerable || (fl.stealth && enemyStealthed(e))) continue;
+                  battle.dealDamage({
+                    source: unit,
+                    target: e,
+                    amount: unit.s.atk * scale,
+                    type: 'arts',
+                    attackType: 'BUFF',
+                    applyWay: 'NONE',
+                    calculation: 'precomputed',
+                    tags: ['talent', 'dot', 'oxi:footprint'],
+                  });
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         const sid = unit.skill?.id;
         // S1: the next attack takes every ground enemy on its target's tile
         if (sid === S1) {
-          battle.on('beforeAttack', (c) => {
-            const sk = unit.skill;
-            if (c.attacker !== unit || !c.isSkill || !sk || sk.id !== S1 || !sk.pending) return;
-            const main = c.targets.find((t) => t && t.alive && t.side === 'enemy');
-            const key = main ? tileKeyOf(main) : -1;
-            if (key < 0) return;
-            c.targets = [main, ...battle.enemiesOnTiles([key], unit, GROUND).filter((e) => e !== main)];
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              const sk = unit.skill;
+              if (c.attacker !== unit || !c.isSkill || !sk || sk.id !== S1 || !sk.pending) return;
+              const main = c.targets.find((t) => t && t.alive && t.side === 'enemy');
+              const key = main ? tileKeyOf(main) : -1;
+              if (key < 0) return;
+              c.targets = [main, ...battle.enemiesOnTiles([key], unit, GROUND).filter((e) => e !== main)];
+            },
+            { owner: unit },
+          );
         }
         if (sid === S2) {
           // oxi_s_2_guard_manager: held while S2 is her skill (an injury effect at priority 1000, ahead of every other)
           battle.addBuff(unit, {
-            key: GUARD_KEY, persist: true, allowDead: true, injuryPriority: GUARD_PRIORITY, tags: ['skill'],
+            key: GUARD_KEY,
+            persist: true,
+            allowDead: true,
+            injuryPriority: GUARD_PRIORITY,
+            tags: ['skill'],
             injury(ev) {
-              const sk = unit.skill, d = ev.dmg, src = ev.source, t = ev.type;
+              const sk = unit.skill,
+                d = ev.dmg,
+                src = ev.source,
+                t = ev.type;
               if (!sk || sk.id !== S2 || !up(unit) || !d || !(t === 'phys' || t === 'arts' || t === 'true')) return;
-              if (damageAttackType(d) === 'BUFF' || d.tags?.includes('terrain') || !src || d.sourceless || src.side === unit.side) return;
+              if (
+                damageAttackType(d) === 'BUFF' ||
+                d.tags?.includes('terrain') ||
+                !src ||
+                d.sourceless ||
+                src.side === unit.side
+              )
+                return;
               if (unit.findBuff(WINDOW_KEY) || !sk.ready || !unit.canAct || unit.s.flags.silence) return;
               // PRTS "且未被成功闪避": her 闪避 (dodgePhys / dodgeArts of her buffs that come later in this pass) is rolled for
               // this hit now, with the pass's own roll (ev.dodge: battle.rng, the MISS, the dodge hook) in the pass's order —
               // a dodged hit casts nothing; one that is not dodged is not rolled again where those buffs come
-              const key = t === 'phys' ? 'dodgePhys' : t === 'arts' ? 'dodgeArts' : null, own = ev.buff;
-              const later = (b) => (b.injuryPriority ?? 0) < own.injuryPriority || ((b.injuryPriority ?? 0) === own.injuryPriority && b.seq > own.seq);
-              const held = key ? unit.buffs.filter((b) => b !== own && b.mods && b.mods[key] > 0 && later(b))
-                .sort((a, b) => (b.injuryPriority ?? 0) - (a.injuryPriority ?? 0) || a.seq - b.seq) : [];
+              const key = t === 'phys' ? 'dodgePhys' : t === 'arts' ? 'dodgeArts' : null,
+                own = ev.buff;
+              const later = (b) =>
+                (b.injuryPriority ?? 0) < own.injuryPriority ||
+                ((b.injuryPriority ?? 0) === own.injuryPriority && b.seq > own.seq);
+              const held = key
+                ? unit.buffs
+                    .filter((b) => b !== own && b.mods && b.mods[key] > 0 && later(b))
+                    .sort((a, b) => (b.injuryPriority ?? 0) - (a.injuryPriority ?? 0) || a.seq - b.seq)
+                : [];
               const cancels = damageDodgeMode(d) !== 'uncancellable';
               for (const b of held) {
-                for (let i = 0; i < b.stacks; i++) {   // one roll per stack until one succeeds (attack/effects.js)
+                for (let i = 0; i < b.stacks; i++) {
+                  // one roll per stack until one succeeds (attack/effects.js)
                   if (!ev.dodge(b.mods[key])) continue;
                   if (cancels) return;
                   break;
                 }
               }
               for (const b of held) {
-                const mods = b.mods, once = { ...mods, [key]: 0 };
+                const mods = b.mods,
+                  once = { ...mods, [key]: 0 };
                 b.mods = once;
-                ev.defer(() => { if (b.mods === once) b.mods = mods; unit.markDirty(); });
+                ev.defer(() => {
+                  if (b.mods === once) b.mods = mods;
+                  unit.markDirty();
+                });
               }
-              unit.mem.oxiS2Cast = { source: src, defer: ev.defer };   // read by the cast (onStart)
+              unit.mem.oxiS2Cast = { source: src, defer: ev.defer }; // read by the cast (onStart)
               const cast = sk.activate('TAKE_DAMAGE');
               unit.mem.oxiS2Cast = null;
               if (cast && (t === 'phys' || t === 'arts')) ev.amount *= num(b2.damage_remaining_scale, 1);
             },
           });
           // BuffedAttack: while she holds a layer, her normal attacks hit up to her block count, the blocked first
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit || c.isSkill || !c.profile || !unit.findBuff(STACK_KEY)) return;
-            const all = acquireTargets(battle, unit, { ...c.profile, hitAllBlocked: true });
-            if (all.length) c.targets = all;
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              if (c.attacker !== unit || c.isSkill || !c.profile || !unit.findBuff(STACK_KEY)) return;
+              const all = acquireTargets(battle, unit, { ...c.profile, hitAllBlocked: true });
+              if (all.length) c.targets = all;
+            },
+            { owner: unit },
+          );
           const buffed = num(b2['attack@buffed_attack_atk_scale'], 1);
           if (buffed !== 1) {
-            battle.on('hit', (c) => {
-              if (c.source === unit && c.dmg && c.dmg.isAttack && !c.dmg.isSkill && unit.findBuff(STACK_KEY)) c.dmg.amount *= buffed;
-            }, { owner: unit });
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.source === unit && c.dmg && c.dmg.isAttack && !c.dmg.isSkill && unit.findBuff(STACK_KEY))
+                  c.dmg.amount *= buffed;
+              },
+              { owner: unit },
+            );
           }
         }
         // S3: the 簇火 in flight (they outlive the skill and her)

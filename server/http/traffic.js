@@ -15,14 +15,19 @@ import { TRAFFIC_CATEGORIES, trafficCategory } from '../../shared/assetPaths.js'
 /** Byte length of a chunk handed to res.write / res.end (a string in `encoding`, utf8 by default). */
 function chunkBytes(chunk, encoding) {
   if (chunk == null || typeof chunk === 'function') return 0;
-  if (typeof chunk === 'string') return Buffer.byteLength(chunk, typeof encoding === 'string' && Buffer.isEncoding(encoding) ? encoding : 'utf8');
+  if (typeof chunk === 'string')
+    return Buffer.byteLength(chunk, typeof encoding === 'string' && Buffer.isEncoding(encoding) ? encoding : 'utf8');
   return typeof chunk.byteLength === 'number' ? chunk.byteLength : 0;
 }
 
 /** Length of a ws 'message' payload (a Buffer, an ArrayBuffer or, fragmented, a Buffer list). */
 function payloadBytes(data) {
   if (Array.isArray(data)) return data.reduce((n, b) => n + payloadBytes(b), 0);
-  return data && typeof data.byteLength === 'number' ? data.byteLength : typeof data === 'string' ? Buffer.byteLength(data) : 0;
+  return data && typeof data.byteLength === 'number'
+    ? data.byteLength
+    : typeof data === 'string'
+      ? Buffer.byteLength(data)
+      : 0;
 }
 
 /**
@@ -78,9 +83,15 @@ export function createTrafficCounter({ now = Date.now } = {}) {
       ws.wireIn += Math.max(0, (socket.bytesRead || 0) - base.in);
     },
     /** A message handed to ws.send (its payload before compression). */
-    wsSent(data) { ws.messagesOut++; ws.payloadOut += payloadBytes(data); },
+    wsSent(data) {
+      ws.messagesOut++;
+      ws.payloadOut += payloadBytes(data);
+    },
     /** A message received (its payload after inflating). */
-    wsReceived(data) { ws.messagesIn++; ws.payloadIn += payloadBytes(data); },
+    wsReceived(data) {
+      ws.messagesIn++;
+      ws.payloadIn += payloadBytes(data);
+    },
     /** The counters now (plain JSON). */
     snapshot() {
       let wireOut = ws.wireOut;
@@ -90,7 +101,10 @@ export function createTrafficCounter({ now = Date.now } = {}) {
         wireIn += Math.max(0, (socket.bytesRead || 0) - base.in);
       }
       const byCat = Object.fromEntries(Object.entries(http).map(([k, v]) => [k, { ...v }]));
-      const total = Object.values(http).reduce((t, v) => ({ requests: t.requests + v.requests, bytes: t.bytes + v.bytes }), { requests: 0, bytes: 0 });
+      const total = Object.values(http).reduce(
+        (t, v) => ({ requests: t.requests + v.requests, bytes: t.bytes + v.bytes }),
+        { requests: 0, bytes: 0 },
+      );
       return {
         since: new Date(startedAt).toISOString(),
         seconds: Math.max(0, Math.round((now() - startedAt) / 1000)),

@@ -43,15 +43,19 @@ export function itemShowTags(ps, item) {
 function garrisonValue(ps, piece, g) {
   const r = ps.round || {};
   switch (g.effectKey) {
-    case 'SERVER_ADD_BOND_METHOD': return g.bbStr?.add_method === 'round_gain_char' ? int(r.gainedChess) : null;
-    case 'SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER': return int(r.refreshes);
-    case 'SERVER_ADD_BOND_ROUND_COIN_COST': return int(r.spent);
+    case 'SERVER_ADD_BOND_METHOD':
+      return g.bbStr?.add_method === 'round_gain_char' ? int(r.gainedChess) : null;
+    case 'SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER':
+      return int(r.refreshes);
+    case 'SERVER_ADD_BOND_ROUND_COIN_COST':
+      return int(r.spent);
     case 'SERVER_ADD_BOND_UPGRADE_LAYER':
     case 'SERVER_GAIN_FREE_REFRESH_UPGRADE_COUNT': {
       const key = garrisonUpgradeKey(g, ps.gd.baseIdOf(piece.id));
       return upgradeGive({ fired: ps.counters[key] || 0 }, g.bb || {});
     }
-    default: return null;
+    default:
+      return null;
   }
 }
 

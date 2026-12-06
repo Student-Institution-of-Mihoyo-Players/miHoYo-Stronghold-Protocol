@@ -5,8 +5,8 @@ import { IOLETA_BOT, createIoletaPrepSteps } from './botIoleta.js';
 import { arrangeSteps, adaptiveCandidatePlansSteps, createBotPrepSteps } from './bot.js';
 
 /** arrangeSteps with geometry candidates and the adaptive rehearsal budget (only when rehearsal is on). */
-export const adaptiveArrangeSteps = (m, ps, opts = {}) => arrangeSteps(m, ps,
-  { ...opts, candidatePlans: adaptiveCandidatePlansSteps, adaptive: m.botRehearsal > 1 });
+export const adaptiveArrangeSteps = (m, ps, opts = {}) =>
+  arrangeSteps(m, ps, { ...opts, candidatePlans: adaptiveCandidatePlansSteps, adaptive: m.botRehearsal > 1 });
 
 export const ADAPTIVE_BOT = defineBotStrategy({
   id: 'adaptive',
@@ -14,6 +14,7 @@ export const ADAPTIVE_BOT = defineBotStrategy({
 });
 
 export const IOLETA_ADAPTIVE_BOT = defineBotStrategy({
-  id: 'ioleta-adaptive', base: defineBotStrategy(IOLETA_BOT),
+  id: 'ioleta-adaptive',
+  base: defineBotStrategy(IOLETA_BOT),
   ...createIoletaPrepSteps({ arrangeSteps: adaptiveArrangeSteps }),
 });

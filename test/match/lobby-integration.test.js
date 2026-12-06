@@ -15,7 +15,9 @@ import { EMOTES } from '../../shared/constants.js';
 
 let serverCombat = false;
 class FastMatch extends Match {
-  constructor(o) { super({ ...o, timerScale: 0.02, BattleClass: FakeBattle, clientCombat: !serverCombat }); }
+  constructor(o) {
+    super({ ...o, timerScale: 0.02, BattleClass: FakeBattle, clientCombat: !serverCombat });
+  }
 }
 
 const log = { info() {}, warn() {}, debug() {}, error: (...a) => errors.push(a.map(String).join(' ')) };
@@ -38,7 +40,11 @@ async function player(name, token) {
   c.sim = attachWsSimClient(c, { BattleClass: FakeBattle, pace: 'instant' });
   return c;
 }
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
 
 /** Pick from the current public draft, including the AI's choices; never rely on a timeout after a refused pick. */
 async function pickCoopBands(players) {
@@ -48,8 +54,9 @@ async function pickCoopBands(players) {
     frame = await players[0].waitFor('m.public', (p) => p.phase === 'BAND_DRAFT' && pending.has(p.draft?.turn), 10000);
     assert.equal(frame.draft.order.length, frame.players.length);
     const taken = new Set(Object.values(frame.draft.picks));
-    const band = Object.values(getData().bands).find((b) =>
-      (!Array.isArray(b.modeTypeList) || b.modeTypeList.includes('MULTI')) && !taken.has(b.bandId));
+    const band = Object.values(getData().bands).find(
+      (b) => (!Array.isArray(b.modeTypeList) || b.modeTypeList.includes('MULTI')) && !taken.has(b.bandId),
+    );
     assert.ok(band, 'a co-op strategy is still available');
     await ok(pending.get(frame.draft.turn), { t: 'g.band', bandId: band.bandId });
     pending.delete(frame.draft.turn);
@@ -86,7 +93,12 @@ test('solo over websockets: briefing → band → prep → buy/place/ready → c
   const bad = await c.request({ t: 'g.choice', idx: 0 });
   assert.equal(bad.t, 'error');
   assert.equal(bad.code, 'WRONG_PHASE');
-  const tile = [[9, 3], [9, 4], [10, 3], [12, 5]].find(() => true);
+  const tile = [
+    [9, 3],
+    [9, 4],
+    [10, 3],
+    [12, 5],
+  ].find(() => true);
   const mv = await c.request({ t: 'g.move', uid: piece.uid, to: { area: 'board', row: tile[0], col: tile[1] } });
   assert.ok(mv.t === 'ok' || (mv.t === 'error' && mv.code === 'BAD_TILE'));
   await ok(c, { t: 'g.ready', ready: true });
@@ -95,10 +107,17 @@ test('solo over websockets: briefing → band → prep → buy/place/ready → c
   assert.equal(start.fieldId, `n:${c.id}`);
   assert.equal(start.spec.kind, 'normal');
   await c.waitFor('m.public', (p) => p.phase === 'PREP' && p.round === 2, 15000);
-  assert.ok(c.sim.log.some((x) => x.t === 'b.result' && x.battleId === start.battleId), 'the client reported its battle');
+  assert.ok(
+    c.sim.log.some((x) => x.t === 'b.result' && x.battleId === start.battleId),
+    'the client reported its battle',
+  );
   assert.equal(c.log.filter((x) => x.t === 'b.snap' || x.t === 'b.ev').length, 0, 'no combat streaming');
   // (reports carry no rid: an error answering one would arrive without a rid)
-  assert.equal(c.log.filter((x) => x.t === 'error' && x.rid == null).length, 0, 'every report was accepted without error');
+  assert.equal(
+    c.log.filter((x) => x.t === 'error' && x.rid == null).length,
+    0,
+    'every report was accepted without error',
+  );
   await ok(c, { t: 'g.emote', id: EMOTES[0] });
   await c.waitFor('m.emote');
   // leaving the only human seat ends the match; the room returns to its lobby life cycle
@@ -182,7 +201,10 @@ test('co-op spectator over websockets: watches the real match like an eliminated
   const start = await s.waitFor('b.start', (x) => x.kind === 'normal', 10000);
   assert.equal(start.watch, true);
   assert.equal(start.authoritative, false);
-  assert.ok(!start.spec.players.some((p) => Object.hasOwn(p.contentInfo || {}, 'funds')), 'no player funds in a spectator\'s spec');
+  assert.ok(
+    !start.spec.players.some((p) => Object.hasOwn(p.contentInfo || {}, 'funds')),
+    "no player funds in a spectator's spec",
+  );
   // drop and resume with the token: the seat comes back with the match state
   await s.terminate();
   await a.waitFor('room.state', (x) => x.spectators.some((y) => y.playerId === s.id && !y.connected));
@@ -193,7 +215,11 @@ test('co-op spectator over websockets: watches the real match like an eliminated
   await back.waitFor('m.public');
   await a.waitFor('m.public', (p) => p.phase === 'PREP' && p.round === 2, 15000);
   for (const c of [s, back]) {
-    assert.equal(c.log.filter((x) => x.t === 'm.private' || x.t === 'm.toast' || x.t === 'm.unitStats').length, 0, 'no private frame');
+    assert.equal(
+      c.log.filter((x) => x.t === 'm.private' || x.t === 'm.toast' || x.t === 'm.unitStats').length,
+      0,
+      'no private frame',
+    );
     assert.ok(!c.log.some((x) => /"(funds|hand|shop|temp)":/.test(JSON.stringify(x))), 'no private player data');
   }
   // the last player leaves: the match ends and the room closes for its spectator
@@ -231,21 +257,48 @@ test('co-op spectator removed by the host while the match runs: room.closed {kic
   await pickCoopBands([a]);
   await a.waitFor('m.public', (p) => p.phase === 'PREP' && p.round === 1, 10000);
   const running = await a.waitFor('room.state', (x) => x.inMatch && x.spectators.length === 2);
-  assert.deepEqual(running.spectators.map((x) => x.playerId), [s1.id, s2.id], 'both seats are listed while the match runs: what the game screen\'s capsule shows');
+  assert.deepEqual(
+    running.spectators.map((x) => x.playerId),
+    [s1.id, s2.id],
+    "both seats are listed while the match runs: what the game screen's capsule shows",
+  );
 
   // who may remove: the host only, and only a spectator of this room
-  assert.equal((await s1.request({ t: 'room.removeSpectator', playerId: s2.id })).code, 'NOT_HOST', 'a spectator cannot remove another');
+  assert.equal(
+    (await s1.request({ t: 'room.removeSpectator', playerId: s2.id })).code,
+    'NOT_HOST',
+    'a spectator cannot remove another',
+  );
   assert.equal((await a.request({ t: 'room.removeSpectator', playerId: 'nobody' })).code, 'BAD_TARGET');
-  assert.equal((await a.request({ t: 'room.removeSpectator', playerId: a.id })).code, 'BAD_TARGET', 'a player is no spectator');
+  assert.equal(
+    (await a.request({ t: 'room.removeSpectator', playerId: a.id })).code,
+    'BAD_TARGET',
+    'a player is no spectator',
+  );
 
   // the host removes the first one: told room.closed {kicked}; the room.state of the match now lists the other only
   await ok(a, { t: 'room.removeSpectator', playerId: s1.id });
   assert.equal((await s1.waitFor('room.closed', () => true, 5000)).reason, 'kicked');
   const after = await a.waitFor('room.state', (x) => x.inMatch && x.spectators.length === 1);
-  assert.deepEqual(after.spectators.map((x) => x.playerId), [s2.id]);
-  assert.equal((await s2.waitFor('room.state', (x) => x.inMatch && x.spectators.length === 1)).spectators[0].playerId, s2.id, 'the other spectator is told too');
-  assert.equal((await a.request({ t: 'room.removeSpectator', playerId: s1.id })).code, 'BAD_TARGET', 'a seat already freed');
-  assert.equal((await s1.request({ t: 'g.watch', fieldId: `n:${a.id}` })).code, 'NOT_IN_ROOM', 'out of the room: no more watching');
+  assert.deepEqual(
+    after.spectators.map((x) => x.playerId),
+    [s2.id],
+  );
+  assert.equal(
+    (await s2.waitFor('room.state', (x) => x.inMatch && x.spectators.length === 1)).spectators[0].playerId,
+    s2.id,
+    'the other spectator is told too',
+  );
+  assert.equal(
+    (await a.request({ t: 'room.removeSpectator', playerId: s1.id })).code,
+    'BAD_TARGET',
+    'a seat already freed',
+  );
+  assert.equal(
+    (await s1.request({ t: 'g.watch', fieldId: `n:${a.id}` })).code,
+    'NOT_IN_ROOM',
+    'out of the room: no more watching',
+  );
 
   // the match runs on: the removed seat gets no frame of it any more, the other spectator and the player do
   const mark = s1.log.length;
@@ -253,14 +306,27 @@ test('co-op spectator removed by the host while the match runs: room.closed {kic
   await ok(a, { t: 'g.ready', ready: true });
   await s2.waitFor('b.start', (x) => x.kind === 'normal', 10000);
   await a.waitFor('m.public', (p) => p.phase === 'PREP' && p.round === 2, 15000);
-  assert.deepEqual(s1.log.slice(mark).filter((x) => x.t !== 'pong').map((x) => x.t), [], 'nothing reaches the removed spectator');
-  assert.ok(s2.log.some((x) => x.t === 'm.public'), 'the other spectator still gets the match');
+  assert.deepEqual(
+    s1.log
+      .slice(mark)
+      .filter((x) => x.t !== 'pong')
+      .map((x) => x.t),
+    [],
+    'nothing reaches the removed spectator',
+  );
+  assert.ok(
+    s2.log.some((x) => x.t === 'm.public'),
+    'the other spectator still gets the match',
+  );
 
   // the freed seat can be taken again (no ban list: the key is all it takes)
   const s3 = await watcher('Spec3');
   await ok(s3, { t: 'room.spectate', code: st.code });
   const refilled = await a.waitFor('room.state', (x) => x.inMatch && x.spectators.length === 2);
-  assert.deepEqual(refilled.spectators.map((x) => x.playerId), [s2.id, s3.id]);
+  assert.deepEqual(
+    refilled.spectators.map((x) => x.playerId),
+    [s2.id, s3.id],
+  );
   assert.deepEqual(errors, []);
   await ok(a, { t: 'g.leave' });
 });

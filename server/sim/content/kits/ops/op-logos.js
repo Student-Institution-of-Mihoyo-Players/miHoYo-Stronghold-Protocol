@@ -62,11 +62,13 @@ const SLOWED = new WeakMap();
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 const tileOf = (p) => {
-  const r = Math.round(p.y), c = Math.round(p.x);
+  const r = Math.round(p.y),
+    c = Math.round(p.x);
   return r >= 0 && r < ROWS && c >= 0 && c < COLS ? r * COLS + c : -1;
 };
 /** Enemy projectiles on the field (ProjectileSystem list: the sim's only projectile store). */
-const enemyShots = (battle) => (battle.projectiles?.list ?? []).filter((p) => p && p.source && p.source.side === 'enemy');
+const enemyShots = (battle) =>
+  (battle.projectiles?.list ?? []).filter((p) => p && p.source && p.source.side === 'enemy');
 
 /** 延异视阈: slow the enemy projectiles on `unit`'s range, restore those that left it. */
 function slowShots(battle, unit, scale) {
@@ -75,10 +77,13 @@ function slowShots(battle, unit, scale) {
     if (!p.speedChangeable) continue;
     let s = SLOWED.get(p);
     if (set && set.has(tileOf(p))) {
-      if (!s) { s = { orig: p.speed, by: new Set() }; SLOWED.set(p, s); }
+      if (!s) {
+        s = { orig: p.speed, by: new Set() };
+        SLOWED.set(p, s);
+      }
       s.by.add(unit.id);
       p.speed = s.orig * scale;
-      p.maxAge = Math.max(p.maxAge, p.age + 1);   // a slowed shot never lands by age while it is held
+      p.maxAge = Math.max(p.maxAge, p.age + 1); // a slowed shot never lands by age while it is held
     } else if (s && s.by.delete(unit.id) && !s.by.size) {
       p.speed = s.orig;
       SLOWED.delete(p);
@@ -93,13 +98,19 @@ function endShots(battle, unit, clear) {
   if (clear && set && battle.projectiles) {
     const keep = [];
     for (const p of battle.projectiles.list) {
-      if (p && p.removable && p.source && p.source.side === 'enemy' && set.has(tileOf(p))) { n++; SLOWED.delete(p); } else keep.push(p);
+      if (p && p.removable && p.source && p.source.side === 'enemy' && set.has(tileOf(p))) {
+        n++;
+        SLOWED.delete(p);
+      } else keep.push(p);
     }
     battle.projectiles.list = keep;
   }
   for (const p of enemyShots(battle)) {
     const s = SLOWED.get(p);
-    if (s && s.by.delete(unit.id) && !s.by.size) { p.speed = s.orig; SLOWED.delete(p); }
+    if (s && s.by.delete(unit.id) && !s.by.size) {
+      p.speed = s.orig;
+      SLOWED.delete(p);
+    }
   }
   if (n) battle.fx('bulletClear', { x: unit.x, y: unit.y, id: unit.id, n });
 }
@@ -108,13 +119,19 @@ export default {
   char_4133_logos: (bb, chess) => {
     const t0 = talentBb(chess, 0);
     const t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);   // CCR-Δ: ep_damage_ratio
-    const tb = traitBb(chess);        // CCR-Y: sp
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1 = skillRec(chess, S1), s3 = skillRec(chess, S3);
+    const hidden = moduleBb(chess); // CCR-Δ: ep_damage_ratio
+    const tb = traitBb(chess); // CCR-Y: sp
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1 = skillRec(chess, S1),
+      s3 = skillRec(chess, S3);
     const lex = {
-      prob: num(t0.prob), scale: num(t0.atk_scale), sluggish: num(t0.sluggish),
-      elemScale: num(t0.element_atk_scale), emit: Math.max(1, Math.floor(num(t0.emit_count, 1))),
+      prob: num(t0.prob),
+      scale: num(t0.atk_scale),
+      sluggish: num(t0.sluggish),
+      elemScale: num(t0.element_atk_scale),
+      emit: Math.max(1, Math.floor(num(t0.emit_count, 1))),
     };
 
     /** 语汇演化: `emit` executions, each a `prob` roll for a random enemy of his range. */
@@ -125,28 +142,48 @@ export default {
         const t = battle.rng.pick(battle.enemiesInKeys(unit.rangeKeys, unit, ANY));
         if (!t) continue;
         battle.fx('logosLexicon', { x: t.x, y: t.y, id: unit.id, target: t.id });
-        battle.dealDamage(unit, t, { amount: unit.s.atk * lex.scale, type: 'arts', calculation: 'precomputed', tags: ['talent', 'logosLexicon'] });
+        battle.dealDamage(unit, t, {
+          amount: unit.s.atk * lex.scale,
+          type: 'arts',
+          calculation: 'precomputed',
+          tags: ['talent', 'logosLexicon'],
+        });
         if (t.alive && lex.sluggish > 0) battle.applyStatus(t, 'sluggish', { duration: lex.sluggish, source: unit });
         if (lex.elemScale > 0 && hasHp(t) && t.findBuff('apoptosisBurst')) {
-          battle.dealDamage(unit, t, { amount: unit.s.atk * lex.elemScale, type: 'elemental', element: 'apoptosis', calculation: 'precomputed', tags: ['talent', 'logosLexicon'] });
+          battle.dealDamage(unit, t, {
+            amount: unit.s.atk * lex.elemScale,
+            type: 'elemental',
+            element: 'apoptosis',
+            calculation: 'precomputed',
+            tags: ['talent', 'logosLexicon'],
+          });
         }
       }
     }
 
-  /** 殁亡's execution, talent trigger on death, then the independent inherited-HP follow-up. */
-  function execute(battle, unit, e, st) {
-    const left = e.hp;
-    battle.fx('logosExecute', { x: e.x, y: e.y, id: unit.id, target: e.id });
-    battle.dealDamage({ source: null, credit: unit, target: e, amount: num(b1['attack@kill_damage'], 9999999),
-      type: 'true', ignoreCancelReasons: ['dodge', 'block', 'miss'], isSkill: true, tags: ['skill', 'execute'] });
-    if (e.alive) st.spared.add(e.id); // survived (不死, 频次, 限伤 …): never tried again
-    // Native CheckUnitAlive → IfNot → TriggerBuffsByKeys(logos_t_1), then a separate follow-up projectile.
-    // [ASSUMED] Keep this kit's immediate talent/follow-up delivery; native projectile arrival order is not modeled.
-    else lexicon(battle, unit);
-    const t = battle.rng.pick(battle.enemiesInKeys(unit.rangeKeys, unit, ANY).filter((x) => x !== e));
-    if (!t || !(left > 0)) return;
-    battle.dealDamage(unit, t, { amount: left, type: 'arts', isSkill: true, tags: ['skill', 'logosPerish'] });
-  }
+    /** 殁亡's execution, talent trigger on death, then the independent inherited-HP follow-up. */
+    function execute(battle, unit, e, st) {
+      const left = e.hp;
+      battle.fx('logosExecute', { x: e.x, y: e.y, id: unit.id, target: e.id });
+      battle.dealDamage({
+        source: null,
+        credit: unit,
+        target: e,
+        amount: num(b1['attack@kill_damage'], 9999999),
+        type: 'true',
+        ignoreCancelReasons: ['dodge', 'block', 'miss'],
+        isSkill: true,
+        tags: ['skill', 'execute'],
+      });
+      if (e.alive)
+        st.spared.add(e.id); // survived (不死, 频次, 限伤 …): never tried again
+      // Native CheckUnitAlive → IfNot → TriggerBuffsByKeys(logos_t_1), then a separate follow-up projectile.
+      // [ASSUMED] Keep this kit's immediate talent/follow-up delivery; native projectile arrival order is not modeled.
+      else lexicon(battle, unit);
+      const t = battle.rng.pick(battle.enemiesInKeys(unit.rangeKeys, unit, ANY).filter((x) => x !== e));
+      if (!t || !(left > 0)) return;
+      battle.dealDamage(unit, t, { amount: left, type: 'arts', isSkill: true, tags: ['skill', 'logosPerish'] });
+    }
 
     /** 提喻: end the lock (its slow leaves the target). */
     function unlock(battle, unit) {
@@ -155,7 +192,8 @@ export default {
       unit.mem.logosLock = null;
     }
     const lockIv = num(b2['attack@cooldown'], 0.5);
-    const base2 = num(b2['attack@atk_scale_base'], 1), delta2 = num(b2['attack@atk_scale_delta']);
+    const base2 = num(b2['attack@atk_scale_base'], 1),
+      delta2 = num(b2['attack@atk_scale_delta']);
     const maxN = Math.max(0, Math.floor(num(b2['attack@max_stack_cnt'])));
     const s2On = (unit) => !!(unit.skill && unit.skill.active && unit.skill.id === S2);
 
@@ -165,13 +203,15 @@ export default {
           kind: 'toggle',
           mods: { atkPct: num(b1.atk) },
           targeting: { rangeGrid: s1?.rangeGrid ?? null },
-          onStart({ unit }) { unit.mem.logosExec = { tried: new Set(), spared: unit.mem.logosExec?.spared ?? new Set() }; },
+          onStart({ unit }) {
+            unit.mem.logosExec = { tried: new Set(), spared: unit.mem.logosExec?.spared ?? new Set() };
+          },
           onTick({ battle, unit }) {
             const st = unit.mem.logosExec;
             if (!st || !up(unit)) return;
             const inRange = battle.enemiesInKeys(unit.rangeKeys, unit, ANY);
             const ids = new Set(inRange.map((e) => e.id));
-            for (const id of st.tried) if (!ids.has(id)) st.tried.delete(id);   // left the range: a new entry may try again
+            for (const id of st.tried) if (!ids.has(id)) st.tried.delete(id); // left the range: a new entry may try again
             const thr = num(b1['attack@kill_atk_scale']) * unit.s.atk;
             for (const e of inRange) {
               if (st.tried.has(e.id) || st.spared.has(e.id) || !e.alive || !hasHp(e) || !(e.hp < thr)) continue;
@@ -198,81 +238,148 @@ export default {
               if (kind !== 'main' || !L || L.target !== target || !target.alive) return;
               L.n = Math.min(maxN, L.n + 1);
               const mul = Math.max(0, 1 + num(b2['attack@move_speed']) * L.n);
-              battle.addBuff(target, { key: `logos:lockSlow:${unit.id}`, duration: lockIv + LOCK_IDLE + 0.2, source: unit, mods: { moveMul: mul } });
+              battle.addBuff(target, {
+                key: `logos:lockSlow:${unit.id}`,
+                duration: lockIv + LOCK_IDLE + 0.2,
+                source: unit,
+                mods: { moveMul: mul },
+              });
             },
           },
-          onStart({ battle, unit }) { unlock(battle, unit); unit.mem.logosLockAt = null; },
-          onAttack({ battle, unit }) { unit.mem.logosLockAt = battle.time; },
+          onStart({ battle, unit }) {
+            unlock(battle, unit);
+            unit.mem.logosLockAt = null;
+          },
+          onAttack({ battle, unit }) {
+            unit.mem.logosLockAt = battle.time;
+          },
           onTick({ battle, unit }) {
             const L = unit.mem.logosLock;
             // a stun / freeze breaks the lock; so does no attack for LOCK_IDLE past the cadence
-            if (L && (!unit.canAct || !L.target.alive || battle.time - unit.mem.logosLockAt > lockIv + LOCK_IDLE + 1e-9)) unlock(battle, unit);
+            if (
+              L &&
+              (!unit.canAct || !L.target.alive || battle.time - unit.mem.logosLockAt > lockIv + LOCK_IDLE + 1e-9)
+            )
+              unlock(battle, unit);
             if (!unit.canAct) return;
             // 攻击间隔固定为0.5s: the next attack exactly lockIv after the last one (the engine counts atkCd down right after)
             const at = unit.mem.logosLockAt;
-            if (at == null) { unit.atkCd = Math.min(unit.atkCd, lockIv); return; }
+            if (at == null) {
+              unit.atkCd = Math.min(unit.atkCd, lockIv);
+              return;
+            }
             const left = at + lockIv - battle.time;
             unit.atkCd = left > 1e-6 ? left + battle.dt : 0;
           },
-          onEnd({ battle, unit }) { unlock(battle, unit); },
+          onEnd({ battle, unit }) {
+            unlock(battle, unit);
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk) },
           targeting: { rangeGrid: s3?.rangeGrid ?? null, maxTargets: num(b3['attack@max_target'], 1) },
-          onTick({ battle, unit }) { slowShots(battle, unit, num(b3.projectile_move_scale, 1)); },
-          onEnd({ battle, unit, reason }) { endShots(battle, unit, reason !== 'death' && !unit.s.flags.disarm); },
+          onTick({ battle, unit }) {
+            slowShots(battle, unit, num(b3.projectile_move_scale, 1));
+          },
+          onEnd({ battle, unit, reason }) {
+            endShots(battle, unit, reason !== 'death' && !unit.s.flags.disarm);
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 语汇演化: every target of each of his attacks
-          battle.on('attack', (ctx) => {
-            if (ctx.attacker !== unit || !up(unit)) return;
-            for (let i = 0; i < ctx.targets.length; i++) lexicon(battle, unit);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 剜魂具辞: native source calculation marks the target (before its target calculation / mitigation)
-          const dur = num(t1.duration), res = num(t1.magic_resistance), add = num(t1.atk_addition);
-          if (!(dur > 0) || !(add > 0 || res)) return;
-          battle.on('damageCalculate', (ctx) => {
-            if (ctx.source !== unit || !ctx.target || ctx.target.side !== 'enemy') return;
-            battle.applyStrongest(ctx.target, T2_KEY, { duration: dur, value: add, source: unit, mods: value => ({ resFlat: res, artsAttackAddition: value }) });
-          }, { owner: unit, priority: 10 });
-
-        } },
+        {
+          install(battle, unit) {
+            // 语汇演化: every target of each of his attacks
+            battle.on(
+              'attack',
+              (ctx) => {
+                if (ctx.attacker !== unit || !up(unit)) return;
+                for (let i = 0; i < ctx.targets.length; i++) lexicon(battle, unit);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 剜魂具辞: native source calculation marks the target (before its target calculation / mitigation)
+            const dur = num(t1.duration),
+              res = num(t1.magic_resistance),
+              add = num(t1.atk_addition);
+            if (!(dur > 0) || !(add > 0 || res)) return;
+            battle.on(
+              'damageCalculate',
+              (ctx) => {
+                if (ctx.source !== unit || !ctx.target || ctx.target.side !== 'enemy') return;
+                battle.applyStrongest(ctx.target, T2_KEY, {
+                  duration: dur,
+                  value: add,
+                  source: unit,
+                  mods: (value) => ({ resFlat: res, artsAttackAddition: value }),
+                });
+              },
+              { owner: unit, priority: 10 },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // 提喻: keep attacking the locked target while it stays a target; a new lock otherwise
-        battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit || !s2On(unit) || !ctx.targets.length) return;
-          const L = unit.mem.logosLock;
-          const prof = ctx.profile || unit.profile;
-          if (L && L.target.alive) {
-            const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-            if (cands.includes(L.target) || battle.blockedTargets(unit, prof).includes(L.target)) { ctx.targets = [L.target]; return; }
-          }
-          unlock(battle, unit);
-          unit.mem.logosLock = { target: ctx.targets[0], n: 0 };
-          ctx.targets = [ctx.targets[0]];
-        }, { owner: unit });
+        battle.on(
+          'beforeAttack',
+          (ctx) => {
+            if (ctx.attacker !== unit || !s2On(unit) || !ctx.targets.length) return;
+            const L = unit.mem.logosLock;
+            const prof = ctx.profile || unit.profile;
+            if (L && L.target.alive) {
+              const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+              if (cands.includes(L.target) || battle.blockedTargets(unit, prof).includes(L.target)) {
+                ctx.targets = [L.target];
+                return;
+              }
+            }
+            unlock(battle, unit);
+            unit.mem.logosLock = { target: ctx.targets[0], n: 0 };
+            ctx.targets = [ctx.targets[0]];
+          },
+          { owner: unit },
+        );
         // CCR-Δ: 8 % of every arts damage as 凋亡 损伤
         const ep = num(hidden.ep_damage_ratio);
         if (ep > 0) {
-          battle.on('damageApplied', ctx => {
-            if (ctx.source !== unit || ctx.dmg.type !== 'arts' || ctx.target.side !== 'enemy') return;
-            // Native logos_e_002_tr uses successful damage with assignRealDelta=false.
-            elementDmg(battle, unit, ctx.target, 'apoptosis', ctx.amount * ep, ['trait', 'logosCcrd']);
-          }, { owner: unit });
+          battle.on(
+            'damageApplied',
+            (ctx) => {
+              if (ctx.source !== unit || ctx.dmg.type !== 'arts' || ctx.target.side !== 'enemy') return;
+              // Native logos_e_002_tr uses successful damage with assignRealDelta=false.
+              elementDmg(battle, unit, ctx.target, 'apoptosis', ctx.amount * ep, ['trait', 'logosCcrd']);
+            },
+            { owner: unit },
+          );
         }
         // CCR-Y: a normal-attack (or 语汇演化) hit on an elite / leader enemy gives SP
         // [ASSUMED] Keep legacy zero/full-shield trigger behavior until the native Y event is established.
         const sp = num(tb.sp);
         if (sp > 0) {
-          battle.on('damaged', (ctx) => {
-            const d = ctx.dmg;
-            if (ctx.source !== unit || !d || isHpLoss(d) || ctx.type === 'element' || !ctx.target || ctx.target.side !== 'enemy') return;
-            if ((d.isAttack || (d.tags || []).includes('logosLexicon')) && isElite(ctx.target)) giveSp(unit, sp, 'trait');
-          }, { owner: unit });
+          battle.on(
+            'damaged',
+            (ctx) => {
+              const d = ctx.dmg;
+              if (
+                ctx.source !== unit ||
+                !d ||
+                isHpLoss(d) ||
+                ctx.type === 'element' ||
+                !ctx.target ||
+                ctx.target.side !== 'enemy'
+              )
+                return;
+              if ((d.isAttack || (d.tags || []).includes('logosLexicon')) && isElite(ctx.target))
+                giveSp(unit, sp, 'trait');
+            },
+            { owner: unit },
+          );
         }
       },
     };

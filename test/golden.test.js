@@ -7,16 +7,27 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { availableParallelism } from 'node:os';
-import { FAMILY_NAMES, scenariosOf, computeDigests, loadGolden, storedDigests, compareFamily, formatDiffs } from '../tools/golden.mjs';
+import {
+  FAMILY_NAMES,
+  scenariosOf,
+  computeDigests,
+  loadGolden,
+  storedDigests,
+  compareFamily,
+  formatDiffs,
+} from '../tools/golden.mjs';
 
 const FULL = process.env.GOLDEN_FULL === '1';
 const JOBS = Math.max(1, Number(process.env.GOLDEN_JOBS) || Math.min(4, Math.max(1, availableParallelism() - 1)));
 
 let digests = null;
 // ≈ 7 s (fast) / 20 s (full) with 4 worker threads here; the timeout only stops a hang (a step that never returns)
-before(async () => {
-  digests = await computeDigests(FAMILY_NAMES, { select: (sc) => FULL || sc.fast, jobs: JOBS });
-}, { timeout: 15 * 60_000 });
+before(
+  async () => {
+    digests = await computeDigests(FAMILY_NAMES, { select: (sc) => FULL || sc.fast, jobs: JOBS });
+  },
+  { timeout: 15 * 60_000 },
+);
 
 test('a changed digest value is reported with its scenario, field and old → new', () => {
   const stored = storedDigests(loadGolden('roster'));
@@ -39,7 +50,11 @@ test('golden files list exactly the corpus scenarios (regenerate with npm run go
   for (const f of FAMILY_NAMES) {
     const doc = loadGolden(f);
     assert.ok(doc, `test/golden/${f}.json is missing: run npm run golden:update`);
-    assert.deepEqual(Object.keys(doc.scenarios), scenariosOf(f).map((sc) => sc.id), `test/golden/${f}.json scenario list`);
+    assert.deepEqual(
+      Object.keys(doc.scenarios),
+      scenariosOf(f).map((sc) => sc.id),
+      `test/golden/${f}.json scenario list`,
+    );
     for (const sc of scenariosOf(f)) assert.equal(doc.scenarios[sc.id].fast, sc.fast, `${sc.id}: fast flag`);
   }
 });
@@ -52,7 +67,10 @@ test('no stored scenario records engine errors (errors.count is 0 everywhere)', 
       if (!dg || typeof dg !== 'object' || !dg.errors) continue;
       // battles: { count, kinds }; matches: { engine, logged, sim, dispatcher }
       const e = dg.errors;
-      const n = typeof e.count === 'number' ? e.count : Object.values(e).reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0);
+      const n =
+        typeof e.count === 'number'
+          ? e.count
+          : Object.values(e).reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0);
       assert.equal(n, 0, `${f} ${id}: ${n} engine error(s) ${JSON.stringify(e)} — fix the crash, then regenerate`);
     }
   }
@@ -63,6 +81,10 @@ for (const f of FAMILY_NAMES) {
     const computed = digests[f];
     assert.ok(Object.keys(computed).length > 0, `no ${f} scenario computed`);
     const diffs = compareFamily(storedDigests(loadGolden(f)), computed);
-    assert.equal(diffs.length, 0, `${formatDiffs(f, diffs)}\n(an intended gameplay change: npm run golden:update and review the diff — test/golden/README.md)`);
+    assert.equal(
+      diffs.length,
+      0,
+      `${formatDiffs(f, diffs)}\n(an intended gameplay change: npm run golden:update and review the diff — test/golden/README.md)`,
+    );
   });
 }

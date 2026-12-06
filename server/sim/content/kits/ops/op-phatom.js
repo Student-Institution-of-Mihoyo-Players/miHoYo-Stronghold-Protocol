@@ -68,13 +68,32 @@ const TS1 = 'sktok_phatom_1';
 const TS2 = 'sktok_phatom_2';
 const TS3 = 'sktok_phatom_3';
 /** 夜幕突袭's area when a record carries no grid: range x-4, his tile and the eight around it. */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** The four tiles beside a unit (EXE-Y "周围四格"). */
-const BESIDE = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+const BESIDE = Object.freeze([
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 /** 血色乐章's stack cap (buff_template_data phatom_s_2[atk] max_stack_cnt: the ISW-α stacking limit, never reached here). */
 const OPUS_CAP = 80;
 /** 夜幕突袭's statuses: the client's RandomCastAbility list (sluggish, stun, root) and the blackboard key of each duration. */
-const RAID = Object.freeze([{ status: 'sluggish', key: 'sluggish' }, { status: 'stun', key: 'stun' }, { status: 'bind', key: 'root' }]);
+const RAID = Object.freeze([
+  { status: 'sluggish', key: 'sluggish' },
+  { status: 'stun', key: 'stun' },
+  { status: 'bind', key: 'root' },
+]);
 /** How often a fallen twin tries to come back once its conditions may hold. */
 const RETRY = 0.25;
 const TAG_RAID = 'phatom:raid';
@@ -91,7 +110,8 @@ const twinsOf = (battle, owner) => battle.allyUnits.filter((t) => isTwinOf(t, ow
  */
 export function noOperatorBeside(battle, unit) {
   for (const [dr, dc] of BESIDE) {
-    const r = unit.tileR + dr, c = unit.tileC + dc;
+    const r = unit.tileR + dr,
+      c = unit.tileC + dc;
     if (!battle.grid.inBounds(r, c)) continue;
     const o = battle.unitAt(r, c);
     if (o && o !== unit && o.side === 'ally' && o.kind === 'op') return false;
@@ -101,7 +121,9 @@ export function noOperatorBeside(battle, unit) {
 
 /** 暗夜魅影 / its copy at a deployment of `u`: physical dodge and a physical-only 屏障 of hp_ratio × its max HP. */
 function nightPhantom(battle, u, b, key) {
-  const dur = num(b.duration, 10), p = num(b.prob), sh = u.s.maxHp * num(b.hp_ratio);
+  const dur = num(b.duration, 10),
+    p = num(b.prob),
+    sh = u.s.maxHp * num(b.hp_ratio);
   if (!(dur > 0)) return;
   if (p > 0) battle.addBuff(u, { key: `${key}:evade`, duration: dur, mods: { dodgePhys: p }, tags: ['skill'] });
   if (sh > 0) {
@@ -112,32 +134,53 @@ function nightPhantom(battle, u, b, key) {
 
 /** 血色乐章 / its copy at a deployment of `u`: `times` stacks of ATK +atk. */
 function bloodyOpus(battle, u, b, key) {
-  const n = Math.floor(num(b.times)), a = num(b.atk);
+  const n = Math.floor(num(b.times)),
+    a = num(b.atk);
   if (!(n > 0) || !a) return;
-  battle.addBuff(u, { key, refresh: 'stack', stacks: n, maxStacks: Math.max(n, OPUS_CAP), mods: { atkPct: a }, tags: ['skill'] });
+  battle.addBuff(u, {
+    key,
+    refresh: 'stack',
+    stacks: n,
+    maxStacks: Math.max(n, OPUS_CAP),
+    mods: { atkPct: a },
+    tags: ['skill'],
+  });
   battle.fx('buff', { x: u.x, y: u.y, id: u.id, kind: 'atk' });
 }
 
 /** 血色乐章: every damage instance `u` deals — after it is dealt — uses one stack of buff `key`. */
 function installOpusUse(battle, u, key) {
-  battle.on('damaged', (c) => {
-    if (c.source !== u || c.type === 'element' || !c.target || c.target.side === u.side) return;
-    const b = u.findBuff(key);
-    if (!b) return;
-    if (b.stacks > 1) { b.stacks -= 1; u.markDirty(); } else battle.removeBuff(u, b);
-  }, { owner: u });
+  battle.on(
+    'damaged',
+    (c) => {
+      if (c.source !== u || c.type === 'element' || !c.target || c.target.side === u.side) return;
+      const b = u.findBuff(key);
+      if (!b) return;
+      if (b.stacks > 1) {
+        b.stacks -= 1;
+        u.markDirty();
+      } else battle.removeBuff(u, b);
+    },
+    { owner: u },
+  );
 }
 
 /** 夜幕突袭 / its copy at a deployment of `u` (record `rec`: its blackboard and x-4). */
 function nightRaid(battle, u, rec) {
   const b = rec?.bb ?? {};
   const grid = Array.isArray(rec?.rangeGrid) && rec.rangeGrid.length ? rec.rangeGrid : X4;
-  const foes = battle.enemiesInKeys(absoluteRangeKeys(grid, u.tileR, u.tileC, u.dir, 0), u, { canHitFly: false, groundOnly: true });
-  const pick = RAID[battle.rng.int(RAID.length)];   // one ability per cast (RandomCastAbility)
-  const dur = num(b[pick.key]), scale = num(b.atk_scale), force = num(b.force, 0);
+  const foes = battle.enemiesInKeys(absoluteRangeKeys(grid, u.tileR, u.tileC, u.dir, 0), u, {
+    canHitFly: false,
+    groundOnly: true,
+  });
+  const pick = RAID[battle.rng.int(RAID.length)]; // one ability per cast (RandomCastAbility)
+  const dur = num(b[pick.key]),
+    scale = num(b.atk_scale),
+    force = num(b.force, 0);
   for (const e of foes) {
     if (!e.alive) continue;
-    if (scale > 0) battle.dealDamage(u, e, { amount: u.s.atk * scale, type: 'phys', isSkill: true, tags: ['skill', TAG_RAID] });
+    if (scale > 0)
+      battle.dealDamage(u, e, { amount: u.s.atk * scale, type: 'phys', isSkill: true, tags: ['skill', TAG_RAID] });
     if (e.alive) battle.push(e, force, { from: u });
     if (e.alive && dur > 0) battle.applyStatus(e, pick.status, { duration: dur, source: u });
   }
@@ -160,37 +203,55 @@ function deployEffect(battle, u, rec, key) {
 function twinKit(t, owner) {
   const rec = t.def?.skill ?? null;
   const key = 'phatom:twin:skill';
-  const cut = num(tokTalentBb(t.def, 'respawn_time').respawn_time);   // 虚影精通 (−10; EXE-X stage 3: −16)
-  const both = num(tokTalentBb(t.def, 'atk').atk);                    // EXE-Y stage 2+: 本体和虚影同时在场时
+  const cut = num(tokTalentBb(t.def, 'respawn_time').respawn_time); // 虚影精通 (−10; EXE-X stage 3: −16)
+  const both = num(tokTalentBb(t.def, 'atk').atk); // EXE-Y stage 2+: 本体和虚影同时在场时
   return {
     skill: { kind: 'passive' },
     install(battle, unit) {
-      battle.addBuff(unit, { key: 'phatom:twin:abnormal', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
+      battle.addBuff(unit, { key: 'phatom:twin:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
       if (rec?.id === TS2) installOpusUse(battle, unit, key);
-      battle.on('deploy', (c) => {
-        if (c.unit !== unit || c.move || !up(unit)) return;
-        unit.mem.twinReadyAt = battle.time + Math.max(0, num(unit.base.respawnTime) + cut);   // timer from its deployment
-        deployEffect(battle, unit, rec ? { ...rec, skillId: rec.id } : null, key);
-      }, { owner: unit, priority: -10 });
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== unit || c.move || !up(unit)) return;
+          unit.mem.twinReadyAt = battle.time + Math.max(0, num(unit.base.respawnTime) + cut); // timer from its deployment
+          deployEffect(battle, unit, rec ? { ...rec, skillId: rec.id } : null, key);
+        },
+        { owner: unit, priority: -10 },
+      );
       if (both > 0) toggleBuff(battle, unit, 'module:phatom:both', () => up(owner), { atkPct: both });
-      battle.on('death', (c) => {
-        if (c.unit !== unit || battle.finished) return;
-        unit.removed = false; // the piece stays (Battle.redeploy accepts it; its hooks are kept)
-        if (unit.mem.twinRetry) return;
-        unit.mem.twinRetry = battle.every(RETRY, (b, sched) => {
-          const stop = () => { sched.cancel(); unit.mem.twinRetry = null; };
-          if (unit.alive || unit.removed || b.finished) { stop(); return; }
-          if (!up(owner) || b.time + 1e-9 < num(unit.mem.twinReadyAt, 0)) return;
-          if (b.redeploy(unit, { free: false })) stop();
-        }, { owner: unit });
-      }, { owner: unit, priority: -10 });
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit !== unit || battle.finished) return;
+          unit.removed = false; // the piece stays (Battle.redeploy accepts it; its hooks are kept)
+          if (unit.mem.twinRetry) return;
+          unit.mem.twinRetry = battle.every(
+            RETRY,
+            (b, sched) => {
+              const stop = () => {
+                sched.cancel();
+                unit.mem.twinRetry = null;
+              };
+              if (unit.alive || unit.removed || b.finished) {
+                stop();
+                return;
+              }
+              if (!up(owner) || b.time + 1e-9 < num(unit.mem.twinReadyAt, 0)) return;
+              if (b.redeploy(unit, { free: false })) stop();
+            },
+            { owner: unit },
+          );
+        },
+        { owner: unit, priority: -10 },
+      );
     },
   };
 }
 
 export default {
   char_250_phatom: (bb, chess) => {
-    const lonelyAtk = num(traitBb(chess).atk);   // EXE-Y trait (EXE-X: withdraw_cost_recover_ratio, ISW-A: 集成战略-only)
+    const lonelyAtk = num(traitBb(chess).atk); // EXE-Y trait (EXE-X: withdraw_cost_recover_ratio, ISW-A: 集成战略-only)
     const t0desc = String((chess?.talents ?? []).find((t) => t && t.index === 0)?.desc ?? '');
     const recOf = (id) => skillRec(chess, id);
     return {
@@ -200,41 +261,60 @@ export default {
         [S3]: { kind: 'passive' },
       },
       talents: [
-        { install(battle, unit) { // 镜中虚影: his twin pieces run the twin's kit; withdrawn when he leaves; EXE-Y stage 2+: both +ATK
-          for (const t of twinsOf(battle, unit)) {
-            if (t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t); // a piece set up before him: drop its generic kit's hooks
-            battle._setupUnit(t, twinKit(t, unit));
-          }
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            // "傀影退场时强制撤退场上的镜中虚影" (KillTokens): a withdrawal, not a knock-out
-            for (const t of twinsOf(battle, unit)) if (t.alive) battle.retreat(t, { reason: 'retreat' });
-          }, { owner: unit });
-          // charge_token[born] (RechargeToken, timing NORMAL): his (re)deployment readies a waiting twin at once — the
-          // twin's own timer is the ON_FINISH recharge of its charge_token[finish] (as every summoner kit reads it)
-          // [ASSUMED: NORMAL = usable now, from the enum and the first deployment]
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit || c.move) return;
-            for (const t of twinsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.twinReadyAt = battle.time;
-          }, { owner: unit });
-          // 本体和虚影同时在场时，攻击力各+N%: the twin's hidden module talent (his text when no twin def resolves)
-          const both = num(tokTalentBb(battle.tokenDef(TWIN, unit), 'atk').atk, /本体和虚影同时在场时/.test(t0desc)
-            ? num(+(/攻击力各\+(\d+)%/.exec(t0desc)?.[1]) / 100) : 0);
-          if (both > 0) toggleBuff(battle, unit, 'module:phatom:both', () => twinsOf(battle, unit).some(up), { atkPct: both });
-        } },
+        {
+          install(battle, unit) {
+            // 镜中虚影: his twin pieces run the twin's kit; withdrawn when he leaves; EXE-Y stage 2+: both +ATK
+            for (const t of twinsOf(battle, unit)) {
+              if (t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t); // a piece set up before him: drop its generic kit's hooks
+              battle._setupUnit(t, twinKit(t, unit));
+            }
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                // "傀影退场时强制撤退场上的镜中虚影" (KillTokens): a withdrawal, not a knock-out
+                for (const t of twinsOf(battle, unit)) if (t.alive) battle.retreat(t, { reason: 'retreat' });
+              },
+              { owner: unit },
+            );
+            // charge_token[born] (RechargeToken, timing NORMAL): his (re)deployment readies a waiting twin at once — the
+            // twin's own timer is the ON_FINISH recharge of its charge_token[finish] (as every summoner kit reads it)
+            // [ASSUMED: NORMAL = usable now, from the enum and the first deployment]
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit || c.move) return;
+                for (const t of twinsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.twinReadyAt = battle.time;
+              },
+              { owner: unit },
+            );
+            // 本体和虚影同时在场时，攻击力各+N%: the twin's hidden module talent (his text when no twin def resolves)
+            const both = num(
+              tokTalentBb(battle.tokenDef(TWIN, unit), 'atk').atk,
+              /本体和虚影同时在场时/.test(t0desc) ? num(+/攻击力各\+(\d+)%/.exec(t0desc)?.[1] / 100) : 0,
+            );
+            if (both > 0)
+              toggleBuff(battle, unit, 'module:phatom:both', () => twinsOf(battle, unit).some(up), { atkPct: both });
+          },
+        },
         // 虚影精通 is the twin's own talent (its redeploy time): twinKit
       ],
       install(battle, unit) {
         // the picked skill's deploy-time effects (S1 dodge + barrier, S2 stacks, S3 burst), after the deploy-time buffs
         const rec = recOf(chess?.skill?.skillId);
         if (rec?.skillId === S2) installOpusUse(battle, unit, 'phatom:skill');
-        battle.on('deploy', (c) => {
-          if (c.unit !== unit || c.move || !up(unit)) return;
-          deployEffect(battle, unit, rec, 'phatom:skill');
-        }, { owner: unit, priority: -10 });
+        battle.on(
+          'deploy',
+          (c) => {
+            if (c.unit !== unit || c.move || !up(unit)) return;
+            deployEffect(battle, unit, rec, 'phatom:skill');
+          },
+          { owner: unit, priority: -10 },
+        );
         // EXE-Y "周围四格没有友方干员时攻击力+10%"
-        if (lonelyAtk > 0) toggleBuff(battle, unit, 'trait:phatom:lonely', () => noOperatorBeside(battle, unit), { atkPct: lonelyAtk });
+        if (lonelyAtk > 0)
+          toggleBuff(battle, unit, 'trait:phatom:lonely', () => noOperatorBeside(battle, unit), { atkPct: lonelyAtk });
       },
     };
   },

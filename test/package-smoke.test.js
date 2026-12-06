@@ -15,11 +15,15 @@ function fixture(t, { missing = '', healthVersion = '1.0.0', hang = false } = {}
   const server = `import http from 'node:http';
 import fs from 'node:fs';
 fs.writeFileSync('started.json', JSON.stringify({pid: process.pid, cwd: process.cwd()}));
-${hang ? 'setInterval(() => {}, 1000);' : `const srv = http.createServer((req,res) => {
+${
+  hang
+    ? 'setInterval(() => {}, 1000);'
+    : `const srv = http.createServer((req,res) => {
   if (req.url === ${JSON.stringify(missing)}) { res.writeHead(404); res.end(); return; }
   res.end(req.url === '/healthz' ? JSON.stringify({ok:true,app:${JSON.stringify(healthVersion)}}) : req.url === '/' ? '<html><script src="/js/main.js"></script></html>' : '/* PIXI */');
 });
-srv.listen(Number(process.env.PORT), process.env.HOST, () => console.log('Local: http://127.0.0.1:' + srv.address().port));`}`;
+srv.listen(Number(process.env.PORT), process.env.HOST, () => console.log('Local: http://127.0.0.1:' + srv.address().port));`
+}`;
   fs.writeFileSync(path.join(root, 'server/index.js'), server);
   const zip = path.join(dir, 'release.zip');
   zipFolder(dir, zip);

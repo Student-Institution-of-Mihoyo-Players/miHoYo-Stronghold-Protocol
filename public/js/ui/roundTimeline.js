@@ -27,7 +27,14 @@ export function roundNodes(mode, pub, opts = {}) {
   const out = [];
   for (let r = 1; r <= count; r += 1) {
     const rec = rounds[r] || rounds[String(r)] || {};
-    const kind = r === hiddenAt || rec.isHidden ? 'hidden' : r === boss || rec.isBoss ? 'boss' : sp.has(r) || rec.isSpPrepare ? 'sp' : 'battle';
+    const kind =
+      r === hiddenAt || rec.isHidden
+        ? 'hidden'
+        : r === boss || rec.isBoss
+          ? 'boss'
+          : sp.has(r) || rec.isSpPrepare
+            ? 'sp'
+            : 'battle';
     out.push({ round: r, kind, state: r < now ? 'past' : r === now ? 'now' : 'next' });
   }
   return out;
@@ -49,10 +56,12 @@ const GLYPH = {
 export function RoundNodes({ nodes }) {
   if (!nodes?.length) return null;
   return html`<ol class="rtl" aria-hidden="true" data-count=${nodes.length}>
-    ${nodes.map((n) => html`<li key=${n.round} class=${`rtl__node rtl__node--${n.kind} is-${n.state}`} data-round=${n.round}
+    ${nodes.map(
+      (n) => html`<li key=${n.round} class=${`rtl__node rtl__node--${n.kind} is-${n.state}`} data-round=${n.round}
         title=${KIND_NAME[n.kind] ? `${t('第 {r} 回合', { r: n.round })} · ${t(KIND_NAME[n.kind])}` : t('第 {r} 回合', { r: n.round })}>
       <svg class="rtl__glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GLYPH[n.kind]}</svg>
-    </li>`)}
+    </li>`,
+    )}
   </ol>`;
 }
 
@@ -82,12 +91,14 @@ export function sideSlots({ hud, tools, team, corner, ready, effects = null, car
     // `ready`: the whole wrapper (the button, the refusal reason, the ready count)
     const top = hud.bottom - readyBottom - ready.height;
     // the squad column reaches below Ready's top edge: Ready goes left of it
-    if (team.bottom + gap > top && team.left < hud.right - readyRight) readyRight = Math.max(edge, hud.right - team.left + gap);
+    if (team.bottom + gap > top && team.left < hud.right - readyRight)
+      readyRight = Math.max(edge, hud.right - team.left + gap);
   }
   let effectsBottom = corner ? Math.max(rem, hud.bottom - corner.top + gap) : null;
   // the shop's row reaching under the effects' column (left of the alliances' width): the row goes above it
   const lane = hud.left + 2.3 * rem;
-  if (effectsBottom != null && shop && shop.left < lane) effectsBottom = Math.max(effectsBottom, hud.bottom - shop.top + gap);
+  if (effectsBottom != null && shop && shop.left < lane)
+    effectsBottom = Math.max(effectsBottom, hud.bottom - shop.top + gap);
   // the column stops above the effects row (where it will sit), else above the corner
   const base = effectsBottom ?? (corner ? hud.bottom - corner.top : null);
   const bondsBottom = base == null ? null : base + (effects ? effects.height : 0) + gap;

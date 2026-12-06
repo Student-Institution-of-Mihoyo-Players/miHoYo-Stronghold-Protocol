@@ -46,7 +46,19 @@
 // - S3 披荆斩棘 (MANUAL, hurt SP; data DEFAULT, rawRule TAKE_DAMAGE): at once barrier +hp_ratio × max HP (topping T1's,
 //   capped), then `duration` s ATK +atk, attack interval +base_attack_time s (a flat +0.9 on 1.6 s), taunt +taunt_level.
 
-import { num, traitBb, talentBb, skillRec, toggleBuff, batMod, up, enemiesInGrid, holdProtect, PROTECT, byEnemyDamage } from '../shared/tier1.js';
+import {
+  num,
+  traitBb,
+  talentBb,
+  skillRec,
+  toggleBuff,
+  batMod,
+  up,
+  enemiesInGrid,
+  holdProtect,
+  PROTECT,
+  byEnemyDamage,
+} from '../shared/tier1.js';
 
 const S1 = 'skchr_judge_1';
 const S2 = 'skchr_judge_2';
@@ -54,7 +66,17 @@ const S3 = 'skchr_judge_3';
 const BARRIER = 'talent:judge:barrier';
 const CHARGED = 'skill:judge:charged';
 /** S2's 技能范围 when the data carries none (x-4: her tile and the 8 around it). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** judge_s_2[aoe]: firstTriggerInterval 0.9 s, then triggerInterval 1 s. */
 const S2_FIRST = 0.9;
 const S2_EVERY = 1;
@@ -66,14 +88,17 @@ const barrierOf = (u) => u.findBuff(BARRIER)?.shield ?? 0;
 export default {
   char_4065_judge: (bb, chess) => {
     const tb = traitBb(chess);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const capRatio = num(t0.max_hp_ratio, 3);
     /** S2's 庇护 (damage_resistance[inf] for the skill's time). */
     const protect = (battle, unit, skill) => {
       const dr = num(b2.damage_resistance);
-      holdProtect(battle, unit, dr, Math.max(0.05, skill.timeLeft), unit);   // 庇护: the shared effect (同名效果取最高)
+      holdProtect(battle, unit, dr, Math.max(0.05, skill.timeLeft), unit); // 庇护: the shared effect (同名效果取最高)
     };
     /** judge_t_1's shield_scale: 1, + S2's shield_scale while S2 runs. */
     const shieldScale = (unit) => 1 + (unit.skill?.active && unit.skill.id === S2 ? num(b2.shield_scale) : 0);
@@ -85,7 +110,18 @@ export default {
       const have = cur ? cur.shield : 0;
       if (!(cap > have + 1e-9)) return 0;
       const next = Math.min(cap, have + amount);
-      if (cur) { cur.shield = next; unit.markDirty(); } else battle.addBuff(unit, { key: BARRIER, shield: next, keepEmptyShield: true, injuryPriority: -1000, visible: true, tags: ['talent'] });
+      if (cur) {
+        cur.shield = next;
+        unit.markDirty();
+      } else
+        battle.addBuff(unit, {
+          key: BARRIER,
+          shield: next,
+          keepEmptyShield: true,
+          injuryPriority: -1000,
+          visible: true,
+          tags: ['talent'],
+        });
       battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
       return next - have;
     };
@@ -98,7 +134,12 @@ export default {
               if (!target || !target.alive) return;
               if (unit.mem.judgeCharged) battle.applyStatus(target, 'stun', { duration: num(b1.stun), source: unit });
               if (!target.alive) return;
-              battle.dealDamage(unit, target, { amount: unit.s.atk * num(b1.atk_scale_2) * unit.s.atkScaleMul, type: 'arts', isSkill: true, tags: ['skill', 'judge:gavel'] });
+              battle.dealDamage(unit, target, {
+                amount: unit.s.atk * num(b1.atk_scale_2) * unit.s.atkScaleMul,
+                type: 'arts',
+                isSkill: true,
+                tags: ['skill', 'judge:gavel'],
+              });
             },
           },
           onStart({ battle, unit, skill }) {
@@ -108,11 +149,18 @@ export default {
             skill.sp = 0;
             unit.mem.judgeCharged = charged;
             if (charged) {
-              battle.addBuff(unit, { key: CHARGED, mods: { atkScaleMul: num(b1['judge_s_1_enhance_checker.atk_scale'], 1) }, tags: ['skill'] });
+              battle.addBuff(unit, {
+                key: CHARGED,
+                mods: { atkScaleMul: num(b1['judge_s_1_enhance_checker.atk_scale'], 1) },
+                tags: ['skill'],
+              });
               battle.fx('crit', { x: unit.x, y: unit.y, id: unit.id });
             }
           },
-          onEnd({ battle, unit }) { unit.mem.judgeCharged = false; battle.removeBuff(unit, CHARGED); },
+          onEnd({ battle, unit }) {
+            unit.mem.judgeCharged = false;
+            battle.removeBuff(unit, CHARGED);
+          },
         },
         [S2]: {
           kind: 'duration',
@@ -124,62 +172,120 @@ export default {
           onTick({ battle, unit, skill, dt }) {
             protect(battle, unit, skill);
             unit.mem.judgeS2Next -= dt;
-            while (unit.mem.judgeS2Next <= 1e-9 && up(unit)) { // loop-cap: constant S2_EVERY added each pass
+            while (unit.mem.judgeS2Next <= 1e-9 && up(unit)) {
+              // loop-cap: constant S2_EVERY added each pass
               unit.mem.judgeS2Next += S2_EVERY;
               const foes = enemiesInGrid(battle, unit, s2?.rangeGrid?.length ? s2.rangeGrid : X4, { canHitFly: false });
               battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1.5, id: unit.id, skill: 'judge:atonement' });
               const amount = unit.s.atk * num(b2.atk_scale) * unit.s.atkScaleMul;
-              for (const e of foes) if (e.alive) battle.dealDamage(unit, e, { amount, type: 'arts', isSkill: true, tags: ['skill', 'judge:atonement'] });
+              for (const e of foes)
+                if (e.alive)
+                  battle.dealDamage(unit, e, {
+                    amount,
+                    type: 'arts',
+                    isSkill: true,
+                    tags: ['skill', 'judge:atonement'],
+                  });
             }
           },
-          onEnd({ battle, unit }) { if (unit.findBuff(PROTECT)?.source === unit) battle.removeBuff(unit, PROTECT); },
+          onEnd({ battle, unit }) {
+            if (unit.findBuff(PROTECT)?.source === unit) battle.removeBuff(unit, PROTECT);
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk), batPct: batMod(b3.base_attack_time, chess), taunt: num(b3.taunt_level) },
-          onStart({ battle, unit }) { gain(battle, unit, unit.s.maxHp * num(b3.hp_ratio) * shieldScale(unit)); },
+          onStart({ battle, unit }) {
+            gain(battle, unit, unit.s.maxHp * num(b3.hp_ratio) * shieldScale(unit));
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 律法卫士: barrier at every deployment and per enemy she knocks out (≤ max_hp_ratio × max HP)
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit === unit) gain(battle, unit, unit.s.maxHp * num(t0.born_hp_ratio) * shieldScale(unit));
-          }, { owner: unit });
-          battle.on('kill', ({ killer, victim }) => {
-            if (killer === unit && victim && victim.side === 'enemy') gain(battle, unit, unit.s.maxHp * num(t0.kill_hp_ratio) * shieldScale(unit));
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 荆棘环身: while she holds barrier, every damage from an enemy source reflects atk_scale × ATK arts
-          const scale = num(t1.atk_scale);
-          if (!(scale > 0)) return;
-          battle.addBuff(unit, { key: 'judge:thorns', persist: true, allowDead: true, observeInjury(c) {
-            const src = c.source;
-            // The ordinary observer precedes her -1000 barrier, so the breaking instance still reflects.
-            if (!unit.alive || !(barrierOf(unit) > 1e-9) || !byEnemyDamage(c) || !src.alive) return;
-            battle.dealDamage(unit, src, { amount: unit.s.atk * scale * unit.s.atkScaleMul, type: 'arts', canDodge: false, ignoreSelect: true, tags: ['talent', 'counter', 'judge:thorns'] });
-            battle.fx('thorns', { x: unit.x, y: unit.y, id: unit.id });
-          } });
-        } },
+        {
+          install(battle, unit) {
+            // 律法卫士: barrier at every deployment and per enemy she knocks out (≤ max_hp_ratio × max HP)
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) gain(battle, unit, unit.s.maxHp * num(t0.born_hp_ratio) * shieldScale(unit));
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'kill',
+              ({ killer, victim }) => {
+                if (killer === unit && victim && victim.side === 'enemy')
+                  gain(battle, unit, unit.s.maxHp * num(t0.kill_hp_ratio) * shieldScale(unit));
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 荆棘环身: while she holds barrier, every damage from an enemy source reflects atk_scale × ATK arts
+            const scale = num(t1.atk_scale);
+            if (!(scale > 0)) return;
+            battle.addBuff(unit, {
+              key: 'judge:thorns',
+              persist: true,
+              allowDead: true,
+              observeInjury(c) {
+                const src = c.source;
+                // The ordinary observer precedes her -1000 barrier, so the breaking instance still reflects.
+                if (!unit.alive || !(barrierOf(unit) > 1e-9) || !byEnemyDamage(c) || !src.alive) return;
+                battle.dealDamage(unit, src, {
+                  amount: unit.s.atk * scale * unit.s.atkScaleMul,
+                  type: 'arts',
+                  canDodge: false,
+                  ignoreSelect: true,
+                  tags: ['talent', 'counter', 'judge:thorns'],
+                });
+                battle.fx('thorns', { x: unit.x, y: unit.y, id: unit.id });
+              },
+            });
+          },
+        },
       ],
       install(battle, unit) {
         // S1 蓄力: the moment the SP reaches twice the cost her attack cycle restarts (judge_s_1[mode], restartFSM)
         if (unit.skill?.id === S1) {
           let full = false;
-          battle.on('tick', () => {
-            const sk = unit.skill;
-            const now = !!sk && up(unit) && sk.maxCharges > 1 && sk.charges >= sk.maxCharges;
-            if (now && !full) unit.atkCd = 0;
-            full = now;
-          }, { owner: unit });
+          battle.on(
+            'tick',
+            () => {
+              const sk = unit.skill;
+              const now = !!sk && up(unit) && sk.maxCharges > 1 && sk.charges >= sk.maxCharges;
+              if (now && !full) unit.atkCd = 0;
+              full = now;
+            },
+            { owner: unit },
+          );
         }
         // UNY-X: 受到来自自身阻挡单位的伤害降低15%
         const cut = num(tb.damage_scale, 1);
-        if (cut !== 1) battle.on('hit', (c) => { if (c.target === unit && c.source && c.source.blockedBy === unit) c.dmg.mul *= cut; }, { owner: unit });
+        if (cut !== 1)
+          battle.on(
+            'hit',
+            (c) => {
+              if (c.target === unit && c.source && c.source.blockedBy === unit) c.dmg.mul *= cut;
+            },
+            { owner: unit },
+          );
         // UNY-Y: 周围8格没有友方干员时攻击力和防御力+8% (operators only, her own tile aside)
-        const ma = num(tb.atk), md = num(tb.def);
+        const ma = num(tb.atk),
+          md = num(tb.def);
         if (ma || md) {
-          const alone = () => !battle.allyUnits.some((a) => a !== unit && a.kind === 'op' && a.alive && a.deployed && !a.hidden
-            && Math.max(Math.abs(a.tileR - unit.tileR), Math.abs(a.tileC - unit.tileC)) === 1);
+          const alone = () =>
+            !battle.allyUnits.some(
+              (a) =>
+                a !== unit &&
+                a.kind === 'op' &&
+                a.alive &&
+                a.deployed &&
+                !a.hidden &&
+                Math.max(Math.abs(a.tileR - unit.tileR), Math.abs(a.tileC - unit.tileC)) === 1,
+            );
           toggleBuff(battle, unit, 'trait:judge:alone', alone, { atkPct: ma, defPct: md });
         }
       },

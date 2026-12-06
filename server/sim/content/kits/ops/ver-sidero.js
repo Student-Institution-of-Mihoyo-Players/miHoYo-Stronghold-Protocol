@@ -36,7 +36,8 @@ function sidero(_bb, chess) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const reset = () => {
         unit.mem.sideroKills = 0;
@@ -44,28 +45,42 @@ function sidero(_bb, chess) {
         battle.removeBuff(unit, 'sidero:kills');
       };
       reset();
-      battle.on('deploy', (ctx) => { if (ctx.unit === unit) reset(); }, { owner: unit });
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit === unit) reset();
+        },
+        { owner: unit },
+      );
       if (times > 0) {
-        battle.on('kill', (ctx) => {
-          if (ctx.killer !== unit || ctx.victim?.side !== 'enemy' || !up(unit) || unit.mem.sideroDone) return;
-          unit.mem.sideroKills = (unit.mem.sideroKills || 0) + 1;
-          if (unit.mem.sideroKills < times) return;
-          unit.mem.sideroDone = true;
-          if (aspd) battle.addBuff(unit, { key: 'sidero:kills', mods: { aspd }, tags: ['talent'] });
-          if (resist > 0) battle.applyStatus(unit, 'resist', { value: resist, source: unit });
-        }, { owner: unit });
+        battle.on(
+          'kill',
+          (ctx) => {
+            if (ctx.killer !== unit || ctx.victim?.side !== 'enemy' || !up(unit) || unit.mem.sideroDone) return;
+            unit.mem.sideroKills = (unit.mem.sideroKills || 0) + 1;
+            if (unit.mem.sideroKills < times) return;
+            unit.mem.sideroDone = true;
+            if (aspd) battle.addBuff(unit, { key: 'sidero:kills', mods: { aspd }, tags: ['talent'] });
+            if (resist > 0) battle.applyStatus(unit, 'resist', { value: resist, source: unit });
+          },
+          { owner: unit },
+        );
       }
       if (tb.damage_scale != null) {
         const fragile = num(tb.damage_scale, 1) - 1;
         if (fragile > 0) {
-          battle.every(0.25, () => {
-            if (!up(unit) || !unit.blocking?.length) return;
-            for (const e of unit.blocking) {
-              if (e.blockedBy === unit && e.alive) {
-                battle.applyStatus(e, 'artsFragile', { value: fragile, duration: 0.4, source: unit });
+          battle.every(
+            0.25,
+            () => {
+              if (!up(unit) || !unit.blocking?.length) return;
+              for (const e of unit.blocking) {
+                if (e.blockedBy === unit && e.alive) {
+                  battle.applyStatus(e, 'artsFragile', { value: fragile, duration: 0.4, source: unit });
+                }
               }
-            }
-          }, { owner: unit });
+            },
+            { owner: unit },
+          );
         }
       }
     },

@@ -50,7 +50,7 @@ export function kitCoverage({ tier = null, kits = KITS, ds = getDefaultSource() 
     .sort((a, b) => a.tier - b.tier || String(a.chessId).localeCompare(String(b.chessId), 'en', { numeric: true }));
   for (const base of bases) {
     if (!Array.isArray(base.skills)) continue;
-    const choices = loadoutOptions(base, base.goldenId ? chessMap[base.goldenId] ?? null : null);
+    const choices = loadoutOptions(base, base.goldenId ? (chessMap[base.goldenId] ?? null) : null);
     const skills = choices.skills.map((index) => {
       const rec = base.skills.find((s) => s.index === index);
       const src = (id) => {
@@ -60,7 +60,15 @@ export function kitCoverage({ tier = null, kits = KITS, ds = getDefaultSource() 
       const normal = src(base.chessId);
       const elite = base.goldenId ? src(base.goldenId) : normal;
       const authored = (s) => s === 'skills' || s === 'kit';
-      return { index, skillId: rec.skillId, name: rec.name, isDefault: !!rec.isDefault, normal, elite, covered: authored(normal) && authored(elite) };
+      return {
+        index,
+        skillId: rec.skillId,
+        name: rec.name,
+        isDefault: !!rec.isDefault,
+        normal,
+        elite,
+        covered: authored(normal) && authored(elite),
+      };
     });
     rows.push({ chessId: base.chessId, name: base.name, tier: base.tier, skills });
   }
@@ -76,7 +84,8 @@ export function kitCoverage({ tier = null, kits = KITS, ds = getDefaultSource() 
   return { summary, chess: rows };
 }
 
-const isMain = import.meta.url === new URL(process.argv[1] ?? '', 'file://').href || process.argv[1]?.endsWith('kit-coverage.mjs');
+const isMain =
+  import.meta.url === new URL(process.argv[1] ?? '', 'file://').href || process.argv[1]?.endsWith('kit-coverage.mjs');
 if (isMain) {
   const o = parseArgs(process.argv.slice(2));
   if (!o) {
@@ -94,9 +103,11 @@ if (isMain) {
       console.log(`T${r.tier} ${r.name.padEnd(8, '　')} ${r.chessId.padEnd(18)} ${cells.join(' | ')}`);
     }
     const s = rep.summary;
-    console.log(`\n${s.covered}/${s.skills} selectable skills hand-authored (defaults ${s.defaultCovered}/${s.defaults}); ` +
-      `${s.chessFullyCovered}/${s.chess} chess fully covered. (* = default skill; ✓ = normal+elite authored; ` +
-      `· = falls back to: generic | none (no kit))`);
+    console.log(
+      `\n${s.covered}/${s.skills} selectable skills hand-authored (defaults ${s.defaultCovered}/${s.defaults}); ` +
+        `${s.chessFullyCovered}/${s.chess} chess fully covered. (* = default skill; ✓ = normal+elite authored; ` +
+        `· = falls back to: generic | none (no kit))`,
+    );
   }
   if (o.strict && rep.summary.covered < rep.summary.skills) process.exitCode = 1;
 }

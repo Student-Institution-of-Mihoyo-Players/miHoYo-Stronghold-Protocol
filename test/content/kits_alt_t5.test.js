@@ -20,12 +20,32 @@ const rec = (id, skillId) => {
   assert.ok(r, `${id} has ${skillId}`);
   return r;
 };
-const approx = (a, b, msg = '', rel = 1e-6) => assert.ok(Math.abs(a - b) <= rel * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
+const approx = (a, b, msg = '', rel = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= rel * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e7, speed: 0, ...o });
-const ally = (id, o = {}) => chessRec({ id, skill: null, ...o, stats: { maxHp: 10000, atk: 0, def: 0, blockCnt: 0, respawnTime: 5, ...(o.stats || {}) } });
-const HOOKS = ['damaged', 'heal', 'hit', 'skillStart', 'skillEnd', 'statusApplied', 'ammoUsed', 'attack', 'death', 'deploy', 'kill'];
+const ally = (id, o = {}) =>
+  chessRec({
+    id,
+    skill: null,
+    ...o,
+    stats: { maxHp: 10000, atk: 0, def: 0, blockCnt: 0, respawnTime: 5, ...(o.stats || {}) },
+  });
+const HOOKS = [
+  'damaged',
+  'heal',
+  'hit',
+  'skillStart',
+  'skillEnd',
+  'statusApplied',
+  'ammoUsed',
+  'attack',
+  'death',
+  'deploy',
+  'kill',
+];
 /** Battle + one tick (the spawns of t = 0 exist afterwards). */
-const run = (o) => makeBattle({ seed: 7, autoFinish: false, timeLimit: 400, hooks: HOOKS, captureNoisy: true, ...o }).step();
+const run = (o) =>
+  makeBattle({ seed: 7, autoFinish: false, timeLimit: 400, hooks: HOOKS, captureNoisy: true, ...o }).step();
 /** No more casts (a silence buff): lets a test watch the end of an effect without a recast. */
 const mute = (h, u) => h.b.addBuff(u, { key: 'test:mute', flags: { silence: true } });
 /** Board entry of chess `id` carrying skill `skillId` (+ extra fields: module, tile). */
@@ -41,21 +61,29 @@ function sel(h, id, skillId) {
 const bbOf = (u) => u.def.skill.bb;
 const tal = (u, i) => (u.def.raw.talents || []).find((t) => t.index === i)?.bb ?? {};
 const dealt = (h, u, f = () => true) => h.hooksOf('damaged').filter((c) => c.source === u && f(c));
-const tagged = (h, u, tag, target = null) => dealt(h, u, (c) => (c.dmg?.tags || []).includes(tag) && (!target || c.target === target));
+const tagged = (h, u, tag, target = null) =>
+  dealt(h, u, (c) => (c.dmg?.tags || []).includes(tag) && (!target || c.target === target));
 const heals = (h, u, f = () => true) => h.hooksOf('heal').filter((c) => c.source === u && f(c));
 const attacks = (h, u, f = () => true) => h.hooksOf('attack').filter((c) => c.attacker === u && f(c));
 const statuses = (h, key, f = () => true) => h.hooksOf('statusApplied').filter((c) => c.status === key && f(c));
 /** Events strictly inside the (first) run of u's skill. */
 const during = (h, u, list) => {
-  const s0 = h.hooksOf('skillStart').find((c) => c.unit === u)?.t ?? Infinity, s1 = h.hooksOf('skillEnd').find((c) => c.unit === u)?.t ?? Infinity;
+  const s0 = h.hooksOf('skillStart').find((c) => c.unit === u)?.t ?? Infinity,
+    s1 = h.hooksOf('skillEnd').find((c) => c.unit === u)?.t ?? Infinity;
   return list.filter((c) => c.t > s0 + 1e-9 && c.t < s1 - 1e-9);
 };
-const done = (h) => { checkInvariants(h.b); assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0])); };
+const done = (h) => {
+  checkInvariants(h.b);
+  assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
+};
 const pair = (n) => [`chess_char_5_${n}_a`, `chess_char_5_${n}_b`];
 /** Fill SP and run until the skill has been cast. */
 function cast(h, u, max = 15) {
   u.skill.gainSp(1000);
-  assert.ok(h.runUntil(() => u.skill.activations > 0, max), `${u.defId} ${u.skill.id} cast`);
+  assert.ok(
+    h.runUntil(() => u.skill.activations > 0, max),
+    `${u.defId} ${u.skill.id} cast`,
+  );
 }
 
 // =================================================================================================================
@@ -64,7 +92,11 @@ function cast(h, u, max = 15) {
 test('tier 5: every selectable skill of every visible chess has a hand-authored spec (normal + elite)', () => {
   const rep = kitCoverage({ tier: 5 });
   assert.equal(rep.summary.chess, 19);
-  assert.equal(rep.summary.covered, rep.summary.skills, rep.chess.flatMap((r) => r.skills.filter((s) => !s.covered).map((s) => `${r.name} S${s.index + 1}`)).join(', '));
+  assert.equal(
+    rep.summary.covered,
+    rep.summary.skills,
+    rep.chess.flatMap((r) => r.skills.filter((s) => !s.covered).map((s) => `${r.name} S${s.index + 1}`)).join(', '),
+  );
   assert.equal(rep.summary.chessFullyCovered, rep.summary.chess);
 });
 
@@ -79,10 +111,21 @@ test('tier 5: every chess × every legal skill × every module fights with its a
     for (const skillIndex of opt.skills) {
       for (const [id, moduleId] of [[base, undefined], ...mods.map((m) => [gold, m])]) {
         const h = makeBattle({
-          seed: 5, hooks: [],
-          defs: { enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 30000, atk: 400, bat: 2, speed: 0.6 }) }, chess: { t_a: ally('t_a', { stats: { maxHp: 5000, atk: 100, blockCnt: 1 } }) } },
-          units: [{ chessId: id, row: 10, col: 5, skillIndex, ...(moduleId ? { moduleId } : {}) }, { chessId: 't_a', row: 11, col: 5 }, { chessId: 'chess_char_5_11_a', row: 9, col: 4 }],
-          enemies: [{ key: 'enemy_dummy', count: 6, interval: 2 }, { key: 'enemy_dummy', route: 1, count: 6, interval: 2 }],
+          seed: 5,
+          hooks: [],
+          defs: {
+            enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 30000, atk: 400, bat: 2, speed: 0.6 }) },
+            chess: { t_a: ally('t_a', { stats: { maxHp: 5000, atk: 100, blockCnt: 1 } }) },
+          },
+          units: [
+            { chessId: id, row: 10, col: 5, skillIndex, ...(moduleId ? { moduleId } : {}) },
+            { chessId: 't_a', row: 11, col: 5 },
+            { chessId: 'chess_char_5_11_a', row: 9, col: 4 },
+          ],
+          enemies: [
+            { key: 'enemy_dummy', count: 6, interval: 2 },
+            { key: 'enemy_dummy', route: 1, count: 6, interval: 2 },
+          ],
           timeLimit: 90,
         });
         h.step();
@@ -91,9 +134,17 @@ test('tier 5: every chess × every legal skill × every module fights with its a
         assert.equal(u.def.loadout.skillIndex, skillIndex, tag);
         assert.ok(['skills', undefined].includes(u.kit.skillSource), `${tag}: ${u.kit.skillSource}`);
         const mate = h.b.allyUnits[1]; // (塞雷娅 S1 急救 casts only for an ally of its area below half HP)
-        for (let t = 0; t < 60 && !h.b.finished; t += 5) { if (mate.alive) mate.hp = Math.min(mate.hp, mate.s.maxHp * 0.3); u.skill.gainSp(1000); h.run(5); }
+        for (let t = 0; t < 60 && !h.b.finished; t += 5) {
+          if (mate.alive) mate.hp = Math.min(mate.hp, mate.s.maxHp * 0.3);
+          u.skill.gainSp(1000);
+          h.run(5);
+        }
         assert.ok(u.skill.activations > 0, `${tag}: cast`);
-        assert.deepEqual(h.b.errors.map((e) => `${e.label}: ${e.message}`), [], tag);
+        assert.deepEqual(
+          h.b.errors.map((e) => `${e.label}: ${e.message}`),
+          [],
+          tag,
+        );
         checkInvariants(h.b);
         n++;
       }
@@ -109,7 +160,11 @@ test('圣约送葬人 S1 遗嘱执行: 8-round ammo (+1 Laterano: himself), skil
   for (const id of pair('01')) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy'), enemy_armour: dummy('enemy_armour', { def: 400 }) } },
-      units: [entry(id, 'skchr_excu2_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_armour', pos: [10, 6] }],
+      units: [entry(id, 'skchr_excu2_1', { row: 10, col: 4 })],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_armour', pos: [10, 6] },
+      ],
     });
     const u = sel(h, id, 'skchr_excu2_1');
     const bb = bbOf(u);
@@ -119,7 +174,11 @@ test('圣约送葬人 S1 遗嘱执行: 8-round ammo (+1 Laterano: himself), skil
     assert.ok(!u.rangeKeySet.has(10 * COLS + 6), 'the base range does not reach 2 tiles ahead');
     cast(h, u);
     assert.equal(u.skill.kind, 'ammo');
-    assert.equal(u.skill.ammoLeft + h.hooksOf('ammoUsed').filter((c) => c.unit === u).length, bb['attack@trigger_time'] + 1, 'ammo + 铳弹共感 (he is Laterano)');
+    assert.equal(
+      u.skill.ammoLeft + h.hooksOf('ammoUsed').filter((c) => c.unit === u).length,
+      bb['attack@trigger_time'] + 1,
+      'ammo + 铳弹共感 (he is Laterano)',
+    );
     approx(u.s.atk, atk0 * (1 + bb.atk), id);
     assert.equal(u.s.defIgnoreFlat, bb.def_penetrate_fixed);
     assert.ok(u.rangeKeySet.has(10 * COLS + 6), 'the skill range does');
@@ -135,22 +194,33 @@ test('圣约送葬人 S3 圣约决裁: BAT +0.5 s, ATK + and +attack@atk per bul
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [entry(id, 'skchr_excu2_3', { row: 10, col: 4 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [11, 5] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_dummy', pos: [11, 5] },
+      ],
     });
     const u = sel(h, id, 'skchr_excu2_3');
     const bb = bbOf(u);
     h.step();
-    const atk0 = u.s.atk, iv0 = u.s.interval, heal0 = u.profile.selfHeal;
+    const atk0 = u.s.atk,
+      iv0 = u.s.interval,
+      heal0 = u.profile.selfHeal;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk + bb['attack@atk'] * (u.findBuff('excu2:verdict')?.stacks ?? 0)), 'ATK');
-    approx(u.s.interval, iv0 * (u.base.bat + bb.base_attack_time) / u.base.bat, 'BAT +0.5 s');
+    approx(u.s.interval, (iv0 * (u.base.bat + bb.base_attack_time)) / u.base.bat, 'BAT +0.5 s');
     assert.equal(u.profile.selfHeal, heal0 * bb.trait_ratio, 'trait heal ×2');
     assert.ok(h.runUntil(() => h.hooksOf('ammoUsed').filter((c) => c.unit === u).length >= 3, 20));
     const spent = h.hooksOf('ammoUsed').filter((c) => c.unit === u).length;
     assert.equal(u.findBuff('excu2:verdict').stacks, spent);
     approx(u.s.atk, atk0 * (1 + bb.atk + bb['attack@atk'] * spent), 'per-bullet ATK');
     let endAtk = 0;
-    h.b.on('ammoUsed', (c) => { if (c.unit === u && c.left <= 0) endAtk = u.s.atk; }, { priority: -50 });
+    h.b.on(
+      'ammoUsed',
+      (c) => {
+        if (c.unit === u && c.left <= 0) endAtk = u.s.atk;
+      },
+      { priority: -50 },
+    );
     assert.ok(h.runUntil(() => !u.skill.active, 60));
     const fin = tagged(h, u, 'verdict');
     assert.equal(new Set(fin.map((c) => c.target)).size, 2, 'both attacked enemies');
@@ -162,7 +232,10 @@ test('圣约送葬人 S3 圣约决裁: BAT +0.5 s, ATK + and +attack@atk per bul
 });
 
 test('圣约送葬人 module REA-Y (已知悉): ASPD +12 with ≥ 2 enemies in range (the default REA-X has no such rider)', () => {
-  for (const [moduleId, want] of [['uniequip_003_excu2', 12], ['uniequip_002_excu2', 0]]) {
+  for (const [moduleId, want] of [
+    ['uniequip_003_excu2', 12],
+    ['uniequip_002_excu2', 0],
+  ]) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [{ chessId: 'chess_char_5_01_b', row: 10, col: 4, moduleId }],
@@ -178,8 +251,12 @@ test('圣约送葬人 module REA-Y (已知悉): ASPD +12 with ≥ 2 enemies in r
   }
 });
 
-test('圣约送葬人 heals 50 per enemy hit with REA-Y or no module, 60 with REA-X (the REA-Y line\'s 12 is its ASPD, GitHub #400)', () => {
-  for (const [moduleId, want] of [['uniequip_003_excu2', 50], ['uniequip_002_excu2', 60], ['none', 50]]) {
+test("圣约送葬人 heals 50 per enemy hit with REA-Y or no module, 60 with REA-X (the REA-Y line's 12 is its ASPD, GitHub #400)", () => {
+  for (const [moduleId, want] of [
+    ['uniequip_003_excu2', 50],
+    ['uniequip_002_excu2', 60],
+    ['none', 50],
+  ]) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [{ chessId: 'chess_char_5_01_b', row: 10, col: 4, moduleId }],
@@ -198,7 +275,8 @@ test('缇缇 S1 缓蚀: ATK +, each attack sleeps the target attack@sleep s with
   for (const id of pair('02')) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [entry(id, 'skchr_titi_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
+      units: [entry(id, 'skchr_titi_1', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
     });
     const u = sel(h, id, 'skchr_titi_1');
     const bb = bbOf(u);
@@ -218,13 +296,25 @@ test('缇缇 S1 缓蚀: ATK +, each attack sleeps the target attack@sleep s with
 test('缇缇 S2 封护: no attacks; she and the lowest-HP op in range sleep (invulnerable) until the end; enemies around them sleep; T1 ×talent_scale', () => {
   for (const id of pair('02')) {
     const h = run({
-      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_hurt: ally('t_hurt'), t_fine: ally('t_fine') } },
-      units: [entry(id, 'skchr_titi_2', { row: 10, col: 4 }), { chessId: 't_hurt', row: 10, col: 6 }, { chessId: 't_fine', row: 11, col: 5 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 7] }, { key: 'enemy_dummy', pos: [12, 8] }],
+      defs: {
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+        chess: { t_hurt: ally('t_hurt'), t_fine: ally('t_fine') },
+      },
+      units: [
+        entry(id, 'skchr_titi_2', { row: 10, col: 4 }),
+        { chessId: 't_hurt', row: 10, col: 6 },
+        { chessId: 't_fine', row: 11, col: 5 },
+      ],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 7] },
+        { key: 'enemy_dummy', pos: [12, 8] },
+      ],
     });
     const u = sel(h, id, 'skchr_titi_2');
-    const bb = bbOf(u), t0 = tal(u, 0);
-    const hurt = h.unit('t_hurt'), fine = h.unit('t_fine');
+    const bb = bbOf(u),
+      t0 = tal(u, 0);
+    const hurt = h.unit('t_hurt'),
+      fine = h.unit('t_fine');
     const [near, far] = h.b.enemies;
     h.step();
     hurt.hp = hurt.s.maxHp * 0.3;
@@ -248,8 +338,16 @@ test('缇缇 S2 封护: no attacks; she and the lowest-HP op in range sleep (inv
     // …and every 凝固的时光 tick healed a 咒愈师 ally: the official trait buff (`titi_tr`) is ON_AFTER_OUTPUT_DAMAGE, so
     // the heal follows ANY damage she deals. The sim ran the trait from the attack path only and she does not attack at
     // all while this skill runs, so those ticks healed nothing (the same hook gap that left 隐德来希 S2 without heals).
-    const dreams = during(h, u, dealt(h, u, (c) => (c.dmg?.tags || []).includes('titiDream')));
-    const incHeals = during(h, u, heals(h, u, (c) => (c.opts?.tags || []).includes('incantation')));
+    const dreams = during(
+      h,
+      u,
+      dealt(h, u, (c) => (c.dmg?.tags || []).includes('titiDream')),
+    );
+    const incHeals = during(
+      h,
+      u,
+      heals(h, u, (c) => (c.opts?.tags || []).includes('incantation')),
+    );
     assert.ok(dreams.length > 0, `${dreams.length} 凝固的时光 ticks`);
     assert.equal(incHeals.length, dreams.length, 'one trait heal per tick');
     for (const c of incHeals) {
@@ -266,12 +364,20 @@ test('缇缇 S2 封护: the lowest HP ratio first; an equal ratio goes to the la
   // ratio still outranks the deployment order — the same board, only the HP moved.
   const battle = (id, earlyRatio, lateRatio, before = null) => {
     const h = run({
-      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_early: ally('t_early'), t_late: ally('t_late') } },
-      units: [entry(id, 'skchr_titi_2', { row: 10, col: 4 }), { chessId: 't_early', row: 11, col: 6 }, { chessId: 't_late', row: 10, col: 6 }],
+      defs: {
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+        chess: { t_early: ally('t_early'), t_late: ally('t_late') },
+      },
+      units: [
+        entry(id, 'skchr_titi_2', { row: 10, col: 4 }),
+        { chessId: 't_early', row: 11, col: 6 },
+        { chessId: 't_late', row: 10, col: 6 },
+      ],
       enemies: [{ key: 'enemy_dummy', pos: [10, 7] }],
     });
     const u = sel(h, id, 'skchr_titi_2');
-    const first = h.unit('t_early'), last = h.unit('t_late');
+    const first = h.unit('t_early'),
+      last = h.unit('t_late');
     h.step();
     assert.ok(first.deploySeq < last.deploySeq, 't_late is the later deployment');
     if (before) before(h, first);
@@ -306,13 +412,21 @@ test('缇缇 S2 封护: the lowest HP ratio first; an equal ratio goes to the la
 test('烛煌 S1 炙手之援: the highest-max-HP op in range carries a fire aura: atk_scale × ATK arts/s + element_multiplier 灼燃 for 20 s', () => {
   for (const id of pair('03')) {
     const h = run({
-      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_big: ally('t_big', { stats: { maxHp: 30000 } }), t_small: ally('t_small') } },
-      units: [entry(id, 'skchr_blaze2_1', { row: 10, col: 3 }), { chessId: 't_big', row: 10, col: 5 }, { chessId: 't_small', row: 11, col: 4 }],
+      defs: {
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+        chess: { t_big: ally('t_big', { stats: { maxHp: 30000 } }), t_small: ally('t_small') },
+      },
+      units: [
+        entry(id, 'skchr_blaze2_1', { row: 10, col: 3 }),
+        { chessId: 't_big', row: 10, col: 5 },
+        { chessId: 't_small', row: 11, col: 4 },
+      ],
       enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
     });
     const u = sel(h, id, 'skchr_blaze2_1');
     const bb = bbOf(u);
-    const big = h.unit('t_big'), small = h.unit('t_small');
+    const big = h.unit('t_big'),
+      small = h.unit('t_small');
     h.step();
     cast(h, u);
     const aura = big.findBuff(`blaze2:aid:${u.id}`);
@@ -337,26 +451,38 @@ test('烛煌 S2 沸血燎原: BAT +0.9 s, ATK +, 3 targets, −5 % max HP per at
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [entry(id, 'skchr_blaze2_2', { row: 10, col: 4 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [9, 5] }, { key: 'enemy_dummy', pos: [11, 5] }, { key: 'enemy_dummy', pos: [10, 6] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_dummy', pos: [9, 5] },
+        { key: 'enemy_dummy', pos: [11, 5] },
+        { key: 'enemy_dummy', pos: [10, 6] },
+      ],
     });
     const u = sel(h, id, 'skchr_blaze2_2');
     const bb = bbOf(u);
     h.step();
-    const atk0 = u.s.atk, iv0 = u.s.interval;
+    const atk0 = u.s.atk,
+      iv0 = u.s.interval;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
-    approx(u.s.interval, iv0 * (u.base.bat + bb.base_attack_time) / u.base.bat, 'BAT +0.9 s');
+    approx(u.s.interval, (iv0 * (u.base.bat + bb.base_attack_time)) / u.base.bat, 'BAT +0.9 s');
     assert.ok(h.runUntil(() => attacks(h, u, (c) => c.isSkill).length > 0, 5));
     const a = attacks(h, u, (c) => c.isSkill)[0];
     assert.equal(a.targets.length, bb['attack@max_target']);
-    approx(u.hp, u.s.maxHp * (1 - attacks(h, u, (c) => c.isSkill).length * bb['attack@hp_ratio']), 'HP loss per attack', 1e-3);
+    approx(
+      u.hp,
+      u.s.maxHp * (1 - attacks(h, u, (c) => c.isSkill).length * bb['attack@hp_ratio']),
+      'HP loss per attack',
+      1e-3,
+    );
     const e = a.targets[0];
     h.run(1.3);
     const g = e.findBuff(`blaze2:ground:${u.id}`);
     assert.ok(g, 'standing on a burning tile');
     approx(g.mods.moveMul, 1 + bb.move_speed);
     const ground = tagged(h, u, 'blazeGround', e);
-    const arts = ground.find((c) => c.type === 'arts'), burn = ground.find((c) => c.type === 'element');
+    const arts = ground.find((c) => c.type === 'arts'),
+      burn = ground.find((c) => c.type === 'element');
     approx(arts.amount, u.s.atk * bb.atk_scale, 'ground arts');
     approx(burn.amount, arts.amount * bb.element_damage_scale, 'ground 灼燃');
     assert.ok(h.runUntil(() => !u.skill.active, 60));
@@ -367,10 +493,14 @@ test('烛煌 S2 沸血燎原: BAT +0.9 s, ATK +, 3 targets, −5 % max HP per at
 });
 
 test('烛煌 / 妮芙 module PRI-Y: SP +0.2/s while an enemy in range is in an element burst, and no ×1.1 burst damage', () => {
-  for (const [id, moduleId] of [['chess_char_5_03_b', 'uniequip_003_blaze2'], ['chess_char_5_22_b', 'uniequip_003_nymph']]) {
+  for (const [id, moduleId] of [
+    ['chess_char_5_03_b', 'uniequip_003_blaze2'],
+    ['chess_char_5_22_b', 'uniequip_003_nymph'],
+  ]) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [{ chessId: id, row: 10, col: 4, moduleId }], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
+      units: [{ chessId: id, row: 10, col: 4, moduleId }],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
     });
     const u = h.unit(id);
     const e = h.b.enemies[0];
@@ -392,7 +522,12 @@ test('乌尔比安 S1 必须促成的接触: the anchor drags up to 2 enemies ar
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [entry(id, 'skchr_ulpia_1', { row: 10, col: 3 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 4] }, { key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [11, 6] }, { key: 'enemy_dummy', pos: [9, 9] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 4] },
+        { key: 'enemy_dummy', pos: [10, 6] },
+        { key: 'enemy_dummy', pos: [11, 6] },
+        { key: 'enemy_dummy', pos: [9, 9] },
+      ],
     });
     const u = sel(h, id, 'skchr_ulpia_1');
     const bb = bbOf(u);
@@ -401,7 +536,11 @@ test('乌尔比安 S1 必须促成的接触: the anchor drags up to 2 enemies ar
     cast(h, u);
     const pulled = tagged(h, u, 'anchorPull');
     assert.equal(pulled.length, bb.max_target, 'max_target enemies');
-    assert.deepEqual(new Set(pulled.map((c) => c.target)), new Set([far, side]), 'the unblocked target and the one around it');
+    assert.deepEqual(
+      new Set(pulled.map((c) => c.target)),
+      new Set([far, side]),
+      'the unblocked target and the one around it',
+    );
     for (const c of pulled) approx(c.amount, u.s.atk * bb.atk_scale, 'atk_scale');
     assert.ok(far.x < 6 - 0.5 && side.x < 6 - 0.5, `dragged towards him (${far.x}, ${side.x})`);
     assert.equal(away.x, 9);
@@ -414,12 +553,16 @@ test('乌尔比安 S2 必须维系的界限: never ends; ATK +, max HP +, block 
   for (const id of pair('05')) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [entry(id, 'skchr_ulpia_2', { row: 10, col: 3 })], enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
+      units: [entry(id, 'skchr_ulpia_2', { row: 10, col: 3 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
     });
     const u = sel(h, id, 'skchr_ulpia_2');
-    const bb = bbOf(u), t0 = tal(u, 0);
+    const bb = bbOf(u),
+      t0 = tal(u, 0);
     h.step();
-    const atk0 = u.s.atk, hp0 = u.s.maxHp, blk0 = u.s.blockCnt;
+    const atk0 = u.s.atk,
+      hp0 = u.s.maxHp,
+      blk0 = u.s.blockCnt;
     h.b.dealDamage(null, u, { amount: 10, type: 'true' });
     const before = heals(h, u, (c) => c.target === u).at(-1).amount;
     approx(before, t0.value1 * u.s.healingTakenMul, 'T1 before (× CRU-X healing on the elite)');
@@ -429,7 +572,11 @@ test('乌尔比安 S2 必须维系的界限: never ends; ATK +, max HP +, block 
     approx(u.s.maxHp, hp0 * (1 + bb.max_hp));
     assert.equal(u.s.blockCnt, blk0 + bb.block_cnt);
     h.b.dealDamage(null, u, { amount: 10, type: 'true' });
-    approx(heals(h, u, (c) => c.target === u).at(-1).amount, t0.value1 * bb.talent_scale * u.s.healingTakenMul, 'T1 ×talent_scale');
+    approx(
+      heals(h, u, (c) => c.target === u).at(-1).amount,
+      t0.value1 * bb.talent_scale * u.s.healingTakenMul,
+      'T1 ×talent_scale',
+    );
     h.run(120);
     assert.ok(u.skill.active, 'duration unlimited');
     done(h);
@@ -441,7 +588,11 @@ test('乌尔比安 S2 必须维系的界限: never ends; ATK +, max HP +, block 
 
 test('隐德来希 S1 玫影觅迹: the next attack hits twice at atk_scale × ATK', () => {
   for (const id of pair('06')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_etlchi_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_etlchi_1', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skchr_etlchi_1');
     const bb = bbOf(u);
     h.step();
@@ -459,15 +610,26 @@ test('隐德来希 S2 绯红壁合: no attacks; blood sickles on her and on the 
   for (const id of pair('06')) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_g: ally('t_g'), t_idle: ally('t_idle') } },
-      units: [entry(id, 'skchr_etlchi_2', { row: 10, col: 4 }), { chessId: 't_g', row: 12, col: 7 }, { chessId: 't_idle', row: 10, col: 3 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [12, 8] }, { key: 'enemy_dummy', pos: [9, 9] }],
+      units: [
+        entry(id, 'skchr_etlchi_2', { row: 10, col: 4 }),
+        { chessId: 't_g', row: 12, col: 7 },
+        { chessId: 't_idle', row: 10, col: 3 },
+      ],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_dummy', pos: [12, 8] },
+        { key: 'enemy_dummy', pos: [9, 9] },
+      ],
     });
     const u = sel(h, id, 'skchr_etlchi_2');
     const bb = bbOf(u);
     const [mine, other, none] = h.b.enemies;
     h.step();
     cast(h, u);
-    assert.deepEqual(u.mem.sickles.map((a) => a.defId), [u.defId, 't_g']);
+    assert.deepEqual(
+      u.mem.sickles.map((a) => a.defId),
+      [u.defId, 't_g'],
+    );
     assert.ok(h.runUntil(() => !u.skill.active, 30));
     assert.equal(during(h, u, attacks(h, u)).length, 0, 'no attacks');
     for (const e of [mine, other]) {
@@ -491,7 +653,8 @@ test('隐德来希 S2 绯红壁合: every 血镰 cut heals the 收割者 trait (
     h.step();
     cast(h, u);
     u.hp = u.s.maxHp * 0.4; // wounded (and above 重盈's 25 %), so every heal shows
-    const hp0 = u.hp, t0 = h.b.time;
+    const hp0 = u.hp,
+      t0 = h.b.time;
     h.run(3);
     h.b.addBuff(u, { key: 'test:stop-attacks', flags: { disarm: true } });
     u.skill.end('test');
@@ -510,13 +673,18 @@ test('隐德来希 S2 绯红壁合: the 收割者 heal is capped by the block co
   const h = run({
     defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
     units: [entry('chess_char_5_06_a', 'skchr_etlchi_2', { row: 10, col: 4 })],
-    enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [9, 4] }, { key: 'enemy_dummy', pos: [11, 4] }],
+    enemies: [
+      { key: 'enemy_dummy', pos: [10, 5] },
+      { key: 'enemy_dummy', pos: [9, 4] },
+      { key: 'enemy_dummy', pos: [11, 4] },
+    ],
   });
   const u = sel(h, 'chess_char_5_06_a', 'skchr_etlchi_2');
   h.step();
   cast(h, u);
   u.hp = u.s.maxHp * 0.4;
-  const hp0 = u.hp, t0 = h.b.time;
+  const hp0 = u.hp,
+    t0 = h.b.time;
   h.run(3);
   h.b.addBuff(u, { key: 'test:stop-attacks', flags: { disarm: true } });
   u.skill.end('test');
@@ -560,12 +728,18 @@ test('史尔特尔 S1 烈焰魔剑: next attack atk_scale × ATK; a kill refills
     const bb = bbOf(u);
     u.skill.gainSp(1000);
     const w = h.spawn('enemy_weak', { pos: [10, 5] });
-    assert.ok(h.runUntil(() => !w.alive, 5), 'the skill hit kills');
+    assert.ok(
+      h.runUntil(() => !w.alive, 5),
+      'the skill hit kills',
+    );
     assert.equal(u.skill.activations, 1);
     assert.ok(dealt(h, u, (c) => c.target === w)[0].dmg.isSkill, 'by the skill');
     assert.ok(u.skill.ready, 'SP refilled');
     const e = h.spawn('enemy_dummy', { pos: [10, 5] });
-    assert.ok(h.runUntil(() => dealt(h, u, (c) => c.target === e && c.dmg.isSkill).length > 0, 5), 'next attack is the skill again');
+    assert.ok(
+      h.runUntil(() => dealt(h, u, (c) => c.target === e && c.dmg.isSkill).length > 0, 5),
+      'next attack is the skill again',
+    );
     approx(dealt(h, u, (c) => c.target === e && c.dmg.isSkill)[0].amount, u.s.atk * bb.atk_scale);
     assert.ok(!u.skill.ready, 'no kill: no refill');
     done(h);
@@ -574,7 +748,11 @@ test('史尔特尔 S1 烈焰魔剑: next attack atk_scale × ATK; a kill refills
 
 test('史尔特尔 S2 熔核巨影: ATK +, range +1, 2 targets; a lone target takes ×critical atk_scale', () => {
   for (const id of pair('07')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_surtr_2', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_surtr_2', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skchr_surtr_2');
     const bb = bbOf(u);
     h.step();
@@ -585,11 +763,18 @@ test('史尔特尔 S2 熔核巨影: ATK +, range +1, 2 targets; a lone target ta
     assert.equal(h.b.effectiveProfile(u).maxTargets, bb['attack@max_target']);
     const [e1] = h.b.enemies;
     assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isAttack).length > 0, 5));
-    approx(dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isAttack)[0].amount, u.s.atk * bb['attack@surtr_s_2[critical].atk_scale'], 'lone target');
+    approx(
+      dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isAttack)[0].amount,
+      u.s.atk * bb['attack@surtr_s_2[critical].atk_scale'],
+      'lone target',
+    );
     const e2 = h.spawn('enemy_dummy', { pos: [10, 6] });
     const k = dealt(h, u).length;
     assert.ok(h.runUntil(() => dealt(h, u, (c) => c.target === e2 && c.dmg.isAttack).length > 0, 5));
-    for (const c of dealt(h, u).slice(k).filter((c) => c.dmg.isAttack)) approx(c.amount, u.s.atk, 'two targets: plain ATK');
+    for (const c of dealt(h, u)
+      .slice(k)
+      .filter((c) => c.dmg.isAttack))
+      approx(c.amount, u.s.atk, 'two targets: plain ATK');
     assert.ok(e1.alive);
     done(h);
   }
@@ -598,7 +783,8 @@ test('史尔特尔 S2 熔核巨影: ATK +, range +1, 2 targets; a lone target ta
 test('史尔特尔 module AFT-Y (旅游必需品): blocked enemies are 法术脆弱 +10 %; no ASPD +8 unblocking', () => {
   const h = run({
     defs: { enemies: { enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e7, speed: 1 }) } },
-    units: [{ chessId: 'chess_char_5_07_b', row: 9, col: 5, moduleId: 'uniequip_003_surtr' }], enemies: [{ key: 'enemy_walk', route: 0 }],
+    units: [{ chessId: 'chess_char_5_07_b', row: 9, col: 5, moduleId: 'uniequip_003_surtr' }],
+    enemies: [{ key: 'enemy_walk', route: 0 }],
   });
   const u = h.unit('chess_char_5_07_b');
   h.run(0.5);
@@ -620,7 +806,10 @@ test('号角 S1 照明榴弹 (自动触发 ⇒ DEFAULT): the next ranged shot de
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [entry(id, 'skchr_horn_1', { row: 10, col: 2 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [11.6, 6] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 6] },
+        { key: 'enemy_dummy', pos: [11.6, 6] },
+      ],
     });
     const u = sel(h, id, 'skchr_horn_1');
     const bb = bbOf(u);
@@ -628,11 +817,17 @@ test('号角 S1 照明榴弹 (自动触发 ⇒ DEFAULT): the next ranged shot de
     h.step();
     u.skill.gainSp(1000);
     assert.equal(u.skill.rule, 'DEFAULT', 'an AUTO skill takes no 技能策略 (the 重装 row is for MANUAL skills)');
-    assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isSkill && c.target === e1).length > 0, 5), 'her next shot, no hit needed');
+    assert.ok(
+      h.runUntil(() => dealt(h, u, (c) => c.dmg.isSkill && c.target === e1).length > 0, 5),
+      'her next shot, no hit needed',
+    );
     u.skill.charges = 0; // (no further flare in the window below: it would light the targets again)
     u.skill.spCostMul = 1000;
     approx(dealt(h, u, (c) => c.dmg.isSkill && c.target === e1)[0].amount, u.s.atk * bb.atk_scale, 'atk_scale');
-    assert.ok(dealt(h, u, (c) => c.dmg.isSkill && c.target === e2).length > 0, `the splash reaches 1.6 tiles (${bb.projectile_range})`);
+    assert.ok(
+      dealt(h, u, (c) => c.dmg.isSkill && c.target === e2).length > 0,
+      `the splash reaches 1.6 tiles (${bb.projectile_range})`,
+    );
     h.run(0.5);
     assert.ok(e1.findBuff('reveal') && e2.findBuff('reveal'), 'lit');
     h.run(bb.projectile_delay_time + 0.5);
@@ -643,7 +838,11 @@ test('号角 S1 照明榴弹 (自动触发 ⇒ DEFAULT): the next ranged shot de
 
 test('号角 S2 暴风号令: cast with an enemy in range (DEFAULT, DESIGN §21.29); 10 rounds of attack@s2.atk_scale × ATK splash; the second half adds magic_atk_scale × ATK arts (过载)', () => {
   for (const id of pair('08')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_horn_2', { row: 10, col: 2 })], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_horn_2', { row: 10, col: 2 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
+    });
     const u = sel(h, id, 'skchr_horn_2');
     const bb = bbOf(u);
     const e = h.b.enemies[0];
@@ -651,11 +850,17 @@ test('号角 S2 暴风号令: cast with an enemy in range (DEFAULT, DESIGN §21.
     // the owner's deliberate deviation from the 重装 TAKE_DAMAGE row (DESIGN §21.29): cast with an enemy in range
     assert.equal(u.skill.rule, 'DEFAULT');
     u.skill.gainSp(1000);
-    assert.ok(h.runUntil(() => u.skill.activations === 1, 3), 'cast with the enemy in range');
+    assert.ok(
+      h.runUntil(() => u.skill.activations === 1, 3),
+      'cast with the enemy in range',
+    );
     assert.equal(h.hooksOf('skillStart').find((c) => c.unit === u).reason, 'DEFAULT');
     assert.ok(!h.hooksOf('damaged').some((c) => c.target === u), 'no hit needed');
     assert.equal(u.skill.kind, 'ammo');
-    assert.equal(u.skill.ammoLeft + h.hooksOf('ammoUsed').filter((c) => c.unit === u).length, bb['attack@s2.trigger_time']);
+    assert.equal(
+      u.skill.ammoLeft + h.hooksOf('ammoUsed').filter((c) => c.unit === u).length,
+      bb['attack@s2.trigger_time'],
+    );
     assert.ok(h.runUntil(() => !u.skill.active, 60));
     h.run(1);
     const shots = dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isAttack && c.target === e && c.type === 'phys');
@@ -672,7 +877,8 @@ test('号角 S2 暴风号令: cast with an enemy in range (DEFAULT, DESIGN §21.
 test('号角 module FOR-Y (旧日新装): ASPD +10 while not blocking; no ×1.1 vs blocked', () => {
   const h = run({
     defs: { enemies: { enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e7, speed: 1 }) } },
-    units: [{ chessId: 'chess_char_5_08_b', row: 9, col: 5, moduleId: 'uniequip_003_horn' }], enemies: [{ key: 'enemy_walk', route: 0, time: 3 }],
+    units: [{ chessId: 'chess_char_5_08_b', row: 9, col: 5, moduleId: 'uniequip_003_horn' }],
+    enemies: [{ key: 'enemy_walk', route: 0, time: 3 }],
   });
   const u = h.unit('chess_char_5_08_b');
   h.run(0.5);
@@ -689,11 +895,16 @@ test('号角 module FOR-Y (旧日新装): ASPD +10 while not blocking; no ×1.1 
 
 test('铃兰 S1 全力以赴: ATK +, ASPD + for the duration; S2 儿时的舞乐: toggle ATK +, 2 targets', () => {
   for (const id of pair('10')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_lisa_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_lisa_1', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skchr_lisa_1');
     const bb = bbOf(u);
     h.step();
-    const atk0 = u.s.atk, aspd0 = u.s.aspd;
+    const atk0 = u.s.atk,
+      aspd0 = u.s.aspd;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
     assert.equal(u.s.aspd, aspd0 + bb.attack_speed);
@@ -701,7 +912,14 @@ test('铃兰 S1 全力以赴: ATK +, ASPD + for the duration; S2 儿时的舞乐
     assert.equal(u.s.aspd, aspd0, 'ends');
     done(h);
 
-    const g = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_lisa_2', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [10, 6] }] });
+    const g = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_lisa_2', { row: 10, col: 4 })],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_dummy', pos: [10, 6] },
+      ],
+    });
     const v = sel(g, id, 'skchr_lisa_2');
     const b2 = bbOf(v);
     g.step();
@@ -718,7 +936,11 @@ test('铃兰 S1 全力以赴: ATK +, ASPD + for the duration; S2 儿时的舞乐
 });
 
 test('铃兰 module DEC-Y (孩子们): longer 停顿 (1.2 s) and no SP rider', () => {
-  const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [{ chessId: 'chess_char_5_10_b', row: 10, col: 4, moduleId: 'uniequip_003_lisa' }], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+  const h = run({
+    defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+    units: [{ chessId: 'chess_char_5_10_b', row: 10, col: 4, moduleId: 'uniequip_003_lisa' }],
+    enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+  });
   const u = h.unit('chess_char_5_10_b');
   assert.ok(h.runUntil(() => statuses(h, 'sluggish', (c) => c.source === u).length > 0, 5));
   approx(statuses(h, 'sluggish', (c) => c.source === u)[0].duration, u.def.traitBb.sluggish);
@@ -734,12 +956,18 @@ test('塞雷娅 S1 急救 (自动触发, at her attack: an ally of the area at �
     // PRTS 备注 "此技能仅在周围有符合血量条件的友方单位时可触发，触发时会替换当次攻击"; "血量小于等于一半" (PRTS 修正)
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_low: ally('t_low'), t_mid: ally('t_mid') } },
-      units: [entry(id, 'skchr_demkni_1', { row: 10, col: 4 }), { chessId: 't_low', row: 11, col: 3 }, { chessId: 't_mid', row: 9, col: 4 }],
+      units: [
+        entry(id, 'skchr_demkni_1', { row: 10, col: 4 }),
+        { chessId: 't_low', row: 11, col: 3 },
+        { chessId: 't_mid', row: 9, col: 4 },
+      ],
       enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
     });
     const u = sel(h, id, 'skchr_demkni_1');
-    const bb = bbOf(u), tb = u.def.traitBb;
-    const low = h.unit('t_low'), mid = h.unit('t_mid');
+    const bb = bbOf(u),
+      tb = u.def.traitBb;
+    const low = h.unit('t_low'),
+      mid = h.unit('t_mid');
     const e = h.b.enemies[0];
     h.step();
     low.hp = low.s.maxHp * 0.3;
@@ -748,11 +976,23 @@ test('塞雷娅 S1 急救 (自动触发, at her attack: an ally of the area at �
     assert.ok(h.runUntil(() => heals(h, u, (c) => c.target === low).length > 0, 10));
     const first = heals(h, u, (c) => c.target === low)[0];
     assert.ok(first.amount > 0 && heals(h, u)[0] === first, 'the first heal goes to the lowest ratio');
-    approx(first.amount, u.s.atk * bb.heal_scale * (tb.heal_scale && tb.hp_ratio != null ? tb.heal_scale : 1), 'heal_scale (× GUA-X below 50 % on the elite)', 1e-3);
+    approx(
+      first.amount,
+      u.s.atk * bb.heal_scale * (tb.heal_scale && tb.hp_ratio != null ? tb.heal_scale : 1),
+      'heal_scale (× GUA-X below 50 % on the elite)',
+      1e-3,
+    );
     const start = h.hooksOf('skillStart').find((x) => x.unit === u);
     assert.equal(start.reason, 'DEFAULT');
-    assert.equal(dealt(h, u, (c) => c.target === e && c.t === start.t).length, 0, 'the heal replaced the attack of that moment');
-    assert.ok(heals(h, u).every((c) => c.t >= start.t), 'only skill heals: she has no heal of her own');
+    assert.equal(
+      dealt(h, u, (c) => c.target === e && c.t === start.t).length,
+      0,
+      'the heal replaced the attack of that moment',
+    );
+    assert.ok(
+      heals(h, u).every((c) => c.t >= start.t),
+      'only skill heals: she has no heal of her own',
+    );
     done(h);
   }
 });
@@ -762,7 +1002,11 @@ test('塞雷娅 S3 钙质化: allies in the area heal attack@heal_scale × ATK/s
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy', { atk: 100, bat: 1 }) }, chess: { t_a: ally('t_a') } }, // 重装: TAKE_DAMAGE
       units: [entry(id, 'skchr_demkni_3', { row: 10, col: 4 }), { chessId: 't_a', row: 10, col: 6 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 4] }, { key: 'enemy_dummy', pos: [9, 6] }, { key: 'enemy_dummy', pos: [12, 9] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 4] },
+        { key: 'enemy_dummy', pos: [9, 6] },
+        { key: 'enemy_dummy', pos: [12, 9] },
+      ],
     });
     const u = sel(h, id, 'skchr_demkni_3');
     const bb = bbOf(u);
@@ -792,7 +1036,10 @@ test('塞雷娅 module GUA-Y (科技新星): damage taken −15 %; the S2 auto-c
   h.step();
   approx(h.b.dealDamage(null, u, { amount: 1000, type: 'true' }), 1000 * (1 - u.def.traitBb.damage_resistance));
   done(h);
-  const g = run({ defs: { chess: { t_a: ally('t_a') } }, units: [entry('chess_char_5_11_a', 'skchr_demkni_3', { row: 10, col: 4 }), { chessId: 't_a', row: 10, col: 5 }] });
+  const g = run({
+    defs: { chess: { t_a: ally('t_a') } },
+    units: [entry('chess_char_5_11_a', 'skchr_demkni_3', { row: 10, col: 4 }), { chessId: 't_a', row: 10, col: 5 }],
+  });
   const v = g.unit('chess_char_5_11_a');
   g.step();
   g.unit('t_a').hp = 1000;
@@ -810,14 +1057,19 @@ test('夕 S2 泼墨淋漓: skill range, ATK/ASPD +, one hit on every enemy in ra
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [entry(id, 'skchr_dusk_2', { row: 10, col: 3 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [9, 4] }, { key: 'enemy_dummy', pos: [11, 5] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 6] },
+        { key: 'enemy_dummy', pos: [9, 4] },
+        { key: 'enemy_dummy', pos: [11, 5] },
+      ],
     });
     const u = sel(h, id, 'skchr_dusk_2');
     const bb = bbOf(u);
     const [far, e2, low] = h.b.enemies;
     h.step();
     low.hp = low.s.maxHp * 0.4;
-    const atk0 = u.s.atk, aspd0 = u.s.aspd;
+    const atk0 = u.s.atk,
+      aspd0 = u.s.aspd;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
     assert.equal(u.s.aspd, aspd0 + bb.attack_speed);
@@ -826,7 +1078,11 @@ test('夕 S2 泼墨淋漓: skill range, ATK/ASPD +, one hit on every enemy in ra
     const first = dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isAttack);
     const id0 = first[0].dmg.attackId;
     const one = first.filter((c) => c.dmg.attackId === id0);
-    assert.deepEqual(new Set(one.map((c) => c.target)), new Set([far, e2, low]), 'every enemy in range (col 6 = skill range)');
+    assert.deepEqual(
+      new Set(one.map((c) => c.target)),
+      new Set([far, e2, low]),
+      'every enemy in range (col 6 = skill range)',
+    );
     assert.equal(one.length, 3, 'one hit each, no splash');
     approx(one.find((c) => c.target === far).amount, u.s.atk);
     approx(one.find((c) => c.target === low).amount, u.s.atk * bb.damage_scale, 'below half HP');
@@ -839,24 +1095,37 @@ test('夕 S3 写意胜形: BAT +0.4 s, ATK +, splash 1.7; every attack summons /
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
       units: [entry(id, 'skchr_dusk_3', { row: 10, col: 3 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [11.4, 5] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_dummy', pos: [11.4, 5] },
+      ],
     });
     const u = sel(h, id, 'skchr_dusk_3');
-    const bb = bbOf(u), t1 = tal(u, 1);
+    const bb = bbOf(u),
+      t1 = tal(u, 1);
     const [e1, e2] = h.b.enemies;
-    const atk0 = u.s.atk, iv0 = u.s.interval;
+    const atk0 = u.s.atk,
+      iv0 = u.s.interval;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
-    approx(u.s.interval, iv0 * (u.base.bat + bb.base_attack_time) / u.base.bat, 'BAT +0.4 s');
-    assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isSplash && c.target === e2).length > 0, 8), 'splash 1.7 reaches 1.4 tiles');
-    const toks = () => h.b.allyUnits.filter((x) => x.kind === 'token' && x.alive && x.defId === 'token_10015_dusk_drgn');
+    approx(u.s.interval, (iv0 * (u.base.bat + bb.base_attack_time)) / u.base.bat, 'BAT +0.4 s');
+    assert.ok(
+      h.runUntil(() => dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isSplash && c.target === e2).length > 0, 8),
+      'splash 1.7 reaches 1.4 tiles',
+    );
+    const toks = () =>
+      h.b.allyUnits.filter((x) => x.kind === 'token' && x.alive && x.defId === 'token_10015_dusk_drgn');
     assert.equal(toks().length, 1, 'one 小自在');
     const tk = toks()[0];
     approx(tk.mem.duskUntil - h.b.time, t1['attack@tokenduration'], 'refreshed at every attack', 0.2);
     // the target leaves: the next attack lands on another tile → the same 小自在 moves there, refreshed
-    h.b.kill(e1, null); h.b.kill(e2, null);
+    h.b.kill(e1, null);
+    h.b.kill(e2, null);
     const e3 = h.spawn('enemy_dummy', { pos: [9, 6] });
-    assert.ok(h.runUntil(() => tk.tileR === 9 && tk.tileC === 6, 8), 'moved onto the new target');
+    assert.ok(
+      h.runUntil(() => tk.tileR === 9 && tk.tileC === 6, 8),
+      'moved onto the new target',
+    );
     assert.equal(toks().length, 1);
     assert.ok(tk.alive && e3.alive);
     mute(h, u);
@@ -870,15 +1139,24 @@ test('夕 S3 写意胜形: BAT +0.4 s, ATK +, splash 1.7; every attack summons /
 
 test('夕 S3 写意胜形: unblocked enemies first (the blocked one is attacked only without another choice)', () => {
   const h = run({
-    defs: { enemies: { enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e7, speed: 1 }), enemy_dummy: dummy('enemy_dummy') }, chess: { t_block: ally('t_block', { stats: { blockCnt: 1 } }) } },
+    defs: {
+      enemies: { enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e7, speed: 1 }), enemy_dummy: dummy('enemy_dummy') },
+      chess: { t_block: ally('t_block', { stats: { blockCnt: 1 } }) },
+    },
     // (the blocker at col 4: the walker stops 0.71 tile in front of it — block radius, user playtest #5 — on col 5,
     // inside 夕's 3-column range)
     units: [entry('chess_char_5_12_a', 'skchr_dusk_3', { row: 10, col: 3 }), { chessId: 't_block', row: 9, col: 4 }],
-    enemies: [{ key: 'enemy_walk', route: 0 }, { key: 'enemy_dummy', pos: [10, 6] }],
+    enemies: [
+      { key: 'enemy_walk', route: 0 },
+      { key: 'enemy_dummy', pos: [10, 6] },
+    ],
   });
   const u = h.unit('chess_char_5_12_a');
   const [walker, free] = h.b.enemies;
-  assert.ok(h.runUntil(() => walker.blockedBy != null, 20), 'blocked by t_block');
+  assert.ok(
+    h.runUntil(() => walker.blockedBy != null, 20),
+    'blocked by t_block',
+  );
   const k = attacks(h, u).length;
   assert.ok(h.runUntil(() => attacks(h, u).length > k, 8));
   assert.equal(attacks(h, u)[k].targets[0], walker, 'default order: the blocked walker is nearer the goal');
@@ -906,15 +1184,27 @@ test('夕 modules: SPC-Y (终夜无寐) −8 cost and no range +1; no module: no
 test('归溟幽灵鲨 S1 生存的技巧: swaps HP ratios with the lowest-ratio other op around her; ATK +', () => {
   for (const id of pair('13')) {
     const h = run({
-      defs: { chess: { t_low: ally('t_low'), t_mid: ally('t_mid'), t_far: ally('t_far') }, enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [entry(id, 'skchr_ghost2_1', { row: 10, col: 4 }), { chessId: 't_low', row: 11, col: 4 }, { chessId: 't_mid', row: 9, col: 3 }, { chessId: 't_far', row: 12, col: 8 }],
+      defs: {
+        chess: { t_low: ally('t_low'), t_mid: ally('t_mid'), t_far: ally('t_far') },
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+      },
+      units: [
+        entry(id, 'skchr_ghost2_1', { row: 10, col: 4 }),
+        { chessId: 't_low', row: 11, col: 4 },
+        { chessId: 't_mid', row: 9, col: 3 },
+        { chessId: 't_far', row: 12, col: 8 },
+      ],
       enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
     });
     const u = sel(h, id, 'skchr_ghost2_1');
     const bb = bbOf(u);
-    const low = h.unit('t_low'), mid = h.unit('t_mid'), far = h.unit('t_far');
+    const low = h.unit('t_low'),
+      mid = h.unit('t_mid'),
+      far = h.unit('t_far');
     h.step();
-    low.hp = low.s.maxHp * 0.2; mid.hp = mid.s.maxHp * 0.5; far.hp = far.s.maxHp * 0.1;
+    low.hp = low.s.maxHp * 0.2;
+    mid.hp = mid.s.maxHp * 0.5;
+    far.hp = far.s.maxHp * 0.1;
     u.hp = u.s.maxHp * 0.9;
     const atk0 = u.s.atk;
     cast(h, u);
@@ -929,18 +1219,26 @@ test('归溟幽灵鲨 S1 生存的技巧: swaps HP ratios with the lowest-ratio 
 
 test('归溟幽灵鲨 S3 生存的重压: ATK/HP +, BAT +1 s, hits all blocked; enemies at ≥ her HP ratio take +atk_scale_ex, else she loses 3 %', () => {
   for (const id of pair('13')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_ghost2_3', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_ghost2_3', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skchr_ghost2_3');
     const bb = bbOf(u);
     const e = h.b.enemies[0];
     h.step();
-    const atk0 = u.s.atk, iv0 = u.s.interval;
+    const atk0 = u.s.atk,
+      iv0 = u.s.interval;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
     approx(u.s.maxHp, u.base.maxHp * (1 + tal(u, 1).max_hp + bb.max_hp), 'max HP + (with her own 阿戈尔的深邃)');
-    approx(u.s.interval, iv0 * (u.base.bat + bb.base_attack_time) / u.base.bat);
+    approx(u.s.interval, (iv0 * (u.base.bat + bb.base_attack_time)) / u.base.bat);
     assert.equal(h.b.effectiveProfile(u).hitAllBlocked, true);
-    assert.ok(h.runUntil(() => tagged(h, u, 'ghost2Weight', e).length > 0, 5), 'full-HP enemy: extra hit');
+    assert.ok(
+      h.runUntil(() => tagged(h, u, 'ghost2Weight', e).length > 0, 5),
+      'full-HP enemy: extra hit',
+    );
     approx(tagged(h, u, 'ghost2Weight', e)[0].amount, u.s.atk * bb['attack@atk_scale_ex']);
     e.hp = e.s.maxHp * 0.05;
     const n = tagged(h, u, 'ghost2Weight').length;
@@ -954,7 +1252,11 @@ test('归溟幽灵鲨 S3 生存的重压: ATK/HP +, BAT +1 s, hits all blocked; 
 });
 
 test('归溟幽灵鲨 S1/S3: the S2 "HP never below 1" guard does not run under other skills; module PUM-Y substitute HP +20 %', () => {
-  const h = run({ units: [entry('chess_char_5_13_a', 'skchr_ghost2_3', { row: 10, col: 4 })], defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+  const h = run({
+    units: [entry('chess_char_5_13_a', 'skchr_ghost2_3', { row: 10, col: 4 })],
+    defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+    enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+  });
   const u = h.unit('chess_char_5_13_a');
   h.step();
   cast(h, u);
@@ -963,14 +1265,29 @@ test('归溟幽灵鲨 S1/S3: the S2 "HP never below 1" guard does not run under 
   done(h);
   const hx = run({ units: [{ chessId: 'chess_char_5_13_b', row: 10, col: 4 }] });
   const hy = run({ units: [{ chessId: 'chess_char_5_13_b', row: 10, col: 4, moduleId: 'uniequip_003_ghost2' }] });
-  const x = hx.unit('chess_char_5_13_b'), y = hy.unit('chess_char_5_13_b');
-  hx.step(); hy.step();
-  for (const [g, v] of [[hx, x], [hy, y]]) { g.b.dealDamage(null, v, { amount: 1e9, type: 'true' }); g.run(0.5); assert.ok(v.trait.doll); }
+  const x = hx.unit('chess_char_5_13_b'),
+    y = hy.unit('chess_char_5_13_b');
+  hx.step();
+  hy.step();
+  for (const [g, v] of [
+    [hx, x],
+    [hy, y],
+  ]) {
+    g.b.dealDamage(null, v, { amount: 1e9, type: 'true' });
+    g.run(0.5);
+    assert.ok(v.trait.doll);
+  }
   const t2 = tal(y, 1).max_hp;
-  approx(y.s.maxHp / y.base.maxHp, (x.s.maxHp / x.base.maxHp) * (1 + t2 + y.def.traitBb.max_hp) / (1 + t2), 'PUM-Y +20 % substitute HP', 1e-3);
+  approx(
+    y.s.maxHp / y.base.maxHp,
+    ((x.s.maxHp / x.base.maxHp) * (1 + t2 + y.def.traitBb.max_hp)) / (1 + t2),
+    'PUM-Y +20 % substitute HP',
+    1e-3,
+  );
   assert.ok(!y.findBuff('ghost2:module'), 'no PUM-X ATK');
   approx(y.hpRatio, 1, 'full');
-  done(hx); done(hy);
+  done(hx);
+  done(hy);
 });
 
 // =================================================================================================================
@@ -979,13 +1296,25 @@ test('归溟幽灵鲨 S1/S3: the S2 "HP never below 1" guard does not run under 
 test('凛御银灰 S1 周旋的谋略: +10 DP; the waiting op nearest to the eye (cost 16) gets −5 cost and a 50 % max-HP barrier on redeploy', () => {
   for (const id of pair('14')) {
     const h = run({
-      defs: { chess: { t_guard: ally('t_guard', { profession: 'WARRIOR', stats: { cost: 20, respawnTime: 999 } }), t_cheap: ally('t_cheap', { stats: { cost: 8, respawnTime: 999 } }) }, enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [entry(id, 'skchr_svash2_1', { row: 10, col: 4 }), { chessId: 't_guard', row: 12, col: 3 }, { chessId: 't_cheap', row: 12, col: 5 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }], flags: { dpPerSec: 0 },
+      defs: {
+        chess: {
+          t_guard: ally('t_guard', { profession: 'WARRIOR', stats: { cost: 20, respawnTime: 999 } }),
+          t_cheap: ally('t_cheap', { stats: { cost: 8, respawnTime: 999 } }),
+        },
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+      },
+      units: [
+        entry(id, 'skchr_svash2_1', { row: 10, col: 4 }),
+        { chessId: 't_guard', row: 12, col: 3 },
+        { chessId: 't_cheap', row: 12, col: 5 },
+      ],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+      flags: { dpPerSec: 0 },
     });
     const u = sel(h, id, 'skchr_svash2_1');
     const bb = bbOf(u);
-    const g = h.unit('t_guard'), c = h.unit('t_cheap');
+    const g = h.unit('t_guard'),
+      c = h.unit('t_cheap');
     h.step();
     assert.equal(u.mem.eyeCost, 16, 'the S1 eye');
     for (const a of [g, c]) h.b.dealDamage(null, a, { amount: 1e9, type: 'true' });
@@ -1008,8 +1337,11 @@ test('凛御银灰 S1 周旋的谋略 (AUTO): fires as soon as SP is full — no
     const h = run({ units: [entry(id, 'skchr_svash2_1', { row: 10, col: 4 })], flags: { dpPerSec: 0 } });
     const u = sel(h, id, 'skchr_svash2_1');
     assert.equal(u.skill.rule, 'SP_FULL');
-    const due = h.b.time + (u.skill.spCost - u.skill.sp) / u.s.spRecovery;   // 精锐 talents start her with more SP
-    assert.ok(h.runUntil(() => u.skill.activations === 1, 60), `${id}: cast with no enemy on the field`);
+    const due = h.b.time + (u.skill.spCost - u.skill.sp) / u.s.spRecovery; // 精锐 talents start her with more SP
+    assert.ok(
+      h.runUntil(() => u.skill.activations === 1, 60),
+      `${id}: cast with no enemy on the field`,
+    );
     const st = h.hooksOf('skillStart').find((c) => c.unit === u);
     assert.ok(Math.abs(st.t - due) <= 0.05, `${id}: at full SP (${st.t} vs ${due})`);
     done(h);
@@ -1019,14 +1351,30 @@ test('凛御银灰 S1 周旋的谋略 (AUTO): fires as soon as SP is full — no
 test('凛御银灰 S3 变革已至: skill range, line attacks bird_atk_scale × ATK + 脆弱, DP 5/6 then +1 per 2 s, first cast swaps waiting costs', () => {
   for (const id of pair('14')) {
     const h = run({
-      defs: { chess: { t_hi: ally('t_hi', { profession: 'CASTER', stats: { cost: 30, respawnTime: 999 } }), t_lo: ally('t_lo', { stats: { cost: 6, respawnTime: 999 } }) }, enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [entry(id, 'skchr_svash2_3', { row: 10, col: 3 }), { chessId: 't_hi', row: 12, col: 3 }, { chessId: 't_lo', row: 12, col: 5 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 4] }, { key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [9, 5] }], flags: { dpPerSec: 0 },
+      defs: {
+        chess: {
+          t_hi: ally('t_hi', { profession: 'CASTER', stats: { cost: 30, respawnTime: 999 } }),
+          t_lo: ally('t_lo', { stats: { cost: 6, respawnTime: 999 } }),
+        },
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+      },
+      units: [
+        entry(id, 'skchr_svash2_3', { row: 10, col: 3 }),
+        { chessId: 't_hi', row: 12, col: 3 },
+        { chessId: 't_lo', row: 12, col: 5 },
+      ],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 4] },
+        { key: 'enemy_dummy', pos: [10, 6] },
+        { key: 'enemy_dummy', pos: [9, 5] },
+      ],
+      flags: { dpPerSec: 0 },
     });
     const u = sel(h, id, 'skchr_svash2_3');
     const bb = bbOf(u);
     const [e1, e2, e3] = h.b.enemies;
-    const hi = h.unit('t_hi'), lo = h.unit('t_lo');
+    const hi = h.unit('t_hi'),
+      lo = h.unit('t_lo');
     h.step();
     assert.equal(u.mem.eyeCost, 19, 'the S3 eye');
     for (const a of [hi, lo]) h.b.dealDamage(null, a, { amount: 1e9, type: 'true' });
@@ -1039,14 +1387,22 @@ test('凛御银灰 S3 变革已至: skill range, line attacks bird_atk_scale × 
     assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isAttack && c.target === e2).length > 0, 5));
     const hit = dealt(h, u, (c) => c.dmg.isAttack);
     const aid = hit.find((c) => c.target === e2).dmg.attackId;
-    assert.deepEqual(new Set(hit.filter((c) => c.dmg.attackId === aid).map((c) => c.target)), new Set([e1, e2]), 'the line only');
+    assert.deepEqual(
+      new Set(hit.filter((c) => c.dmg.attackId === aid).map((c) => c.target)),
+      new Set([e1, e2]),
+      'the line only',
+    );
     for (const c of hit.filter((c) => c.dmg.attackId === aid)) approx(c.amount, u.s.atk * bb.bird_atk_scale);
     assert.ok(!hit.some((c) => c.target === e3 && c.dmg.attackId === aid));
     const f = e2.buffs.find((b) => (b.status ?? b.key) === 'fragile');
     assert.ok(f, '脆弱');
     approx(e2.s.dmgTakenMul, bb.damage_scale);
     h.run(Math.max(0, t0 + 4.1 - h.b.time));
-    assert.equal(h.b.getPlayer(u.ownerId).dp, bb['svash2_s_3[start_cost].cost'] + 2 * bb['svash2_s_3[cost].cost'], '+1 per 2 s');
+    assert.equal(
+      h.b.getPlayer(u.ownerId).dp,
+      bb['svash2_s_3[start_cost].cost'] + 2 * bb['svash2_s_3[cost].cost'],
+      '+1 per 2 s',
+    );
     // second cast: no second swap
     h.run(60);
     cast(h, u);
@@ -1063,15 +1419,19 @@ test('凛御银灰 S3 变革已至: a wave of flyers alone fires it — the skil
     const h = run({
       defs: { enemies: { enemy_air: dummy('enemy_air', { motion: 'FLY' }) } },
       units: [entry(id, 'skchr_svash2_3', { row: 10, col: 3 })],
-      enemies: [{ key: 'enemy_air', pos: [10, 4] }], flags: { dpPerSec: 0 },
+      enemies: [{ key: 'enemy_air', pos: [10, 4] }],
+      flags: { dpPerSec: 0 },
     });
     const u = sel(h, id, 'skchr_svash2_3');
     const e = h.b.enemies[0];
     assert.equal(u.skill.rule, 'ACTIVE_RANGE');
     assert.equal(u.profile.canHitFly, false, 'a melee PIONEER: his own attacks stay ground-only');
     assert.ok(e.isFlying, 'the only enemy on the field is a flyer');
-    cast(h, u);   // full SP: the skill must open on its own, with no attack to trigger it
-    assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isAttack && c.target === e).length > 0, 5), `${id}: the flyer in the skill range is hit`);
+    cast(h, u); // full SP: the skill must open on its own, with no attack to trigger it
+    assert.ok(
+      h.runUntil(() => dealt(h, u, (c) => c.dmg.isAttack && c.target === e).length > 0, 5),
+      `${id}: the flyer in the skill range is hit`,
+    );
     done(h);
   }
 });
@@ -1082,15 +1442,32 @@ test('凛御银灰 S3 变革已至: a wave of flyers alone fires it — the skil
 test('引星棘刺 S1 度算浪波: an alchemy unit on the lowest-HP ally: DEF +def and 生命回复速度 hp ratio × ATK/s on the 3×3 around it (+3 s 心相)', () => {
   for (const id of pair('15')) {
     const h = run({
-      defs: { chess: { t_low: ally('t_low', { stats: { def: 100 } }), t_near: ally('t_near', { stats: { def: 100 } }), t_far: ally('t_far', { stats: { def: 100 } }) }, enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [entry(id, 'skchr_thorn2_1', { row: 10, col: 3 }), { chessId: 't_low', row: 10, col: 5 }, { chessId: 't_near', row: 11, col: 6 }, { chessId: 't_far', row: 12, col: 9 }],
+      defs: {
+        chess: {
+          t_low: ally('t_low', { stats: { def: 100 } }),
+          t_near: ally('t_near', { stats: { def: 100 } }),
+          t_far: ally('t_far', { stats: { def: 100 } }),
+        },
+        enemies: { enemy_dummy: dummy('enemy_dummy') },
+      },
+      units: [
+        entry(id, 'skchr_thorn2_1', { row: 10, col: 3 }),
+        { chessId: 't_low', row: 10, col: 5 },
+        { chessId: 't_near', row: 11, col: 6 },
+        { chessId: 't_far', row: 12, col: 9 },
+      ],
       enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
     });
     const u = sel(h, id, 'skchr_thorn2_1');
-    const bb = bbOf(u), t0 = tal(u, 0);
-    const low = h.unit('t_low'), near = h.unit('t_near'), far = h.unit('t_far');
+    const bb = bbOf(u),
+      t0 = tal(u, 0);
+    const low = h.unit('t_low'),
+      near = h.unit('t_near'),
+      far = h.unit('t_far');
     h.step();
-    low.hp = low.s.maxHp * 0.3; near.hp = near.s.maxHp * 0.8; far.hp = far.s.maxHp * 0.8;
+    low.hp = low.s.maxHp * 0.3;
+    near.hp = near.s.maxHp * 0.8;
+    far.hp = far.s.maxHp * 0.8;
     cast(h, u);
     const z = u.mem.zones.at(-1);
     assert.deepEqual([z.type, z.r, z.c], ['guard', 10, 5], 'on the lowest-HP ally');
@@ -1099,8 +1476,12 @@ test('引星棘刺 S1 度算浪波: an alchemy unit on the lowest-HP ally: DEF +
     for (const a of [low, near]) assert.equal(a.s.def, 100 + bb.def, a.defId);
     assert.equal(far.s.def, 100);
     // 生命回复速度 (an hpRegen buff per unit, like 锡人 S2), not a heal of hers
-    for (const a of [low, near]) approx(a.buffs.find((b) => b.key === z.key)?.mods.hpRegen, u.s.atk * bb.hp_recovery_per_sec_ratio, a.defId);
-    assert.equal(far.buffs.some((b) => b.key === z.key), false);
+    for (const a of [low, near])
+      approx(a.buffs.find((b) => b.key === z.key)?.mods.hpRegen, u.s.atk * bb.hp_recovery_per_sec_ratio, a.defId);
+    assert.equal(
+      far.buffs.some((b) => b.key === z.key),
+      false,
+    );
     assert.equal(heals(h, u, () => true).length, 0);
     mute(h, u);
     h.run(z.dur);
@@ -1116,10 +1497,15 @@ test('引星棘刺 S1 度算浪波: two alchemy units on one ally add their DEF 
   const [na, el] = pair('15');
   const h = run({
     defs: { chess: { t_low: ally('t_low', { stats: { def: 100 } }) } },
-    units: [entry(na, 'skchr_thorn2_1', { row: 10, col: 3 }), entry(el, 'skchr_thorn2_1', { row: 11, col: 3 }), { chessId: 't_low', row: 10, col: 5 }],
+    units: [
+      entry(na, 'skchr_thorn2_1', { row: 10, col: 3 }),
+      entry(el, 'skchr_thorn2_1', { row: 11, col: 3 }),
+      { chessId: 't_low', row: 10, col: 5 },
+    ],
     enemies: [],
   });
-  const a = sel(h, na, 'skchr_thorn2_1'), b = sel(h, el, 'skchr_thorn2_1');
+  const a = sel(h, na, 'skchr_thorn2_1'),
+    b = sel(h, el, 'skchr_thorn2_1');
   const low = h.unit('t_low');
   h.step();
   low.hp = low.s.maxHp * 0.3;
@@ -1131,9 +1517,13 @@ test('引星棘刺 S1 度算浪波: two alchemy units on one ally add their DEF 
   assert.equal(low.s.def, 100 + bbOf(a).def + bbOf(b).def, '+60 +75');
   assert.ok(low.hp > low.s.maxHp * 0.3, 'and they restore its HP');
   // one unit runs out: the other's DEF stays
-  mute(h, a); mute(h, b);
+  mute(h, a);
+  mute(h, b);
   h.run(Math.max(0, za.dur - za.t) + 0.6);
-  assert.ok(!a.mem.zones.includes(za) && b.mem.zones.includes(zb), 'the elite\'s unit (7 s) outlasts the normal one (6 s)');
+  assert.ok(
+    !a.mem.zones.includes(za) && b.mem.zones.includes(zb),
+    "the elite's unit (7 s) outlasts the normal one (6 s)",
+  );
   assert.equal(low.s.def, 100 + bbOf(b).def, 'its DEF stays alone');
   h.run(zb.dur);
   assert.equal(low.s.def, 100, 'no DEF bonus afterwards');
@@ -1145,22 +1535,32 @@ test('引星棘刺 S1 度算浪波: at an HP-ratio tie the unit goes to the late
     const h = run({
       defs: { chess: { t_first: ally('t_first'), t_last: ally('t_last') } },
       // t_first stands nearer to her, t_last deploys after it (until 0.2.2 a tie went to more blocking, then the nearer)
-      units: [entry(id, 'skchr_thorn2_1', { row: 10, col: 3 }), { chessId: 't_first', row: 11, col: 4 }, { chessId: 't_last', row: 9, col: 5 }],
+      units: [
+        entry(id, 'skchr_thorn2_1', { row: 10, col: 3 }),
+        { chessId: 't_first', row: 11, col: 4 },
+        { chessId: 't_last', row: 9, col: 5 },
+      ],
       enemies: [],
     });
     const u = sel(h, id, 'skchr_thorn2_1');
-    const first = h.unit('t_first'), last = h.unit('t_last');
+    const first = h.unit('t_first'),
+      last = h.unit('t_last');
     h.step();
     assert.ok(last.deploySeq > first.deploySeq, 't_last is the later deployment');
-    first.hp = first.s.maxHp * 0.5; last.hp = last.s.maxHp * 0.5;
+    first.hp = first.s.maxHp * 0.5;
+    last.hp = last.s.maxHp * 0.5;
     cast(h, u);
     const z = u.mem.zones.find((x) => x.type === 'guard');
     assert.deepEqual([z.r, z.c], [9, 5], 'the latest deployed of the two at 50 %');
     // the lowest ratio still comes first
-    last.hp = last.s.maxHp; first.hp = first.s.maxHp * 0.4;
+    last.hp = last.s.maxHp;
+    first.hp = first.s.maxHp * 0.4;
     const n0 = u.skill.activations;
     u.skill.gainSp(1000);
-    assert.ok(h.runUntil(() => u.skill.activations > n0, 15), 'cast again');
+    assert.ok(
+      h.runUntil(() => u.skill.activations > n0, 15),
+      'cast again',
+    );
     const z2 = u.mem.zones.filter((x) => x.type === 'guard').at(-1);
     assert.deepEqual([z2.r, z2.c], [11, 4], 'a lower ratio beats a later deployment');
     done(h);
@@ -1179,7 +1579,10 @@ test('引星棘刺 S1 度算浪波 (AUTO): fires as soon as its SP is full, no e
     assert.equal(h.b.enemies.length, 0, 'no enemy on the field');
     const need = u.skill.spCost - u.skill.sp;
     h.run(need + 0.5);
-    assert.ok((u.mem.zones || []).some((z) => z.type === 'guard'), `cast within ${need.toFixed(1)} s of SP filling, no enemy around`);
+    assert.ok(
+      (u.mem.zones || []).some((z) => z.type === 'guard'),
+      `cast within ${need.toFixed(1)} s of SP filling, no enemy around`,
+    );
     done(h);
   }
 });
@@ -1188,21 +1591,47 @@ test('引星棘刺 S3 “我的海疆”: passive skill range; alchemy units on 
   for (const id of pair('15')) {
     const h = run({
       defs: {
-        chess: { t_b0: ally('t_b0', { stats: { blockCnt: 0 } }), t_b1: ally('t_b1', { stats: { blockCnt: 1 } }), t_b2: ally('t_b2', { stats: { blockCnt: 2 } }), t_b3: ally('t_b3', { stats: { blockCnt: 3 } }) },
-        enemies: { enemy_dummy: dummy('enemy_dummy', { atk: 100, def: 100 }), enemy_res: dummy('enemy_res', { res: 50 }) },
+        chess: {
+          t_b0: ally('t_b0', { stats: { blockCnt: 0 } }),
+          t_b1: ally('t_b1', { stats: { blockCnt: 1 } }),
+          t_b2: ally('t_b2', { stats: { blockCnt: 2 } }),
+          t_b3: ally('t_b3', { stats: { blockCnt: 3 } }),
+        },
+        enemies: {
+          enemy_dummy: dummy('enemy_dummy', { atk: 100, def: 100 }),
+          enemy_res: dummy('enemy_res', { res: 50 }),
+        },
       },
-      units: [entry(id, 'skchr_thorn2_3', { row: 10, col: 3 }), { chessId: 't_b0', row: 12, col: 8 }, { chessId: 't_b1', row: 12, col: 9 }, { chessId: 't_b2', row: 9, col: 9 }, { chessId: 't_b3', row: 9, col: 5 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 7] }, { key: 'enemy_dummy', pos: [11, 9] }, { key: 'enemy_dummy', pos: [9, 7] }, { key: 'enemy_res', pos: [12, 7] }],
+      units: [
+        entry(id, 'skchr_thorn2_3', { row: 10, col: 3 }),
+        { chessId: 't_b0', row: 12, col: 8 },
+        { chessId: 't_b1', row: 12, col: 9 },
+        { chessId: 't_b2', row: 9, col: 9 },
+        { chessId: 't_b3', row: 9, col: 5 },
+      ],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 7] },
+        { key: 'enemy_dummy', pos: [11, 9] },
+        { key: 'enemy_dummy', pos: [9, 7] },
+        { key: 'enemy_res', pos: [12, 7] },
+      ],
     });
     const u = sel(h, id, 'skchr_thorn2_3');
     const bb = bbOf(u);
     const [e1, e2, e3, er] = h.b.enemies;
     h.step();
-    assert.ok(u.rangeKeySet.has(10 * COLS + 7) && u.baseRangeKeys.includes(10 * COLS + 7), 'passive: the skill range is her range (and trigger range)');
+    assert.ok(
+      u.rangeKeySet.has(10 * COLS + 7) && u.baseRangeKeys.includes(10 * COLS + 7),
+      'passive: the skill range is her range (and trigger range)',
+    );
     cast(h, u);
     const anchors = u.mem.zones.map((z) => z.anchor.defId).sort();
     const ownBlk = u.s.blockCnt;
-    assert.deepEqual(anchors, (ownBlk <= 1 ? [u.defId, 't_b0', 't_b1'] : ['t_b0', 't_b1', 't_b2']).sort(), 'the 3 lowest block counts');
+    assert.deepEqual(
+      anchors,
+      (ownBlk <= 1 ? [u.defId, 't_b0', 't_b1'] : ['t_b0', 't_b1', 't_b2']).sort(),
+      'the 3 lowest block counts',
+    );
     h.run(0.6);
     const b = e2.findBuff('thorn2:sea');
     assert.ok(b, 'around t_b0 / t_b1');
@@ -1231,9 +1660,17 @@ test('引星棘刺 S3 “我的海疆”: passive skill range; alchemy units on 
 
 test('山 S1 左勾扫拳: next attack atk_scale × ATK on 2 enemies (×1.6 巨力重拳 crits allowed)', () => {
   for (const id of pair('17')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_f12yin_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }, { key: 'enemy_dummy', pos: [10, 4] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_f12yin_1', { row: 10, col: 4 })],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 5] },
+        { key: 'enemy_dummy', pos: [10, 4] },
+      ],
+    });
     const u = sel(h, id, 'skchr_f12yin_1');
-    const bb = bbOf(u), t0 = tal(u, 0);
+    const bb = bbOf(u),
+      t0 = tal(u, 0);
     h.step();
     cast(h, u);
     assert.ok(h.runUntil(() => attacks(h, u, (c) => c.isSkill).length > 0, 5));
@@ -1252,26 +1689,37 @@ test('山 S3 震地碎岩击: BAT +0.7 s, ATK +, double hits on up to 3 enemies,
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy', { mass: 0 }) } },
       units: [entry(id, 'skchr_f12yin_3', { row: 10, col: 5 })],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [9, 5] }, { key: 'enemy_dummy', pos: [11, 5] }, { key: 'enemy_dummy', pos: [10, 4] }],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 6] },
+        { key: 'enemy_dummy', pos: [9, 5] },
+        { key: 'enemy_dummy', pos: [11, 5] },
+        { key: 'enemy_dummy', pos: [10, 4] },
+      ],
     });
     const u = sel(h, id, 'skchr_f12yin_3');
-    const bb = bbOf(u), t0 = tal(u, 0);
+    const bb = bbOf(u),
+      t0 = tal(u, 0);
     h.step();
     const probs = [];
     const chance = h.b.rng.chance.bind(h.b.rng);
-    h.b.rng.chance = (p) => { probs.push(p); return chance(p); };
+    h.b.rng.chance = (p) => {
+      probs.push(p);
+      return chance(p);
+    };
     h.run(2);
-    const atk0 = u.s.atk, iv0 = u.s.interval;
+    const atk0 = u.s.atk,
+      iv0 = u.s.interval;
     assert.ok(probs.includes(t0.prob), 'plain chance before');
     probs.length = 0;
     const pos0 = h.b.enemies.map((e) => [e.x, e.y]);
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
-    approx(u.s.interval, iv0 * (u.base.bat + bb.base_attack_time) / u.base.bat);
+    approx(u.s.interval, (iv0 * (u.base.bat + bb.base_attack_time)) / u.base.bat);
     assert.ok(h.runUntil(() => attacks(h, u, (c) => c.isSkill).length > 0, 5));
     const a = attacks(h, u, (c) => c.isSkill)[0];
     assert.equal(a.targets.length, bb['attack@max_target']);
-    for (const t of a.targets) assert.equal(dealt(h, u, (c) => c.target === t && c.dmg.isSkill).length, 2, 'double hit');
+    for (const t of a.targets)
+      assert.equal(dealt(h, u, (c) => c.target === t && c.dmg.isSkill).length, 2, 'double hit');
     const moved = h.b.enemies.filter((e, i) => Math.hypot(e.x - pos0[i][0], e.y - pos0[i][1]) > 0.4);
     assert.equal(moved.length, bb['attack@max_target'], 'pushed');
     assert.ok(probs.length && probs.every((p) => p === bb['talent@prob']), `talent@prob ${probs}`);
@@ -1293,9 +1741,14 @@ test('山 module FGT-X (夜深人静): an own 15 % physical dodge on top of 强�
 
 test('玛恩纳 S1 未声张的怒火 (SEARCH): cast once an enemy is inside his initial range, not before; attacks attack@atk_scale × ATK (×1.1 游侠), DEF +', () => {
   for (const id of pair('19')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_mlynar_1', { row: 10, col: 3 })], enemies: [{ key: 'enemy_dummy', pos: [12, 9] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_mlynar_1', { row: 10, col: 3 })],
+      enemies: [{ key: 'enemy_dummy', pos: [12, 9] }],
+    });
     const u = sel(h, id, 'skchr_mlynar_1');
-    const bb = bbOf(u), t0 = tal(u, 0);
+    const bb = bbOf(u),
+      t0 = tal(u, 0);
     h.step();
     const def0 = u.s.def;
     // research 03 Addendum C1 (BWIKI): "解放者/阵法术师子职业干员 技能1，初始攻击范围内出现敌人后自动释放"
@@ -1303,11 +1756,17 @@ test('玛恩纳 S1 未声张的怒火 (SEARCH): cast once an enemy is inside his
     h.run(2);
     assert.equal(u.skill.activations, 0, `${id}: an enemy elsewhere on the field does not trigger SEARCH`);
     const e = h.spawn('enemy_dummy', { pos: [10, 4] });
-    assert.ok(h.runUntil(() => u.skill.activations > 0, 1), `${id}: cast once an enemy is in range`);
+    assert.ok(
+      h.runUntil(() => u.skill.activations > 0, 1),
+      `${id}: cast once an enemy is in range`,
+    );
     assert.equal(h.hooksOf('skillStart').find((c) => c.unit === u).reason, 'SEARCH');
     approx(u.s.def, def0 * (1 + bb.def));
     assert.ok(h.runUntil(() => dealt(h, u, (c) => c.target === e && c.dmg.isAttack).length > 0, 5));
-    approx(dealt(h, u, (c) => c.target === e && c.dmg.isAttack)[0].amount, u.s.atk * bb['attack@atk_scale'] * t0.atk_scale_base);
+    approx(
+      dealt(h, u, (c) => c.target === e && c.dmg.isAttack)[0].amount,
+      u.s.atk * bb['attack@atk_scale'] * t0.atk_scale_base,
+    );
     done(h);
   }
 });
@@ -1317,24 +1776,34 @@ test('玛恩纳 S2 未宽解的悲哀: skill range, BAT +0.3 s, double hits at a
     for (const kill of [true, false]) {
       const h = run({
         defs: { enemies: { enemy_dummy: dummy('enemy_dummy'), enemy_weak: dummy('enemy_weak', { hp: 10 }) } },
-        units: [entry(id, 'skchr_mlynar_2', { row: 10, col: 3 })], enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
+        units: [entry(id, 'skchr_mlynar_2', { row: 10, col: 3 })],
+        enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
       });
       const u = sel(h, id, 'skchr_mlynar_2');
-      const bb = bbOf(u), t0 = tal(u, 0);
+      const bb = bbOf(u),
+        t0 = tal(u, 0);
       h.run(10);
       const iv0 = u.s.interval;
       cast(h, u);
       const ramp = u.trait.ramp;
       assert.ok(ramp > 0);
-      approx(u.s.interval, iv0 * (u.base.bat + bb.base_attack_time) / u.base.bat);
+      approx(u.s.interval, (iv0 * (u.base.bat + bb.base_attack_time)) / u.base.bat);
       assert.ok(u.rangeKeySet.has(10 * COLS + 5), 'skill range (2 ahead)');
       assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isAttack).length >= 2, 5));
       const hits = dealt(h, u, (c) => c.dmg.isAttack);
       assert.equal(hits.filter((c) => c.dmg.attackId === hits[0].dmg.attackId).length, 2, '二连击');
       approx(hits[0].amount, u.s.atk * bb['attack@atk_scale'] * t0.atk_scale_base);
-      if (kill) { const e = h.b.enemies[0]; e.hp = 1; assert.ok(h.runUntil(() => !e.alive, 5), 'killed during the skill'); }
+      if (kill) {
+        const e = h.b.enemies[0];
+        e.hp = 1;
+        assert.ok(
+          h.runUntil(() => !e.alive, 5),
+          'killed during the skill',
+        );
+      }
       assert.ok(h.runUntil(() => !u.skill.active, 30));
-      if (kill) approx(u.trait.ramp, ramp, 'kept'); else assert.equal(u.trait.ramp, 0, 'reset');
+      if (kill) approx(u.trait.ramp, ramp, 'kept');
+      else assert.equal(u.trait.ramp, 0, 'reset');
       done(h);
     }
   }
@@ -1345,13 +1814,23 @@ test('玛恩纳 S2 未宽解的悲哀: skill range, BAT +0.3 s, double hits at a
 
 test('安洁莉娜 S1 秘杖·速充模式: she attacks without the skill (attack SP), then ATK +', () => {
   for (const id of pair('20')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_aglina_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_aglina_1', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skchr_aglina_1');
     const bb = bbOf(u);
     h.step();
-    assert.ok(h.runUntil(() => dealt(h, u, (c) => c.dmg.isAttack && !c.dmg.isSkill).length > 0, 5), 'plain attacks off-skill');
+    assert.ok(
+      h.runUntil(() => dealt(h, u, (c) => c.dmg.isAttack && !c.dmg.isSkill).length > 0, 5),
+      'plain attacks off-skill',
+    );
     const atk0 = u.s.atk;
-    assert.ok(h.runUntil(() => u.skill.active, 60), 'attack SP fills');
+    assert.ok(
+      h.runUntil(() => u.skill.active, 60),
+      'attack SP fills',
+    );
     approx(u.s.atk, atk0 * (1 + bb.atk));
     done(h);
   }
@@ -1359,7 +1838,11 @@ test('安洁莉娜 S1 秘杖·速充模式: she attacks without the skill (attac
 
 test('安洁莉娜 S2 秘杖·微粒模式 (SEARCH): no attack off-skill; interval ×base_attack_time, each attack damage_scale × ATK arts', () => {
   for (const id of pair('20')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_aglina_2', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_aglina_2', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skchr_aglina_2');
     const bb = bbOf(u);
     h.run(2);
@@ -1374,7 +1857,10 @@ test('安洁莉娜 S2 秘杖·微粒模式 (SEARCH): no attack off-skill; interv
 });
 
 test('安洁莉娜 module DEC-X (实验用反重力模块): SP +0.2/s with an enemy in range', () => {
-  const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [{ chessId: 'chess_char_5_20_b', row: 10, col: 4, moduleId: 'uniequip_003_aglina' }] });
+  const h = run({
+    defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+    units: [{ chessId: 'chess_char_5_20_b', row: 10, col: 4, moduleId: 'uniequip_003_aglina' }],
+  });
   const u = h.unit('chess_char_5_20_b');
   h.run(0.5);
   assert.equal(u.s.spRecovery, u.base.spRecovery);
@@ -1389,11 +1875,16 @@ test('安洁莉娜 module DEC-X (实验用反重力模块): SP +0.2/s with an en
 
 test('寒檀 S1 迅捷打击·γ型: ATK +, ASPD + for the duration', () => {
   for (const id of pair('21')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skcom_quickattack[3]', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skcom_quickattack[3]', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    });
     const u = sel(h, id, 'skcom_quickattack[3]');
     const bb = bbOf(u);
     h.step();
-    const atk0 = u.s.atk, aspd0 = u.s.aspd;
+    const atk0 = u.s.atk,
+      aspd0 = u.s.aspd;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
     assert.equal(u.s.aspd, aspd0 + bb.attack_speed);
@@ -1408,38 +1899,73 @@ test('寒檀 S1 迅捷打击·γ型: ATK +, ASPD + for the duration', () => {
 
 test('妮芙 S1 笞心击: ATK +; attacks add 10 % 凋亡 and, on a bursting target, extra_ep_damage_scale × ATK elemental', () => {
   for (const id of pair('22')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_nymph_1', { row: 10, col: 4 })], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_nymph_1', { row: 10, col: 4 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
+    });
     const u = sel(h, id, 'skchr_nymph_1');
-    const bb = bbOf(u), tb = u.def.traitBb;
+    const bb = bbOf(u),
+      tb = u.def.traitBb;
     const e = h.b.enemies[0];
     h.step();
     const atk0 = u.s.atk;
     cast(h, u);
     approx(u.s.atk, atk0 * (1 + bb.atk));
-    assert.ok(h.runUntil(() => during(h, u, dealt(h, u, (c) => c.dmg.isAttack && c.type === 'arts')).length > 0, 5));
-    const hit = during(h, u, dealt(h, u, (c) => c.dmg.isAttack && c.type === 'arts'))[0];
+    assert.ok(
+      h.runUntil(
+        () =>
+          during(
+            h,
+            u,
+            dealt(h, u, (c) => c.dmg.isAttack && c.type === 'arts'),
+          ).length > 0,
+        5,
+      ),
+    );
+    const hit = during(
+      h,
+      u,
+      dealt(h, u, (c) => c.dmg.isAttack && c.type === 'arts'),
+    )[0];
     const ep = dealt(h, u, (c) => c.type === 'element' && c.t === hit.t);
     assert.ok(ep.length > 0, '凋亡损伤');
     approx(ep[0].amount, hit.amount * bb['attack@ep_damage_ratio']);
     assert.equal(tagged(h, u, 'nymphLash').length, 0, 'no burst yet');
     h.b.dealDamage(null, e, { type: 'element', element: 'apoptosis', amount: 5000 });
     assert.ok(h.runUntil(() => tagged(h, u, 'nymphLash', e).length > 0, 5));
-    approx(tagged(h, u, 'nymphLash', e)[0].amount, u.s.atk * bb['attack@extra_ep_damage_scale'] * (tb.damage_scale ?? 1), 'extra (× PRI-X on the elite)');
+    approx(
+      tagged(h, u, 'nymphLash', e)[0].amount,
+      u.s.atk * bb['attack@extra_ep_damage_scale'] * (tb.damage_scale ?? 1),
+      'extra (× PRI-X on the elite)',
+    );
     done(h);
   }
 });
 
 test('妮芙 S3 心防溃决: skill range, ATK/ASPD +, 2 targets; attacks on a bursting target are elemental damage', () => {
   for (const id of pair('22')) {
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy', { res: 50 }) } }, units: [entry(id, 'skchr_nymph_3', { row: 10, col: 3 })], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [9, 5] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy', { res: 50 }) } },
+      units: [entry(id, 'skchr_nymph_3', { row: 10, col: 3 })],
+      enemies: [
+        { key: 'enemy_dummy', pos: [10, 6] },
+        { key: 'enemy_dummy', pos: [9, 5] },
+      ],
+    });
     const u = sel(h, id, 'skchr_nymph_3');
-    const bb = bbOf(u), tb = u.def.traitBb;
+    const bb = bbOf(u),
+      tb = u.def.traitBb;
     const [e1, e2] = h.b.enemies;
     h.step();
     h.b.dealDamage(null, e1, { type: 'element', element: 'apoptosis', amount: 5000 });
     const aspd0 = u.s.aspd;
     cast(h, u);
-    approx(u.s.atk, u.base.atk * (1 + bb.atk + (u.findBuff('nymph:key')?.stacks ?? 0) * tal(u, 1).atk), 'ATK + (with the 窥心钥 stack of that burst)');
+    approx(
+      u.s.atk,
+      u.base.atk * (1 + bb.atk + (u.findBuff('nymph:key')?.stacks ?? 0) * tal(u, 1).atk),
+      'ATK + (with the 窥心钥 stack of that burst)',
+    );
     assert.equal(u.s.aspd, aspd0 + bb.attack_speed);
     assert.ok(u.rangeKeySet.has(10 * COLS + 6), 'skill range');
     assert.ok(h.runUntil(() => attacks(h, u, (c) => c.isSkill).length > 0, 5));
@@ -1449,7 +1975,11 @@ test('妮芙 S3 心防溃决: skill range, ATK/ASPD +, 2 targets; attacks on a b
     assert.equal(b1.type, 'elemental', 'burst target: elemental');
     const n2 = dealt(h, u, (c) => c.target === e2 && c.dmg.attackId === b1.dmg.attackId)[0];
     assert.equal(n2.type, 'arts');
-    approx(b1.amount, 2 * n2.amount * bb['attack@split_atk_scale'] * (tb.damage_scale ?? 1), 'elemental ignores RES 50 (× PRI-X on the elite)');
+    approx(
+      b1.amount,
+      2 * n2.amount * bb['attack@split_atk_scale'] * (tb.damage_scale ?? 1),
+      'elemental ignores RES 50 (× PRI-X on the elite)',
+    );
     done(h);
   }
 });
@@ -1461,14 +1991,20 @@ test('录武官 S1 触类旁通 (charges): the next heal restores heal_scale × 
   for (const id of pair('23')) {
     const h = run({
       defs: { chess: { t_a: ally('t_a'), t_b: ally('t_b') } },
-      units: [entry(id, 'skchr_reckpr_1', { row: 10, col: 3 }), { chessId: 't_a', row: 10, col: 4 }, { chessId: 't_b', row: 10, col: 5 }],
+      units: [
+        entry(id, 'skchr_reckpr_1', { row: 10, col: 3 }),
+        { chessId: 't_a', row: 10, col: 4 },
+        { chessId: 't_b', row: 10, col: 5 },
+      ],
     });
     const u = sel(h, id, 'skchr_reckpr_1');
     const bb = bbOf(u);
-    const a = h.unit('t_a'), b = h.unit('t_b');
+    const a = h.unit('t_a'),
+      b = h.unit('t_b');
     h.step();
     assert.equal(u.skill.maxCharges, rec(id, 'skchr_reckpr_1').maxChargeTime);
-    a.hp = a.s.maxHp * 0.6; b.hp = b.s.maxHp * 0.7;
+    a.hp = a.s.maxHp * 0.6;
+    b.hp = b.s.maxHp * 0.7;
     u.skill.gainSp(1000);
     assert.ok(h.runUntil(() => attacks(h, u, (c) => c.isSkill).length > 0, 5));
     const at = attacks(h, u, (c) => c.isSkill)[0];
@@ -1485,15 +2021,22 @@ test('module "none": 缇缇 heals 50 % (not 60 %), 乌尔比安 no healing ×1.2
   const h = run({
     defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_a: ally('t_a') } },
     units: [
-      { chessId: 'chess_char_5_02_b', row: 9, col: 3, moduleId: 'none' }, { chessId: 'chess_char_5_05_b', row: 9, col: 4, moduleId: 'none' },
-      { chessId: 'chess_char_5_15_b', row: 10, col: 3, moduleId: 'none' }, { chessId: 'chess_char_5_19_b', row: 10, col: 4, moduleId: 'none' },
-      { chessId: 'chess_char_5_21_b', row: 11, col: 3, moduleId: 'none' }, { chessId: 'chess_char_5_23_b', row: 11, col: 4, moduleId: 'none' },
+      { chessId: 'chess_char_5_02_b', row: 9, col: 3, moduleId: 'none' },
+      { chessId: 'chess_char_5_05_b', row: 9, col: 4, moduleId: 'none' },
+      { chessId: 'chess_char_5_15_b', row: 10, col: 3, moduleId: 'none' },
+      { chessId: 'chess_char_5_19_b', row: 10, col: 4, moduleId: 'none' },
+      { chessId: 'chess_char_5_21_b', row: 11, col: 3, moduleId: 'none' },
+      { chessId: 'chess_char_5_23_b', row: 11, col: 4, moduleId: 'none' },
       { chessId: 't_a', row: 12, col: 9 },
     ],
     enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
   });
-  const titi = h.unit('chess_char_5_02_b'), ulpia = h.unit('chess_char_5_05_b'), thorn = h.unit('chess_char_5_15_b');
-  const mly = h.unit('chess_char_5_19_b'), sntlla = h.unit('chess_char_5_21_b'), reck = h.unit('chess_char_5_23_b');
+  const titi = h.unit('chess_char_5_02_b'),
+    ulpia = h.unit('chess_char_5_05_b'),
+    thorn = h.unit('chess_char_5_15_b');
+  const mly = h.unit('chess_char_5_19_b'),
+    sntlla = h.unit('chess_char_5_21_b'),
+    reck = h.unit('chess_char_5_23_b');
   assert.equal(titi.profile.healRatio, 0.5);
   assert.equal(ulpia.s.healingTakenMul, 1);
   assert.equal(mly.trait.ramp, 0, 'no init_atk');
@@ -1510,12 +2053,25 @@ test('module "none": 缇缇 heals 50 % (not 60 %), 乌尔比安 no healing ×1.2
 
 test('default-skill machinery stays with the default skill: 圣约送葬人 S1 never dodges, 缇缇 S1 has no sleep guard, 玛恩纳 S1 adds no Kazimierz mark', () => {
   const h = run({
-    defs: { enemies: { enemy_hitter: dummy('enemy_hitter', { atk: 300, bat: 0.5 }) }, chess: { t_a: ally('t_a'), t_kaz: ally('t_kaz', { bonds: ['kazimierzShip'], stats: { atk: 500 } }) } },
-    units: [entry('chess_char_5_01_a', 'skchr_excu2_1', { row: 9, col: 5 }), entry('chess_char_5_02_a', 'skchr_titi_1', { row: 10, col: 3 }), { chessId: 't_a', row: 10, col: 4 },
-      entry('chess_char_5_19_a', 'skchr_mlynar_1', { row: 12, col: 5 }), { chessId: 't_kaz', row: 12, col: 4 }],
-    enemies: [{ key: 'enemy_hitter', pos: [9, 5] }, { key: 'enemy_hitter', pos: [12, 5] }],
+    defs: {
+      enemies: { enemy_hitter: dummy('enemy_hitter', { atk: 300, bat: 0.5 }) },
+      chess: { t_a: ally('t_a'), t_kaz: ally('t_kaz', { bonds: ['kazimierzShip'], stats: { atk: 500 } }) },
+    },
+    units: [
+      entry('chess_char_5_01_a', 'skchr_excu2_1', { row: 9, col: 5 }),
+      entry('chess_char_5_02_a', 'skchr_titi_1', { row: 10, col: 3 }),
+      { chessId: 't_a', row: 10, col: 4 },
+      entry('chess_char_5_19_a', 'skchr_mlynar_1', { row: 12, col: 5 }),
+      { chessId: 't_kaz', row: 12, col: 4 },
+    ],
+    enemies: [
+      { key: 'enemy_hitter', pos: [9, 5] },
+      { key: 'enemy_hitter', pos: [12, 5] },
+    ],
   });
-  const ex = h.unit('chess_char_5_01_a'), ti = h.unit('chess_char_5_02_a'), ml = h.unit('chess_char_5_19_a');
+  const ex = h.unit('chess_char_5_01_a'),
+    ti = h.unit('chess_char_5_02_a'),
+    ml = h.unit('chess_char_5_19_a');
   for (const u of [ex, ti, ml]) u.skill.gainSp(1000);
   h.run(3);
   assert.ok(ex.skill.activations > 0 && ti.skill.activations > 0 && ml.skill.activations > 0);
@@ -1535,7 +2091,11 @@ test('号角 S1 / 塞雷娅 S1 (自动触发, elite: 2 charges): hits never arm 
   // 号角 S1: the data rule DEFAULT — each charge is cast with one of her attacks (hits taken do nothing)
   {
     const id = 'chess_char_5_08_b';
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } }, units: [entry(id, 'skchr_horn_1', { row: 10, col: 2 })], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
+      units: [entry(id, 'skchr_horn_1', { row: 10, col: 2 })],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
+    });
     const u = sel(h, id, 'skchr_horn_1');
     const e = h.b.enemies[0];
     const starts = () => h.hooksOf('skillStart').filter((c) => c.unit === u);
@@ -1545,7 +2105,10 @@ test('号角 S1 / 塞雷娅 S1 (自动触发, elite: 2 charges): hits never arm 
     assert.equal(u.skill.charges, 2, `${id}: 2 charges`);
     for (let i = 0; i < 3; i++) h.b.dealDamage(e, u, { amount: 10, type: 'phys' });
     assert.equal(starts().length, 0, 'hits do not arm it');
-    assert.ok(h.runUntil(() => starts().length >= 2, 15), 'both charges are cast');
+    assert.ok(
+      h.runUntil(() => starts().length >= 2, 15),
+      'both charges are cast',
+    );
     const shots = h.hooksOf('attack').filter((c) => c.attacker === u && c.isSkill);
     assert.equal(new Set(shots.slice(0, 2).map((c) => c.t)).size, 2, 'one charge per attack');
     done(h);
@@ -1553,9 +2116,15 @@ test('号角 S1 / 塞雷娅 S1 (自动触发, elite: 2 charges): hits never arm 
   // 塞雷娅 S1: DEFAULT + an ally of the area at ≤ half HP — each charge replaces one of her attacks (no heal mode waits)
   {
     const id = 'chess_char_5_11_b';
-    const h = run({ defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_low: ally('t_low'), t_low2: ally('t_low2') } },
-      units: [entry(id, 'skchr_demkni_1', { row: 10, col: 4 }), { chessId: 't_low', row: 11, col: 4 }, { chessId: 't_low2', row: 9, col: 4 }],
-      enemies: [{ key: 'enemy_dummy', pos: [10, 4] }] });
+    const h = run({
+      defs: { enemies: { enemy_dummy: dummy('enemy_dummy') }, chess: { t_low: ally('t_low'), t_low2: ally('t_low2') } },
+      units: [
+        entry(id, 'skchr_demkni_1', { row: 10, col: 4 }),
+        { chessId: 't_low', row: 11, col: 4 },
+        { chessId: 't_low2', row: 9, col: 4 },
+      ],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 4] }],
+    });
     const u = sel(h, id, 'skchr_demkni_1');
     const e = h.b.enemies[0];
     const starts = () => h.hooksOf('skillStart').filter((c) => c.unit === u).length;
@@ -1568,10 +2137,16 @@ test('号角 S1 / 塞雷娅 S1 (自动触发, elite: 2 charges): hits never arm 
     for (let i = 0; i < 3; i++) h.b.dealDamage(e, u, { amount: 10, type: 'phys' });
     h.run(1);
     assert.equal(starts(), 0, 'hits do not arm it, nor does the injured ally alone: it waits for her attack');
-    assert.ok(h.runUntil(() => starts() === 1, 2), 'her attack casts one charge');
+    assert.ok(
+      h.runUntil(() => starts() === 1, 2),
+      'her attack casts one charge',
+    );
     assert.ok(!u.skill.pending, 'and is the heal');
     assert.equal(u.skill.charges, 1, 'the second charge stays stored');
-    assert.ok(h.runUntil(() => starts() === 2, 5), 'her next attack heals the other one');
+    assert.ok(
+      h.runUntil(() => starts() === 2, 5),
+      'her next attack heals the other one',
+    );
     assert.equal(heals(h, u).length, 2);
     assert.notEqual(heals(h, u)[0].target, heals(h, u)[1].target);
     assert.ok(!u.skill.pending);
@@ -1585,16 +2160,24 @@ test('号角 S1 / 塞雷娅 S1 (自动触发, elite: 2 charges): hits never arm 
 });
 
 test('圣约送葬人 module REA-Y: the reaper heal stays the base 50 per enemy hit (the module trait "value" 12 is display-only: the ASPD text); REA-X 60, none 50', () => {
-  for (const [moduleId, want] of [['uniequip_003_excu2', 50], ['uniequip_002_excu2', 60], ['none', 50]]) {
+  for (const [moduleId, want] of [
+    ['uniequip_003_excu2', 50],
+    ['uniequip_002_excu2', 60],
+    ['none', 50],
+  ]) {
     const h = run({
       defs: { enemies: { enemy_dummy: dummy('enemy_dummy') } },
-      units: [{ chessId: 'chess_char_5_01_b', row: 10, col: 4, moduleId }], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+      units: [{ chessId: 'chess_char_5_01_b', row: 10, col: 4, moduleId }],
+      enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
     });
     const u = h.unit('chess_char_5_01_b');
     assert.equal(u.profile.selfHeal, want, moduleId);
     mute(h, u);
     u.hp = u.s.maxHp / 2;
-    assert.ok(h.runUntil(() => heals(h, u, (c) => c.target === u).length > 0, 5), moduleId);
+    assert.ok(
+      h.runUntil(() => heals(h, u, (c) => c.target === u).length > 0, 5),
+      moduleId,
+    );
     approx(heals(h, u, (c) => c.target === u)[0].amount, want, `${moduleId}: one enemy hit`);
     done(h);
   }

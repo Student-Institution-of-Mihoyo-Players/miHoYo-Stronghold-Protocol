@@ -29,9 +29,27 @@ import { BoardGravityLens } from '../fx/gravityLens.js';
 import { buildBoard, objToBoard, boxProjectUV, ROWS, COLS, DEVICE_H, AREAS } from './layout.js';
 import { surfaceUV } from './atlas.js';
 import {
-  focusUniforms, makeTexture, boardMaterial, glassMaterial, decalMaterial, pipeMaterial, unlitMaterial, gateMaterial, glowMaterial,
-  waterMaterial, mireMaterial, infectionMaterial, smogMaterial, duelGrassMaterial, dashTexture, environmentMap, sceneMaterial, sceneWaterDecalMaterial,
-  sceneEnvTexture, applyWaterMaterial, trapMaterial,
+  focusUniforms,
+  makeTexture,
+  boardMaterial,
+  glassMaterial,
+  decalMaterial,
+  pipeMaterial,
+  unlitMaterial,
+  gateMaterial,
+  glowMaterial,
+  waterMaterial,
+  mireMaterial,
+  infectionMaterial,
+  smogMaterial,
+  duelGrassMaterial,
+  dashTexture,
+  environmentMap,
+  sceneMaterial,
+  sceneWaterDecalMaterial,
+  sceneEnvTexture,
+  applyWaterMaterial,
+  trapMaterial,
 } from './materials.js';
 import { syncThreeCamera } from '../projection.js';
 import { mergeSceneChunks, sceneMaterialKey, sceneWaterInfo, isSceneWater } from './load.js';
@@ -91,40 +109,66 @@ export function gatePulse(t, [from, mid] = GATE_TINT.start.alpha) {
 export function sceneGroupVisible(rect, areas, group = '') {
   if (group === 'inactive') return false;
   if (!Array.isArray(rect) || rect.length < 4) return true;
-  const cx = (rect[0] + rect[2]) / 2, cy = (rect[1] + rect[3]) / 2;
+  const cx = (rect[0] + rect[2]) / 2,
+    cy = (rect[1] + rect[3]) / 2;
   return (areas || []).some((a) => cx >= a.c0 - 0.5 && cx <= a.c1 + 0.5 && cy >= a.r0 - 0.5 && cy <= a.r1 + 0.5);
 }
 
-const areaKey = (list) => (list || []).map((a) => `${a.r0},${a.r1},${a.c0},${a.c1}`).sort().join(';');
+const areaKey = (list) =>
+  (list || [])
+    .map((a) => `${a.r0},${a.r1},${a.c0},${a.c1}`)
+    .sort()
+    .join(';');
 
 const mergeInto = (list) => {
   // concatenate { position, normal, uv, color?, index } records
-  let nv = 0, ni = 0;
-  for (const g of list) { nv += g.position.length / 3; ni += g.index.length; }
-  const position = new Float32Array(nv * 3), normal = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), color = new Float32Array(nv * 3);
+  let nv = 0,
+    ni = 0;
+  for (const g of list) {
+    nv += g.position.length / 3;
+    ni += g.index.length;
+  }
+  const position = new Float32Array(nv * 3),
+    normal = new Float32Array(nv * 3),
+    uv = new Float32Array(nv * 2),
+    color = new Float32Array(nv * 3);
   const index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  let vo = 0, io = 0;
+  let vo = 0,
+    io = 0;
   for (const g of list) {
     const n = g.position.length / 3;
     position.set(g.position, vo * 3);
     if (g.normal) normal.set(g.normal, vo * 3);
     if (g.uv) uv.set(g.uv, vo * 2);
-    if (g.color) color.set(g.color, vo * 3); else color.fill(1, vo * 3, (vo + n) * 3);
+    if (g.color) color.set(g.color, vo * 3);
+    else color.fill(1, vo * 3, (vo + n) * 3);
     for (let i = 0; i < g.index.length; i++) index[io + i] = g.index[i] + vo;
-    vo += n; io += g.index.length;
+    vo += n;
+    io += g.index.length;
   }
   return { position, normal, uv, color, index };
 };
 
 /** Apply a 4×4-free transform (scale s, rotate about z by `rot` quarter turns, translate) to board-space data. */
 function placeMesh(src, { x = 0, y = 0, z = 0, s = 1, sz = s, rot = 0 }) {
-  const p = src.position, n = src.normal;
-  const pos = new Float32Array(p.length), nrm = n ? new Float32Array(n.length) : null;
-  const a = rot * Math.PI / 2, ca = Math.round(Math.cos(a)), sa = Math.round(Math.sin(a));
+  const p = src.position,
+    n = src.normal;
+  const pos = new Float32Array(p.length),
+    nrm = n ? new Float32Array(n.length) : null;
+  const a = (rot * Math.PI) / 2,
+    ca = Math.round(Math.cos(a)),
+    sa = Math.round(Math.sin(a));
   for (let i = 0; i < p.length; i += 3) {
-    const px = p[i] * s, py = p[i + 1] * s;
-    pos[i] = x + px * ca - py * sa; pos[i + 1] = y + px * sa + py * ca; pos[i + 2] = z + p[i + 2] * sz;
-    if (nrm) { nrm[i] = n[i] * ca - n[i + 1] * sa; nrm[i + 1] = n[i] * sa + n[i + 1] * ca; nrm[i + 2] = n[i + 2]; }
+    const px = p[i] * s,
+      py = p[i + 1] * s;
+    pos[i] = x + px * ca - py * sa;
+    pos[i + 1] = y + px * sa + py * ca;
+    pos[i + 2] = z + p[i + 2] * sz;
+    if (nrm) {
+      nrm[i] = n[i] * ca - n[i + 1] * sa;
+      nrm[i + 1] = n[i] * sa + n[i + 1] * ca;
+      nrm[i + 2] = n[i + 2];
+    }
   }
   return { ...src, position: pos, normal: nrm };
 }
@@ -135,10 +179,18 @@ function placeMesh(src, { x = 0, y = 0, z = 0, s = 1, sz = s, rot = 0 }) {
  */
 export function extendPlane(src, cx, cy, k = 1) {
   if (!(k > 1) || !src || !src.position) return src;
-  const p = src.position, pos = new Float32Array(p.length);
-  for (let i = 0; i < p.length; i += 3) { pos[i] = cx + (p[i] - cx) * k; pos[i + 1] = cy + (p[i + 1] - cy) * k; pos[i + 2] = p[i + 2]; }
+  const p = src.position,
+    pos = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 3) {
+    pos[i] = cx + (p[i] - cx) * k;
+    pos[i + 1] = cy + (p[i + 1] - cy) * k;
+    pos[i + 2] = p[i + 2];
+  }
   let uv = src.uv;
-  if (uv) { uv = new Float32Array(src.uv.length); for (let i = 0; i < uv.length; i++) uv[i] = 0.5 + (src.uv[i] - 0.5) * k; }
+  if (uv) {
+    uv = new Float32Array(src.uv.length);
+    for (let i = 0; i < uv.length; i++) uv[i] = 0.5 + (src.uv[i] - 0.5) * k;
+  }
   return { ...src, position: pos, uv };
 }
 
@@ -158,10 +210,17 @@ export class BoardScene {
     this.destroyed = false;
     this.lost = false;
     const T = THREE;
-    this.renderer = opts.renderer || new T.WebGLRenderer({
-      canvas: opts.canvas, antialias: opts.antialias ?? true, alpha: false, stencil: false, depth: true,
-      powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.preserveDrawingBuffer,
-    });
+    this.renderer =
+      opts.renderer ||
+      new T.WebGLRenderer({
+        canvas: opts.canvas,
+        antialias: opts.antialias ?? true,
+        alpha: false,
+        stencil: false,
+        depth: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: !!opts.preserveDrawingBuffer,
+      });
     const R = this.renderer;
     R.outputColorSpace = T.SRGBColorSpace;
     R.toneMapping = T.NoToneMapping;
@@ -170,7 +229,10 @@ export class BoardScene {
     R.shadowMap.type = T.PCFShadowMap;
     R.shadowMap.autoUpdate = false;
     this.canvas = R.domElement;
-    this._onLost = (e) => { e.preventDefault?.(); this.lost = true; };
+    this._onLost = (e) => {
+      e.preventDefault?.();
+      this.lost = true;
+    };
     this.canvas.addEventListener?.('webglcontextlost', this._onLost);
 
     this.scene = new T.Scene();
@@ -188,29 +250,46 @@ export class BoardScene {
           this.scene.environmentIntensity = LIGHTING.env;
           this.scene.environmentRotation?.set?.(-Math.PI / 2, 0, 0);
         }
-      } catch { this.envMap = null; this.envRT = null; }
+      } catch {
+        this.envMap = null;
+        this.envRT = null;
+      }
     }
     this.focusTarget = null;
     const aniso = Math.min(8, R.capabilities?.getMaxAnisotropy?.() || 1);
     const img = pack?.images || {};
     this.tex = {
-      D: makeTexture(T, img.D, { aniso }), N: makeTexture(T, img.N, { srgb: false, aniso }), R: makeTexture(T, img.R, { srgb: false, aniso }),
-      E: makeTexture(T, img.E, { aniso }), common: makeTexture(T, img.common, { aniso }), commonE: makeTexture(T, img.commonE, { aniso }),
-      BG: makeTexture(T, img.BG, { aniso }), wind: makeTexture(T, img.wind, { aniso }), gate: makeTexture(T, img.gate, { srgb: false }),
-      waterN: makeTexture(T, img.waterN, { srgb: false, repeat: true }), caustics: makeTexture(T, img.caustics, { srgb: false, repeat: true }),
+      D: makeTexture(T, img.D, { aniso }),
+      N: makeTexture(T, img.N, { srgb: false, aniso }),
+      R: makeTexture(T, img.R, { srgb: false, aniso }),
+      E: makeTexture(T, img.E, { aniso }),
+      common: makeTexture(T, img.common, { aniso }),
+      commonE: makeTexture(T, img.commonE, { aniso }),
+      BG: makeTexture(T, img.BG, { aniso }),
+      wind: makeTexture(T, img.wind, { aniso }),
+      gate: makeTexture(T, img.gate, { srgb: false }),
+      waterN: makeTexture(T, img.waterN, { srgb: false, repeat: true }),
+      caustics: makeTexture(T, img.caustics, { srgb: false, repeat: true }),
       noise: makeTexture(T, img.noise, { srgb: false, repeat: true }),
       platform: makeTexture(T, img.platform, { aniso }),
       crate: makeTexture(T, img.crate, { aniso }),
     };
-    if (this.tex.BG) { this.tex.BG.wrapS = T.MirroredRepeatWrapping; this.tex.BG.wrapT = T.MirroredRepeatWrapping; }
+    if (this.tex.BG) {
+      this.tex.BG.wrapS = T.MirroredRepeatWrapping;
+      this.tex.BG.wrapT = T.MirroredRepeatWrapping;
+    }
     this.mat = {
       board: boardMaterial(T, this.tex, this.focus, { emissive: LIGHTING.emissive, roughness: LIGHTING.roughness }),
       glass: glassMaterial(T, this.tex, this.focus, { emissive: LIGHTING.emissive, roughness: LIGHTING.roughness }),
       decal: this.tex.common ? decalMaterial(T, this.tex, this.focus) : null,
       pipe: pipeMaterial(T, this.focus),
-      bg: this.tex.BG ? unlitMaterial(T, this.tex.BG, new T.Color().setScalar(LIGHTING.bg.color * LIGHTING.bg.dim)) : new T.MeshBasicMaterial({ color: 0x1a1d1f }),
+      bg: this.tex.BG
+        ? unlitMaterial(T, this.tex.BG, new T.Color().setScalar(LIGHTING.bg.color * LIGHTING.bg.dim))
+        : new T.MeshBasicMaterial({ color: 0x1a1d1f }),
       wind: this.tex.wind ? unlitMaterial(T, this.tex.wind) : null,
-      gateStartAdd: this.tex.gate ? gateMaterial(T, this.tex.gate, { additive: true, tint: GATE_TINT.start.rgb }) : null,
+      gateStartAdd: this.tex.gate
+        ? gateMaterial(T, this.tex.gate, { additive: true, tint: GATE_TINT.start.rgb })
+        : null,
       gateEndAdd: this.tex.gate ? gateMaterial(T, this.tex.gate, { additive: true, tint: GATE_TINT.end.rgb }) : null,
       gateEndAb: this.tex.gate ? gateMaterial(T, this.tex.gate, { additive: false, tint: GATE_TINT.endAb.rgb }) : null,
       edge: glowMaterial(T, dashTexture(T)),
@@ -220,9 +299,24 @@ export class BoardScene {
       smog: smogMaterial(T, this.tex, this.focus),
       duelGrass: duelGrassMaterial(T, this.focus),
       shadowCatcher: new T.ShadowMaterial({ opacity: 0.32, color: 0x000000 }),
-      platform: this.tex.platform ? trapMaterial(T, this.tex.platform, this.focus, pack?.materials?.trap?.MT_trap_1106_achplat || null, LIGHTING.key.dir) : null,
-      crate: this.tex.crate ? trapMaterial(T, this.tex.crate, this.focus, pack?.materials?.trap?.MT_trap_1105_accrate
-        || { floats: { _Ambient: 0.809, _Diffuse: 0.271 } }, LIGHTING.key.dir) : null,
+      platform: this.tex.platform
+        ? trapMaterial(
+            T,
+            this.tex.platform,
+            this.focus,
+            pack?.materials?.trap?.MT_trap_1106_achplat || null,
+            LIGHTING.key.dir,
+          )
+        : null,
+      crate: this.tex.crate
+        ? trapMaterial(
+            T,
+            this.tex.crate,
+            this.focus,
+            pack?.materials?.trap?.MT_trap_1105_accrate || { floats: { _Ambient: 0.809, _Diffuse: 0.271 } },
+            LIGHTING.key.dir,
+          )
+        : null,
     };
     // lights
     const hemi = new T.HemisphereLight(LIGHTING.hemi.sky, LIGHTING.hemi.ground, LIGHTING.hemi.intensity);
@@ -244,8 +338,8 @@ export class BoardScene {
     this.scene.add(this.root, this.dynamic);
     this.stageKey = null;
     this.stage = null;
-    this.scenePacks = new Map();   // stage id → official scene pack (setScenePack)
-    this.sceneRes = new Map();     // pack key → { tex, lm, mats } GPU resources (kept across rebuilds)
+    this.scenePacks = new Map(); // stage id → official scene pack (setScenePack)
+    this.sceneRes = new Map(); // pack key → { tex, lm, mats } GPU resources (kept across rebuilds)
     this.official = null;
     this.sceneWater = [];
     this.area = AREAS.normal;
@@ -282,8 +376,11 @@ export class BoardScene {
   _mesh(data, material, { cast = true, receive = true, order = 0 } = {}) {
     if (!data || !material || !(data.index?.length > 0)) return null;
     const m = new this.THREE.Mesh(this._geometry(data), material);
-    m.castShadow = cast; m.receiveShadow = receive; m.renderOrder = order;
-    m.matrixAutoUpdate = false; m.updateMatrix();
+    m.castShadow = cast;
+    m.receiveShadow = receive;
+    m.renderOrder = order;
+    m.matrixAutoUpdate = false;
+    m.updateMatrix();
     this.root.add(m);
     return m;
   }
@@ -291,7 +388,9 @@ export class BoardScene {
   _clear() {
     for (const ch of [...this.root.children]) {
       this.root.remove(ch);
-      ch.traverse?.((o) => { if (o.geometry) o.geometry.dispose(); });
+      ch.traverse?.((o) => {
+        if (o.geometry) o.geometry.dispose();
+      });
     }
     this.meshes = {};
   }
@@ -304,7 +403,11 @@ export class BoardScene {
     let base;
     if (obj && obj.normal) base = objToBoard(obj, 0.01);
     else base = boxData(0.9, 0.675);
-    this._boxGeom = boxProjectUV(base, uv.crateTop || { src: 'D', rect: [1222, 1938, 134, 108] }, uv.crateSide || { src: 'D', rect: [1087, 1938, 134, 108] });
+    this._boxGeom = boxProjectUV(
+      base,
+      uv.crateTop || { src: 'D', rect: [1222, 1938, 134, 108] },
+      uv.crateSide || { src: 'D', rect: [1087, 1938, 134, 108] },
+    );
     this._boxGeom.color = null;
     return this._boxGeom;
   }
@@ -321,7 +424,9 @@ export class BoardScene {
     return this._crateGeom;
   }
 
-  crateGeometry() { return this.clientCrateGeometry() || this.boxGeometry(); }
+  crateGeometry() {
+    return this.clientCrateGeometry() || this.boxGeometry();
+  }
 
   /** DeviceView's dimensions follow the active model; 2D and missing-art boxes keep their old spec. */
   deviceSpec(spec) {
@@ -351,7 +456,10 @@ export class BoardScene {
     if (k === this.areaKey) return false;
     this.area = list;
     this.areaKey = k;
-    if (this.stage) { this.stageKey = null; this.setStage(this.stage); }
+    if (this.stage) {
+      this.stageKey = null;
+      this.setStage(this.stage);
+    }
     return true;
   }
 
@@ -359,24 +467,41 @@ export class BoardScene {
   setStage(stage) {
     if (this.destroyed) return;
     const official = stage ? this.scenePacks.get(stage.id) || null : null;
-    const key = stage ? `${stage.id || ''}|${official ? official.key : ''}|${(stage.rows || []).join('/')}|${JSON.stringify((stage.devices || []).map((d) => [d.key, d.pos, d.active, d.dir]))}` : '';
+    const key = stage
+      ? `${stage.id || ''}|${official ? official.key : ''}|${(stage.rows || []).join('/')}|${JSON.stringify((stage.devices || []).map((d) => [d.key, d.pos, d.active, d.dir]))}`
+      : '';
     if (key === this.stageKey) return;
     this.stageKey = key;
     this.stage = stage || null;
     this._clear();
     this.sceneWater = [];
     this.official = null;
-    if (!stage) { applyWaterMaterial(this.mat.water, null); return; }
-    const board = buildBoard(stage, { uv: this.pack?.uv || null, area: this.area, platformMesh: !!this.platformGeometry() });
+    if (!stage) {
+      applyWaterMaterial(this.mat.water, null);
+      return;
+    }
+    const board = buildBoard(stage, {
+      uv: this.pack?.uv || null,
+      area: this.area,
+      platformMesh: !!this.platformGeometry(),
+    });
     this.board = board;
-    const M = this.meshes = {};
+    const M = (this.meshes = {});
     this.official = official && this._buildScene(official) ? official : null;
     // Apply only the active, successfully built pack: preloading another stage must not recolour this board.
     // setScenePack rebuilds the current stage, so replacement/removal also restores parameters and cube defines.
     const waterPack = this.official;
-    applyWaterMaterial(this.mat.water, sceneWaterInfo(waterPack?.doc), waterPack ? {
-      env: this._sceneResources(waterPack).env, envRange: waterPack.doc?.env?.range, envMips: waterPack.doc?.env?.mips,
-    } : {});
+    applyWaterMaterial(
+      this.mat.water,
+      sceneWaterInfo(waterPack?.doc),
+      waterPack
+        ? {
+            env: this._sceneResources(waterPack).env,
+            envRange: waterPack.doc?.env?.range,
+            envMips: waterPack.doc?.env?.mips,
+          }
+        : {},
+    );
     if (!this.official) {
       M.board = this._mesh(board.buckets.board, this.mat.board);
       M.glass = this._mesh(board.buckets.glass, this.mat.glass);
@@ -403,8 +528,12 @@ export class BoardScene {
     const prev = this.scenePacks.get(id) || null;
     if (prev === (pack || null)) return false;
     if (prev) this._disposeScene(prev);
-    if (pack) this.scenePacks.set(id, pack); else this.scenePacks.delete(id);
-    if (this.stage && this.stage.id === id) { this.stageKey = null; this.setStage(this.stage); }
+    if (pack) this.scenePacks.set(id, pack);
+    else this.scenePacks.delete(id);
+    if (this.stage && this.stage.id === id) {
+      this.stageKey = null;
+      this.setStage(this.stage);
+    }
     return true;
   }
 
@@ -414,9 +543,13 @@ export class BoardScene {
     if (res) return res;
     const T = this.THREE;
     const aniso = Math.min(8, this.renderer.capabilities?.getMaxAnisotropy?.() || 1);
-    const tex = {}, data = {}, lm = [];
-    for (const [name, img] of Object.entries(pack.images?.tex || {})) tex[name] = makeTexture(T, img, { aniso, repeat: true });
-    for (const [name, img] of Object.entries(pack.images?.data || {})) data[name] = makeTexture(T, img, { srgb: false, aniso, repeat: true });
+    const tex = {},
+      data = {},
+      lm = [];
+    for (const [name, img] of Object.entries(pack.images?.tex || {}))
+      tex[name] = makeTexture(T, img, { aniso, repeat: true });
+    for (const [name, img] of Object.entries(pack.images?.data || {}))
+      data[name] = makeTexture(T, img, { srgb: false, aniso, repeat: true });
     for (const img of pack.images?.lm || []) lm.push(img ? makeTexture(T, img, { srgb: false }) : null);
     res = { tex, data, lm, env: sceneEnvTexture(T, pack.images?.env, pack.doc?.env), mats: new Map() };
     this.sceneRes.set(pack.key, res);
@@ -447,7 +580,10 @@ export class BoardScene {
       const info = infos[c.material] || null;
       const mk = sceneMaterialKey(c, info);
       let bucket = buckets.get(mk);
-      if (!bucket) { bucket = { info, chunks: [] }; buckets.set(mk, bucket); }
+      if (!bucket) {
+        bucket = { info, chunks: [] };
+        buckets.set(mk, bucket);
+      }
       bucket.chunks.push(c);
     }
     let n = 0;
@@ -459,16 +595,31 @@ export class BoardScene {
       let mat = res.mats.get(mk);
       if (!mat) {
         mat = surface
-          ? waterMaterial(T, this.tex, this.focus, info, { env: res.env, envRange: pack.doc?.env?.range, envMips: pack.doc?.env?.mips })
-          : water ? sceneWaterDecalMaterial(T, this.tex, this.focus, info)
-          : sceneMaterial(T, {
-            map: res.tex[info?.map] || null, lightMap: c.lightmap >= 0 ? (res.lm[c.lightmap] || null) : null, info,
-            light: pack.doc?.light || null, lightRange: pack.doc?.lightRange, lightEncoding: pack.doc?.lightEncoding,
-            normalMap: res.data[info?.normalMap] || null, glossMap: res.data[info?.glossMap] || null,
-            // sRGB. sceneMaterial samples it only when _EMISSION is on, so a map without the keyword stays unlit.
-            emissionMap: res.tex[info?.emissionMap] || null,
-            env: res.env, envRange: pack.doc?.env?.range,
-          }, this.focus);
+          ? waterMaterial(T, this.tex, this.focus, info, {
+              env: res.env,
+              envRange: pack.doc?.env?.range,
+              envMips: pack.doc?.env?.mips,
+            })
+          : water
+            ? sceneWaterDecalMaterial(T, this.tex, this.focus, info)
+            : sceneMaterial(
+                T,
+                {
+                  map: res.tex[info?.map] || null,
+                  lightMap: c.lightmap >= 0 ? res.lm[c.lightmap] || null : null,
+                  info,
+                  light: pack.doc?.light || null,
+                  lightRange: pack.doc?.lightRange,
+                  lightEncoding: pack.doc?.lightEncoding,
+                  normalMap: res.data[info?.normalMap] || null,
+                  glossMap: res.data[info?.glossMap] || null,
+                  // sRGB. sceneMaterial samples it only when _EMISSION is on, so a map without the keyword stays unlit.
+                  emissionMap: res.tex[info?.emissionMap] || null,
+                  env: res.env,
+                  envRange: pack.doc?.env?.range,
+                },
+                this.focus,
+              );
         res.mats.set(mk, mat);
       }
       if (water) this.sceneWater.push(mat);
@@ -481,9 +632,11 @@ export class BoardScene {
       g.setIndex(new T.BufferAttribute(c.index, 1));
       g.computeBoundingSphere();
       const mesh = new T.Mesh(g, mat);
-      mesh.castShadow = false; mesh.receiveShadow = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       mesh.renderOrder = water ? 1 : mat.userData.blend === 'blend' ? 2 : mat.userData.blend === 'cutout' ? -3 : -4;
-      mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
       this.root.add(mesh);
       this.meshes[`scene${n++}`] = mesh;
     }
@@ -491,21 +644,29 @@ export class BoardScene {
   }
 
   _buildDevices(board) {
-    const crates = [], blowers = [], platforms = [];
+    const crates = [],
+      blowers = [],
+      platforms = [];
     this.staticCrates = [];
     const wind = this.pack?.meshes?.blower ? objToBoard(this.pack.meshes.blower, 1) : null;
     const plat = this.platformGeometry();
-    for (const mat of [this.mat.platform, this.mat.crate]) if (mat) {
-      // lit by the official scene's own key light when one is drawn, else by the procedural board's
-      const dir = this.official?.doc?.light?.dir;
-      mat.uniforms.uLightDir.value.set(...(Array.isArray(dir) && dir.length === 3 ? dir : LIGHTING.key.dir)).normalize();
-    }
+    for (const mat of [this.mat.platform, this.mat.crate])
+      if (mat) {
+        // lit by the official scene's own key light when one is drawn, else by the procedural board's
+        const dir = this.official?.doc?.light?.dir;
+        mat.uniforms.uLightDir.value
+          .set(...(Array.isArray(dir) && dir.length === 3 ? dir : LIGHTING.key.dir))
+          .normalize();
+      }
     for (const d of board.devices) {
       if (d.kind === 'crate') this.staticCrates.push(d);
       else if (d.kind === 'platform' && plat) platforms.push(placeMesh(plat, { x: d.c, y: d.r, z: d.z0 }));
-      else if (d.kind === 'blower' && wind && this.mat.wind) blowers.push(placeMesh(wind, { x: d.c, y: d.r, z: d.z0 + 0.078, rot: DIR_TURNS[d.dir] ?? 0 }));
-      else if (d.kind === 'blower' || d.kind === 'turret') crates.push(placeMesh(boxWithTop(this.pack?.uv, d.kind), { x: d.c, y: d.r, z: d.z0 }));
-      else if (d.kind === 'mound') crates.push(placeMesh(this.boxGeometry(), { x: d.c, y: d.r, z: d.z0, s: 0.95, sz: 0.55 }));
+      else if (d.kind === 'blower' && wind && this.mat.wind)
+        blowers.push(placeMesh(wind, { x: d.c, y: d.r, z: d.z0 + 0.078, rot: DIR_TURNS[d.dir] ?? 0 }));
+      else if (d.kind === 'blower' || d.kind === 'turret')
+        crates.push(placeMesh(boxWithTop(this.pack?.uv, d.kind), { x: d.c, y: d.r, z: d.z0 }));
+      else if (d.kind === 'mound')
+        crates.push(placeMesh(this.boxGeometry(), { x: d.c, y: d.r, z: d.z0, s: 0.95, sz: 0.55 }));
       else if (d.kind === 'bush') crates.push(placeMesh(bushData(), { x: d.c, y: d.r, z: d.z0 }));
     }
     if (blowers.length) this.meshes.blowers = this._mesh(mergeInto(blowers), this.mat.wind, { receive: false });
@@ -515,11 +676,18 @@ export class BoardScene {
   }
 
   _rebuildCrates() {
-    if (this.meshes.crates) { this.root.remove(this.meshes.crates); this.meshes.crates.geometry.dispose(); this.meshes.crates = null; }
+    if (this.meshes.crates) {
+      this.root.remove(this.meshes.crates);
+      this.meshes.crates.geometry.dispose();
+      this.meshes.crates = null;
+    }
     const R = this.battleRect;
     const inside = (d) => !!R && d.r >= R.r0 && d.r <= R.r1 && d.c >= R.c0 && d.c <= R.c1;
-    const list = (this.staticCrates || []).filter((d) => !inside(d)).map((d) => placeMesh(this.crateGeometry(), { x: d.c, y: d.r, z: d.z0 }));
-    if (list.length) this.meshes.crates = this._mesh(mergeInto(list), this.clientCrateGeometry() ? this.mat.crate : this.mat.board);
+    const list = (this.staticCrates || [])
+      .filter((d) => !inside(d))
+      .map((d) => placeMesh(this.crateGeometry(), { x: d.c, y: d.r, z: d.z0 }));
+    if (list.length)
+      this.meshes.crates = this._mesh(mergeInto(list), this.clientCrateGeometry() ? this.mat.crate : this.mat.board);
     this.renderer.shadowMap.needsUpdate = true;
   }
 
@@ -539,13 +707,24 @@ export class BoardScene {
       if (!rec) return null;
       return objToBoard(rec.mesh, 0.01);
     };
-    const parts = { startDown: place('startDown'), startUp: place('startUp'), startBack: place('startBack'), endDown: place('endDown'), endUp: place('endUp') };
-    const startAdd = [], endAdd = [], endAb = [];
+    const parts = {
+      startDown: place('startDown'),
+      startUp: place('startUp'),
+      startBack: place('startBack'),
+      endDown: place('endDown'),
+      endUp: place('endUp'),
+    };
+    const startAdd = [],
+      endAdd = [],
+      endAb = [];
     for (const g of board.gates) {
       // the tile effect's prefab rotation (0, .707, −.707, 0) maps the mesh to (x', −z', y') of the exported OBJ:
       // objToBoard's frame turned half a turn — the warning glyph on the top face points north (the official look)
       const at = { x: g.c, y: g.r, z: g.z + 0.5 + 0.003, rot: 2 };
-      if (g.kind === 'start') for (const k of ['startDown', 'startUp', 'startBack']) { if (parts[k]) startAdd.push(placeMesh(parts[k], at)); }
+      if (g.kind === 'start')
+        for (const k of ['startDown', 'startUp', 'startBack']) {
+          if (parts[k]) startAdd.push(placeMesh(parts[k], at));
+        }
       else {
         if (parts.endDown) endAdd.push(placeMesh(parts.endDown, at));
         if (parts.endUp) endAb.push(placeMesh(parts.endUp, at));
@@ -558,40 +737,97 @@ export class BoardScene {
   }
 
   _buildEdges(board) {
-    const pos = [], uv = [], idx = [];
-    const w = 0.085, e = 0.018;
+    const pos = [],
+      uv = [],
+      idx = [];
+    const w = 0.085,
+      e = 0.018;
     for (const s of board.edges) {
-      const x0 = s.c - 0.5, x1 = s.c + 0.5, y0 = s.r - 0.5, y1 = s.r + 0.5, z = s.z + 0.006;
+      const x0 = s.c - 0.5,
+        x1 = s.c + 0.5,
+        y0 = s.r - 0.5,
+        y1 = s.r + 0.5,
+        z = s.z + 0.006;
       let q;
       switch (s.dir) {
-        case 'S': q = [[x0, y0 + e, z], [x1, y0 + e, z], [x1, y0 + e + w, z], [x0, y0 + e + w, z]]; break;
-        case 'N': q = [[x1, y1 - e, z], [x0, y1 - e, z], [x0, y1 - e - w, z], [x1, y1 - e - w, z]]; break;
-        case 'E': q = [[x1 - e, y0, z], [x1 - e, y1, z], [x1 - e - w, y1, z], [x1 - e - w, y0, z]]; break;
-        default: q = [[x0 + e, y1, z], [x0 + e, y0, z], [x0 + e + w, y0, z], [x0 + e + w, y1, z]]; break;
+        case 'S':
+          q = [
+            [x0, y0 + e, z],
+            [x1, y0 + e, z],
+            [x1, y0 + e + w, z],
+            [x0, y0 + e + w, z],
+          ];
+          break;
+        case 'N':
+          q = [
+            [x1, y1 - e, z],
+            [x0, y1 - e, z],
+            [x0, y1 - e - w, z],
+            [x1, y1 - e - w, z],
+          ];
+          break;
+        case 'E':
+          q = [
+            [x1 - e, y0, z],
+            [x1 - e, y1, z],
+            [x1 - e - w, y1, z],
+            [x1 - e - w, y0, z],
+          ];
+          break;
+        default:
+          q = [
+            [x0 + e, y1, z],
+            [x0 + e, y0, z],
+            [x0 + e + w, y0, z],
+            [x0 + e + w, y1, z],
+          ];
+          break;
       }
       const b = pos.length / 3;
       for (const p of q) pos.push(...p);
       uv.push(0, 0, 1, 0, 1, 1, 0, 1);
       // winding: all strips face up
       const n = [(q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0])];
-      if (n[0] >= 0) idx.push(b, b + 1, b + 2, b, b + 2, b + 3); else idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+      if (n[0] >= 0) idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      else idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
     }
     if (!pos.length) return;
-    const nrm = new Float32Array(pos.length); for (let i = 2; i < nrm.length; i += 3) nrm[i] = 1;
-    this.meshes.edges = this._mesh({ position: new Float32Array(pos), normal: nrm, uv: new Float32Array(uv), color: null, index: new Uint16Array(idx) }, this.mat.edge, { cast: false, receive: false, order: 3 });
+    const nrm = new Float32Array(pos.length);
+    for (let i = 2; i < nrm.length; i += 3) nrm[i] = 1;
+    this.meshes.edges = this._mesh(
+      {
+        position: new Float32Array(pos),
+        normal: nrm,
+        uv: new Float32Array(uv),
+        color: null,
+        index: new Uint16Array(idx),
+      },
+      this.mat.edge,
+      { cast: false, receive: false, order: 3 },
+    );
   }
 
   _buildTerrain(board) {
     const quads = (tiles, z, inset = 0) => {
-      const pos = [], uv = [], idx = [];
+      const pos = [],
+        uv = [],
+        idx = [];
       for (const [r, c] of tiles) {
-        const a = 0.5 - inset, b = pos.length / 3;
+        const a = 0.5 - inset,
+          b = pos.length / 3;
         pos.push(c - a, r - a, z, c + a, r - a, z, c + a, r + a, z, c - a, r + a, z);
         uv.push(0, 0, 1, 0, 1, 1, 0, 1);
         idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
       }
-      const nrm = new Float32Array(pos.length); for (let i = 2; i < nrm.length; i += 3) nrm[i] = 1;
-      return { position: new Float32Array(pos), normal: nrm, uv: new Float32Array(uv), color: null, index: new Uint16Array(idx) };
+      const nrm = new Float32Array(pos.length);
+      for (let i = 2; i < nrm.length; i += 3) nrm[i] = 1;
+      return {
+        position: new Float32Array(pos),
+        normal: nrm,
+        uv: new Float32Array(uv),
+        color: null,
+        index: new Uint16Array(idx),
+      };
     };
     const T = board.terrain;
     const opt = { cast: false, receive: false, order: 2 };
@@ -599,43 +835,118 @@ export class BoardScene {
     if (T.mire.length) this.meshes.mire = this._mesh(quads(T.mire, 0.006, 0.02), this.mat.mire, opt);
     // The infection (活性源石) glow is our own flat patch; an official scene already carries that floor in its own
     // geometry and textures, so drawing ours on top just overlaps it (#549).
-    if (T.infection.length && !this.official) this.meshes.infection = this._mesh(quads(T.infection, 0.007, 0.02), this.mat.infection, opt);
-    if (T.duelGrass.length) this.meshes.duelGrass = this._mesh(quads(T.duelGrass, 0.009, 0.015), this.mat.duelGrass, opt);
+    if (T.infection.length && !this.official)
+      this.meshes.infection = this._mesh(quads(T.infection, 0.007, 0.02), this.mat.infection, opt);
+    if (T.duelGrass.length)
+      this.meshes.duelGrass = this._mesh(quads(T.duelGrass, 0.009, 0.015), this.mat.duelGrass, opt);
     if (T.smog.length) {
       // two crossed haze cards per grille tile, standing up
-      const pos = [], uv = [], idx = [];
+      const pos = [],
+        uv = [],
+        idx = [];
       for (const [r, c] of T.smog) {
-        for (const [dx, dy] of [[1, 0], [0.7, 0.7]]) {
-          const b = pos.length / 3, h = 0.95, w = 0.55;
-          pos.push(c - dx * w, r - dy * w, 0.02, c + dx * w, r + dy * w, 0.02, c + dx * w, r + dy * w, h, c - dx * w, r - dy * w, h);
+        for (const [dx, dy] of [
+          [1, 0],
+          [0.7, 0.7],
+        ]) {
+          const b = pos.length / 3,
+            h = 0.95,
+            w = 0.55;
+          pos.push(
+            c - dx * w,
+            r - dy * w,
+            0.02,
+            c + dx * w,
+            r + dy * w,
+            0.02,
+            c + dx * w,
+            r + dy * w,
+            h,
+            c - dx * w,
+            r - dy * w,
+            h,
+          );
           uv.push(0, 0, 1, 0, 1, 1, 0, 1);
           idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
         }
       }
-      const nrm = new Float32Array(pos.length); for (let i = 1; i < nrm.length; i += 3) nrm[i] = -1;
-      this.meshes.smog = this._mesh({ position: new Float32Array(pos), normal: nrm, uv: new Float32Array(uv), color: null, index: new Uint16Array(idx) }, this.mat.smog, { ...opt, order: 6 });
+      const nrm = new Float32Array(pos.length);
+      for (let i = 1; i < nrm.length; i += 3) nrm[i] = -1;
+      this.meshes.smog = this._mesh(
+        {
+          position: new Float32Array(pos),
+          normal: nrm,
+          uv: new Float32Array(uv),
+          color: null,
+          index: new Uint16Array(idx),
+        },
+        this.mat.smog,
+        { ...opt, order: 6 },
+      );
     }
   }
 
   _buildBackground(board) {
     const T = this.THREE;
     const B = LIGHTING.bg;
-    const cx = (COLS - 1) / 2, cy = (ROWS - 1) / 2;
+    const cx = (COLS - 1) / 2,
+      cy = (ROWS - 1) / 2;
     let plane = null;
     const obj = this.pack?.meshes?.bgPlane;
     if (obj) plane = objToBoard(obj, B.size / 100);
-    const data = plane || { position: new Float32Array([-B.size / 2, -B.size / 2, 0, B.size / 2, -B.size / 2, 0, B.size / 2, B.size / 2, 0, -B.size / 2, B.size / 2, 0]), normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uv: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), index: new Uint16Array([0, 1, 2, 0, 2, 3]) };
+    const data = plane || {
+      position: new Float32Array([
+        -B.size / 2,
+        -B.size / 2,
+        0,
+        B.size / 2,
+        -B.size / 2,
+        0,
+        B.size / 2,
+        B.size / 2,
+        0,
+        -B.size / 2,
+        B.size / 2,
+        0,
+      ]),
+      normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      uv: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
+      index: new Uint16Array([0, 1, 2, 0, 2, 3]),
+    };
     const placed = extendPlane(placeMesh(data, { x: cx, y: cy, z: B.z }), cx, cy, B.tiles);
     // the plane may face either way after the axis swap: make it face up
     if (placed.normal && placed.normal[2] < 0) {
       for (let i = 0; i < placed.normal.length; i++) placed.normal[i] = -placed.normal[i];
       const ix = placed.index;
-      for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+      for (let i = 0; i < ix.length; i += 3) {
+        const t = ix[i + 1];
+        ix[i + 1] = ix[i + 2];
+        ix[i + 2] = t;
+      }
     }
     this.meshes.bg = this._mesh({ ...placed, color: null }, this.mat.bg, { cast: false, receive: false, order: -2 });
     // the key light's shadow of the island on the ground far below (S_Background_shadow's role)
     const s = B.size;
-    const q = { position: new Float32Array([cx - s / 2, cy - s / 2, B.z + 0.02, cx + s / 2, cy - s / 2, B.z + 0.02, cx + s / 2, cy + s / 2, B.z + 0.02, cx - s / 2, cy + s / 2, B.z + 0.02]), normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uv: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), color: null, index: new Uint16Array([0, 1, 2, 0, 2, 3]) };
+    const q = {
+      position: new Float32Array([
+        cx - s / 2,
+        cy - s / 2,
+        B.z + 0.02,
+        cx + s / 2,
+        cy - s / 2,
+        B.z + 0.02,
+        cx + s / 2,
+        cy + s / 2,
+        B.z + 0.02,
+        cx - s / 2,
+        cy + s / 2,
+        B.z + 0.02,
+      ]),
+      normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      uv: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
+      color: null,
+      index: new Uint16Array([0, 1, 2, 0, 2, 3]),
+    };
     this.meshes.bgShadow = this._mesh(q, this.mat.shadowCatcher, { cast: false, receive: true, order: -1 });
     void T;
   }
@@ -658,8 +969,12 @@ export class BoardScene {
     const cam = k.shadow.camera;
     // light-space box covering the island and its shadow on the background plane
     const half = span / 2 + 9;
-    cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
-    cam.near = 1; cam.far = dist + 30;
+    cam.left = -half;
+    cam.right = half;
+    cam.top = half;
+    cam.bottom = -half;
+    cam.near = 1;
+    cam.far = dist + 30;
     cam.updateProjectionMatrix();
     k.updateMatrixWorld();
   }
@@ -677,19 +992,24 @@ export class BoardScene {
     mat.transparent = true;
     mat.vertexColors = false;
     // Keep focus and scene light live across stage / camera rebuilds; opacity belongs to this device alone.
-    if (clientCrate) Object.assign(mat.uniforms, this.focus, { uMap: source.uniforms.uMap, uLightDir: source.uniforms.uLightDir });
+    if (clientCrate)
+      Object.assign(mat.uniforms, this.focus, { uMap: source.uniforms.uMap, uLightDir: source.uniforms.uLightDir });
     else mat.onBeforeCompile = source.onBeforeCompile;
     const mesh = new T.Mesh(geom, mat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     this.dynamic.add(mesh);
     geom.computeBoundingBox();
     const { min, max } = geom.boundingBox;
-    const baseSize = Math.max(0.01, max.x - min.x), baseH = Math.max(0.01, clientCrate ? max.z : max.z - min.z);
+    const baseSize = Math.max(0.01, max.x - min.x),
+      baseH = Math.max(0.01, clientCrate ? max.z : max.z - min.z);
     let dead = false;
     const h = {
       mesh: null,
       board: this,
-      get destroyed() { return dead; },
+      get destroyed() {
+        return dead;
+      },
       update(cam, b) {
         if (!b || dead) return;
         mesh.visible = (b.alpha ?? 1) > 0.01;
@@ -703,7 +1023,10 @@ export class BoardScene {
       destroy() {
         if (dead) return;
         dead = true;
-        self.dynamic.remove(mesh); geom.dispose(); mat.dispose(); self.devices.delete(h);
+        self.dynamic.remove(mesh);
+        geom.dispose();
+        mat.dispose();
+        self.devices.delete(h);
         if (!self.destroyed) self.renderer.shadowMap.needsUpdate = true;
       },
     };
@@ -737,7 +1060,8 @@ export class BoardScene {
   }
 
   resize(w, h, dpr = 1) {
-    const W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
+    const W = Math.max(1, Math.round(w)),
+      H = Math.max(1, Math.round(h));
     if (W === this.size.w && H === this.size.h && dpr === this.size.dpr) return;
     this.size = { w: W, h: H, dpr };
     this.renderer.setPixelRatio(dpr);
@@ -752,15 +1076,20 @@ export class BoardScene {
     const dt = Math.max(0, Math.min(0.1, t - this.time));
     this.time = t;
     if (cam !== this.camRef || cam.version !== this.camVersion) {
-      this.camRef = cam; this.camVersion = cam.version;
-      syncThreeCamera(cam, this.camera, this.size.w, this.size.h, { near: Math.max(0.3, cam.dist * 0.08), far: cam.dist + 70 });
+      this.camRef = cam;
+      this.camVersion = cam.version;
+      syncThreeCamera(cam, this.camera, this.size.w, this.size.h, {
+        near: Math.max(0.3, cam.dist * 0.08),
+        far: cam.dist + 70,
+      });
     }
     // focus falloff (eased)
     const F = this.focus.uFocus.value;
     if (this.focusTarget) {
       const k = Math.min(1, dt * 5);
       const tg = this.focusTarget;
-      if (Math.abs(F.x - tg[0]) + Math.abs(F.y - tg[1]) + Math.abs(F.z - tg[2]) + Math.abs(F.w - tg[3]) > 40) F.set(tg[0], tg[1], tg[2], tg[3]);
+      if (Math.abs(F.x - tg[0]) + Math.abs(F.y - tg[1]) + Math.abs(F.z - tg[2]) + Math.abs(F.w - tg[3]) > 40)
+        F.set(tg[0], tg[1], tg[2], tg[3]);
       else F.set(F.x + (tg[0] - F.x) * k, F.y + (tg[1] - F.y) * k, F.z + (tg[2] - F.z) * k, F.w + (tg[3] - F.w) * k);
     }
     // gate pulses (the official clip's _TintColor.a curves), objective leak flashes
@@ -768,8 +1097,14 @@ export class BoardScene {
     if (this.mat.gateEndAdd) this.mat.gateEndAdd.uniforms.uAlpha.value = gatePulse(t, GATE_TINT.end.alpha);
     if (this.mat.gateEndAb) this.mat.gateEndAb.uniforms.uAlpha.value = gatePulse(t, GATE_TINT.endAb.alpha);
     let flash = 0;
-    for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; f.t += dt; if (f.t > 1.2) this.flashes.splice(i, 1); else flash = Math.max(flash, 1 - f.t / 1.2); }
-    for (const m of [this.mat.gateEndAdd, this.mat.gateEndAb]) if (m) m.uniforms.uFlash.value.setRGB(flash, flash * 0.12, flash * 0.1);
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i];
+      f.t += dt;
+      if (f.t > 1.2) this.flashes.splice(i, 1);
+      else flash = Math.max(flash, 1 - f.t / 1.2);
+    }
+    for (const m of [this.mat.gateEndAdd, this.mat.gateEndAb])
+      if (m) m.uniforms.uFlash.value.setRGB(flash, flash * 0.12, flash * 0.1);
     for (const k of ['water', 'mire', 'infection', 'smog', 'duelGrass']) this.mat[k].uniforms.uTime.value = t;
     if (this.official) for (const m of this.sceneWater || []) m.uniforms.uTime.value = t;
     if (lenses) {
@@ -777,13 +1112,22 @@ export class BoardScene {
       this.gravityLens.render(this.renderer, this.scene, this.camera, this.size, lenses);
     } else this.renderer.render(this.scene, this.camera);
     this.frames++;
-    if (t0) this.lastMs = this.lastMs * 0.9 + ((typeof performance !== 'undefined' ? performance.now() : t0) - t0) * 0.1;
+    if (t0)
+      this.lastMs = this.lastMs * 0.9 + ((typeof performance !== 'undefined' ? performance.now() : t0) - t0) * 0.1;
     return true;
   }
 
   stats() {
     const info = this.renderer.info;
-    return { calls: info?.render?.calls ?? 0, triangles: info?.render?.triangles ?? 0, textures: info?.memory?.textures ?? 0, geometries: info?.memory?.geometries ?? 0, frames: this.frames, cpuMs: Math.round(this.lastMs * 100) / 100, lost: this.lost };
+    return {
+      calls: info?.render?.calls ?? 0,
+      triangles: info?.render?.triangles ?? 0,
+      textures: info?.memory?.textures ?? 0,
+      geometries: info?.memory?.geometries ?? 0,
+      frames: this.frames,
+      cpuMs: Math.round(this.lastMs * 100) / 100,
+      lost: this.lost,
+    };
   }
 
   destroy() {
@@ -799,7 +1143,11 @@ export class BoardScene {
     // PMREM's render target owns the environment texture. Disposing the texture alone leaks the framebuffer.
     // app.js rebuilds 3D by destroy() then a new BoardScene. [ASSUMED] the target's dispose frees the texture too.
     if (this.envRT) {
-      try { this.envRT.dispose(); } catch { /* ignore */ }
+      try {
+        this.envRT.dispose();
+      } catch {
+        /* ignore */
+      }
     } else {
       this.envMap?.dispose?.();
     }
@@ -807,8 +1155,16 @@ export class BoardScene {
     this.envMap = null;
     this.canvas.removeEventListener?.('webglcontextlost', this._onLost);
     this.gravityLens?.destroy();
-    try { this.renderer.dispose(); } catch { /* ignore */ }
-    try { this.renderer.forceContextLoss?.(); } catch { /* ignore */ }
+    try {
+      this.renderer.dispose();
+    } catch {
+      /* ignore */
+    }
+    try {
+      this.renderer.forceContextLoss?.();
+    } catch {
+      /* ignore */
+    }
   }
 }
 
@@ -816,26 +1172,79 @@ export class BoardScene {
 
 /** Axis-aligned box on the ground, centred on the origin: size × size × height. */
 export function boxData(size, height) {
-  const a = size / 2, pos = [], nrm = [], uv = [], idx = [];
+  const a = size / 2,
+    pos = [],
+    nrm = [],
+    uv = [],
+    idx = [];
   const faces = [
-    [[0, 0, 1], [[-a, -a, height], [a, -a, height], [a, a, height], [-a, a, height]]],
-    [[0, -1, 0], [[-a, -a, 0], [a, -a, 0], [a, -a, height], [-a, -a, height]]],
-    [[1, 0, 0], [[a, -a, 0], [a, a, 0], [a, a, height], [a, -a, height]]],
-    [[0, 1, 0], [[a, a, 0], [-a, a, 0], [-a, a, height], [a, a, height]]],
-    [[-1, 0, 0], [[-a, a, 0], [-a, -a, 0], [-a, -a, height], [-a, a, height]]],
+    [
+      [0, 0, 1],
+      [
+        [-a, -a, height],
+        [a, -a, height],
+        [a, a, height],
+        [-a, a, height],
+      ],
+    ],
+    [
+      [0, -1, 0],
+      [
+        [-a, -a, 0],
+        [a, -a, 0],
+        [a, -a, height],
+        [-a, -a, height],
+      ],
+    ],
+    [
+      [1, 0, 0],
+      [
+        [a, -a, 0],
+        [a, a, 0],
+        [a, a, height],
+        [a, -a, height],
+      ],
+    ],
+    [
+      [0, 1, 0],
+      [
+        [a, a, 0],
+        [-a, a, 0],
+        [-a, a, height],
+        [a, a, height],
+      ],
+    ],
+    [
+      [-1, 0, 0],
+      [
+        [-a, a, 0],
+        [-a, -a, 0],
+        [-a, -a, height],
+        [-a, a, height],
+      ],
+    ],
   ];
   for (const [n, q] of faces) {
     const b = pos.length / 3;
-    for (const p of q) { pos.push(...p); nrm.push(...n); }
+    for (const p of q) {
+      pos.push(...p);
+      nrm.push(...n);
+    }
     uv.push(0, 0, 1, 0, 1, 1, 0, 1);
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
-  return { position: new Float32Array(pos), normal: new Float32Array(nrm), uv: new Float32Array(uv), index: new Uint16Array(idx) };
+  return {
+    position: new Float32Array(pos),
+    normal: new Float32Array(nrm),
+    uv: new Float32Array(uv),
+    index: new Uint16Array(idx),
+  };
 }
 
 /** Device box with an atlas top (blower fallback ▶▶ hatch, turret target plate) and grey sides. */
 function boxWithTop(uvTable, kind) {
-  const size = kind === 'turret' ? 0.72 : 0.86, h = kind === 'turret' ? 0.34 : DEVICE_H.platform;
+  const size = kind === 'turret' ? 0.72 : 0.86,
+    h = kind === 'turret' ? 0.34 : DEVICE_H.platform;
   const b = boxData(size, h);
   const top = surfaceUV(uvTable?.mech || { src: 'D', rect: [1088, 708, 356, 310] });
   const side = surfaceUV(uvTable?.graySide || { src: 'D', rect: [272, 1664, 272, 120] });
@@ -847,5 +1256,9 @@ function boxWithTop(uvTable, kind) {
 /** Low green blob (act1 m07 bushes: inactive in 盟约, kept for completeness). */
 function bushData() {
   const b = boxData(0.7, 0.32);
-  return { ...b, uv: new Float32Array(b.uv.length).fill(0.02), color: new Float32Array((b.position.length / 3) * 3).fill(0).map((_, i) => [0.25, 0.48, 0.22][i % 3]) };
+  return {
+    ...b,
+    uv: new Float32Array(b.uv.length).fill(0.02),
+    color: new Float32Array((b.position.length / 3) * 3).fill(0).map((_, i) => [0.25, 0.48, 0.22][i % 3]),
+  };
 }

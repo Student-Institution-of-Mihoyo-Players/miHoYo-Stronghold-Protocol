@@ -4,11 +4,18 @@ import assert from 'node:assert/strict';
 import { makeBattle, chessRec } from '../helpers/battleHarness.js';
 
 function fixture() {
-  const h = makeBattle({ defs: { chess: { probe: chessRec({ id: 'probe', stats: { maxHp: 1000, def: 0 }, skill: null }) } },
-    units: [{ uid: 'probe', chessId: 'probe', row: 10, col: 5 }], content: 'none', autoFinish: false });
+  const h = makeBattle({
+    defs: { chess: { probe: chessRec({ id: 'probe', stats: { maxHp: 1000, def: 0 }, skill: null }) } },
+    units: [{ uid: 'probe', chessId: 'probe', row: 10, col: 5 }],
+    content: 'none',
+    autoFinish: false,
+  });
   h.step();
   let rolls = 0;
-  h.b.rng = () => { rolls++; return 0; };
+  h.b.rng = () => {
+    rolls++;
+    return 0;
+  };
   return { b: h.b, t: h.unit('probe'), rolls: () => rolls };
 }
 
@@ -16,30 +23,63 @@ for (const cause of ['dodge', 'shield', 'block', 'reduction']) {
   test(`injury observers continue after ${cause}, without consuming later defences or reviving damage`, () => {
     const { b, t, rolls } = fixture();
     const trace = [];
-    b.addBuff(t, { key: 'before', observeInjury(c) { trace.push([c.amount, c.outcome]); } });
-    b.addBuff(t, cause === 'dodge' ? { key: cause, mods: { dodgePhys: 1 } }
-      : cause === 'shield' ? { key: cause, shieldHits: 1 }
-        : cause === 'block' ? { key: cause, injury(c) { c.block(); } }
-          : { key: cause, damageReduction: { phys: 100 } });
+    b.addBuff(t, {
+      key: 'before',
+      observeInjury(c) {
+        trace.push([c.amount, c.outcome]);
+      },
+    });
+    b.addBuff(
+      t,
+      cause === 'dodge'
+        ? { key: cause, mods: { dodgePhys: 1 } }
+        : cause === 'shield'
+          ? { key: cause, shieldHits: 1 }
+          : cause === 'block'
+            ? {
+                key: cause,
+                injury(c) {
+                  c.block();
+                },
+              }
+            : { key: cause, damageReduction: { phys: 100 } },
+    );
     b.addBuff(t, { key: 'later-shield', shieldHits: 2 });
     b.addBuff(t, { key: 'later-dodge', mods: { dodgePhys: 1 } });
-    b.addBuff(t, { key: 'after', observeInjury(c) { trace.push([c.amount, c.outcome]); c.amount = 999; } });
+    b.addBuff(t, {
+      key: 'after',
+      observeInjury(c) {
+        trace.push([c.amount, c.outcome]);
+        c.amount = 999;
+      },
+    });
     let blocks = 0;
-    b.on('block', () => { blocks++; });
+    b.on('block', () => {
+      blocks++;
+    });
     const hp = t.hp;
     assert.equal(b.dealDamage({ target: t, amount: 100, type: 'phys' }), 0);
     assert.equal(t.hp, hp);
     assert.equal(t.findBuff('later-shield').shieldHits, 2);
     assert.equal(rolls(), cause === 'dodge' ? 1 : 0);
     assert.equal(blocks, cause === 'shield' || cause === 'block' ? 1 : 0);
-    assert.deepEqual(trace, [[100, null], [0, cause === 'dodge' ? 'dodged' : cause === 'reduction' ? 'zero' : 'blocked']]);
+    assert.deepEqual(trace, [
+      [100, null],
+      [0, cause === 'dodge' ? 'dodged' : cause === 'reduction' ? 'zero' : 'blocked'],
+    ]);
   });
 }
 
 test('an observer attached to a depleted shield survives and continues observing later instances', () => {
   const { b, t } = fixture();
   const trace = [];
-  b.addBuff(t, { key: 'combined', shieldHits: 1, observeInjury(c) { trace.push(c.amount); } });
+  b.addBuff(t, {
+    key: 'combined',
+    shieldHits: 1,
+    observeInjury(c) {
+      trace.push(c.amount);
+    },
+  });
   b.dealDamage({ target: t, amount: 100 });
   b.dealDamage({ target: t, amount: 100 });
   assert.deepEqual(trace, [0, 100]);
@@ -48,9 +88,14 @@ test('an observer attached to a depleted shield survives and continues observing
 
 test('recursive injury observers share the existing callback depth guard and recover after unwinding', () => {
   const { b, t } = fixture();
-  b.addBuff(t, { key: 'recursive', observeInjury() { b.dealDamage({ target: t, amount: 1 }); } });
+  b.addBuff(t, {
+    key: 'recursive',
+    observeInjury() {
+      b.dealDamage({ target: t, amount: 1 });
+    },
+  });
   b.dealDamage({ target: t, amount: 1 });
-  assert.ok(b.errors.some(e => e.label === 'hookDepth:injury.observe'));
+  assert.ok(b.errors.some((e) => e.label === 'hookDepth:injury.observe'));
   assert.equal(b._emitDepth, 0);
   assert.ok(t.alive);
   b.removeBuff(t, 'recursive');
@@ -136,8 +181,13 @@ test('transfer reservations use the actual post-barrier amount and distribute co
   const { b, t } = fixture();
   b.addBuff(t, { key: 'barrier', shield: 300 });
   const shares = [];
-  for (const [ratio, tag] of [[0.4, 'share:a'], [0.5, 'share:b']]) {
-    b.on('hpDamage', ctx => reserveTransfer(ctx, ratio, tag, (amount, tags) => shares.push({ amount, tags })), { priority: -2000 });
+  for (const [ratio, tag] of [
+    [0.4, 'share:a'],
+    [0.5, 'share:b'],
+  ]) {
+    b.on('hpDamage', (ctx) => reserveTransfer(ctx, ratio, tag, (amount, tags) => shares.push({ amount, tags })), {
+      priority: -2000,
+    });
   }
   assert.equal(b.dealDamage({ target: t, amount: 1000, type: 'true' }), 70);
   assert.deepEqual(shares, [
@@ -155,9 +205,13 @@ test('a failing transfer callback is reported without aborting the victim settle
   const errors = [];
   b._internalError = (where, error) => errors.push([where, error.message]);
   let received = 0;
-  b.on('hpDamage', ctx => {
-    reserveTransfer(ctx, 0.2, 'bad', () => { throw new Error('probe'); });
-    reserveTransfer(ctx, 0.3, 'good', amount => { received += amount; });
+  b.on('hpDamage', (ctx) => {
+    reserveTransfer(ctx, 0.2, 'bad', () => {
+      throw new Error('probe');
+    });
+    reserveTransfer(ctx, 0.3, 'good', (amount) => {
+      received += amount;
+    });
   });
   assert.equal(b.dealDamage({ target: t, amount: 100, type: 'true' }), 50);
   assert.equal(received, 30);
@@ -168,13 +222,23 @@ test('deferred injury cleanup follows HP settlement and also runs when a later d
   for (const dodge of [false, true]) {
     const { b, t } = fixture();
     const trace = [];
-    b.addBuff(t, { key: 'hp-barrier', mods: { hpPct: 1 }, injury(c) {
-      c.amount -= Math.min(50, c.amount);
-      c.defer(() => { trace.push('cleanup'); b.removeBuff(t, c.buff); });
-    } });
+    b.addBuff(t, {
+      key: 'hp-barrier',
+      mods: { hpPct: 1 },
+      injury(c) {
+        c.amount -= Math.min(50, c.amount);
+        c.defer(() => {
+          trace.push('cleanup');
+          b.removeBuff(t, c.buff);
+        });
+      },
+    });
     assert.equal(t.s.maxHp, 2000);
     if (dodge) b.addBuff(t, { key: 'dodge', mods: { dodgePhys: 1 } });
-    b.on('damaged', () => { trace.push('hp'); assert.equal(t.s.maxHp, 2000); });
+    b.on('damaged', () => {
+      trace.push('hp');
+      assert.equal(t.s.maxHp, 2000);
+    });
     assert.equal(b.dealDamage({ target: t, amount: 100, type: 'phys' }), dodge ? 0 : 50);
     assert.deepEqual(trace, dodge ? ['cleanup'] : ['hp', 'cleanup']);
     assert.equal(t.s.maxHp, 1000);
@@ -185,7 +249,12 @@ test('deferred injury cleanup follows HP settlement and also runs when a later d
 test('guaranteed held dodge consumes its charge without a probability draw; ignore mode preserves it', () => {
   for (const mode of ['normal', 'ignore', 'uncancellable']) {
     const { b, t, rolls } = fixture();
-    b.addBuff(t, { key: 'held', injury(c) { if (c.dodge()) b.removeBuff(t, c.buff); } });
+    b.addBuff(t, {
+      key: 'held',
+      injury(c) {
+        if (c.dodge()) b.removeBuff(t, c.buff);
+      },
+    });
     assert.equal(b.dealDamage({ target: t, amount: 100, type: 'phys', dodgeMode: mode }), mode === 'normal' ? 0 : 100);
     assert.equal(!!t.findBuff('held'), mode === 'ignore');
     assert.equal(rolls(), 0);
@@ -196,7 +265,12 @@ test('same-named flat reduction takes the strongest value separately for each HP
   const { b, t } = fixture();
   b.addBuff(t, { key: 'one', reductionGroup: 'same', damageReduction: { phys: 75, arts: 20, true: 10, elemental: 5 } });
   b.addBuff(t, { key: 'two', reductionGroup: 'same', damageReduction: { phys: 30, arts: 40 } });
-  for (const [type, expected] of [['phys', 25], ['arts', 60], ['true', 90], ['elemental', 95]]) {
+  for (const [type, expected] of [
+    ['phys', 25],
+    ['arts', 60],
+    ['true', 90],
+    ['elemental', 95],
+  ]) {
     assert.equal(b.dealDamage({ target: t, amount: 100, type }), expected, type);
   }
   assert.equal(b.dealHPLose({ target: t, amount: 100 }), 100, 'loss skips injury reduction');
@@ -215,11 +289,15 @@ test('differently named flat reductions stack, one name keeps its strongest', ()
 });
 
 // its own test so it reports on its own when the assertions above change (DESIGN §35.47)
-test('a reduction group that names no key keeps its strongest (per-unit keys, as 浊心斯卡蒂\'s aura)', () => {
+test("a reduction group that names no key keeps its strongest (per-unit keys, as 浊心斯卡蒂's aura)", () => {
   const { b, t } = fixture();
   b.addBuff(t, { key: 'aura:1', reductionGroup: 'aura', damageReduction: { phys: 25 } });
   b.addBuff(t, { key: 'aura:2', reductionGroup: 'aura', damageReduction: { phys: 35 } });
-  assert.equal(b.dealDamage({ target: t, amount: 100, type: 'phys' }), 65, 'two keys of one group: the strongest alone');
+  assert.equal(
+    b.dealDamage({ target: t, amount: 100, type: 'phys' }),
+    65,
+    'two keys of one group: the strongest alone',
+  );
 });
 
 test('flat reduction follows its buff priority/acquisition position and can remove the mitigation floor', () => {
@@ -239,17 +317,38 @@ test('flat reduction follows its buff priority/acquisition position and can remo
 for (const cause of ['barrier', 'hitShield', 'nativeBlock', 'flatReduction']) {
   test(`fully absorbed ${cause} has injury observation but no successful HP events`, () => {
     const { b, t } = fixture();
-    let hurt = 0, observed = 0;
+    let hurt = 0,
+      observed = 0;
     const events = [];
     t.skill = {};
-    b._skills.onDamaged = () => { hurt++; };
+    b._skills.onDamaged = () => {
+      hurt++;
+    };
     for (const name of ['damaged', 'hpChanged', 'damageApplied', 'fatal', 'death']) b.on(name, () => events.push(name));
-    b.addBuff(t, cause === 'barrier' ? { key: cause, shield: 1000 }
-      : cause === 'hitShield' ? { key: cause, shieldHits: 1 }
-        : cause === 'nativeBlock' ? { key: cause, injury(c) { c.block(); } }
-          : { key: cause, damageReduction: { phys: 1000 } });
-    b.addBuff(t, { key: 'observer', observeInjury(c) { observed++; assert.equal(c.amount, 0); } });
-    const hp = t.hp, lastHitAt = t.lastHitAt;
+    b.addBuff(
+      t,
+      cause === 'barrier'
+        ? { key: cause, shield: 1000 }
+        : cause === 'hitShield'
+          ? { key: cause, shieldHits: 1 }
+          : cause === 'nativeBlock'
+            ? {
+                key: cause,
+                injury(c) {
+                  c.block();
+                },
+              }
+            : { key: cause, damageReduction: { phys: 1000 } },
+    );
+    b.addBuff(t, {
+      key: 'observer',
+      observeInjury(c) {
+        observed++;
+        assert.equal(c.amount, 0);
+      },
+    });
+    const hp = t.hp,
+      lastHitAt = t.lastHitAt;
     assert.equal(b.dealDamage({ target: t, amount: 100, type: 'phys' }), 0);
     assert.equal(t.hp, hp);
     if (cause === 'nativeBlock') assert.equal(t.lastHitAt, lastHitAt);
@@ -260,11 +359,17 @@ for (const cause of ['barrier', 'hitShield', 'nativeBlock', 'flatReduction']) {
   });
 }
 
-
 test('refillable empty barriers retain acquisition order without changing the default depletion lifecycle', () => {
   const { b, t } = fixture();
   let removed = 0;
-  b.addBuff(t, { key: 'refillable', shield: 10, keepEmptyShield: true, onRemove() { removed++; } });
+  b.addBuff(t, {
+    key: 'refillable',
+    shield: 10,
+    keepEmptyShield: true,
+    onRemove() {
+      removed++;
+    },
+  });
   const held = t.findBuff('refillable');
   b.addBuff(t, { key: 'later', mods: { trueTakenMul: 0.5 } });
   assert.equal(b.dealDamage({ target: t, amount: 100, type: 'true' }), 45);

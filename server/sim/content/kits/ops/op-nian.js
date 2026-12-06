@@ -48,8 +48,29 @@ const S3 = 'skchr_nian_3';
 const AURA = 0.2;
 const AURA_DUR = 0.25;
 /** 铁御's 技能范围 x-2 when the data carries no grid. */
-const X2 = Object.freeze([[2, -1], [2, 0], [2, 1], [1, -2], [1, -1], [1, 0], [1, 1], [1, 2], [0, -2], [0, -1], [0, 0], [0, 1],
-  [0, 2], [-1, -2], [-1, -1], [-1, 0], [-1, 1], [-1, 2], [-2, -1], [-2, 0], [-2, 1]]);
+const X2 = Object.freeze([
+  [2, -1],
+  [2, 0],
+  [2, 1],
+  [1, -2],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-2, -1],
+  [-2, 0],
+  [-2, 1],
+]);
 const SHIELD = 'talent:nian:shield';
 const BREAK = 'talent:nian:shieldBreak';
 const GUARD = 'skill:nian:ironGuard';
@@ -63,11 +84,15 @@ const nz = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => Number.
 
 export default {
   char_2014_nian: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const guardGrid = skillRec(chess, S3)?.rangeGrid ?? X2;
-    const allyDef = num(b3['nian_s_3[ally].def']), allyBlock = num(b3['nian_s_3[ally].block_cnt']);
+    const allyDef = num(b3['nian_s_3[ally].def']),
+      allyBlock = num(b3['nian_s_3[ally].block_cnt']);
     const resist = Math.min(0.95, Math.max(0, -num(b3.one_minus_status_resistance)));
     /** 铁御: the other allied operators on her x-2 get the DEF / block buff and 抵抗 for AURA_DUR. */
     const ironGuard = (battle, unit) => {
@@ -76,7 +101,14 @@ export default {
         if (a === unit || a.kind !== 'op' || a.hidden || !keys.has(a.tileR * COLS + a.tileC)) continue;
         const cur = a.findBuff(GUARD);
         if (!(cur && cur.source !== unit && (cur.data?.v ?? 0) > allyDef && cur.timeLeft > 0.05)) {
-          battle.addBuff(a, { key: GUARD, duration: AURA_DUR, mods: nz({ defPct: allyDef, blockCnt: allyBlock }), source: unit, data: { v: allyDef }, tags: ['skill', 'aura'] });
+          battle.addBuff(a, {
+            key: GUARD,
+            duration: AURA_DUR,
+            mods: nz({ defPct: allyDef, blockCnt: allyBlock }),
+            source: unit,
+            data: { v: allyDef },
+            tags: ['skill', 'aura'],
+          });
         }
         if (resist > 0) battle.applyStatus(a, 'resist', { duration: AURA_DUR, value: resist, source: unit });
       }
@@ -85,18 +117,35 @@ export default {
       skills: {
         [S1]: { kind: 'duration', mods: nz({ defPct: num(b1.def), atkPct: num(b1.atk) }), attack: { dmgType: 'arts' } },
         [S2]: {
-          kind: 'duration', mods: nz({ defPct: num(b2.def), blockCnt: num(b2.block_cnt) }), attack: { noAttack: true },
+          kind: 'duration',
+          mods: nz({ defPct: num(b2.def), blockCnt: num(b2.block_cnt) }),
+          attack: { noAttack: true },
           onStart({ battle, unit }) {
-            battle.addBuff(unit, { key: 'nian:copperSeal', tags: ['skill'], observeInjury(c) {
-              const src = c.source;
-              if (!unit.alive || !byEnemyDamage(c) || !src.alive) return;
-              const scale = num(b2.atk_scale), sil = num(b2.silence);
-              if (scale > 0) battle.dealDamage(unit, src, { amount: unit.s.atk * scale, type: 'arts', canDodge: false, isSkill: true, ignoreSelect: true, tags: ['skill', 'counter'] });
-              if (sil > 0 && src.alive) battle.applyStatus(src, 'silence', { duration: sil, source: unit });
-              battle.fx('counter', { x: src.x, y: src.y, id: unit.id });
-            } });
+            battle.addBuff(unit, {
+              key: 'nian:copperSeal',
+              tags: ['skill'],
+              observeInjury(c) {
+                const src = c.source;
+                if (!unit.alive || !byEnemyDamage(c) || !src.alive) return;
+                const scale = num(b2.atk_scale),
+                  sil = num(b2.silence);
+                if (scale > 0)
+                  battle.dealDamage(unit, src, {
+                    amount: unit.s.atk * scale,
+                    type: 'arts',
+                    canDodge: false,
+                    isSkill: true,
+                    ignoreSelect: true,
+                    tags: ['skill', 'counter'],
+                  });
+                if (sil > 0 && src.alive) battle.applyStatus(src, 'silence', { duration: sil, source: unit });
+                battle.fx('counter', { x: src.x, y: src.y, id: unit.id });
+              },
+            });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, 'nian:copperSeal'); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'nian:copperSeal');
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -121,53 +170,95 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 积甲成山: every 重装 operator of her team max HP +max_hp (PRO-Y stage 3: the module's value)
-          const hp = num(t0.max_hp);
-          if (!(hp > 0)) return;
-          for (const a of battle.allyUnits) if (isTank(a) && a.ownerId === unit.ownerId) statBuff(battle, a, 'talent:nian:armor', { hpPct: hp });
-        } },
-        { install(battle, unit) { // 干明可鉴: `times` 护盾 layers at every deployment; PRO-X stage 2+: ATK / DEF stack + SP per broken layer
-          const times = Math.max(0, Math.floor(num(t1.times)));
-          if (!(times > 0)) return;
-          const atk = num(t1.atk), def = num(t1.def), sp = num(t1.sp), cap = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            unit.mem.nianLayers = times;
-            battle.addBuff(unit, { key: SHIELD, shieldHits: times, visible: true, tags: ['talent'] });
-            battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, n: times });
-          }, { owner: unit });
-          if (!(atk || def || sp)) return;
-          battle.on('block', (c) => {
-            if (c.target !== unit || !unit.alive) return;
-            const left = unit.findBuff(SHIELD)?.shieldHits ?? 0;
-            const broken = (unit.mem.nianLayers ?? 0) - left;
-            if (!(broken > 0)) return;
-            unit.mem.nianLayers = left;
-            for (let i = 0; i < broken; i++) {
-              if (atk || def) battle.addBuff(unit, { key: BREAK, refresh: 'stack', stacks: 1, maxStacks: cap, mods: nz({ atkPct: atk, defPct: def }), visible: true, tags: ['talent'] });
-              giveSp(unit, sp);
-            }
-            battle.fx('shieldBreak', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 积甲成山: every 重装 operator of her team max HP +max_hp (PRO-Y stage 3: the module's value)
+            const hp = num(t0.max_hp);
+            if (!(hp > 0)) return;
+            for (const a of battle.allyUnits)
+              if (isTank(a) && a.ownerId === unit.ownerId) statBuff(battle, a, 'talent:nian:armor', { hpPct: hp });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 干明可鉴: `times` 护盾 layers at every deployment; PRO-X stage 2+: ATK / DEF stack + SP per broken layer
+            const times = Math.max(0, Math.floor(num(t1.times)));
+            if (!(times > 0)) return;
+            const atk = num(t1.atk),
+              def = num(t1.def),
+              sp = num(t1.sp),
+              cap = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                unit.mem.nianLayers = times;
+                battle.addBuff(unit, { key: SHIELD, shieldHits: times, visible: true, tags: ['talent'] });
+                battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, n: times });
+              },
+              { owner: unit },
+            );
+            if (!(atk || def || sp)) return;
+            battle.on(
+              'block',
+              (c) => {
+                if (c.target !== unit || !unit.alive) return;
+                const left = unit.findBuff(SHIELD)?.shieldHits ?? 0;
+                const broken = (unit.mem.nianLayers ?? 0) - left;
+                if (!(broken > 0)) return;
+                unit.mem.nianLayers = left;
+                for (let i = 0; i < broken; i++) {
+                  if (atk || def)
+                    battle.addBuff(unit, {
+                      key: BREAK,
+                      refresh: 'stack',
+                      stacks: 1,
+                      maxStacks: cap,
+                      mods: nz({ atkPct: atk, defPct: def }),
+                      visible: true,
+                      tags: ['talent'],
+                    });
+                  giveSp(unit, sp);
+                }
+                battle.fx('shieldBreak', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // PRO-X 混沌阵列: 阻挡敌人时防御力+20%
         const blockDef = num(tb.def);
-        if (blockDef) toggleBuff(battle, unit, 'trait:nian:block', () => unit.blocking.length > 0, { defPct: blockDef });
+        if (blockDef)
+          toggleBuff(battle, unit, 'trait:nian:block', () => unit.blocking.length > 0, { defPct: blockDef });
         // PRO-Y stage 2+: per 重装 operator on the field max HP +max_hp and healing received +heal_scale_addition (≤ the cap)
-        const perHp = num(tb.max_hp), healAdd = num(tb.heal_scale_addition), stackCap = Math.floor(num(tb.max_stack_cnt));
+        const perHp = num(tb.max_hp),
+          healAdd = num(tb.heal_scale_addition),
+          stackCap = Math.floor(num(tb.max_stack_cnt));
         if ((perHp > 0 || healAdd > 0) && stackCap > 0) {
-          const healBase = num(tb.heal_scale, 1), healMax = num(tb.heal_scale_max_value, Infinity);
-          battle.on('tick', () => {
-            const cur = unit.findBuff(FORT);
-            const n = up(unit) ? Math.min(stackCap, battle.alliesFor(unit).filter(isTank).length) : 0;
-            if ((cur?.data?.n ?? 0) === n) return;
-            if (!(n > 0)) { battle.removeBuff(unit, FORT); return; }
-            battle.addBuff(unit, { key: FORT, mods: nz({ hpPct: perHp * n, healingTakenMul: Math.min(healMax, healBase + healAdd * n) }), data: { n }, tags: ['trait'] });
-          }, { owner: unit });
+          const healBase = num(tb.heal_scale, 1),
+            healMax = num(tb.heal_scale_max_value, Infinity);
+          battle.on(
+            'tick',
+            () => {
+              const cur = unit.findBuff(FORT);
+              const n = up(unit) ? Math.min(stackCap, battle.alliesFor(unit).filter(isTank).length) : 0;
+              if ((cur?.data?.n ?? 0) === n) return;
+              if (!(n > 0)) {
+                battle.removeBuff(unit, FORT);
+                return;
+              }
+              battle.addBuff(unit, {
+                key: FORT,
+                mods: nz({ hpPct: perHp * n, healingTakenMul: Math.min(healMax, healBase + healAdd * n) }),
+                data: { n },
+                tags: ['trait'],
+              });
+            },
+            { owner: unit },
+          );
         }
-
       },
     };
   },

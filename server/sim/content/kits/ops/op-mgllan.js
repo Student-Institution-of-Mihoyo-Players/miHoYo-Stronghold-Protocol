@@ -81,7 +81,8 @@ const tokTalent = (def, key) => (def?.talents ?? []).find((t) => t && t.bb && t.
 /** Her skills acting on a drone (held from each skill start / end and each drone deployment). */
 function syncDrone(battle, owner, t, { b2, b3 }) {
   if (!t.alive) return;
-  const s2 = skillOn(owner, S2), s3 = skillOn(owner, S3);
+  const s2 = skillOn(owner, S2),
+    s3 = skillOn(owner, S3);
   holdBuff(battle, t, 'mgllan:s2:drone', s2, { aspd: num(b2.attack_speed) });
   holdBuff(battle, t, 'mgllan:s3:drone', s3, { atkPct: num(b3.atk) });
   if (t.defId === DRONE_A) t.profile.splashRadius = s3 ? BLAST_S3 : BLAST;
@@ -94,23 +95,37 @@ function droneKit(t, owner, opts) {
     talents: [],
     trait: t.defId === DRONE_A ? { splashRadius: BLAST, splashScale: 1 } : null,
     install(battle, d) {
-      battle.addBuff(d, { key: 'mgllan:drone:abnormal', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
+      battle.addBuff(d, { key: 'mgllan:drone:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
       const hidden = num(tokTalent(d.def, 'hidden_duration')?.bb?.hidden_duration, HIDDEN_FALLBACK);
-      battle.on('deploy', (c) => {
-        if (c.unit !== d) return;
-        if (hidden > 0) {
-          battle.addBuff(d, { key: 'mgllan:drone:hidden', flags: { stealth: true }, duration: hidden, status: 'stealth', tags: ['talent'] });
-          battle.fx('stealth', { x: d.x, y: d.y, id: d.id });
-        }
-        syncDrone(battle, owner, d, opts);
-      }, { owner: d });
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== d) return;
+          if (hidden > 0) {
+            battle.addBuff(d, {
+              key: 'mgllan:drone:hidden',
+              flags: { stealth: true },
+              duration: hidden,
+              status: 'stealth',
+              tags: ['talent'],
+            });
+            battle.fx('stealth', { x: d.x, y: d.y, id: d.id });
+          }
+          syncDrone(battle, owner, d, opts);
+        },
+        { owner: d },
+      );
       // S2: a 龙腾.L strikes every enemy on its tile
       if (d.defId === DRONE_L) {
-        battle.on('beforeAttack', (c) => {
-          if (c.attacker !== d || !skillOn(owner, S2)) return;
-          const all = battle.enemiesInKeys(d.rangeKeys, d, c.profile);
-          if (all.length) c.targets = all;
-        }, { owner: d });
+        battle.on(
+          'beforeAttack',
+          (c) => {
+            if (c.attacker !== d || !skillOn(owner, S2)) return;
+            const all = battle.enemiesInKeys(d.rangeKeys, d, c.profile);
+            if (all.length) c.targets = all;
+          },
+          { owner: d },
+        );
       }
     },
   };
@@ -118,8 +133,10 @@ function droneKit(t, owner, opts) {
 
 export default {
   char_248_mgllan: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const t0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0);   // 支援无人机·龙腾: cnt
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const t0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0); // 支援无人机·龙腾: cnt
     const sumY = moduleOn(chess) && chess.module.id === SUM_Y ? Math.max(0, Math.floor(num(traitBb(chess).cnt))) : 0;
     const picked = chess?.skill?.skillId ?? null;
     const tokenId = skillRec(chess, picked)?.overrideTokenKey ?? null;
@@ -138,39 +155,71 @@ export default {
         [S3]: { kind: 'duration', mods: { atkPct: num(b3.atk) }, onEnd: recall },
       },
       talents: [
-        { install(battle, unit) { // 支援无人机·龙腾: the deck of her drone pieces and their kit
-          const cnt = Math.max(0, Math.floor(num(t0.cnt)));
-          summonDeck(battle, unit, {
-            tokenIds: DRONES,
-            charge: cnt,
-            start: sumY,
-            cap: num(tokenId ? tokenStat(battle, unit, tokenId, 'deckStack') : cnt, cnt),
-            maxDeployed: num(tokenId ? tokenStat(battle, unit, tokenId, 'deployLimit') : 1, 1),
-            kit: (t) => droneKit(t, unit, opts),
-          });
-          // her skills on the standing drones: at each start / end (a drone deployed meanwhile syncs itself)
-          const sync = (c) => {
-            if (c.unit !== unit) return;
-            for (const d of unit.mem.summonDeck.standing()) syncDrone(battle, unit, d, opts);
-          };
-          battle.on('skillStart', sync, { owner: unit });
-          battle.on('skillEnd', sync, { owner: unit });
-        } },
-        { install(battle, unit) { // 光学折射配件 (the drones' 隐匿: their kit); SUM-X stage 2+: hers beside a hidden drone
-          const tdef = tokenId ? battle.tokenDef(tokenId, unit) : null;
-          const et = tokTalent(tdef, 'e_hidden_duration');
-          const dur = num(et?.bb?.e_hidden_duration);
-          if (!(dur > 0)) return;
-          const grid = et.rangeGrid?.length ? et.rangeGrid : [[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]];
-          battle.on('tick', () => {
-            const deck = unit.mem.summonDeck;
-            const want = up(unit) && !!deck && deck.standing().some((d) => battle.time < d.deployedAt + dur - 1e-9
-              && absoluteRangeKeys(grid, d.tileR, d.tileC, d.dir, 0).includes(unit.tileR * COLS + unit.tileC));
-            const has = unit.findBuff('mgllan:eHidden');
-            if (want && !has) battle.addBuff(unit, { key: 'mgllan:eHidden', flags: { stealth: true }, status: 'stealth', tags: ['module'] });
-            else if (!want && has) battle.removeBuff(unit, 'mgllan:eHidden');
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 支援无人机·龙腾: the deck of her drone pieces and their kit
+            const cnt = Math.max(0, Math.floor(num(t0.cnt)));
+            summonDeck(battle, unit, {
+              tokenIds: DRONES,
+              charge: cnt,
+              start: sumY,
+              cap: num(tokenId ? tokenStat(battle, unit, tokenId, 'deckStack') : cnt, cnt),
+              maxDeployed: num(tokenId ? tokenStat(battle, unit, tokenId, 'deployLimit') : 1, 1),
+              kit: (t) => droneKit(t, unit, opts),
+            });
+            // her skills on the standing drones: at each start / end (a drone deployed meanwhile syncs itself)
+            const sync = (c) => {
+              if (c.unit !== unit) return;
+              for (const d of unit.mem.summonDeck.standing()) syncDrone(battle, unit, d, opts);
+            };
+            battle.on('skillStart', sync, { owner: unit });
+            battle.on('skillEnd', sync, { owner: unit });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 光学折射配件 (the drones' 隐匿: their kit); SUM-X stage 2+: hers beside a hidden drone
+            const tdef = tokenId ? battle.tokenDef(tokenId, unit) : null;
+            const et = tokTalent(tdef, 'e_hidden_duration');
+            const dur = num(et?.bb?.e_hidden_duration);
+            if (!(dur > 0)) return;
+            const grid = et.rangeGrid?.length
+              ? et.rangeGrid
+              : [
+                  [1, 0],
+                  [0, -1],
+                  [0, 0],
+                  [0, 1],
+                  [-1, 0],
+                ];
+            battle.on(
+              'tick',
+              () => {
+                const deck = unit.mem.summonDeck;
+                const want =
+                  up(unit) &&
+                  !!deck &&
+                  deck
+                    .standing()
+                    .some(
+                      (d) =>
+                        battle.time < d.deployedAt + dur - 1e-9 &&
+                        absoluteRangeKeys(grid, d.tileR, d.tileC, d.dir, 0).includes(unit.tileR * COLS + unit.tileC),
+                    );
+                const has = unit.findBuff('mgllan:eHidden');
+                if (want && !has)
+                  battle.addBuff(unit, {
+                    key: 'mgllan:eHidden',
+                    flags: { stealth: true },
+                    status: 'stealth',
+                    tags: ['module'],
+                  });
+                else if (!want && has) battle.removeBuff(unit, 'mgllan:eHidden');
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // S1 高效制冷模块: every attack@interval s, 停顿 (passive) / 束缚 (running) on her range and her drones' ranges
@@ -179,27 +228,33 @@ export default {
         summonTriggerArea(battle, unit, S1, (d) => ({ keys: d.rangeKeys, profile: ANY }));
         const iv = num(b1['attack@interval'], 3);
         if (!(iv > 0)) return;
-        const restart = (c) => { if (c.unit === unit) unit.mem.mgllanPulseAt = battle.time + iv; };
+        const restart = (c) => {
+          if (c.unit === unit) unit.mem.mgllanPulseAt = battle.time + iv;
+        };
         battle.on('deploy', restart, { owner: unit });
         battle.on('skillStart', restart, { owner: unit });
         battle.on('skillEnd', restart, { owner: unit });
-        battle.on('tick', () => {
-          if (!up(unit) || !(battle.time + 1e-9 >= (unit.mem.mgllanPulseAt ?? Infinity))) return;
-          unit.mem.mgllanPulseAt += iv;
-          const active = skillOn(unit, S1);
-          const key = active ? 'bind' : 'sluggish';
-          const duration = num(active ? b1['attack@frozen_duration'] : b1['attack@sluggish']);
-          if (!(duration > 0)) return;
-          const done = new Set();
-          for (const src of [unit, ...(unit.mem.summonDeck?.standing() ?? [])]) {
-            for (const e of battle.enemiesInKeys(src.rangeKeys, src, ANY)) {
-              if (done.has(e)) continue;
-              done.add(e);
-              battle.applyStatus(e, key, { duration, source: src });
+        battle.on(
+          'tick',
+          () => {
+            if (!up(unit) || !(battle.time + 1e-9 >= (unit.mem.mgllanPulseAt ?? Infinity))) return;
+            unit.mem.mgllanPulseAt += iv;
+            const active = skillOn(unit, S1);
+            const key = active ? 'bind' : 'sluggish';
+            const duration = num(active ? b1['attack@frozen_duration'] : b1['attack@sluggish']);
+            if (!(duration > 0)) return;
+            const done = new Set();
+            for (const src of [unit, ...(unit.mem.summonDeck?.standing() ?? [])]) {
+              for (const e of battle.enemiesInKeys(src.rangeKeys, src, ANY)) {
+                if (done.has(e)) continue;
+                done.add(e);
+                battle.applyStatus(e, key, { duration, source: src });
+              }
             }
-          }
-          battle.fx('coldWind', { x: unit.x, y: unit.y, id: unit.id, n: done.size });
-        }, { owner: unit });
+            battle.fx('coldWind', { x: unit.x, y: unit.y, id: unit.id, n: done.size });
+          },
+          { owner: unit },
+        );
       },
     };
   },

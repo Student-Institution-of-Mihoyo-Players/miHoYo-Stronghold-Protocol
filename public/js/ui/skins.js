@@ -43,11 +43,13 @@ const str = (v) => (typeof v === 'string' && v ? v : null);
  * difference can only be a skin whose model is written but does not resolve — the picker would offer it once and the
  * renderer would draw the operator's own body, which is the same fallback a plugin-withdrawn model gets.
  */
-export const skinHasModel = (skin) => !!skin && isObj(skin.spine) && isObj(skin.spine.front) && typeof skin.spine.front.skel === 'string';
+export const skinHasModel = (skin) =>
+  !!skin && isObj(skin.spine) && isObj(skin.spine.front) && typeof skin.spine.front.skel === 'string';
 
 // B6: maintainer option A (2026-10-18), historical history/0.3.2.md §35.4. [ASSUMED] The existing E2 and
 // illust slots count as pictures too; metadata alone never offers a selectable outfit.
-export const skinHasPictures = (skin) => !!skin && ['avatar', 'avatarE2', 'portrait', 'portraitE2', 'illust'].some((key) => str(skin[key]));
+export const skinHasPictures = (skin) =>
+  !!skin && ['avatar', 'avatarE2', 'portrait', 'portraitE2', 'illust'].some((key) => str(skin[key]));
 
 /**
  * Display choice for an effective operator body. #686 keeps each seat independent; no viewer choice leaks into
@@ -65,7 +67,10 @@ export function tokenSkinShown(skin, { ownerId = null, myId = null, otherSkins =
   return ownerId != null && ownerId !== myId && !otherSkins ? null : s;
 }
 
-export function ownerSkin(charId, { ownerId, myId = null, players = [], localSkins = {}, skin = null, otherSkins = true } = {}) {
+export function ownerSkin(
+  charId,
+  { ownerId, myId = null, players = [], localSkins = {}, skin = null, otherSkins = true } = {},
+) {
   if (!charId || ownerId === null) return null;
   if (ownerId === undefined) return str(localSkins[charId]);
   if (ownerId !== myId && !otherSkins) return null;
@@ -104,7 +109,10 @@ export function parseStoredSkins(raw) {
  * (ui/loadoutSync.js: it must survive a room / match reset). `ui/loadoutSync.js installSkinsSync` watches
  * `SKINS_KEY` and mirrors it to the server as `room.skins`.
  */
-export const skinsStore = createStore({ [SKINS_KEY]: parseStoredSkins(loadPref(SKINS_PREF, null)), [SKINS_SYNC_KEY]: 'idle' });
+export const skinsStore = createStore({
+  [SKINS_KEY]: parseStoredSkins(loadPref(SKINS_PREF, null)),
+  [SKINS_SYNC_KEY]: 'idle',
+});
 
 /**
  * Replace the whole stored selection (persisted at once; the sync engine picks the change up). Out-of-match data, so
@@ -114,13 +122,18 @@ export const skinsStore = createStore({ [SKINS_KEY]: parseStoredSkins(loadPref(S
  */
 export function setSkins(entries) {
   const next = parseStoredSkins(entries);
-  try { savePref(SKINS_PREF, next); } catch { /* private mode: the session keeps it */ }
+  try {
+    savePref(SKINS_PREF, next);
+  } catch {
+    /* private mode: the session keeps it */
+  }
   skinsStore.set({ [SKINS_KEY]: next });
 }
 
 /** Choose one operator's appearance. */
 export function setSkin(charId, skinId) {
-  const id = str(charId), skin = str(skinId);
+  const id = str(charId),
+    skin = str(skinId);
   if (!id || !skin) return;
   setSkins({ ...(skinsStore.get()[SKINS_KEY] || {}), [id]: skin });
 }
@@ -197,9 +210,15 @@ export function availableSkins(charId) {
   // the top, exactly as it already does for a skin that ships only an illust. Never null while the record has any of
   // the three: an empty art box is the one thing this row must not draw.
   rows.unshift({
-    id: '', name: '', group: '', playable: true,
-    portrait: ownIllust || ownPortrait, avatar: ownAvatar,
-    illust: ownIllust || ownPortrait, fallbackArt: false, own: true,
+    id: '',
+    name: '',
+    group: '',
+    playable: true,
+    portrait: ownIllust || ownPortrait,
+    avatar: ownAvatar,
+    illust: ownIllust || ownPortrait,
+    fallbackArt: false,
+    own: true,
   });
   return rows;
 }

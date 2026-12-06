@@ -27,7 +27,8 @@ export default {
     const t0 = talentBb(d, 0);
     const tb = traitBb(d);
     const sel = selectedId(chess, d);
-    const S1 = 'skchr_philae_1', S2 = 'skchr_philae_2';
+    const S1 = 'skchr_philae_1',
+      S2 = 'skchr_philae_2';
     const isS2 = sel === S2 || sel == null;
     const scale = num(bb.atk_scale, 1);
     const ep = num(bb.ep_damage_ratio, 0);
@@ -36,17 +37,21 @@ export default {
     const cut = Math.max(0, Math.min(1, num(t0.damage_resistance)));
     // 损伤屏障 of S1: absorbs the gauge gain an element hit would add (after 神河谕使)
     const installBarrier = (battle, unit) => {
-      battle.on('elementHit', (ctx) => {
-        if (ctx.target !== unit || !(unit.mem.philaeBarrier > 0) || !unit.skill?.active) return;
-        const dmg = ctx.dmg;
-        const eff = num(dmg.amount) * num(dmg.mul, 1);
-        if (!(eff > 0)) return;
-        const take = Math.min(unit.mem.philaeBarrier, eff);
-        unit.mem.philaeBarrier -= take;
-        if (take >= eff - 1e-9) dmg.cancel = true;
-        else dmg.amount *= (eff - take) / eff;
-        if (!(unit.mem.philaeBarrier > 0)) fx(battle, 'shieldBreak', unit, { element: true });
-      }, { owner: unit });
+      battle.on(
+        'elementHit',
+        (ctx) => {
+          if (ctx.target !== unit || !(unit.mem.philaeBarrier > 0) || !unit.skill?.active) return;
+          const dmg = ctx.dmg;
+          const eff = num(dmg.amount) * num(dmg.mul, 1);
+          if (!(eff > 0)) return;
+          const take = Math.min(unit.mem.philaeBarrier, eff);
+          unit.mem.philaeBarrier -= take;
+          if (take >= eff - 1e-9) dmg.cancel = true;
+          else dmg.amount *= (eff - take) / eff;
+          if (!(unit.mem.philaeBarrier > 0)) fx(battle, 'shieldBreak', unit, { element: true });
+        },
+        { owner: unit },
+      );
     };
     return {
       skill: {
@@ -55,32 +60,58 @@ export default {
         attack: { noAttack: true },
         onStart({ battle, unit }) {
           unit.mem.philaeCd = -Infinity;
-          battle.addBuff(unit, { key: 'philae:counter', tags: ['skill'], observeInjury(ctx) {
-            if (!unit.alive) return;
-            const sk = unit.skill;
-            // the official philae_s_2 (buff_template_data) fires on ON_TAKE_DAMAGE with no filter: any damage instance — an
-            // enemy's attack, a skill hit or a 无来源 hit, including descriptive counter/reflect tags.
-            // HP loss and element gauges do not enter this ordinary injury event.
-            const d = ctx.dmg;
-            if (!isS2 || !sk || !sk.active || !d || isHpLoss(d)) return;
-            if (battle.time < (unit.mem.philaeCd ?? -Infinity)) return;
-            unit.mem.philaeCd = battle.time + cd;
-            // "周围的地面敌人" = range x-4, the 3×3 tiles around her (PRTS 备注)
-            for (const e of battle.unitsInGrid(unit, NINE, { side: 'enemy' })) {
-              if (!canTargetEnemy(unit, e, { groundOnly: true })) continue;
-              // Native creates a non-derived buff on each selected target; leaving range or ending S2 does not revoke it.
-              battle.after(BLAST_DELAY, () => {
-                if (!e.alive) return;
-                battle.dealDamage({ source: unit, target: e, amount: unit.s.atk * scale, type: 'arts',
-                  attackType: 'NORMAL', applyWay: 'NONE', calculation: 'precomputed',
-                  isSkill: true, tags: ['skill', 'counter'] });
-                if (ep > 0 && e.alive) battle.dealElementDamage({ source: unit, target: e, element: 'apoptosis', amount: unit.s.atk * ep, tags: ['skill'] });
-              }, { owner: e });
-            }
-            fx(battle, 'aoe', unit, { radius: 1.5, tiles: 'box', dmgType: 'arts', skill: 'philae_2' }); // box: the 3×3 tiles
-          } });
+          battle.addBuff(unit, {
+            key: 'philae:counter',
+            tags: ['skill'],
+            observeInjury(ctx) {
+              if (!unit.alive) return;
+              const sk = unit.skill;
+              // the official philae_s_2 (buff_template_data) fires on ON_TAKE_DAMAGE with no filter: any damage instance — an
+              // enemy's attack, a skill hit or a 无来源 hit, including descriptive counter/reflect tags.
+              // HP loss and element gauges do not enter this ordinary injury event.
+              const d = ctx.dmg;
+              if (!isS2 || !sk || !sk.active || !d || isHpLoss(d)) return;
+              if (battle.time < (unit.mem.philaeCd ?? -Infinity)) return;
+              unit.mem.philaeCd = battle.time + cd;
+              // "周围的地面敌人" = range x-4, the 3×3 tiles around her (PRTS 备注)
+              for (const e of battle.unitsInGrid(unit, NINE, { side: 'enemy' })) {
+                if (!canTargetEnemy(unit, e, { groundOnly: true })) continue;
+                // Native creates a non-derived buff on each selected target; leaving range or ending S2 does not revoke it.
+                battle.after(
+                  BLAST_DELAY,
+                  () => {
+                    if (!e.alive) return;
+                    battle.dealDamage({
+                      source: unit,
+                      target: e,
+                      amount: unit.s.atk * scale,
+                      type: 'arts',
+                      attackType: 'NORMAL',
+                      applyWay: 'NONE',
+                      calculation: 'precomputed',
+                      isSkill: true,
+                      tags: ['skill', 'counter'],
+                    });
+                    if (ep > 0 && e.alive)
+                      battle.dealElementDamage({
+                        source: unit,
+                        target: e,
+                        element: 'apoptosis',
+                        amount: unit.s.atk * ep,
+                        tags: ['skill'],
+                      });
+                  },
+                  { owner: e },
+                );
+              }
+              fx(battle, 'aoe', unit, { radius: 1.5, tiles: 'box', dmgType: 'arts', skill: 'philae_2' }); // box: the 3×3 tiles
+            },
+          });
         },
-        onEnd({ battle, unit }) { battle.removeBuff(unit, 'skill:philae_rage'); battle.removeBuff(unit, 'philae:counter'); },
+        onEnd({ battle, unit }) {
+          battle.removeBuff(unit, 'skill:philae_rage');
+          battle.removeBuff(unit, 'philae:counter');
+        },
       },
       skills: altSkills(chess, d, bb, {
         [S1]: (s) => ({
@@ -91,31 +122,61 @@ export default {
             unit.mem.philaeBarrier = num(s.bb.shield_value, 0);
             fx(battle, 'shield', unit, { element: true, n: unit.mem.philaeBarrier });
           },
-          onEnd({ unit }) { unit.mem.philaeBarrier = 0; },
+          onEnd({ unit }) {
+            unit.mem.philaeBarrier = 0;
+          },
         }),
       }),
-      talents: [{ install(battle, unit) {
-        // 神河谕使 (every skill): 元素损伤 taken ×(1 − damage_resistance); "受到凋亡损伤时回复2点技力" — even for 0 damage
-        battle.on('elementHit', (ctx) => {
-          const dmg = ctx.dmg;
-          if (ctx.target !== unit || !dmg || dmg.type !== 'element') return;
-          if (dmg.element === 'apoptosis' && !unit.skill?.active) giveSp(unit, num(t0.sp), 'talent');
-          if (cut > 0) dmg.mul *= 1 - cut;
-        }, { owner: unit, priority: 20 });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            // 神河谕使 (every skill): 元素损伤 taken ×(1 − damage_resistance); "受到凋亡损伤时回复2点技力" — even for 0 damage
+            battle.on(
+              'elementHit',
+              (ctx) => {
+                const dmg = ctx.dmg;
+                if (ctx.target !== unit || !dmg || dmg.type !== 'element') return;
+                if (dmg.element === 'apoptosis' && !unit.skill?.active) giveSp(unit, num(t0.sp), 'talent');
+                if (cut > 0) dmg.mul *= 1 - cut;
+              },
+              { owner: unit, priority: 20 },
+            );
+          },
+        },
+      ],
       install(battle, unit) {
         if (sel === S1) installBarrier(battle, unit);
         // module PRP-X: her element damage ×ep_damage_scale while she blocks
         if (epScale > 1) {
-          battle.on('elementHit', (ctx) => {
-            if (ctx.source === unit && ctx.dmg?.type === 'element' && ctx.target?.side === 'enemy' && unit.blocking.length) ctx.dmg.mul *= epScale;
-          }, { owner: unit });
+          battle.on(
+            'elementHit',
+            (ctx) => {
+              if (
+                ctx.source === unit &&
+                ctx.dmg?.type === 'element' &&
+                ctx.target?.side === 'enemy' &&
+                unit.blocking.length
+              )
+                ctx.dmg.mul *= epScale;
+            },
+            { owner: unit },
+          );
         }
-        battle.on('elementHit', ctx => {
-          if (ctx.target === unit && unit.alive && isS2 && unit.skill?.active && !unit.findBuff('skill:philae_rage')) {
-            battle.addBuff(unit, { key: 'skill:philae_rage', mods: { atkPct: num(bb.atk) }, visible: true });
-          }
-        }, { owner: unit });
+        battle.on(
+          'elementHit',
+          (ctx) => {
+            if (
+              ctx.target === unit &&
+              unit.alive &&
+              isS2 &&
+              unit.skill?.active &&
+              !unit.findBuff('skill:philae_rage')
+            ) {
+              battle.addBuff(unit, { key: 'skill:philae_rage', mods: { atkPct: num(bb.atk) }, visible: true });
+            }
+          },
+          { owner: unit },
+        );
       },
     };
   },

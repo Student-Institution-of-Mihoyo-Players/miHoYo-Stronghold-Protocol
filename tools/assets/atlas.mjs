@@ -29,14 +29,21 @@ function splitEntry(line) {
  * @returns {{ lines: string[], pages: AtlasPage[] }}
  */
 export function parseAtlas(text) {
-  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = String(text)
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
   /** @type {AtlasPage[]} */
   const pages = [];
   let page = null;
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    if (!line.trim()) { page = null; i++; continue; }
+    if (!line.trim()) {
+      page = null;
+      i++;
+      continue;
+    }
     if (page === null) {
       page = { name: line.trim(), line: i, fields: {}, fieldLines: {}, lastFieldLine: i, regions: [] };
       pages.push(page);
@@ -75,7 +82,10 @@ export function normalizeAtlas(text, { pageSize, pma = false, renamePage = null 
   const replace = new Map();
   const missingSize = [];
   const fixedSize = [];
-  const addAfter = (idx, s) => { if (!inserts.has(idx)) inserts.set(idx, []); inserts.get(idx).push(s); };
+  const addAfter = (idx, s) => {
+    if (!inserts.has(idx)) inserts.set(idx, []);
+    inserts.get(idx).push(s);
+  };
   for (const p of pages) {
     if (renamePage) {
       const local = renamePage(p.name);
@@ -108,8 +118,16 @@ export function normalizeAtlas(text, { pageSize, pma = false, renamePage = null 
     }
   }
   const result = out.join('\n');
-  const original = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  return { text: result, changed: result !== original, pages: pages.map((p) => (replace.get(p.line) ?? p.name)), missingSize, fixedSize };
+  const original = String(text)
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n');
+  return {
+    text: result,
+    changed: result !== original,
+    pages: pages.map((p) => replace.get(p.line) ?? p.name),
+    missingSize,
+    fixedSize,
+  };
 }
 
 /**

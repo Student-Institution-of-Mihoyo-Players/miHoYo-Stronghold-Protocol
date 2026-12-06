@@ -11,9 +11,25 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MATERIALS as CROPS, SOURCES, BACKDROP, decodePng, encodePng, rectStats, pngSize } from '../../tools/crop-board-atlas.mjs';
+import {
+  MATERIALS as CROPS,
+  SOURCES,
+  BACKDROP,
+  decodePng,
+  encodePng,
+  rectStats,
+  pngSize,
+} from '../../tools/crop-board-atlas.mjs';
 import { MATERIALS } from '../../public/js/render/textures.js';
-import { parseStage, buildTileQuads, boxQuads, buildPlaneQuads, deviceBoxOf, DEVICE_BOX, splitQuadGroups } from '../../public/js/render/tiles.js';
+import {
+  parseStage,
+  buildTileQuads,
+  boxQuads,
+  buildPlaneQuads,
+  deviceBoxOf,
+  DEVICE_BOX,
+  splitQuadGroups,
+} from '../../public/js/render/tiles.js';
 import { FX_KINDS, fxSpec, tilesAround } from '../../public/js/render/fx.js';
 import { statusIconKey } from '../../public/js/render/style.js';
 import { STATUS_KEYS } from '../../public/js/render/textures.js';
@@ -31,11 +47,17 @@ describe('board atlas crops (tools/crop-board-atlas.mjs)', () => {
       assert.ok(MATERIALS.includes(name), `${name} is a renderer material`);
       assert.ok(Array.isArray(layers) && layers.length, name);
       for (const ly of layers) {
-        if (ly.proc) { assert.equal(ly.proc, 'rim'); continue; }
+        if (ly.proc) {
+          assert.equal(ly.proc, 'rim');
+          continue;
+        }
         const S = SOURCES[ly.src];
         assert.ok(S, `${name}: source ${ly.src}`);
         const [x, y, w, h] = ly.rect;
-        assert.ok(x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= S.w && y + h <= S.h, `${name}: rect ${ly.rect} inside ${ly.src}`);
+        assert.ok(
+          x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= S.w && y + h <= S.h,
+          `${name}: rect ${ly.rect} inside ${ly.src}`,
+        );
         if (ly.rot != null) assert.ok([0, 90, 180, 270].includes(ly.rot), `${name}: rot`);
         if (ly.tint != null) assert.match(ly.tint, /^#[0-9a-f]{6}$/i);
       }
@@ -44,36 +66,48 @@ describe('board atlas crops (tools/crop-board-atlas.mjs)', () => {
     assert.ok(MATERIALS.length <= 64, 'atlas holds at most 64 cells');
   });
 
-  test('the real atlas (when installed): sizes match and every first layer covers opaque, non-flat pixels', { skip: !hasArt && 'local art not extracted' }, () => {
-    const imgs = {};
-    for (const [k, s] of Object.entries(SOURCES)) {
-      const f = path.join(ART_DIR, s.file);
-      if (!existsSync(f)) continue;
-      const buf = readFileSync(f);
-      assert.deepEqual(pngSize(buf), { w: s.w, h: s.h }, s.file);
-      imgs[k] = decodePng(buf);
-    }
-    for (const [name, layers] of Object.entries(CROPS)) {
-      const ly = layers[0];
-      if (!imgs[ly.src]) continue;
-      const st = rectStats(imgs[ly.src], ly.rect);
-      assert.ok(st.opaque > 0.9, `${name}: opaque ${st.opaque}`);
-      assert.ok(st.std > 2, `${name}: contrast ${st.std}`);
-    }
-    const tiles = path.join(ART_DIR, 'tiles.json');
-    if (existsSync(tiles)) {
-      const j = JSON.parse(readFileSync(tiles, 'utf8'));
-      assert.equal(j.cell, 256);
-      assert.deepEqual(Object.keys(j.materials).sort(), Object.keys(CROPS).sort(), 'tiles.json is up to date (node tools/crop-board-atlas.mjs)');
-      for (const s of Object.values(j.source)) assert.match(s.path, /^\/assets\/local\/map\/autochess\/TX_autochessi_\w+\.png$/);
-    }
-  });
+  test(
+    'the real atlas (when installed): sizes match and every first layer covers opaque, non-flat pixels',
+    { skip: !hasArt && 'local art not extracted' },
+    () => {
+      const imgs = {};
+      for (const [k, s] of Object.entries(SOURCES)) {
+        const f = path.join(ART_DIR, s.file);
+        if (!existsSync(f)) continue;
+        const buf = readFileSync(f);
+        assert.deepEqual(pngSize(buf), { w: s.w, h: s.h }, s.file);
+        imgs[k] = decodePng(buf);
+      }
+      for (const [name, layers] of Object.entries(CROPS)) {
+        const ly = layers[0];
+        if (!imgs[ly.src]) continue;
+        const st = rectStats(imgs[ly.src], ly.rect);
+        assert.ok(st.opaque > 0.9, `${name}: opaque ${st.opaque}`);
+        assert.ok(st.std > 2, `${name}: contrast ${st.std}`);
+      }
+      const tiles = path.join(ART_DIR, 'tiles.json');
+      if (existsSync(tiles)) {
+        const j = JSON.parse(readFileSync(tiles, 'utf8'));
+        assert.equal(j.cell, 256);
+        assert.deepEqual(
+          Object.keys(j.materials).sort(),
+          Object.keys(CROPS).sort(),
+          'tiles.json is up to date (node tools/crop-board-atlas.mjs)',
+        );
+        for (const s of Object.values(j.source))
+          assert.match(s.path, /^\/assets\/local\/map\/autochess\/TX_autochessi_\w+\.png$/);
+      }
+    },
+  );
 
   test('PNG codec round-trips RGBA', () => {
-    const w = 5, h = 3, px = Buffer.alloc(w * h * 4);
+    const w = 5,
+      h = 3,
+      px = Buffer.alloc(w * h * 4);
     for (let i = 0; i < px.length; i++) px[i] = (i * 37) & 255;
     const back = decodePng(encodePng(w, h, px));
-    assert.equal(back.w, w); assert.equal(back.h, h);
+    assert.equal(back.w, w);
+    assert.equal(back.h, h);
     assert.deepEqual([...back.rgba], [...px]);
   });
 });
@@ -83,14 +117,20 @@ describe('board geometry', () => {
 
   test('high-ground plates pick their frame piece by connectivity (texture top = far edge)', () => {
     const rows = Array(19).fill('#'.repeat(21));
-    const put = (r, c, g) => { rows[r] = rows[r].slice(0, c) + g + rows[r].slice(c + 1); };
-    for (const c of [3, 4, 5]) put(10, c, 'h');         // horizontal strip
-    for (const r of [9, 10, 11]) put(r, 8, 'h');        // vertical strip
-    put(12, 1, 'h');                                     // single
+    const put = (r, c, g) => {
+      rows[r] = rows[r].slice(0, c) + g + rows[r].slice(c + 1);
+    };
+    for (const c of [3, 4, 5]) put(10, c, 'h'); // horizontal strip
+    for (const r of [9, 10, 11]) put(r, 8, 'h'); // vertical strip
+    put(12, 1, 'h'); // single
     for (let c = 0; c < 21; c++) put(11, c, rows[11][c] === '#' ? 'r' : rows[11][c]);
     const G = parseStage({ rows, tiles: {} });
-    assert.equal(G[10][3].top, 'wallL'); assert.equal(G[10][4].top, 'wallM'); assert.equal(G[10][5].top, 'wallR');
-    assert.equal(G[9][8].top, 'wallB'); assert.equal(G[10][8].top, 'wallVM'); assert.equal(G[11][8].top, 'wallT');
+    assert.equal(G[10][3].top, 'wallL');
+    assert.equal(G[10][4].top, 'wallM');
+    assert.equal(G[10][5].top, 'wallR');
+    assert.equal(G[9][8].top, 'wallB');
+    assert.equal(G[10][8].top, 'wallVM');
+    assert.equal(G[11][8].top, 'wallT');
     assert.equal(G[12][1].top, 'wall');
     assert.equal(G[10][4].mat, 'wall', 'material class unchanged (sides, heights)');
     const q = buildTileQuads(G, uv).find((x) => x.row === 10 && x.col === 4 && x.order === 0);
@@ -100,14 +140,19 @@ describe('board geometry', () => {
   test('act2 stages: every drawn wall tile resolves to a known plate material', () => {
     for (const id of ['act2autochess_m01', 'act2autochess_m02', 'act2autochess_m03', 'act2autochess_m04']) {
       const G = parseStage(stages[id]);
-      for (const row of G) for (const t of row) if (t.glyph === 'h' && t.drawn) assert.ok(MATERIALS.includes(t.top), `${id} ${t.r},${t.c} ${t.top}`);
+      for (const row of G)
+        for (const t of row)
+          if (t.glyph === 'h' && t.drawn) assert.ok(MATERIALS.includes(t.top), `${id} ${t.r},${t.c} ${t.top}`);
     }
   });
 
   test('device boxes: 4 faces (top + S/E/W), E/W carry their face x; roles map from sim device keys', () => {
     const q = boxQuads([], uv, 5, 10, 0, 0.84, 0.74, 'crateTop', 'crateSide', { row: 10, col: 5, rot: 1 });
     assert.equal(q.length, 4);
-    assert.deepEqual(q.map((x) => x.faceDir), ['S', 'E', 'W', 0]);
+    assert.deepEqual(
+      q.map((x) => x.faceDir),
+      ['S', 'E', 'W', 0],
+    );
     assert.ok(Math.abs(q[1].fx - 5.42) < 1e-9 && Math.abs(q[2].fx - 4.58) < 1e-9);
     assert.equal(q[3].rot, 1);
     assert.deepEqual(q[3].u, uv.crateTop);
@@ -152,7 +197,10 @@ describe('sim fx coverage', () => {
         for (const m of src.matchAll(/\bfxOn\(\s*\w+\s*,\s*'([A-Za-z]+)'/g)) kinds.add(m[1]);
         // kinds passed as options / defaults (tokens.js burst(…, { fx: 'kind' }), `fx = 'kind'`) and ternaries
         for (const m of src.matchAll(/\bfx\s*[:=]\s*'([A-Za-z]+)'/g)) kinds.add(m[1]);
-        for (const m of src.matchAll(/\.fx\(\s*[\w.!]+\s*\?\s*'([A-Za-z]+)'\s*:\s*'([A-Za-z]+)'/g)) { kinds.add(m[1]); kinds.add(m[2]); }
+        for (const m of src.matchAll(/\.fx\(\s*[\w.!]+\s*\?\s*'([A-Za-z]+)'\s*:\s*'([A-Za-z]+)'/g)) {
+          kinds.add(m[1]);
+          kinds.add(m[2]);
+        }
       }
     }
   };
@@ -162,7 +210,37 @@ describe('sim fx coverage', () => {
     assert.ok(kinds.size > 50, `found ${kinds.size} kinds`);
     const missing = [...kinds].filter((k) => !FX_KINDS[k]);
     assert.deepEqual(missing, [], 'add these to render/fx.js FX_KINDS');
-    for (const k of ['aoe', 'zone', 'counter', 'crit', 'dp', 'heal', 'taunt', 'summon', 'pull', 'sonic', 'shield', 'overload', 'takeoff', 'sleep', 'buff', 'reveal', 'dodge', 'burst', 'displace', 'appear', 'disappear', 'substitute', 'swap', 'sandChains', 'sandChainsCharged', 'summonBurst', 'summonStun', 'radiantSword', 'paperDoll']) {
+    for (const k of [
+      'aoe',
+      'zone',
+      'counter',
+      'crit',
+      'dp',
+      'heal',
+      'taunt',
+      'summon',
+      'pull',
+      'sonic',
+      'shield',
+      'overload',
+      'takeoff',
+      'sleep',
+      'buff',
+      'reveal',
+      'dodge',
+      'burst',
+      'displace',
+      'appear',
+      'disappear',
+      'substitute',
+      'swap',
+      'sandChains',
+      'sandChainsCharged',
+      'summonBurst',
+      'summonStun',
+      'radiantSword',
+      'paperDoll',
+    ]) {
       assert.ok(kinds.has(k), `the scan finds ${k}`);
       assert.ok(FX_KINDS[k], k);
     }
@@ -179,7 +257,10 @@ describe('sim fx coverage', () => {
   test('tilesAround: box / disc / explicit lists, bounded', () => {
     assert.equal(tilesAround(5, 10, 1.5, 'box').length, 9);
     assert.equal(tilesAround(5, 10, 1, 'disc').length, 5);
-    assert.deepEqual(tilesAround(0, 0, 1, [[1, 2], ['x'], [3, 4]]), [[1, 2], [3, 4]]);
+    assert.deepEqual(tilesAround(0, 0, 1, [[1, 2], ['x'], [3, 4]]), [
+      [1, 2],
+      [3, 4],
+    ]);
     assert.ok(tilesAround(5, 10, 99, 'box').length <= 169);
   });
 
@@ -191,24 +272,83 @@ describe('sim fx coverage', () => {
     assert.equal(statusIconKey('stun'), 'stun');
     assert.equal(statusIconKey('talent:angel_bless_ally'), null);
     for (const junk of [null, 1, '', {}]) assert.equal(statusIconKey(junk), null);
-    for (const k of ['ab:frost', 'reed2:scorch', 'sluggish', 'tremble', 'weaken']) assert.ok(STATUS_KEYS.includes(statusIconKey(k)), k);
+    for (const k of ['ab:frost', 'reed2:scorch', 'sluggish', 'tremble', 'weaken'])
+      assert.ok(STATUS_KEYS.includes(statusIconKey(k)), k);
   });
 });
 
 describe('impostor atlas allocator', () => {
   test('shelf packing, reuse of freed slots, clip pages separate, full ⇒ null', async () => {
-    class Obj { constructor() { this.children = []; this.parent = null; this.visible = true; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; this.scale = { set: () => {} }; }
-      addChild(...cs) { for (const c of cs) { c.parent?.removeChild?.(c); c.parent = this; this.children.push(c); } return cs[0]; }
-      removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parent = null; }
-      destroy() {} }
+    class Obj {
+      constructor() {
+        this.children = [];
+        this.parent = null;
+        this.visible = true;
+        this.position = {
+          set: (x, y) => {
+            this.x = x;
+            this.y = y;
+          },
+        };
+        this.scale = { set: () => {} };
+      }
+      addChild(...cs) {
+        for (const c of cs) {
+          c.parent?.removeChild?.(c);
+          c.parent = this;
+          this.children.push(c);
+        }
+        return cs[0];
+      }
+      removeChild(c) {
+        const i = this.children.indexOf(c);
+        if (i >= 0) this.children.splice(i, 1);
+        c.parent = null;
+      }
+      destroy() {}
+    }
     const rendered = [];
     globalThis.PIXI = {
       Container: Obj,
-      Sprite: class extends Obj { constructor(t) { super(); this.texture = t; } },
-      Graphics: class extends Obj { beginFill() { return this; } drawRect(x, y, w, h) { this.rect = [x, y, w, h]; return this; } endFill() { return this; } },
-      Texture: class { constructor(b, f) { this.baseTexture = b; this.frame = f; } destroy() {} static WHITE = {} },
-      Rectangle: class { constructor(x, y, w, h) { Object.assign(this, { x, y, width: w, height: h }); } },
-      RenderTexture: { create: (o) => ({ ...o, baseTexture: { id: Math.random() }, framebuffer: { enableStencil() {} }, destroy() {} }) },
+      Sprite: class extends Obj {
+        constructor(t) {
+          super();
+          this.texture = t;
+        }
+      },
+      Graphics: class extends Obj {
+        beginFill() {
+          return this;
+        }
+        drawRect(x, y, w, h) {
+          this.rect = [x, y, w, h];
+          return this;
+        }
+        endFill() {
+          return this;
+        }
+      },
+      Texture: class {
+        constructor(b, f) {
+          this.baseTexture = b;
+          this.frame = f;
+        }
+        destroy() {}
+        static WHITE = {};
+      },
+      Rectangle: class {
+        constructor(x, y, w, h) {
+          Object.assign(this, { x, y, width: w, height: h });
+        }
+      },
+      RenderTexture: {
+        create: (o) => ({
+          ...o,
+          baseTexture: { id: Math.random() },
+          framebuffer: { enableStencil() {} },
+          destroy() {},
+        }),
+      },
       BLEND_MODES: { ERASE: 26 },
     };
     try {
@@ -228,7 +368,7 @@ describe('impostor atlas allocator', () => {
       const body = new Obj();
       atlas.park(body);
       atlas.draw(c, body, { a: 0.3, d: 0.3, tx: 40, ty: 90 });
-      assert.equal(body.parent, c.box, 'drawn inside its slot\'s box (clipped to the slot, GitHub #542)');
+      assert.equal(body.parent, c.box, "drawn inside its slot's box (clipped to the slot, GitHub #542)");
       atlas.flush();
       assert.deepEqual(rendered, [true]);
       assert.equal(body.parent, atlas.parked);
@@ -248,16 +388,63 @@ describe('impostor atlas allocator', () => {
   });
 
   test('zoom churn (the enemy pen camera: 50 figures grow and shrink again and again) never exhausts the atlas; freeing every slot resets the pages', async () => {
-    class Obj { constructor() { this.children = []; this.parent = null; this.visible = true; this.position = { set: () => {} }; this.scale = { set: () => {} }; }
-      addChild(...cs) { for (const c of cs) { c.parent?.removeChild?.(c); c.parent = this; this.children.push(c); } return cs[0]; }
-      removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parent = null; }
-      destroy() { this.parent?.removeChild(this); } }
+    class Obj {
+      constructor() {
+        this.children = [];
+        this.parent = null;
+        this.visible = true;
+        this.position = { set: () => {} };
+        this.scale = { set: () => {} };
+      }
+      addChild(...cs) {
+        for (const c of cs) {
+          c.parent?.removeChild?.(c);
+          c.parent = this;
+          this.children.push(c);
+        }
+        return cs[0];
+      }
+      removeChild(c) {
+        const i = this.children.indexOf(c);
+        if (i >= 0) this.children.splice(i, 1);
+        c.parent = null;
+      }
+      destroy() {
+        this.parent?.removeChild(this);
+      }
+    }
     globalThis.PIXI = {
       Container: Obj,
-      Sprite: class extends Obj { constructor(t) { super(); this.texture = t; } },
-      Graphics: class extends Obj { beginFill() { return this; } drawRect() { return this; } endFill() { return this; } },
-      Texture: class { constructor(b, f) { this.baseTexture = b; this.frame = f; } destroy() {} static WHITE = {} },
-      Rectangle: class { constructor(x, y, w, h) { Object.assign(this, { x, y, width: w, height: h }); } },
+      Sprite: class extends Obj {
+        constructor(t) {
+          super();
+          this.texture = t;
+        }
+      },
+      Graphics: class extends Obj {
+        beginFill() {
+          return this;
+        }
+        drawRect() {
+          return this;
+        }
+        endFill() {
+          return this;
+        }
+      },
+      Texture: class {
+        constructor(b, f) {
+          this.baseTexture = b;
+          this.frame = f;
+        }
+        destroy() {}
+        static WHITE = {};
+      },
+      Rectangle: class {
+        constructor(x, y, w, h) {
+          Object.assign(this, { x, y, width: w, height: h });
+        }
+      },
       RenderTexture: { create: (o) => ({ ...o, baseTexture: {}, framebuffer: { enableStencil() {} }, destroy() {} }) },
       BLEND_MODES: { ERASE: 26 },
     };
@@ -269,7 +456,8 @@ describe('impostor atlas allocator', () => {
       let failed = 0;
       const frame = (k) => {
         for (const f of figs) {
-          const w = Math.ceil(f.w0 * k), h = Math.ceil(f.h0 * k);
+          const w = Math.ceil(f.w0 * k),
+            h = Math.ceil(f.h0 * k);
           const s = f.slot;
           if (!s || w > s.w || h > s.h || w < s.w * 0.6 || h < s.h * 0.6) {
             if (s) atlas.free(s);
@@ -279,15 +467,25 @@ describe('impostor atlas allocator', () => {
         }
       };
       for (let cycle = 0; cycle < 8; cycle++) {
-        for (let k = 1; k <= 2.2; k += 0.05) frame(k);       // pan into the pen: figures ≈ 2.2× bigger
-        for (let k = 2.2; k >= 1; k -= 0.05) frame(k);       // and back
+        for (let k = 1; k <= 2.2; k += 0.05) frame(k); // pan into the pen: figures ≈ 2.2× bigger
+        for (let k = 2.2; k >= 1; k -= 0.05) frame(k); // and back
       }
       const failedChurn = failed;
       frame(1);
-      assert.equal(figs.filter((f) => !f.slot).length, 0, `after 8 pen visits every prep-size figure has an atlas slot (${failedChurn} misses during the zooms)`);
+      assert.equal(
+        figs.filter((f) => !f.slot).length,
+        0,
+        `after 8 pen visits every prep-size figure has an atlas slot (${failedChurn} misses during the zooms)`,
+      );
       // combat start: every view is destroyed → every page empties and starts over (no stale shelves for the battle)
-      for (const f of figs) { atlas.free(f.slot); f.slot = null; }
-      for (const page of atlas.pages) { assert.equal(page.nextY, 0, `${page.kind} page reset`); assert.equal(page.shelves.length, 0); }
+      for (const f of figs) {
+        atlas.free(f.slot);
+        f.slot = null;
+      }
+      for (const page of atlas.pages) {
+        assert.equal(page.nextY, 0, `${page.kind} page reset`);
+        assert.equal(page.shelves.length, 0);
+      }
       const crowd = [];
       for (let i = 0; i < 120; i++) crowd.push(atlas.alloc(40 + (i % 6) * 5, 70 + (i % 4) * 6));
       assert.equal(crowd.filter((x) => !x).length, 0, 'a 120-unit battle crowd fits after the pen visits');
@@ -300,8 +498,17 @@ describe('impostor atlas allocator', () => {
 
 describe('local-art manifest helpers', () => {
   test('localAssetUrl / assets.local(): optional, never throws', async () => {
-    const m = { groups: { 'map/autochess': { TX_autochessi_D: { path: '/assets/local/map/autochess/TX_autochessi_D.png', w: 2048, h: 2048 } } } };
-    assert.equal(localAssetUrl(m, 'map/autochess', 'TX_autochessi_D'), '/assets/local/map/autochess/TX_autochessi_D.png');
+    const m = {
+      groups: {
+        'map/autochess': {
+          TX_autochessi_D: { path: '/assets/local/map/autochess/TX_autochessi_D.png', w: 2048, h: 2048 },
+        },
+      },
+    };
+    assert.equal(
+      localAssetUrl(m, 'map/autochess', 'TX_autochessi_D'),
+      '/assets/local/map/autochess/TX_autochessi_D.png',
+    );
     assert.equal(localAssetUrl(m, 'map/autochess', 'nope'), null);
     assert.equal(localAssetUrl(null, 'x', 'y'), null);
     assert.equal(localAssetUrl(m, '__proto__', 'constructor'), null);
@@ -311,26 +518,64 @@ describe('local-art manifest helpers', () => {
     const missing = createAssets({ manifest: {}, fetch: async () => ({ ok: false, status: 404 }) });
     assert.equal(await missing.local(), null);
     assert.equal(missing.localUrl('map/autochess', 'TX_autochessi_D'), null);
-    const broken = createAssets({ manifest: {}, fetch: async () => { throw new Error('offline'); } });
+    const broken = createAssets({
+      manifest: {},
+      fetch: async () => {
+        throw new Error('offline');
+      },
+    });
     assert.equal(await broken.local(), null);
   });
 
   test('board art loads the crop-table textures at the URLs the manifest lists (one download with the 3D board)', async () => {
     const at = (n, ext) => `/assets/local/map/autochess/${n}.${ext}`;
-    const m = { groups: { 'map/autochess': { TX_autochessi_D: { path: at('TX_autochessi_D', 'webp') }, TX_autochessi_BG: { path: at('TX_autochessi_BG', 'webp') } } } };
+    const m = {
+      groups: {
+        'map/autochess': {
+          TX_autochessi_D: { path: at('TX_autochessi_D', 'webp') },
+          TX_autochessi_BG: { path: at('TX_autochessi_BG', 'webp') },
+        },
+      },
+    };
     const asked = [];
-    const store = { local: async () => m, localUrl: (g, n) => localAssetUrl(m, g, n), image: async (u) => { asked.push(u); return { width: 4 }; } };
+    const store = {
+      local: async () => m,
+      localUrl: (g, n) => localAssetUrl(m, g, n),
+      image: async (u) => {
+        asked.push(u);
+        return { width: 4 };
+      },
+    };
     assert.equal(sourceUrl(store, at('TX_autochessi_D', 'png')), at('TX_autochessi_D', 'webp'));
-    assert.equal(sourceUrl(store, at('TX_autochessi_common_D', 'png')), at('TX_autochessi_common_D', 'png'), 'not in the manifest: the table path');
+    assert.equal(
+      sourceUrl(store, at('TX_autochessi_common_D', 'png')),
+      at('TX_autochessi_common_D', 'png'),
+      'not in the manifest: the table path',
+    );
     assert.equal(sourceUrl({}, '/x/y.png'), '/x/y.png');
-    const tiles = { version: 2, materials: {}, source: { D: { path: at('TX_autochessi_D', 'png') }, common: { path: at('TX_autochessi_common_D', 'png') }, BG: { path: at('TX_autochessi_BG', 'png') } } };
+    const tiles = {
+      version: 2,
+      materials: {},
+      source: {
+        D: { path: at('TX_autochessi_D', 'png') },
+        common: { path: at('TX_autochessi_common_D', 'png') },
+        BG: { path: at('TX_autochessi_BG', 'png') },
+      },
+    };
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (u) => (u === '/assets/local/map/autochess/tiles.json' ? { ok: true, json: async () => tiles } : { ok: false, status: 404 });
+    globalThis.fetch = async (u) =>
+      u === '/assets/local/map/autochess/tiles.json'
+        ? { ok: true, json: async () => tiles }
+        : { ok: false, status: 404 };
     try {
       resetBoardArt();
       const art = await loadBoardArt(store);
       assert.ok(art?.images.D && art.images.common && art.images.BG);
-      assert.deepEqual(asked.sort(), [at('TX_autochessi_BG', 'webp'), at('TX_autochessi_D', 'webp'), at('TX_autochessi_common_D', 'png')]);
+      assert.deepEqual(asked.sort(), [
+        at('TX_autochessi_BG', 'webp'),
+        at('TX_autochessi_D', 'webp'),
+        at('TX_autochessi_common_D', 'png'),
+      ]);
     } finally {
       globalThis.fetch = realFetch;
       resetBoardArt();

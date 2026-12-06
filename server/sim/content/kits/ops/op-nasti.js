@@ -76,7 +76,15 @@ import { burstLimit, stepOf } from '../../../../../shared/plugins/steps.js';
 import { absoluteRangeKeys } from '../../../targeting.js';
 import { COLS } from '../../../constants.js';
 import { frontOf } from '../../../dir.js';
-import { deviceState, devicesUp, rechargeDevices, deviceAura, opsOn, deviceReturn, devicesLeaveWithOwner } from './op-ironmn.js';
+import {
+  deviceState,
+  devicesUp,
+  rechargeDevices,
+  deviceAura,
+  opsOn,
+  deviceReturn,
+  devicesLeaveWithOwner,
+} from './op-ironmn.js';
 
 const S1 = 'skchr_nasti_1';
 const S2 = 'skchr_nasti_2';
@@ -86,7 +94,10 @@ export const NSTCHR = 'token_10060_nasti_nstchr';
 export const NSTBLD = 'token_10061_nasti_nstbld';
 const DEVICES = new Set([NSTDEF, NSTCHR, NSTBLD]);
 /** A device's 1-1 when its def carries none. */
-const FRONT1 = Object.freeze([[0, 0], [0, 1]]);
+const FRONT1 = Object.freeze([
+  [0, 0],
+  [0, 1],
+]);
 /** 注意安全's 庇护 refresh: a little longer than the check period, so it never lapses while it holds. */
 const T2_PERIOD = 0.25;
 const PROTECT_HOLD = T2_PERIOD + 0.05;
@@ -109,14 +120,17 @@ const SELF_SHIELD = 'nasti:s2shield';
 
 export default {
   char_4212_nasti: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const cnt = num(t0.cnt, 3) + num(traitBb(chess).cnt);
-    const firstCut = -num(t0.value);                                  // CRA-X stage 2+: 首个装置部署费用 −3
-    const combined = !!(chess?.module?.active && num(chess.module.level) >= 3);   // stage 3: nasti_e[class_3_mark]
+    const firstCut = -num(t0.value); // CRA-X stage 2+: 首个装置部署费用 −3
+    const combined = !!(chess?.module?.active && num(chess.module.level) >= 3); // stage 3: nasti_e[class_3_mark]
     const resBase = num(t1['nasti_t2[res].damage_resistance']);
     const resPlus = num(t1['nasti_t2[res_plus].damage_resistance'], resBase);
     const spEvery = num(t1['nasti_t2[add_sp].interval']);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2Every = num(b2['attack@nasti_s2[update_shield].interval'], 0.5);
     const s2Each = num(b2['attack@nasti_s2[update_shield].shield_each_hp_rate']);
     const s2Max = num(b2['attack@nasti_s2[update_shield].shield_max_hp_rate']);
@@ -139,7 +153,8 @@ export default {
 
     /** “质检专员”. */
     const defKit = (dev, owner) => {
-      const def = dev.def, tb = def.skill?.bb ?? {};
+      const def = dev.def,
+        tb = def.skill?.bb ?? {};
       const base = num(tokBb(def, 'def').def);
       const s1Def = num(tb['talent@def'], num(b1['talent@def'], base));
       const s1Block = num(tb['talent@block_cnt']);
@@ -149,28 +164,43 @@ export default {
         trait: { noAttack: true },
         talents: [],
         install(battle) {
-          battle.addBuff(dev, { key: 'nasti:device', flags: { untargetable: true, invulnerable: true, noHeal: true }, persist: true, allowDead: true });
+          battle.addBuff(dev, {
+            key: 'nasti:device',
+            flags: { untargetable: true, invulnerable: true, noHeal: true },
+            persist: true,
+            allowDead: true,
+          });
           // 严禁偷工减料 / S1 mode: the operators of its range
-          deviceAura(battle, dev, { key: `nasti:nstdef:${dev.id}`, select: () => opsOn(battle, dev, reachOf(battle, dev, owner)),
+          deviceAura(battle, dev, {
+            key: `nasti:nstdef:${dev.id}`,
+            select: () => opsOn(battle, dev, reachOf(battle, dev, owner)),
             sig: () => (skillOn(owner, S1) ? 1 : 0),
-            mods: () => (skillOn(owner, S1) ? { defPct: s1Def, ...(s1Block ? { blockCnt: s1Block } : {}) } : { defPct: base }) });
+            mods: () =>
+              skillOn(owner, S1) ? { defPct: s1Def, ...(s1Block ? { blockCnt: s1Block } : {}) } : { defPct: base },
+          });
           // S1 mode: −talent@hp_ratio of its max HP each second (nasti_nstdef_t[self_damage], first after 1 s)
-          let next = Infinity, was = false;
-          battle.on('tick', () => {
-            const on = up(dev) && skillOn(owner, S1);
-            if (on && !was) next = battle.time + 1;
-            was = on;
-            if (!on || battle.time + 1e-9 < next) return;
-            next += 1;
-            if (s1Loss > 0) battle.loseHp(dev, dev.s.maxHp * s1Loss, { source: dev, tags: ['device'] });
-          }, { owner: dev });
+          let next = Infinity,
+            was = false;
+          battle.on(
+            'tick',
+            () => {
+              const on = up(dev) && skillOn(owner, S1);
+              if (on && !was) next = battle.time + 1;
+              was = on;
+              if (!on || battle.time + 1e-9 < next) return;
+              next += 1;
+              if (s1Loss > 0) battle.loseHp(dev, dev.s.maxHp * s1Loss, { source: dev, tags: ['device'] });
+            },
+            { owner: dev },
+          );
         },
       };
     };
 
     /** “监工专员”. */
     const chrKit = (dev, owner) => {
-      const def = dev.def, tb = def.skill?.bb ?? {};
+      const def = dev.def,
+        tb = def.skill?.bb ?? {};
       const initHp = num(tokBb(def, 'init_hp').init_hp, 3);
       const heal = num(tb.value, 1);
       const sp = num(tb['talent@sp'], 1);
@@ -179,23 +209,44 @@ export default {
       const loss = num(tb['talent@hp'], 1);
       return {
         skill: {
-          kind: 'instant', trigger: 'SP_FULL',
-          onStart({ battle, unit }) { battle.heal(unit, unit, heal, { self: true, ignoreHealFree: true }); },
+          kind: 'instant',
+          trigger: 'SP_FULL',
+          onStart({ battle, unit }) {
+            battle.heal(unit, unit, heal, { self: true, ignoreHealFree: true });
+          },
         },
         trait: { noAttack: true },
         talents: [],
         install(battle) {
-          battle.addBuff(dev, { key: 'nasti:device', flags: { untargetable: true, invulnerable: true, noHeal: true }, persist: true, allowDead: true });
+          battle.addBuff(dev, {
+            key: 'nasti:device',
+            flags: { untargetable: true, invulnerable: true, noHeal: true },
+            persist: true,
+            allowDead: true,
+          });
           // 取缔无效流程: deployed with init_hp of its (data) max HP
-          battle.on('deploy', (ctx) => { if (ctx.unit === dev) { dev.hp = Math.max(1, Math.min(dev.s.maxHp, initHp)); dev.mem.nastiActive = false; } }, { owner: dev });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit === dev) {
+                dev.hp = Math.max(1, Math.min(dev.s.maxHp, initHp));
+                dev.mem.nastiActive = false;
+              }
+            },
+            { owner: dev },
+          );
           // 阻回 while its HP is full or 娜斯提's skill runs (full_blood; the Special mode)
-          battle.on('tick', () => {
-            if (!up(dev)) return;
-            const stop = dev.hp >= dev.s.maxHp - 1e-9 || (up(owner) && !!owner.skill?.active);
-            const has = dev.findBuff('nasti:nstchr:stop');
-            if (stop && !has) battle.addBuff(dev, { key: 'nasti:nstchr:stop', flags: { noSp: true } });
-            else if (!stop && has) battle.removeBuff(dev, 'nasti:nstchr:stop');
-          }, { owner: dev, priority: 5 });
+          battle.on(
+            'tick',
+            () => {
+              if (!up(dev)) return;
+              const stop = dev.hp >= dev.s.maxHp - 1e-9 || (up(owner) && !!owner.skill?.active);
+              const has = dev.findBuff('nasti:nstchr:stop');
+              if (stop && !has) battle.addBuff(dev, { key: 'nasti:nstchr:stop', flags: { noSp: true } });
+              else if (!stop && has) battle.removeBuff(dev, 'nasti:nstchr:stop');
+            },
+            { owner: dev, priority: 5 },
+          );
           // activated by her S2: pulses (SP + her barrier to the operators of its range), then −1 HP each
           dev.mem.nastiPulse = (b) => {
             if (!up(dev) || !dev.mem.nastiActive) return;
@@ -207,7 +258,10 @@ export default {
               const have = cur ? cur.shield : 0;
               const next = Math.min(hp * cap, have + hp * each);
               if (next > have + 1e-9) {
-                if (cur) { cur.shield = next; a.markDirty(); } else b.addBuff(a, { key, shield: next, visible: true, source: owner, tags: ['skill'] });
+                if (cur) {
+                  cur.shield = next;
+                  a.markDirty();
+                } else b.addBuff(a, { key, shield: next, visible: true, source: owner, tags: ['skill'] });
                 b.fx('shield', { x: a.x, y: a.y, id: a.id, from: dev.id });
               }
             }
@@ -221,39 +275,66 @@ export default {
     const bldKit = (dev, owner) => {
       const def = dev.def;
       const tb0 = tokBb(def, 'm1_sp');
-      const sp1 = num(tb0.m1_sp, 1), sp2 = num(tb0.m2_sp, 2 * sp1);
-      const heal1 = num(tb0['nasti_nstbld_m1[heal_m456].hp_ratio']), heal2 = num(tb0['nasti_nstbld_m2[heal_m456].hp_ratio'], 2 * heal1);
-      const cost1 = heal1 * num(tb0['nasti_nstbld_m1[heal_m456].cnt'], 1), cost2 = heal2 * num(tb0['nasti_nstbld_m2[heal_m456].cnt'], 1);
+      const sp1 = num(tb0.m1_sp, 1),
+        sp2 = num(tb0.m2_sp, 2 * sp1);
+      const heal1 = num(tb0['nasti_nstbld_m1[heal_m456].hp_ratio']),
+        heal2 = num(tb0['nasti_nstbld_m2[heal_m456].hp_ratio'], 2 * heal1);
+      const cost1 = heal1 * num(tb0['nasti_nstbld_m1[heal_m456].cnt'], 1),
+        cost2 = heal2 * num(tb0['nasti_nstbld_m2[heal_m456].cnt'], 1);
       return {
         skill: null,
         // its heal of the 高台 ignores the 高台's 禁疗 ("_ignoreHealFree"): it heals through it (attack/heal.js heal healThrough)
         trait: { noAttack: true, healThrough: (h, t) => !!t && t.mem?.nastiPlatform === true && t.ownerUnit === owner },
         talents: [],
         install(battle) {
-          battle.addBuff(dev, { key: 'nasti:device', flags: { untargetable: true, invulnerable: true, noHeal: true, noSp: true }, persist: true, allowDead: true });
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== dev || !up(owner)) return;
-            // 承重结构部署: the 高台 on the tile it faces, if she has none and the tile is a free low melee tile
-            const cur = owner.mem.nastiPlatform;
-            if (cur && (cur.alive || !cur.removed)) return;
-            const [r, c] = frontOf(dev.tileR, dev.tileC, dev.dir, 1);
-            if (!battle.grid.inRect(r, c) || battle.isReservedTile(r, c) || !battle.grid.canStand(r, c, { ranged: false }) || !battle.grid.isLow(r, c)) return;
-            const p = battle.spawnToken(owner, NSTBLD, r, c, { kit: platformKit(owner), dir: dev.dir, anySource: true });
-            if (p) battle.fx('summon', { x: p.x, y: p.y, id: p.id, src: dev.id });
-          }, { owner: dev });
+          battle.addBuff(dev, {
+            key: 'nasti:device',
+            flags: { untargetable: true, invulnerable: true, noHeal: true, noSp: true },
+            persist: true,
+            allowDead: true,
+          });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit !== dev || !up(owner)) return;
+              // 承重结构部署: the 高台 on the tile it faces, if she has none and the tile is a free low melee tile
+              const cur = owner.mem.nastiPlatform;
+              if (cur && (cur.alive || !cur.removed)) return;
+              const [r, c] = frontOf(dev.tileR, dev.tileC, dev.dir, 1);
+              if (
+                !battle.grid.inRect(r, c) ||
+                battle.isReservedTile(r, c) ||
+                !battle.grid.canStand(r, c, { ranged: false }) ||
+                !battle.grid.isLow(r, c)
+              )
+                return;
+              const p = battle.spawnToken(owner, NSTBLD, r, c, {
+                kit: platformKit(owner),
+                dir: dev.dir,
+                anySource: true,
+              });
+              if (p) battle.fx('summon', { x: p.x, y: p.y, id: p.id, src: dev.id });
+            },
+            { owner: dev },
+          );
           // every second: SP to the 高台 of its range below its top level; an activated, injured one healed (then −2 % own)
-          battle.every(BLD_EVERY, () => {
-            if (!up(dev)) return;
-            const p = owner.mem.nastiPlatform;
-            if (!p || !up(p) || !reachOf(battle, dev, owner).has(tileOf(p))) return;
-            const m2 = skillOn(owner, S3);
-            const lvl = p.mem.nastiLevel ?? 0;
-            if (lvl < 3 && p.skill && p.skill.sp < p.skill.spCost) p.skill.gainSp(m2 ? sp2 : sp1, 'device');
-            if (lvl >= 1 && p.hp < p.s.maxHp - 1e-6) {
-              const healed = battle.heal(dev, p, p.s.maxHp * (m2 ? heal2 : heal1), { ignoreHealFree: true });
-              if (healed > 0) battle.loseHp(dev, dev.s.maxHp * (m2 ? cost2 : cost1), { source: dev, tags: ['device'] });
-            }
-          }, { owner: dev });
+          battle.every(
+            BLD_EVERY,
+            () => {
+              if (!up(dev)) return;
+              const p = owner.mem.nastiPlatform;
+              if (!p || !up(p) || !reachOf(battle, dev, owner).has(tileOf(p))) return;
+              const m2 = skillOn(owner, S3);
+              const lvl = p.mem.nastiLevel ?? 0;
+              if (lvl < 3 && p.skill && p.skill.sp < p.skill.spCost) p.skill.gainSp(m2 ? sp2 : sp1, 'device');
+              if (lvl >= 1 && p.hp < p.s.maxHp - 1e-6) {
+                const healed = battle.heal(dev, p, p.s.maxHp * (m2 ? heal2 : heal1), { ignoreHealFree: true });
+                if (healed > 0)
+                  battle.loseHp(dev, dev.s.maxHp * (m2 ? cost2 : cost1), { source: dev, tags: ['device'] });
+              }
+            },
+            { owner: dev },
+          );
         },
       };
     };
@@ -269,15 +350,29 @@ export default {
           battle.addBuff(p, { key: 'nasti:platform:block', mods: { blockCnt: 1 }, persist: true, allowDead: true });
         } else {
           const m = lvl === 2 ? 'm5' : 'm6';
-          battle.addBuff(p, { key: 'nasti:platform:attr', persist: true, allowDead: true, mods: {
-            hpFlat: num(tb[`attack@nasti_nstbld_${m}[attribute_up].max_hp`]), defFlat: num(tb[`attack@nasti_nstbld_${m}[attribute_up].def`]),
-            resFlat: num(tb[`attack@nasti_nstbld_${m}[attribute_up].magic_resistance`]) } });
-          if (lvl === 3) battle.addBuff(p, { key: 'nasti:platform:top', flags: { noSp: true }, persist: true, allowDead: true });
+          battle.addBuff(p, {
+            key: 'nasti:platform:attr',
+            persist: true,
+            allowDead: true,
+            mods: {
+              hpFlat: num(tb[`attack@nasti_nstbld_${m}[attribute_up].max_hp`]),
+              defFlat: num(tb[`attack@nasti_nstbld_${m}[attribute_up].def`]),
+              resFlat: num(tb[`attack@nasti_nstbld_${m}[attribute_up].magic_resistance`]),
+            },
+          });
+          if (lvl === 3)
+            battle.addBuff(p, { key: 'nasti:platform:top', flags: { noSp: true }, persist: true, allowDead: true });
         }
         battle.fx('grow', { x: p.x, y: p.y, id: p.id, n: lvl });
       };
       return {
-        skill: { kind: 'instant', trigger: 'SP_FULL', onStart({ battle, unit }) { levelUp(battle, unit); } },
+        skill: {
+          kind: 'instant',
+          trigger: 'SP_FULL',
+          onStart({ battle, unit }) {
+            levelUp(battle, unit);
+          },
+        },
         trait: { noAttack: true },
         talents: [],
         install(battle, p) {
@@ -286,14 +381,26 @@ export default {
           owner.mem.nastiPlatform = p;
           // the 小工程师's "不会受到攻击" (the token text, Battle._setupUnit) is not the 高台's: untargetable only until activated
           battle.removeBuff(p, 'trait:untargetable');
-          battle.addBuff(p, { key: 'nasti:platform', flags: { noHeal: true }, persist: true, allowDead: true });   // 常态持有禁疗
-          battle.addBuff(p, { key: 'nasti:platform:inert', flags: { untargetable: true, invulnerable: true }, persist: true, allowDead: true });
-          battle.on('death', (ctx) => { if (ctx.unit === p && owner.mem.nastiPlatform === p) owner.mem.nastiPlatform = null; }, { owner: p });
+          battle.addBuff(p, { key: 'nasti:platform', flags: { noHeal: true }, persist: true, allowDead: true }); // 常态持有禁疗
+          battle.addBuff(p, {
+            key: 'nasti:platform:inert',
+            flags: { untargetable: true, invulnerable: true },
+            persist: true,
+            allowDead: true,
+          });
+          battle.on(
+            'death',
+            (ctx) => {
+              if (ctx.unit === p && owner.mem.nastiPlatform === p) owner.mem.nastiPlatform = null;
+            },
+            { owner: p },
+          );
         },
       };
     };
 
-    const kitOf = (dev, owner) => (dev.defId === NSTDEF ? defKit(dev, owner) : dev.defId === NSTCHR ? chrKit(dev, owner) : bldKit(dev, owner));
+    const kitOf = (dev, owner) =>
+      dev.defId === NSTDEF ? defKit(dev, owner) : dev.defId === NSTCHR ? chrKit(dev, owner) : bldKit(dev, owner);
 
     return {
       skills: {
@@ -301,7 +408,9 @@ export default {
           kind: 'duration',
           mods: { atkPct: num(b1.atk), defPct: num(b1.def) },
           attack: { hitAllBlocked: true },
-          onStart({ unit }) { rechargeDevices(unit, 1); },
+          onStart({ unit }) {
+            rechargeDevices(unit, 1);
+          },
         },
         [S2]: {
           kind: 'duration',
@@ -323,26 +432,49 @@ export default {
               const have = cur ? cur.shield : 0;
               const next = Math.min(cap, have + unit.s.maxHp * s2Each);
               if (next > have + 1e-9) {
-                if (cur) { cur.shield = next; unit.markDirty(); } else battle.addBuff(unit, { key: SELF_SHIELD, shield: next, visible: true, tags: ['skill'] });
+                if (cur) {
+                  cur.shield = next;
+                  unit.markDirty();
+                } else battle.addBuff(unit, { key: SELF_SHIELD, shield: next, visible: true, tags: ['skill'] });
                 battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
               }
             };
             m.nastiS2.shield = shield;
-            battle.every(s2Every, (b, sc) => {
-              if (!unit.skill.active || unit.skill.activations !== seq || unit.skill.id !== S2) { sc.cancel(); return; }
-              shield();
-            }, { owner: unit });
+            battle.every(
+              s2Every,
+              (b, sc) => {
+                if (!unit.skill.active || unit.skill.activations !== seq || unit.skill.id !== S2) {
+                  sc.cancel();
+                  return;
+                }
+                shield();
+              },
+              { owner: unit },
+            );
             // the devices' pulses: CHR_FIRST s in, then every talent@interval
             const ev = chr.length ? num(chr[0].def.skill?.bb?.['talent@interval'], 0.5) : 0.5;
-            const pulse = () => { for (const d of chr) if (d.mem.nastiPulse) d.mem.nastiPulse(battle); };
-            battle.after(CHR_FIRST, () => {
-              if (!unit.skill.active || unit.skill.activations !== seq) return;
-              pulse();
-              battle.every(ev, (b, sc) => {
-                if (!unit.skill.active || unit.skill.activations !== seq) { sc.cancel(); return; }
+            const pulse = () => {
+              for (const d of chr) if (d.mem.nastiPulse) d.mem.nastiPulse(battle);
+            };
+            battle.after(
+              CHR_FIRST,
+              () => {
+                if (!unit.skill.active || unit.skill.activations !== seq) return;
                 pulse();
-              }, { owner: unit });
-            }, { owner: unit });
+                battle.every(
+                  ev,
+                  (b, sc) => {
+                    if (!unit.skill.active || unit.skill.activations !== seq) {
+                      sc.cancel();
+                      return;
+                    }
+                    pulse();
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
           },
           onEnd({ battle, unit, skill }) {
             const s = unit.mem.nastiS2;
@@ -362,64 +494,120 @@ export default {
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk), defPct: num(b3.def) },
-          onStart({ unit }) { rechargeDevices(unit, 1); },
+          onStart({ unit }) {
+            rechargeDevices(unit, 1);
+          },
         },
       },
       talents: [
-        { install(battle, unit) {
-          // 前方施工: her device pieces run their kits; the stock; CRA-X stage 2+ the first device after each deployment −3 DP
-          const st = deviceState(unit);
-          st.cap = cnt;
-          for (const t of battle.allyUnits) {
-            if (t.kind !== 'token' || !DEVICES.has(t.defId) || t.ownerUnit !== unit || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, kitOf(t, unit));
-            deviceReturn(battle, t, unit, {
-              costOf: (d) => Math.max(0, num(d.base.cost) - (unit.mem.nastiFirst ? firstCut : 0)),
-            });
-            battle.on('deploy', (ctx) => { if (ctx.unit === t) unit.mem.nastiFirst = false; }, { owner: t, priority: -20 });
-            st.devices.add(t);
-          }
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            rechargeDevices(unit, cnt);
-            unit.mem.nastiFirst = firstCut > 0;
-          }, { owner: unit });
-          devicesLeaveWithOwner(battle, unit);
-          // she leaves: her S2 barriers go (nasti_s2[finish_shield]); a 高台 below level 3 goes with her (KillTokens modes 0–4)
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
-            for (const a of battle.allyUnits) if (a.findBuff(shieldKey(unit))) battle.removeBuff(a, shieldKey(unit));
-            battle.removeBuff(unit, SELF_SHIELD);
-            const p = unit.mem.nastiPlatform;
-            if (p && up(p) && (p.mem.nastiLevel ?? 0) < 3) battle.kill(p, null);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) {
-          // 注意安全: 庇护 res; once a 远程 enemy is on the field (until she leaves): res_plus on her and our 远程 operators, +1 SP
-          // every interval s
-          let triggered = false;
-          const timers = new Map();
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) { triggered = false; timers.clear(); } }, { owner: unit });
-          battle.every(T2_PERIOD, () => {
-            if (!up(unit)) { triggered = false; timers.clear(); return; }
-            if (!triggered) triggered = battle.enemies.some((e) => e.alive && !e.hidden && RANGED_WAYS.has(String(e.def?.applyWay ?? '').toUpperCase()));
-            if (!triggered) {
-              holdProtect(battle, unit, resBase, PROTECT_HOLD, unit);   // 庇护: the shared effect (同名效果取最高)
-              return;
+        {
+          install(battle, unit) {
+            // 前方施工: her device pieces run their kits; the stock; CRA-X stage 2+ the first device after each deployment −3 DP
+            const st = deviceState(unit);
+            st.cap = cnt;
+            for (const t of battle.allyUnits) {
+              if (t.kind !== 'token' || !DEVICES.has(t.defId) || t.ownerUnit !== unit || t.alive || t.deployed)
+                continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, kitOf(t, unit));
+              deviceReturn(battle, t, unit, {
+                costOf: (d) => Math.max(0, num(d.base.cost) - (unit.mem.nastiFirst ? firstCut : 0)),
+              });
+              battle.on(
+                'deploy',
+                (ctx) => {
+                  if (ctx.unit === t) unit.mem.nastiFirst = false;
+                },
+                { owner: t, priority: -20 },
+              );
+              st.devices.add(t);
             }
-            const who = [unit, ...battle.allyUnits.filter((a) => a !== unit && up(a) && !a.hidden && a.kind === 'op' && RANGED_POS.has(String(a.def?.position ?? '').toUpperCase()))];
-            for (const a of [...timers.keys()]) if (!who.includes(a)) timers.delete(a);
-            for (const a of who) {
-              holdProtect(battle, a, resPlus, PROTECT_HOLD, unit);
-              if (!(spEvery > 0)) continue;
-              if (!timers.has(a)) { timers.set(a, battle.time + spEvery); continue; }
-              if (battle.time + 1e-9 < timers.get(a)) continue;
-              timers.set(a, timers.get(a) + spEvery);
-              if (a.skill && a.skill.sp < a.skill.spCost && giveSp(a, 1, 'talent') > 0) battle.fx('spGift', { x: a.x, y: a.y, id: a.id, from: unit.id });
-            }
-          }, { owner: unit, immediate: true });
-        } },
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                rechargeDevices(unit, cnt);
+                unit.mem.nastiFirst = firstCut > 0;
+              },
+              { owner: unit },
+            );
+            devicesLeaveWithOwner(battle, unit);
+            // she leaves: her S2 barriers go (nasti_s2[finish_shield]); a 高台 below level 3 goes with her (KillTokens modes 0–4)
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                for (const a of battle.allyUnits)
+                  if (a.findBuff(shieldKey(unit))) battle.removeBuff(a, shieldKey(unit));
+                battle.removeBuff(unit, SELF_SHIELD);
+                const p = unit.mem.nastiPlatform;
+                if (p && up(p) && (p.mem.nastiLevel ?? 0) < 3) battle.kill(p, null);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 注意安全: 庇护 res; once a 远程 enemy is on the field (until she leaves): res_plus on her and our 远程 operators, +1 SP
+            // every interval s
+            let triggered = false;
+            const timers = new Map();
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) {
+                  triggered = false;
+                  timers.clear();
+                }
+              },
+              { owner: unit },
+            );
+            battle.every(
+              T2_PERIOD,
+              () => {
+                if (!up(unit)) {
+                  triggered = false;
+                  timers.clear();
+                  return;
+                }
+                if (!triggered)
+                  triggered = battle.enemies.some(
+                    (e) => e.alive && !e.hidden && RANGED_WAYS.has(String(e.def?.applyWay ?? '').toUpperCase()),
+                  );
+                if (!triggered) {
+                  holdProtect(battle, unit, resBase, PROTECT_HOLD, unit); // 庇护: the shared effect (同名效果取最高)
+                  return;
+                }
+                const who = [
+                  unit,
+                  ...battle.allyUnits.filter(
+                    (a) =>
+                      a !== unit &&
+                      up(a) &&
+                      !a.hidden &&
+                      a.kind === 'op' &&
+                      RANGED_POS.has(String(a.def?.position ?? '').toUpperCase()),
+                  ),
+                ];
+                for (const a of [...timers.keys()]) if (!who.includes(a)) timers.delete(a);
+                for (const a of who) {
+                  holdProtect(battle, a, resPlus, PROTECT_HOLD, unit);
+                  if (!(spEvery > 0)) continue;
+                  if (!timers.has(a)) {
+                    timers.set(a, battle.time + spEvery);
+                    continue;
+                  }
+                  if (battle.time + 1e-9 < timers.get(a)) continue;
+                  timers.set(a, timers.get(a) + spEvery);
+                  if (a.skill && a.skill.sp < a.skill.spCost && giveSp(a, 1, 'talent') > 0)
+                    battle.fx('spGift', { x: a.x, y: a.y, id: a.id, from: unit.id });
+                }
+              },
+              { owner: unit, immediate: true },
+            );
+          },
+        },
       ],
     };
   },

@@ -9,21 +9,9 @@
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "content",
-  "scope": [
-    "room"
-  ],
-  "versions": [
-    "act2autochess",
-    "act2autochess@V2_1",
-    "act1autochess",
-    "act1autochess@V1_1",
-    "act3autochess@V3_1"
-  ],
-  "permissions": [
-    "data.add",
-    "dsl",
-    "assets.add"
-  ],
+  "scope": ["room"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "permissions": ["data.add", "dsl", "assets.add"],
   "assets": {
     "chars": {
       "char_x_hsr_march_test_one": {
@@ -34,9 +22,7 @@
           "front": {
             "skel": "assets/spine/march7/march7.skel",
             "atlas": "assets/spine/march7/march7.atlas",
-            "textures": [
-              "assets/spine/march7/march7.png"
-            ]
+            "textures": ["assets/spine/march7/march7.png"]
           }
         }
       }
@@ -72,25 +58,12 @@
     "audio": {
       "voice": {
         "char_x_hsr_march_test_one": {
-          "select": [
-            "voice/VO_ZH_Archive_March_7th_6.ogg"
-          ],
-          "place": [
-            "voice/VO_ZH_Archive_March_7th_1.ogg"
-          ],
-          "start": [
-            "voice/VO_ZH_March_7th_Battle_Begins_-_Danger_Alert_01.ogg"
-          ],
-          "faceEnemy": [
-            "voice/VO_ZH_March_7th_Battle_Begins_-_Weakness_Break_01.ogg"
-          ],
-          "attack": [
-            "voice/VO_ZH_March_7th_Basic_ATK_01.ogg"
-          ],
-          "skill1": [
-            "voice/VO_ZH_March_7th_Skill_01.ogg",
-            "voice/VO_ZH_March_7th_Skill_02.ogg"
-          ],
+          "select": ["voice/VO_ZH_Archive_March_7th_6.ogg"],
+          "place": ["voice/VO_ZH_Archive_March_7th_1.ogg"],
+          "start": ["voice/VO_ZH_March_7th_Battle_Begins_-_Danger_Alert_01.ogg"],
+          "faceEnemy": ["voice/VO_ZH_March_7th_Battle_Begins_-_Weakness_Break_01.ogg"],
+          "attack": ["voice/VO_ZH_March_7th_Basic_ATK_01.ogg"],
+          "skill1": ["voice/VO_ZH_March_7th_Skill_01.ogg", "voice/VO_ZH_March_7th_Skill_02.ogg"],
           "die": "voice/VO_ZH_March_7th_Downed_01.ogg"
         }
       }
@@ -99,9 +72,7 @@
   "requires": {
     "currency-protocol": "^0.1.3"
   },
-  "operators": [
-    "data/operator.json"
-  ],
+  "operators": ["data/operator.json"],
   "id": "hsr-march-test",
   "description": {
     "zh": "地面阻挡与中近距离飞剑输出。",

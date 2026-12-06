@@ -74,12 +74,16 @@ export const PROFESSION_DEFAULTS = Object.freeze({
  * [ASSUMED] Retain the prior -10 trait priority relative to the kit's output effects.
  */
 const installMushaHeal = (battle, unit) => {
-  battle.on('damageOutput', (c) => {
-    if (c.source !== unit || !unit.alive || !c.target || c.target.side !== 'enemy' || !(c.amount > 0)) return;
-    const dmg = c.dmg;
-    if (!dmg || isHpLoss(dmg) || dmg.type === 'element') return;
-    battle.heal(unit, unit, unit.profile.selfHeal ?? 50, { self: true, ignoreHealFree: true });
-  }, { owner: unit, priority: -10 });
+  battle.on(
+    'damageOutput',
+    (c) => {
+      if (c.source !== unit || !unit.alive || !c.target || c.target.side !== 'enemy' || !(c.amount > 0)) return;
+      const dmg = c.dmg;
+      if (!dmg || isHpLoss(dmg) || dmg.type === 'element') return;
+      battle.heal(unit, unit, unit.profile.selfHeal ?? 50, { self: true, ignoreHealFree: true });
+    },
+    { owner: unit, priority: -10 },
+  );
 };
 
 /**
@@ -89,7 +93,11 @@ const installMushaHeal = (battle, unit) => {
  * A kit may restrict its eligible damage classes (Entlechia excludes BUFF); the profession does not.
  */
 const installReaperHeal = (battle, unit) => {
-  let windowEnd = -Infinity, accepted = 0, limit = 0, nextHealAt = -Infinity, delivery = null;
+  let windowEnd = -Infinity,
+    accepted = 0,
+    limit = 0,
+    nextHealAt = -Infinity,
+    delivery = null;
   const queue = [];
   const reset = () => {
     if (delivery) delivery.cancel();
@@ -100,33 +108,59 @@ const installReaperHeal = (battle, unit) => {
   };
   const schedule = () => {
     if (delivery || !queue.length) return;
-    delivery = battle.after(Math.max(0, nextHealAt - battle.time), () => {
-      delivery = null;
-      if (!unit.alive || !unit.deployed) { reset(); return; }
-      const amount = queue.shift();
-      // Reserve the next deadline before healing can trigger nested output callbacks.
-      nextHealAt = battle.time + 0.12;
-      battle.heal(unit, unit, amount, { self: true, ignoreHealFree: true });
-      schedule();
-    }, { owner: unit });
+    delivery = battle.after(
+      Math.max(0, nextHealAt - battle.time),
+      () => {
+        delivery = null;
+        if (!unit.alive || !unit.deployed) {
+          reset();
+          return;
+        }
+        const amount = queue.shift();
+        // Reserve the next deadline before healing can trigger nested output callbacks.
+        nextHealAt = battle.time + 0.12;
+        battle.heal(unit, unit, amount, { self: true, ignoreHealFree: true });
+        schedule();
+      },
+      { owner: unit },
+    );
   };
-  for (const event of ['deploy', 'death']) battle.on(event, c => { if (c.unit === unit) reset(); }, { owner: unit });
-  battle.on('damageOutput', c => {
-    if (c.source !== unit || !unit.alive || !unit.deployed || !c.target || c.target.side !== 'enemy' || !(c.amount > 0)) return;
-    if (!c.dmg || isHpLoss(c.dmg) || c.dmg.type === 'element') return;
-    if (unit.profile.selfHealFilter && !unit.profile.selfHealFilter(c.dmg)) return;
-    if (battle.time + 1e-9 >= windowEnd) {
-      limit = Math.max(0, Math.floor(unit.s.blockCnt));
-      if (!limit) return;
-      windowEnd = battle.time + 0.05;
-      accepted = 0;
-    }
-    if (accepted >= limit) return;
-    accepted++;
-    // [ASSUMED] Snapshot value per output; mixed-value native pending stacks are not established.
-    queue.push(unit.profile.selfHeal ?? 50);
-    schedule();
-  }, { owner: unit, priority: -10 });
+  for (const event of ['deploy', 'death'])
+    battle.on(
+      event,
+      (c) => {
+        if (c.unit === unit) reset();
+      },
+      { owner: unit },
+    );
+  battle.on(
+    'damageOutput',
+    (c) => {
+      if (
+        c.source !== unit ||
+        !unit.alive ||
+        !unit.deployed ||
+        !c.target ||
+        c.target.side !== 'enemy' ||
+        !(c.amount > 0)
+      )
+        return;
+      if (!c.dmg || isHpLoss(c.dmg) || c.dmg.type === 'element') return;
+      if (unit.profile.selfHealFilter && !unit.profile.selfHealFilter(c.dmg)) return;
+      if (battle.time + 1e-9 >= windowEnd) {
+        limit = Math.max(0, Math.floor(unit.s.blockCnt));
+        if (!limit) return;
+        windowEnd = battle.time + 0.05;
+        accepted = 0;
+      }
+      if (accepted >= limit) return;
+      accepted++;
+      // [ASSUMED] Snapshot value per output; mixed-value native pending stacks are not established.
+      queue.push(unit.profile.selfHeal ?? 50);
+      schedule();
+    },
+    { owner: unit, priority: -10 },
+  );
 };
 
 /**
@@ -145,44 +179,61 @@ const installReaperHeal = (battle, unit) => {
  * lowest-HP ally in range.
  */
 const installIncantation = (battle, unit) => {
-  battle.on('damageApplied', c => {
-    if (c.source !== unit || !unit.alive || c.target.side !== 'enemy') return;
-    // Native AssignDamageValueToBlackboard has assignRealDelta=false: use damage, not HP removed.
-    const ally = c.dmg.traitAlly || battle.lowestHpAllyInRange(unit);
-    if (ally) battle.heal(unit, ally, c.amount * (unit.profile.healRatio ?? 0.5), { tags: ['incantation'] });
-  }, { owner: unit });
+  battle.on(
+    'damageApplied',
+    (c) => {
+      if (c.source !== unit || !unit.alive || c.target.side !== 'enemy') return;
+      // Native AssignDamageValueToBlackboard has assignRealDelta=false: use damage, not HP removed.
+      const ally = c.dmg.traitAlly || battle.lowestHpAllyInRange(unit);
+      if (ally) battle.heal(unit, ally, c.amount * (unit.profile.healRatio ?? 0.5), { tags: ['incantation'] });
+    },
+    { owner: unit },
+  );
 };
 
 const installHpDrain = (battle, unit) => {
-  battle.every(1, () => {
-    if (!unit.alive || !unit.deployed) return;
-    const loss = unit.s.maxHp * (unit.profile.hpDrain ?? 0.03);
-    // non-lethal: the drain never knocks the operator out on its own
-    if (unit.hp - loss < 1) unit.hp = Math.min(unit.hp, 1);
-    else battle.loseHp(unit, loss, { source: unit, silent: true });
-  }, { owner: unit });
+  battle.every(
+    1,
+    () => {
+      if (!unit.alive || !unit.deployed) return;
+      const loss = unit.s.maxHp * (unit.profile.hpDrain ?? 0.03);
+      // non-lethal: the drain never knocks the operator out on its own
+      if (unit.hp - loss < 1) unit.hp = Math.min(unit.hp, 1);
+      else battle.loseHp(unit, loss, { source: unit, silent: true });
+    },
+    { owner: unit },
+  );
 };
 
 const installMerchant = (battle, unit) => {
   const iv = unit.profile.merchantInterval ?? 3;
   const cost = unit.profile.merchantCost ?? 3;
-  battle.every(iv, () => {
-    if (!unit.alive || !unit.deployed) return;
-    const pl = battle.getPlayer(unit.ownerId);
-    if (!pl) return;
-    // `merchantPay` { unit, cost, cancel }: content may change the payment or waive it (cancel)
-    const ctx = battle.hasHook('merchantPay') ? battle.emit('merchantPay', { unit, cost, cancel: false }) : null;
-    if (!unit.alive || !unit.deployed || (ctx && ctx.cancel)) return;
-    const c = ctx && Number.isFinite(ctx.cost) ? Math.max(0, ctx.cost) : cost;
-    if (pl.dp >= c) battle.addDp(unit.ownerId, -c, unit);
-    else battle.retreat(unit, { reason: 'merchant' });
-  }, { owner: unit });
+  battle.every(
+    iv,
+    () => {
+      if (!unit.alive || !unit.deployed) return;
+      const pl = battle.getPlayer(unit.ownerId);
+      if (!pl) return;
+      // `merchantPay` { unit, cost, cancel }: content may change the payment or waive it (cancel)
+      const ctx = battle.hasHook('merchantPay') ? battle.emit('merchantPay', { unit, cost, cancel: false }) : null;
+      if (!unit.alive || !unit.deployed || (ctx && ctx.cancel)) return;
+      const c = ctx && Number.isFinite(ctx.cost) ? Math.max(0, ctx.cost) : cost;
+      if (pl.dp >= c) battle.addDp(unit.ownerId, -c, unit);
+      else battle.retreat(unit, { reason: 'merchant' });
+    },
+    { owner: unit },
+  );
 };
 
 const installCharger = (battle, unit) => {
-  battle.on('kill', (ctx) => {
-    if (ctx.killer === unit && ctx.victim.side === 'enemy') battle.addDp(unit.ownerId, unit.profile.dpOnKill ?? 1, unit);
-  }, { owner: unit });
+  battle.on(
+    'kill',
+    (ctx) => {
+      if (ctx.killer === unit && ctx.victim.side === 'enemy')
+        battle.addDp(unit.ownerId, unit.profile.dpOnKill ?? 1, unit);
+    },
+    { owner: unit },
+  );
 };
 
 /**
@@ -216,7 +267,9 @@ const installDollkeeper = (battle, unit) => {
   // the 替身's max HP comes from the unit's own 替身 token (风丸 纸偶) for its selected skill / module (DESIGN §16); a
   // dollkeeper without one (归溟幽灵鲨) must not borrow another operator's token stats: its own max HP (header)
   const dollHpMul = () => {
-    const tokId = (unit.def.tokens || []).map((t) => (typeof t === 'string' ? t : t?.tokenId)).find((t) => t && /shadow|doll/.test(t));
+    const tokId = (unit.def.tokens || [])
+      .map((t) => (typeof t === 'string' ? t : t?.tokenId))
+      .find((t) => t && /shadow|doll/.test(t));
     const tok = tokId ? battle.data.getToken?.(tokId, unit.defId, unit.def?.loadout ?? null) : null;
     return tok && tok.stats.maxHp > 0 ? Math.max(0.05, tok.stats.maxHp / Math.max(1, unit.base.maxHp)) : 1;
   };
@@ -231,7 +284,9 @@ const installDollkeeper = (battle, unit) => {
     if (sk && sk.active && sk.kind !== 'passive') sk.end('substitute');
     for (const b of unit.buffs.slice()) if (b.status) battle.removeBuff(unit, b);
     unit.trait.dollSwitching = true;
-    const done = () => { unit.trait.dollSwitching = false; };
+    const done = () => {
+      unit.trait.dollSwitching = false;
+    };
     const ended = () => {
       done();
       if (!unit.alive || !unit.deployed) return;
@@ -239,7 +294,10 @@ const installDollkeeper = (battle, unit) => {
       unit.hp = unit.s.maxHp;
     };
     battle.addBuff(unit, {
-      key: 'trait:dollSwitching', duration: DOLL_SWITCH, onExpire: ended, onRemove: done,
+      key: 'trait:dollSwitching',
+      duration: DOLL_SWITCH,
+      onExpire: ended,
+      onRemove: done,
       // noHeal refuses another unit's heal; healFree is 禁疗 (attack/heal.js: a self-heal is 0 too, regen excepted). The
       // window still ends at full HP — onExpire writes it, it does not heal.
       flags: { invulnerable: true, noSp: true, noHeal: true, healFree: true, isolated: true, disarm: true },
@@ -263,7 +321,11 @@ const installDollkeeper = (battle, unit) => {
     const dur = DOLL_SWITCH + (unit.profile.dollDuration ?? 20);
     const mul = dollHpMul();
     battle.addBuff(unit, {
-      key: 'trait:substitute', duration: dur, visible: true, onExpire: leave, onRemove: leave,
+      key: 'trait:substitute',
+      duration: dur,
+      visible: true,
+      onExpire: leave,
+      onRemove: leave,
       mods: { blockCnt: -99, ...(mul !== 1 ? { hpMul: mul } : null) },
       // 阻回 for the whole form; a 替身 that makes no normal attack casts no skill either (header)
       flags: { noSp: true, ...(unit.profile.dollNoAttack ? { disarm: true, silence: true } : null) },
@@ -279,23 +341,47 @@ const installDollkeeper = (battle, unit) => {
     if (battle.hasHook('dollSwap')) battle.emit('dollSwap', { unit, form: 'doll' });
     return true;
   };
-  battle.on('fatal', (ctx) => {
-    if (ctx.unit !== unit || ctx.prevented) return;
-    if (unit.trait.dollSwitching) { ctx.prevented = true; return; } // 不死 while switching (a 流失 ignores 无敌)
-    if (unit.trait.doll) return;                                   // the 替身 is knocked out
-    ctx.prevented = enter();
-  }, { owner: unit, priority: -100 });
-  battle.on('dollSwitch', (ctx) => { if (ctx.unit === unit && !ctx.done) ctx.done = enter(); }, { owner: unit });
-  battle.on('beforeStatus', (ctx) => {
-    if (ctx.target === unit && unit.trait.dollSwitching && DOLL_SWITCH_IMMUNE.has(ctx.status)) ctx.cancel = true;
-  }, { owner: unit });
-  battle.on('death', (ctx) => {
-    if (ctx.unit !== unit) return;
-    unit.trait.doll = false;
-    unit.trait.dollSwitching = false;
-    // knocked out as the 替身: its death clip has played (the 'die' event came first); the redeploy is the 本体 again
-    if (unit.form) { unit.form = null; battle.fx('dollEnd', at({ form: null })); }
-  }, { owner: unit });
+  battle.on(
+    'fatal',
+    (ctx) => {
+      if (ctx.unit !== unit || ctx.prevented) return;
+      if (unit.trait.dollSwitching) {
+        ctx.prevented = true;
+        return;
+      } // 不死 while switching (a 流失 ignores 无敌)
+      if (unit.trait.doll) return; // the 替身 is knocked out
+      ctx.prevented = enter();
+    },
+    { owner: unit, priority: -100 },
+  );
+  battle.on(
+    'dollSwitch',
+    (ctx) => {
+      if (ctx.unit === unit && !ctx.done) ctx.done = enter();
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'beforeStatus',
+    (ctx) => {
+      if (ctx.target === unit && unit.trait.dollSwitching && DOLL_SWITCH_IMMUNE.has(ctx.status)) ctx.cancel = true;
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit !== unit) return;
+      unit.trait.doll = false;
+      unit.trait.dollSwitching = false;
+      // knocked out as the 替身: its death clip has played (the 'die' event came first); the redeploy is the 本体 again
+      if (unit.form) {
+        unit.form = null;
+        battle.fx('dollEnd', at({ form: null }));
+      }
+    },
+    { owner: unit },
+  );
 };
 
 const installLibrator = (battle, unit) => {
@@ -306,62 +392,142 @@ const installLibrator = (battle, unit) => {
   const rampInit = Math.min(rampMax, unit.profile.rampInit ?? 0); // golden module: "部署后获得+100%加成" (init_atk)
   const applyBlock = () => {
     if (unit.skill?.active) battle.removeBuff(unit, 'trait:libratorBlock');
-    else { battle.addBuff(unit, { key: 'trait:libratorBlock', mods: { blockCnt: -99 } }); battle.releaseBlocked(unit); }
+    else {
+      battle.addBuff(unit, { key: 'trait:libratorBlock', mods: { blockCnt: -99 } });
+      battle.releaseBlocked(unit);
+    }
   };
   unit.trait.ramp = 0;
-  battle.every(1, () => {
-    if (!unit.alive || !unit.deployed || unit.skill?.active) return;
-    unit.trait.ramp = Math.min(rampMax, unit.trait.ramp + rampMax / rampTime);
-    battle.addBuff(unit, { key: 'trait:libratorRamp', mods: { atkPct: unit.trait.ramp } });
-  }, { owner: unit });
+  battle.every(
+    1,
+    () => {
+      if (!unit.alive || !unit.deployed || unit.skill?.active) return;
+      unit.trait.ramp = Math.min(rampMax, unit.trait.ramp + rampMax / rampTime);
+      battle.addBuff(unit, { key: 'trait:libratorRamp', mods: { atkPct: unit.trait.ramp } });
+    },
+    { owner: unit },
+  );
   const applyRamp = () => {
     if (unit.trait.ramp > 0) battle.addBuff(unit, { key: 'trait:libratorRamp', mods: { atkPct: unit.trait.ramp } });
     else battle.removeBuff(unit, 'trait:libratorRamp');
   };
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) { unit.trait.ramp = rampInit; applyRamp(); applyBlock(); } }, { owner: unit });
-  battle.on('skillStart', (ctx) => { if (ctx.unit === unit) applyBlock(); }, { owner: unit });
-  battle.on('skillEnd', (ctx) => {
-    if (ctx.unit !== unit) return;
-    unit.trait.ramp = 0;
-    applyRamp();
-    applyBlock();
-  }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) {
+        unit.trait.ramp = rampInit;
+        applyRamp();
+        applyBlock();
+      }
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'skillStart',
+    (ctx) => {
+      if (ctx.unit === unit) applyBlock();
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'skillEnd',
+    (ctx) => {
+      if (ctx.unit !== unit) return;
+      unit.trait.ramp = 0;
+      applyRamp();
+      applyBlock();
+    },
+    { owner: unit },
+  );
 };
 
 const installPhalanx = (battle, unit) => {
   const apply = () => {
     if (unit.skill?.active) battle.removeBuff(unit, 'trait:phalanxGuard');
-    else battle.addBuff(unit, { key: 'trait:phalanxGuard', mods: { defPct: unit.profile.guardDef ?? 2, resFlat: unit.profile.guardRes ?? 20 } });
+    else
+      battle.addBuff(unit, {
+        key: 'trait:phalanxGuard',
+        mods: { defPct: unit.profile.guardDef ?? 2, resFlat: unit.profile.guardRes ?? 20 },
+      });
   };
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) apply(); }, { owner: unit });
-  battle.on('skillStart', (ctx) => { if (ctx.unit === unit) apply(); }, { owner: unit });
-  battle.on('skillEnd', (ctx) => { if (ctx.unit === unit) apply(); }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) apply();
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'skillStart',
+    (ctx) => {
+      if (ctx.unit === unit) apply();
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'skillEnd',
+    (ctx) => {
+      if (ctx.unit === unit) apply();
+    },
+    { owner: unit },
+  );
 };
 
 const installBearer = (battle, unit) => {
-  battle.on('skillStart', (ctx) => {
-    if (ctx.unit === unit) { battle.addBuff(unit, { key: 'trait:bearer', mods: { blockCnt: -99 } }); battle.releaseBlocked(unit); }
-  }, { owner: unit });
-  battle.on('skillEnd', (ctx) => { if (ctx.unit === unit) battle.removeBuff(unit, 'trait:bearer'); }, { owner: unit });
+  battle.on(
+    'skillStart',
+    (ctx) => {
+      if (ctx.unit === unit) {
+        battle.addBuff(unit, { key: 'trait:bearer', mods: { blockCnt: -99 } });
+        battle.releaseBlocked(unit);
+      }
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'skillEnd',
+    (ctx) => {
+      if (ctx.unit === unit) battle.removeBuff(unit, 'trait:bearer');
+    },
+    { owner: unit },
+  );
 };
 
 const installStalker = (battle, unit) => {
   const p = unit.profile.dodge ?? 0.5;
-  battle.addBuff(unit, { key: 'trait:stalker', mods: { dodgePhys: p, dodgeArts: p, taunt: -1 }, persist: true, allowDead: true });
+  battle.addBuff(unit, {
+    key: 'trait:stalker',
+    mods: { dodgePhys: p, dodgeArts: p, taunt: -1 },
+    persist: true,
+    allowDead: true,
+  });
 };
 
 const installHunter = (battle, unit) => {
   const max = unit.profile.ammoMax ?? 8;
   unit.trait.ammo = max;
   unit.trait.reloadAcc = 0;
-  battle.on('tick', (ctx) => {
-    if (!unit.alive || !unit.deployed) return;
-    if (battle.time - unit.lastAttackAt >= 1 && unit.trait.ammo < max) {
-      unit.trait.reloadAcc += ctx.dt;
-      if (unit.trait.reloadAcc >= 1) { unit.trait.reloadAcc -= 1; unit.trait.ammo++; }
-    } else unit.trait.reloadAcc = 0;
-  }, { owner: unit });
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) unit.trait.ammo = max; }, { owner: unit });
+  battle.on(
+    'tick',
+    (ctx) => {
+      if (!unit.alive || !unit.deployed) return;
+      if (battle.time - unit.lastAttackAt >= 1 && unit.trait.ammo < max) {
+        unit.trait.reloadAcc += ctx.dt;
+        if (unit.trait.reloadAcc >= 1) {
+          unit.trait.reloadAcc -= 1;
+          unit.trait.ammo++;
+        }
+      } else unit.trait.reloadAcc = 0;
+    },
+    { owner: unit },
+  );
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) unit.trait.ammo = max;
+    },
+    { owner: unit },
+  );
 };
 
 /**
@@ -373,7 +539,13 @@ const installHunter = (battle, unit) => {
  */
 const installLoopshooter = (battle, unit) => {
   unit.trait.boomerangsOut = 0;
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) unit.trait.boomerangsOut = 0; }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) unit.trait.boomerangsOut = 0;
+    },
+    { owner: unit },
+  );
 };
 
 const installTactician = (battle, unit) => {
@@ -384,14 +556,32 @@ const installTactician = (battle, unit) => {
     if (!tile) return;
     unit.trait.reinforcement = battle.spawnToken(unit, 'token_tactician_reinforce', tile[0], tile[1], {
       def: {
-        name: '援军', stats: {
-          maxHp: unit.base.maxHp * 0.7, atk: unit.base.atk * 0.5, def: unit.base.def, magicResistance: 0,
-          blockCnt: 1, baseAttackTime: 1.2, attackSpeed: 100, respawnTime: 999, cost: 0,
-        }, rangeGrid: [[0, 0]], dmgType: 'phys', attackKind: 'melee', profession: 'TOKEN',
+        name: '援军',
+        stats: {
+          maxHp: unit.base.maxHp * 0.7,
+          atk: unit.base.atk * 0.5,
+          def: unit.base.def,
+          magicResistance: 0,
+          blockCnt: 1,
+          baseAttackTime: 1.2,
+          attackSpeed: 100,
+          respawnTime: 999,
+          cost: 0,
+        },
+        rangeGrid: [[0, 0]],
+        dmgType: 'phys',
+        attackKind: 'melee',
+        profession: 'TOKEN',
       },
     });
   };
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) spawn(); }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) spawn();
+    },
+    { owner: unit },
+  );
 };
 
 const installFunnel = (battle, unit) => {
@@ -405,7 +595,13 @@ const installFunnel = (battle, unit) => {
     unit.trait.funnelMap?.clear();
   };
   reset();
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit && !ctx.move) reset(); }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit && !ctx.move) reset();
+    },
+    { owner: unit },
+  );
 };
 
 /**
@@ -424,7 +620,13 @@ const installFunnel = (battle, unit) => {
  */
 const installMystic = (battle, unit) => {
   unit.trait.stored = 0;
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit && !ctx.move) unit.trait.stored = 0; }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit && !ctx.move) unit.trait.stored = 0;
+    },
+    { owner: unit },
+  );
 };
 
 /** Refresh period / lifetime (s) of a bard trait's 生命回复速度 buff: it lapses within BARD_REGEN_DUR once the bard stops. */
@@ -448,12 +650,16 @@ export function bardRegen(battle, bard, ally, value, duration = BARD_REGEN_DUR) 
 }
 
 const installBard = (battle, unit) => {
-  battle.every(BARD_REGEN_IV, () => {
-    // Continuous regeneration is an aura, so stun does not stop it.
-    if (!unit.alive || !unit.deployed || unit.hidden) return;
-    const v = unit.s.atk * (unit.profile.auraRatio ?? 0.1);
-    for (const ally of battle.alliesInGrid(unit)) bardRegen(battle, unit, ally, v);
-  }, { owner: unit });
+  battle.every(
+    BARD_REGEN_IV,
+    () => {
+      // Continuous regeneration is an aura, so stun does not stop it.
+      if (!unit.alive || !unit.deployed || unit.hidden) return;
+      const v = unit.s.atk * (unit.profile.auraRatio ?? 0.1);
+      for (const ally of battle.alliesInGrid(unit)) bardRegen(battle, unit, ally, v);
+    },
+    { owner: unit },
+  );
 };
 
 const installSkywalker = (battle, unit) => {
@@ -462,7 +668,8 @@ const installSkywalker = (battle, unit) => {
 
 /** Target's tile offset from the unit in the unit's facing-RIGHT frame ([dRow, dCol], sim/dir.js toLocal). */
 /** The target (its body: a huge enemy's every tile — body.js) on a tile of `grid` around the unit (its facing frame). */
-const inTraitGrid = (unit, target, grid) => bodyInRange(target, absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0));
+const inTraitGrid = (unit, target, grid) =>
+  bodyInRange(target, absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0));
 
 /**
  * 'reaperrange' default front test: the target stands on the unit's own line, at or ahead of it along its facing — a
@@ -472,10 +679,14 @@ const onFrontLine = (unit, target) => {
   const [fr, fc] = unit.fwd;
   const lateral = (r, c) => toLocal(r - unit.tileR, c - unit.tileC, unit.dir)[0];
   if (!target.hitArea) {
-    return lateral(Math.round(target.y), Math.round(target.x)) === 0 && (target.x - unit.x) * fc + (target.y - unit.y) * fr >= 0;
+    return (
+      lateral(Math.round(target.y), Math.round(target.x)) === 0 &&
+      (target.x - unit.x) * fc + (target.y - unit.y) * fr >= 0
+    );
   }
   for (const k of bodyKeys(target)) {
-    const r = Math.floor(k / COLS), c = k % COLS;
+    const r = Math.floor(k / COLS),
+      c = k % COLS;
     if (lateral(r, c) === 0 && (c - unit.tileC) * fc + (r - unit.tileR) * fr >= 0) return true;
   }
   return false;
@@ -491,31 +702,52 @@ export const SUB = Object.freeze({
   longrange: P({ priority: 'lowDef' }),
   aoesniper: P({ splashRadius: 1.1, projectile: 'bomb' }),
   // PRTS 溅射半径一览 (特性): 投掷手 0.9, 扩散术师 1.1 (格雷伊 1.0, TUNE below), 链术师 1.7 jumps; 炮手 1.0 (none in the pool)
-  bombarder: P({ splashRadius: 0.9, projectile: 'bomb', groundOnly: true, canHitFly: false,
+  bombarder: P({
+    splashRadius: 0.9,
+    projectile: 'bomb',
+    groundOnly: true,
+    canHitFly: false,
     afterHit: (battle, unit, target, info) => {
       // aftershocks: (times − 1) extra hits at append_atk_scale × ATK (default one hit at 50 %)
       const n = Math.max(1, (unit.profile.shockTimes ?? 2) - 1);
       for (let i = 1; i <= n; i++) {
         battle.after(0.3 * i, () => {
-          for (const e of battle.foesInRadius(info.x, info.y, unit.profile.splashRadius || 1, true)) { // splash: 中点判定
+          for (const e of battle.foesInRadius(info.x, info.y, unit.profile.splashRadius || 1, true)) {
+            // splash: 中点判定
             if (e.isFlying) continue;
-            battle.dealDamage(unit, e, { amount: unit.s.atk * (unit.profile.shockScale ?? 0.5), type: 'phys', isSplash: true, tags: ['aftershock'] });
+            battle.dealDamage(unit, e, {
+              amount: unit.s.atk * (unit.profile.shockScale ?? 0.5),
+              type: 'phys',
+              isSplash: true,
+              tags: ['aftershock'],
+            });
           }
         });
       }
-    } }),
-  hunter: P({ install: installHunter,
+    },
+  }),
+  hunter: P({
+    install: installHunter,
     canAttack: (battle, unit) => (unit.trait.ammo ?? 8) > 0,
     dmgMul: (b, u) => u.profile.ammoScale ?? 1.2,
-    afterAttack: (battle, unit) => { unit.trait.ammo = Math.max(0, (unit.trait.ammo ?? 8) - 1); } }),
-  loopshooter: P({ projectile: 'boomerang', boomerang: true, install: installLoopshooter,
-    canAttack: (battle, unit) => !(unit.trait.boomerangsOut > 0) }),
-  reaperrange: P({ allInRange: true,
+    afterAttack: (battle, unit) => {
+      unit.trait.ammo = Math.max(0, (unit.trait.ammo ?? 8) - 1);
+    },
+  }),
+  loopshooter: P({
+    projectile: 'boomerang',
+    boomerang: true,
+    install: installLoopshooter,
+    canAttack: (battle, unit) => !(unit.trait.boomerangsOut > 0),
+  }),
+  reaperrange: P({
+    allInRange: true,
     dmgMul: (battle, unit, target) => {
       const grid = unit.profile.frontGrid;
       const front = grid ? inTraitGrid(unit, target, grid) : onFrontLine(unit, target);
       return front ? (unit.profile.frontScale ?? 1.5) : 1;
-    } }),
+    },
+  }),
   // --- CASTER
   // "群体法术伤害" names two shapes: the 扩散术师 splash 1.1 tiles around the struck target (PRTS 溅射半径一览; Arknights
   // Terra Wiki, Splash Caster), while the 轰击术师 ("超远距离的群体法术伤害") and the 阵法术师 strike every enemy inside the
@@ -526,22 +758,35 @@ export const SUB = Object.freeze({
   splashcaster: P({ splashRadius: 1.1 }),
   blastcaster: P({ rangeAoe: true }),
   chain: P({ chain: { count: 3, falloff: 0.15, radius: CHAIN_RADIUS, sluggish: 0.5 } }),
-  funnel: P({ projectile: 'drone', install: installFunnel,
+  funnel: P({
+    projectile: 'drone',
+    install: installFunnel,
     funnelMul: (battle, unit, target) => {
       const f = unit.profile.funnel || { init: 0.2, delta: 0.15, max: 1.1 };
-      if (unit.trait.funnelTarget === target.id) unit.trait.funnelScale = Math.min(f.max, (unit.trait.funnelScale ?? f.init) + f.delta);
-      else { unit.trait.funnelTarget = target.id; unit.trait.funnelScale = f.init; }
+      if (unit.trait.funnelTarget === target.id)
+        unit.trait.funnelScale = Math.min(f.max, (unit.trait.funnelScale ?? f.init) + f.delta);
+      else {
+        unit.trait.funnelTarget = target.id;
+        unit.trait.funnelScale = f.init;
+      }
       return unit.trait.funnelScale;
-    } }),
-  mystic: P({ install: installMystic,
+    },
+  }),
+  mystic: P({
+    install: installMystic,
     storeEnergy: (battle, unit) => {
       const n = unit.trait.stored ?? 0;
       if (n >= (unit.profile.storeMax ?? 3)) return false;
       unit.trait.stored = n + 1;
       return true;
     },
-    releaseEnergy: (battle, unit) => { const n = unit.trait.stored ?? 0; unit.trait.stored = 0; return n; },
-    hitsFn: (battle, unit, info) => 1 + (info?.energy ?? 0) }),
+    releaseEnergy: (battle, unit) => {
+      const n = unit.trait.stored ?? 0;
+      unit.trait.stored = 0;
+      return n;
+    },
+    hitsFn: (battle, unit, info) => 1 + (info?.energy ?? 0),
+  }),
   phalanx: P({ noAttackUnlessSkill: true, rangeAoe: true, install: installPhalanx }),
   primcaster: P({}),
   corecaster: P({}),
@@ -573,14 +818,20 @@ export const SUB = Object.freeze({
   fearless: P({}),
   fighter: P({}),
   hammer: P({ splashRadius: 1.0, splashScale: 0.5, splashOthersOnly: true }),
-  instructor: P({ dmgMul: (battle, unit, target) => (target.blockedBy === unit ? 1 : (unit.profile.unblockedScale ?? 1.2)) }),
+  instructor: P({
+    dmgMul: (battle, unit, target) => (target.blockedBy === unit ? 1 : (unit.profile.unblockedScale ?? 1.2)),
+  }),
   librator: P({ noAttackUnlessSkill: true, install: installLibrator }),
-  lord: P({ canHitFly: true,
+  lord: P({
+    canHitFly: true,
     dmgMul: (battle, unit, target) => {
       if (target.blockedBy === unit) return 1;
       const [fr, fc] = frontOf(unit.tileR, unit.tileC, unit.dir);
-      return bodyInRangeTile(target, unit.tileR, unit.tileC) || bodyInRangeTile(target, fr, fc) ? 1 : (unit.profile.rangedScale ?? 0.8);
-    } }),
+      return bodyInRangeTile(target, unit.tileR, unit.tileC) || bodyInRangeTile(target, fr, fc)
+        ? 1
+        : (unit.profile.rangedScale ?? 0.8);
+    },
+  }),
   musha: P({ noHeal: true, install: installMushaHeal }),
   reaper: P({ noHeal: true, allInRange: true, install: installReaperHeal }),
   sword: P({ hits: 2 }),
@@ -589,8 +840,13 @@ export const SUB = Object.freeze({
   // --- PIONEER
   pioneer: P({}),
   charger: P({ install: installCharger }),
-  tactician: P({ install: installTactician,
-    dmgMul: (battle, unit, target) => (unit.trait.reinforcement && target.blockedBy === unit.trait.reinforcement ? (unit.profile.reinforceScale ?? 1.5) : 1) }),
+  tactician: P({
+    install: installTactician,
+    dmgMul: (battle, unit, target) =>
+      unit.trait.reinforcement && target.blockedBy === unit.trait.reinforcement
+        ? (unit.profile.reinforceScale ?? 1.5)
+        : 1,
+  }),
   agent: P({ canHitFly: true }),
   counsellor: P({}),
   bearer: P({ install: installBearer }),
@@ -618,7 +874,13 @@ const TUNE = {
   splashcaster: (tb, def) => ((def.charId ?? def.raw?.charId) === 'char_253_greyy' ? { splashRadius: 1.0 } : {}),
   hunter: (tb) => ({ ammoMax: num(tb.value, 8), ammoScale: num(tb.atk_scale, 1.2) }),
   reaperrange: (tb, def) => ({ frontScale: num(tb.atk_scale, 1.5), frontGrid: def.raw?.trait?.rangeGrid ?? null }),
-  funnel: (tb) => ({ funnel: { init: num(tb.init_atk_scale, 0.2), delta: num(tb.delta_atk_scale, 0.15), max: num(tb.max_atk_scale, 1.1) } }),
+  funnel: (tb) => ({
+    funnel: {
+      init: num(tb.init_atk_scale, 0.2),
+      delta: num(tb.delta_atk_scale, 0.15),
+      max: num(tb.max_atk_scale, 1.1),
+    },
+  }),
   mystic: (tb) => ({ storeMax: num(tb.times, 3) }),
   phalanx: (tb) => ({ guardDef: num(tb.def, 2), guardRes: num(tb.magic_resistance, 20) }),
   healer: (tb, def, p) => ({ heal: { ...p.heal, farMul: num(tb.heal_scale, 0.8) } }),
@@ -634,7 +896,9 @@ const TUNE = {
     if (tb['attack@chain.atk_scale'] != null) o.falloff = 1 - num(tb['attack@chain.atk_scale'], 1 - o.falloff);
     return { heal: o };
   },
-  ringhealer: (tb, def, p) => ({ heal: { ...p.heal, count: /同时恢复三个|同时恢复3个/.test(String(def.trait || '')) ? 3 : (p.heal.count ?? 3) } }),
+  ringhealer: (tb, def, p) => ({
+    heal: { ...p.heal, count: /同时恢复三个|同时恢复3个/.test(String(def.trait || '')) ? 3 : (p.heal.count ?? 3) },
+  }),
   chain: (tb, def, p) => {
     const o = { ...p.chain };
     const jumped = textCount(String(def.trait || ''), /在(\d+)个敌人间跳跃/, NaN, 'jump-enemy');
@@ -647,9 +911,15 @@ const TUNE = {
     return { chain: o };
   },
   slower: (tb) => ({ onHitStatus: { key: 'sluggish', duration: num(tb.sluggish, 0.8) } }),
-  underminer: (tb) => (tb.atk != null && tb.duration != null ? { onHitStatus: { key: 'weaken', duration: num(tb.duration, 2), value: Math.abs(num(tb.atk, 0.1)) } } : {}),
+  underminer: (tb) =>
+    tb.atk != null && tb.duration != null
+      ? { onHitStatus: { key: 'weaken', duration: num(tb.duration, 2), value: Math.abs(num(tb.atk, 0.1)) } }
+      : {},
   bard: (tb) => ({ auraRatio: num(tb['attack@atk_to_hp_recovery_ratio'], 0.1) }),
-  hammer: (tb) => ({ splashScale: num(tb['attack@atk_scale_2'], 0.5), splashRadius: num(tb['attack@ability_range_radius'], 1) }),
+  hammer: (tb) => ({
+    splashScale: num(tb['attack@atk_scale_2'], 0.5),
+    splashRadius: num(tb['attack@ability_range_radius'], 1),
+  }),
   instructor: (tb) => ({ unblockedScale: num(tb.atk_scale, 1.2) }),
   librator: (tb) => ({ rampMax: num(tb.atk, 2), rampTime: num(tb.max_stack_cnt, 40), rampInit: num(tb.init_atk, 0) }),
   lord: (tb) => ({ rangedScale: num(tb.atk_scale, 0.8) }),
@@ -664,8 +934,17 @@ const TUNE = {
 };
 
 const PRIORITY_ALIASES = {
-  FLY_FIRST: 'fly', fly: 'fly', LOW_DEF: 'lowDef', lowDef: 'lowDef', lowestDef: 'lowDef', RANGED: 'ranged', ranged: 'ranged',
-  lowestHp: 'lowestHp', highestHp: 'highestHp', nearest: 'nearest', farthest: 'farthest',
+  FLY_FIRST: 'fly',
+  fly: 'fly',
+  LOW_DEF: 'lowDef',
+  lowDef: 'lowDef',
+  lowestDef: 'lowDef',
+  RANGED: 'ranged',
+  ranged: 'ranged',
+  lowestHp: 'lowestHp',
+  highestHp: 'highestHp',
+  nearest: 'nearest',
+  farthest: 'farthest',
 };
 
 /**
@@ -678,11 +957,28 @@ export function resolveProfile(def, kitTrait = null) {
   const tb = def.traitBb || {};
   const p = {
     sub: def.subProf || null,
-    attack: 'melee', dmgType: 'phys', projectile: 'none', canHitFly: false, maxTargets: 1,
-    hitAllBlocked: false, allInRange: false, splashRadius: 0, splashScale: 1, splashOthersOnly: false,
-    groundOnly: false, hits: 1, chain: null, heal: null, priority: null, noAttack: false,
-    noAttackUnlessSkill: false, noHeal: false, blockFly: false,
-    ...prof, ...sub, tb,
+    attack: 'melee',
+    dmgType: 'phys',
+    projectile: 'none',
+    canHitFly: false,
+    maxTargets: 1,
+    hitAllBlocked: false,
+    allInRange: false,
+    splashRadius: 0,
+    splashScale: 1,
+    splashOthersOnly: false,
+    groundOnly: false,
+    hits: 1,
+    chain: null,
+    heal: null,
+    priority: null,
+    noAttack: false,
+    noAttackUnlessSkill: false,
+    noHeal: false,
+    blockFly: false,
+    ...prof,
+    ...sub,
+    tb,
   };
   const tune = def.subProf && TUNE[def.subProf];
   if (tune) Object.assign(p, tune(tb, def, p));
@@ -714,7 +1010,10 @@ export function resolveProfile(def, kitTrait = null) {
   if (p.dmgType !== 'heal' && p.heal) p.heal = null;
   if (p.dmgType === 'none') p.noAttack = true;
   // a 要塞 (fortress) branch throws ground-only splash: the data's generic ranged default would let it hit FLY enemies
-  if (p.fortress || p.groundOnly) { p.canHitFly = false; p.groundOnly = true; }
+  if (p.fortress || p.groundOnly) {
+    p.canHitFly = false;
+    p.groundOnly = true;
+  }
   if (kitTrait) Object.assign(p, kitTrait);
   // a 锁定攻击范围 AoE (阵法术师, 轰击术师) strikes every enemy on its range and has no projectile: they are struck at the
   // same moment ('beam' = instant hits, drawn as a line to each victim — PRTS 作战机制 "在攻击前摇结束时选取范围内的全体

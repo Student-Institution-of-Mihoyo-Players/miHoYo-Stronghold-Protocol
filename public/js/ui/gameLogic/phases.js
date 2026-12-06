@@ -7,7 +7,6 @@ import { clamp, int, isObj, sortedPlayers } from './shared.js';
 import { normalizeSp } from './draft.js';
 import { t } from '../../../../shared/i18n.js';
 
-
 // ---- phases ----------------------------------------------------------------------------------------
 
 const COMBAT_PHASES = new Set([PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE]);
@@ -79,23 +78,41 @@ export function pregameStepIndex(config, step) {
 export function phaseBanner(phase, pub, { alive = true, spectator = false } = {}) {
   const r = int(pub?.round, 0);
   switch (phase) {
-    case PHASE.BATTLE_CHECK: return { title: t('协议启动'), micro: 'PROTOCOL START', tone: 'mint', sub: t('模拟即将开始'), duration: 2600 };
+    case PHASE.BATTLE_CHECK:
+      return { title: t('协议启动'), micro: 'PROTOCOL START', tone: 'mint', sub: t('模拟即将开始'), duration: 2600 };
     // round income goes to the seats still in only (server/match/match/phases.js startRound; eliminate() zeroes funds
     // and pendingFunds): an eliminated player or a spectator seat reads 观战中, never 资金已到账 (GitHub #236, PR #237)
-    case PHASE.ROUND_START: return { title: t('第 {r} 回合', { r }), micro: `ROUND ${String(r).padStart(2, '0')}`, tone: 'mint',
-      sub: spectator || alive === false ? t('观战中') : t('资金已到账') };
+    case PHASE.ROUND_START:
+      return {
+        title: t('第 {r} 回合', { r }),
+        micro: `ROUND ${String(r).padStart(2, '0')}`,
+        tone: 'mint',
+        sub: spectator || alive === false ? t('观战中') : t('资金已到账'),
+      };
     case PHASE.SP_DRAFT:
     case PHASE.PREP:
-    case PHASE.COMBAT: return null;
+    case PHASE.COMBAT:
+      return null;
     case PHASE.UNITE: {
       const names = new Map(sortedPlayers(pub).map((p) => [p.playerId, p.name || t('博士')]));
-      const helpers = Array.isArray(pub?.unite?.helpers) ? pub.unite.helpers.map((id) => names.get(id)).filter(Boolean) : [];
-      return { title: t('联防阶段'), micro: 'JOINT DEFENSE', tone: 'orange', sub: helpers.length ? t('联防：{names}', { names: helpers }) : t('完美作战的博士迎战突破防线的敌人') };
+      const helpers = Array.isArray(pub?.unite?.helpers)
+        ? pub.unite.helpers.map((id) => names.get(id)).filter(Boolean)
+        : [];
+      return {
+        title: t('联防阶段'),
+        micro: 'JOINT DEFENSE',
+        tone: 'orange',
+        sub: helpers.length ? t('联防：{names}', { names: helpers }) : t('完美作战的博士迎战突破防线的敌人'),
+      };
     }
-    case PHASE.FINAL_ASSAULT: return { title: t('最终攻势'), micro: 'FINAL ASSAULT', tone: 'red', sub: t('击败敌方领袖') };
-    case PHASE.HIDDEN_CORE: return { title: t('隐秘核心'), micro: 'HIDDEN CORE', tone: 'red', sub: t('被源石侵蚀的假想敌') };
-    case PHASE.SETTLE: return null;
-    default: return null;
+    case PHASE.FINAL_ASSAULT:
+      return { title: t('最终攻势'), micro: 'FINAL ASSAULT', tone: 'red', sub: t('击败敌方领袖') };
+    case PHASE.HIDDEN_CORE:
+      return { title: t('隐秘核心'), micro: 'HIDDEN CORE', tone: 'red', sub: t('被源石侵蚀的假想敌') };
+    case PHASE.SETTLE:
+      return null;
+    default:
+      return null;
   }
 }
 
@@ -109,10 +126,30 @@ export function phaseBanner(phase, pub, { alive = true, spectator = false } = {}
  * @param {{ myId?: string|null, solo?: boolean, alive?: boolean, spectator?: boolean, personal?: boolean, draftToken?: string|number }} [o]
  * @returns {string|null}
  */
-export function spTurnCueKey(pub, sp, { myId = null, solo = false, alive = true, spectator = false, personal = false, draftToken = '' } = {}) {
-  if (pub?.phase !== PHASE.SP_DRAFT || !sp || !alive || spectator || personal || typeof myId !== 'string' || !myId
-    || sp.turnPid !== myId || sp.pickOf?.has?.(myId)) return null;
-  return JSON.stringify([draftToken, pub.round ?? null, sp.family ?? null, sp.pickedCount ?? sp.pickOf?.size ?? 0, myId]);
+export function spTurnCueKey(
+  pub,
+  sp,
+  { myId = null, solo = false, alive = true, spectator = false, personal = false, draftToken = '' } = {},
+) {
+  if (
+    pub?.phase !== PHASE.SP_DRAFT ||
+    !sp ||
+    !alive ||
+    spectator ||
+    personal ||
+    typeof myId !== 'string' ||
+    !myId ||
+    sp.turnPid !== myId ||
+    sp.pickOf?.has?.(myId)
+  )
+    return null;
+  return JSON.stringify([
+    draftToken,
+    pub.round ?? null,
+    sp.family ?? null,
+    sp.pickedCount ?? sp.pickOf?.size ?? 0,
+    myId,
+  ]);
 }
 
 // ---- the round's result box and 战斗结束 sound (GitHub #235; PR #112 by @Convey123) ------------------------------------
@@ -172,7 +209,13 @@ export function roundResultBox(loss) {
   const n = Math.max(0, Math.trunc(Number(loss) || 0));
   return n === 0
     ? { title: t('作战结束'), micro: 'BATTLE OVER', tone: 'mint', sub: t('全员无伤！'), duration: RESULT_BOX_MS }
-    : { title: t('作战结束'), micro: 'BATTLE OVER', tone: 'red', sub: t('生命值减少 −{n}', { n }), duration: RESULT_BOX_MS };
+    : {
+        title: t('作战结束'),
+        micro: 'BATTLE OVER',
+        tone: 'red',
+        sub: t('生命值减少 −{n}', { n }),
+        duration: RESULT_BOX_MS,
+      };
 }
 
 /**
@@ -234,7 +277,14 @@ export function prepCapsuleLabel(phase) {
 export function deployOrder(board) {
   const rank = (p) => (p.kind === 'chess' ? 0 : 1);
   return (Array.isArray(board) ? board : [])
-    .filter((p) => isObj(p) && Number.isInteger(p.uid) && Number.isInteger(p.row) && Number.isInteger(p.col) && (p.kind === 'chess' || p.kind === 'token'))
+    .filter(
+      (p) =>
+        isObj(p) &&
+        Number.isInteger(p.uid) &&
+        Number.isInteger(p.row) &&
+        Number.isInteger(p.col) &&
+        (p.kind === 'chess' || p.kind === 'token'),
+    )
     .sort((a, b) => rank(a) - rank(b) || a.col - b.col || b.row - a.row || a.uid - b.uid)
     .map((p) => p.uid);
 }
@@ -289,26 +339,33 @@ export function phaseTotalSeconds(pub, config, myId = null) {
   const mode = isObj(config?.modes) ? config.modes[pub.modeId] : null;
   const num = (v) => (Number.isFinite(v) && v > 0 ? v : null);
   switch (pub.phase) {
-    case PHASE.INFO_CHECK: return num(timers.infoCheck) ?? 25;
+    case PHASE.INFO_CHECK:
+      return num(timers.infoCheck) ?? 25;
     case PHASE.CUSTOM_CHECK: {
       const steps = Array.isArray(timers.enterSteps) ? timers.enterSteps : [];
       const step = steps.find((s) => s && s.step === 'CUSTOM_CHECK');
       return num(step?.time) ?? 30;
     }
     // one countdown: the current turn's (m.public.draft.turnSeconds = Match.BAND_TURN_SECONDS; user playtest #4 item 4)
-    case PHASE.BAND_DRAFT: return num(pub.draft?.turnSeconds) ?? num(timers.bandTurn) ?? 30;
-    case PHASE.BATTLE_CHECK: return num(timers.battleCheck) ?? 3;
+    case PHASE.BAND_DRAFT:
+      return num(pub.draft?.turnSeconds) ?? num(timers.bandTurn) ?? 30;
+    case PHASE.BATTLE_CHECK:
+      return num(timers.battleCheck) ?? 3;
     case PHASE.SP_DRAFT: {
       const sp = normalizeSp(pub.sp, pub.players);
       const first = !sp || sp.pickedCount === 0;
       return first ? (num(timers.spFirst) ?? 30) : (num(timers.spTurn) ?? 16);
     }
-    case PHASE.PREP: return num(mode?.rounds?.[String(pub.round)]?.prepTime);
+    case PHASE.PREP:
+      return num(mode?.rounds?.[String(pub.round)]?.prepTime);
     case PHASE.COMBAT:
-    case PHASE.UNITE: return num(mode?.rounds?.[String(pub.round)]?.combatTimeLimit);
+    case PHASE.UNITE:
+      return num(mode?.rounds?.[String(pub.round)]?.combatTimeLimit);
     // 最终攻势 / 隐秘核心: m.public.deadline is the level's 120 s countdown (maxPlayTime; the battle goes on past it)
     case PHASE.FINAL_ASSAULT:
-    case PHASE.HIDDEN_CORE: return bossLevelSeconds(pub, config);
-    default: return null;
+    case PHASE.HIDDEN_CORE:
+      return bossLevelSeconds(pub, config);
+    default:
+      return null;
   }
 }

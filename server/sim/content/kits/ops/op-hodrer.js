@@ -45,7 +45,19 @@
 //   then on it takes attack@damage 无来源 true damage (NoSourceDamage PURE: attack.js periodicDamage, credited to him) every
 //   second of its own (triggerInterval 1 s from its mark) until the skill ends (a derived buff of the skill's).
 
-import { num, talentBb, talentGrid, moduleBb, traitBb, skillRec, statBuff, up, batMod, alliesInGridOf, holdProtect } from '../shared/tier1.js';
+import {
+  num,
+  talentBb,
+  talentGrid,
+  moduleBb,
+  traitBb,
+  skillRec,
+  statBuff,
+  up,
+  batMod,
+  alliesInGridOf,
+  holdProtect,
+} from '../shared/tier1.js';
 import { periodicDamage } from '../../../attack.js';
 
 const S1 = 'skchr_hodrer_1';
@@ -70,11 +82,16 @@ const smokeKey = (unit) => `skill:hodrer:smoke:${unit.id}`;
 
 export default {
   char_4088_hodrer: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);   // CRU-Y stage 3: stun (the first-hit stun on an enemy he blocks)
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const hidden = moduleBb(chess); // CRU-Y stage 3: stun (the first-hit stun on an enemy he blocks)
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const selfHeal = (battle, unit, ratio) => { if (ratio > 0) battle.heal(unit, unit, unit.s.maxHp * ratio, { self: true }); };
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const selfHeal = (battle, unit, ratio) => {
+      if (ratio > 0) battle.heal(unit, unit, unit.s.maxHp * ratio, { self: true });
+    };
     /** S3: mark `e` (not 无敌) for this cast — its own 1 s burn until the skill ends. */
     const mark = (battle, unit, e) => {
       const marks = unit.mem.hodrerMarks;
@@ -82,8 +99,13 @@ export default {
       marks.add(e);
       const dmg = num(b3['attack@damage']);
       battle.addBuff(e, {
-        key: smokeKey(unit), interval: SMOKE_IV, source: unit, tags: ['skill'],
-        onTick: ({ battle: b, unit: target }) => { if (dmg > 0) b.dealDamage(unit, target, periodicDamage(dmg)); },
+        key: smokeKey(unit),
+        interval: SMOKE_IV,
+        source: unit,
+        tags: ['skill'],
+        onTick: ({ battle: b, unit: target }) => {
+          if (dmg > 0) b.dealDamage(unit, target, periodicDamage(dmg));
+        },
       });
     };
     return {
@@ -91,7 +113,9 @@ export default {
         [S1]: {
           kind: 'instant',
           attack: { atkScale: num(b1.atk_scale, 1) },
-          onAttack({ battle, unit }) { selfHeal(battle, unit, num(b1.hp_ratio)); },
+          onAttack({ battle, unit }) {
+            selfHeal(battle, unit, num(b1.hp_ratio));
+          },
         },
         [S2]: {
           kind: 'toggle',
@@ -104,12 +128,21 @@ export default {
           onStart({ battle, unit, skill }) {
             const n0 = skill.activations;
             unit.mem.hodrerMarks = new Set();
-            unit.mem.hodrerSmoke = battle.every(SMOKE_IV, (b, sc) => {
-              if (!skill.active || skill.activations !== n0 || !up(unit)) { sc.cancel(); return; }
-              battle.loseHp(unit, num(b3['attack@value']), { source: unit, tags: ['hodrer:smoke'] });
-            }, { owner: unit });
+            unit.mem.hodrerSmoke = battle.every(
+              SMOKE_IV,
+              (b, sc) => {
+                if (!skill.active || skill.activations !== n0 || !up(unit)) {
+                  sc.cancel();
+                  return;
+                }
+                battle.loseHp(unit, num(b3['attack@value']), { source: unit, tags: ['hodrer:smoke'] });
+              },
+              { owner: unit },
+            );
           },
-          onAttack({ battle, unit }) { selfHeal(battle, unit, num(b3['attack@hp_ratio'])); },
+          onAttack({ battle, unit }) {
+            selfHeal(battle, unit, num(b3['attack@hp_ratio']));
+          },
           onEnd({ battle, unit }) {
             unit.mem.hodrerSmoke?.cancel();
             unit.mem.hodrerSmoke = null;
@@ -119,40 +152,71 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 及锋而试 (+ the riders that precede it): ×atk_scale_2, ×atk_scale on a stunned / bound target
-          const firstStun = num(hidden.stun);
-          let stunnedOnce = new WeakSet();   // CRU-Y stage 3's marks, gone with his deployment
-          battle.on('deploy', (c) => { if (c.unit === unit) stunnedOnce = new WeakSet(); }, { owner: unit });
-          battle.on('hit', (c) => {
-            const d = c.dmg, e = c.target;
-            if (c.source !== unit || !d.isAttack || d.cancel || !e || e.side !== 'enemy') return;
-            const sk = unit.skill;
-            if (sk?.active && sk.id === S2) battle.applyStatus(e, 'stun', { duration: num(b2['attack@stun']), source: unit });
-            if (sk?.active && sk.id === S3 && e.alive && battle.rng.chance(num(b3['attack@buff_prob']))) {
-              battle.applyStatus(e, 'stun', { duration: num(b3['attack@stun']), source: unit });
-            }
-            if (firstStun > 0 && e.alive && e.blockedBy === unit && !stunnedOnce.has(e)) {
-              stunnedOnce.add(e);
-              battle.applyStatus(e, 'stun', { duration: firstStun, source: unit });
-            }
-            d.amount *= held(e) ? num(t0.atk_scale, 1) : num(t0.atk_scale_2, 1);
-          }, { owner: unit, priority: T1_PRIORITY });
-        } },
-        { install(battle, unit) { // 余火之氅: 庇护 (and CRU-X stage 3 物理伤害 +) on his tile and the one behind
-          const dr = num(t1.damage_resistance), ds = num(t1.damage_scale, 1);
-          const grid = talentGrid(chess, 1) ?? BEHIND;
-          if (!(dr > 0) && ds === 1) return;
-          const give = () => {
-            if (!up(unit)) return;
-            for (const a of alliesInGridOf(battle, unit, grid)) {
-              holdProtect(battle, a, dr, PROTECT_IV + 0.1, unit);
-              if (ds !== 1) battle.applyStrongest(a, DMG_UP_KEY, { duration: PROTECT_IV + 0.1, value: ds, mods: (v) => ({ physDealtMul: v }), source: unit });
-            }
-          };
-          battle.every(PROTECT_IV, give, { owner: unit });
-          battle.on('battleStart', give, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit && battle.started) give(); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 及锋而试 (+ the riders that precede it): ×atk_scale_2, ×atk_scale on a stunned / bound target
+            const firstStun = num(hidden.stun);
+            let stunnedOnce = new WeakSet(); // CRU-Y stage 3's marks, gone with his deployment
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) stunnedOnce = new WeakSet();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'hit',
+              (c) => {
+                const d = c.dmg,
+                  e = c.target;
+                if (c.source !== unit || !d.isAttack || d.cancel || !e || e.side !== 'enemy') return;
+                const sk = unit.skill;
+                if (sk?.active && sk.id === S2)
+                  battle.applyStatus(e, 'stun', { duration: num(b2['attack@stun']), source: unit });
+                if (sk?.active && sk.id === S3 && e.alive && battle.rng.chance(num(b3['attack@buff_prob']))) {
+                  battle.applyStatus(e, 'stun', { duration: num(b3['attack@stun']), source: unit });
+                }
+                if (firstStun > 0 && e.alive && e.blockedBy === unit && !stunnedOnce.has(e)) {
+                  stunnedOnce.add(e);
+                  battle.applyStatus(e, 'stun', { duration: firstStun, source: unit });
+                }
+                d.amount *= held(e) ? num(t0.atk_scale, 1) : num(t0.atk_scale_2, 1);
+              },
+              { owner: unit, priority: T1_PRIORITY },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 余火之氅: 庇护 (and CRU-X stage 3 物理伤害 +) on his tile and the one behind
+            const dr = num(t1.damage_resistance),
+              ds = num(t1.damage_scale, 1);
+            const grid = talentGrid(chess, 1) ?? BEHIND;
+            if (!(dr > 0) && ds === 1) return;
+            const give = () => {
+              if (!up(unit)) return;
+              for (const a of alliesInGridOf(battle, unit, grid)) {
+                holdProtect(battle, a, dr, PROTECT_IV + 0.1, unit);
+                if (ds !== 1)
+                  battle.applyStrongest(a, DMG_UP_KEY, {
+                    duration: PROTECT_IV + 0.1,
+                    value: ds,
+                    mods: (v) => ({ physDealtMul: v }),
+                    source: unit,
+                  });
+              }
+            };
+            battle.every(PROTECT_IV, give, { owner: unit });
+            battle.on('battleStart', give, { owner: unit });
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit && battle.started) give();
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // CRU-X: 受到的治疗效果提升20%
@@ -160,19 +224,28 @@ export default {
         // CRU-Y: 对被（自身）阻挡的敌人伤害提升至110%
         const vs = num(tb.damage_scale, 1);
         if (vs !== 1) {
-          battle.on('hit', (c) => {
-            if (c.source === unit && c.target && c.target.side === 'enemy' && c.target.blockedBy === unit) c.dmg.mul *= vs;
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (c) => {
+              if (c.source === unit && c.target && c.target.side === 'enemy' && c.target.blockedBy === unit)
+                c.dmg.mul *= vs;
+            },
+            { owner: unit },
+          );
         }
         // S2's passive part: 攻击力+16% while 余烬重荷 is his skill
         if (unit.skill?.id === S2) statBuff(battle, unit, S2_PASSIVE_KEY, { atkPct: num(b2.atk) });
         // S3: every damage either way between him and an enemy marks the enemy for the running cast
         if (unit.skill?.id === S3) {
-          battle.on('hit', (c) => {
-            if (!unit.mem.hodrerMarks) return;
-            if (c.source === unit && c.target && c.target.side === 'enemy') mark(battle, unit, c.target);
-            else if (c.target === unit && c.source && c.source.side === 'enemy') mark(battle, unit, c.source);
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (c) => {
+              if (!unit.mem.hodrerMarks) return;
+              if (c.source === unit && c.target && c.target.side === 'enemy') mark(battle, unit, c.target);
+              else if (c.target === unit && c.source && c.source.side === 'enemy') mark(battle, unit, c.source);
+            },
+            { owner: unit },
+          );
         }
       },
     };

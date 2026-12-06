@@ -11,7 +11,10 @@ export function stripLoneSurrogates(str) {
     const c = str.charCodeAt(i);
     if (c >= 0xd800 && c <= 0xdbff) {
       const n = i + 1 < str.length ? str.charCodeAt(i + 1) : 0;
-      if (n >= 0xdc00 && n <= 0xdfff) { out += str[i] + str[i + 1]; i++; }
+      if (n >= 0xdc00 && n <= 0xdfff) {
+        out += str[i] + str[i + 1];
+        i++;
+      }
       continue;
     }
     if (c >= 0xdc00 && c <= 0xdfff) continue;
@@ -29,7 +32,11 @@ export function stripLoneSurrogates(str) {
  */
 export function sanitizeName(raw) {
   let s = String(raw ?? '');
-  try { s = s.normalize('NFC'); } catch { /* keep as is */ }
+  try {
+    s = s.normalize('NFC');
+  } catch {
+    /* keep as is */
+  }
   s = stripLoneSurrogates(s).replace(/\s+/g, ' ').replace(CONTROL_CHARS, '').replace(/ {2,}/g, ' ').trim();
   if (s.length > NAME_MAX_LEN) {
     s = s.slice(0, NAME_MAX_LEN);

@@ -45,15 +45,29 @@ export class BattlePlayers {
       // `killed` / `total` / `leaked` / `perfect` keep the official `counted` reading (DESIGN §5.1); `killedInTotal` /
       // `leakedInTotal` are the HUD capsule's counters of this player's own field (only enemies the round scheduled:
       // spawns.js `_queueSpawn` / `inTotal`, deploy.js), `resolved` is derived from them at result time.
-      killed: 0, total: 0, leaked: [], perfect: true, killedInTotal: 0, leakedInTotal: 0,
-      layerGains: {}, coins: 0, damageDealt: 0, bossDamage: 0, healingDone: 0, deaths: 0, unitsEnd: [], unitStats: [],
+      killed: 0,
+      total: 0,
+      leaked: [],
+      perfect: true,
+      killedInTotal: 0,
+      leakedInTotal: 0,
+      layerGains: {},
+      coins: 0,
+      damageDealt: 0,
+      bossDamage: 0,
+      healingDone: 0,
+      deaths: 0,
+      unitsEnd: [],
+      unitStats: [],
     };
     const late = [];
     for (const u of [...(p.units ?? []), ...(p.commandReserves ?? [])]) {
       try {
         const unit = this._createAllyFromInput(ps, u);
         if (unit && unit.kind === 'token' && !unit.ownerUnit && u.ownerUid != null) late.push([unit, u]);
-      } catch (e) { this._internalError('createUnit', e); }
+      } catch (e) {
+        this._internalError('createUnit', e);
+      }
     }
     // a token piece listed before its owner (board order is top→bottom) is linked once every unit exists, and takes
     // the owner-level variant (elite owners: `_b` stats) of the owner's loadout (DESIGN §16)
@@ -66,10 +80,24 @@ export class BattlePlayers {
       const def = inp.def ? null : this._tokenDef(inp.tokenId ?? inp.chessId, owner, null);
       if (!def || def === t.def) continue;
       const st = def.stats;
-      t.def = def; t.defId = def.id; t.name = def.name; t.rangeGrid = def.rangeGrid;
+      t.def = def;
+      t.defId = def.id;
+      t.name = def.name;
+      t.rangeGrid = def.rangeGrid;
       Object.assign(t.base, {
-        maxHp: st.maxHp, atk: st.atk, def: st.def, res: st.res, aspd: st.aspd, bat: st.bat, blockCnt: st.blockCnt, spRecovery: st.spRecovery,
-        tauntLevel: st.tauntLevel, massLevel: st.massLevel, hpRecoveryPerSec: st.hpRecoveryPerSec, cost: st.cost, respawnTime: st.respawnTime,
+        maxHp: st.maxHp,
+        atk: st.atk,
+        def: st.def,
+        res: st.res,
+        aspd: st.aspd,
+        bat: st.bat,
+        blockCnt: st.blockCnt,
+        spRecovery: st.spRecovery,
+        tauntLevel: st.tauntLevel,
+        massLevel: st.massLevel,
+        hpRecoveryPerSec: st.hpRecoveryPerSec,
+        cost: st.cost,
+        respawnTime: st.respawnTime,
       });
       t.markDirty();
       t.hp = t.s.maxHp;
@@ -96,7 +124,10 @@ export class BattlePlayers {
     if (!keys) {
       keys = ps._boardKeys = new Set();
       for (let br = GEO.FIELD.r0; br <= GEO.FIELD.r1; br++) {
-        for (let bc = GEO.FIELD.c0; bc <= GEO.FIELD.c1; bc++) { const [fr, fc] = this._boardTile(ps, br, bc); keys.add(fr * COLS + fc); }
+        for (let bc = GEO.FIELD.c0; bc <= GEO.FIELD.c1; bc++) {
+          const [fr, fc] = this._boardTile(ps, br, bc);
+          keys.add(fr * COLS + fc);
+        }
       }
     }
     return keys.has(r * COLS + c);
@@ -135,16 +166,28 @@ export class BattlePlayers {
 
   _createAllyFromInput(ps, inp) {
     // coerce (a string row would otherwise concatenate: "10" + -7 → "10-7"); non-integers never deploy
-    const row = Number(inp.row), col = Number(inp.col);
-    if (!Number.isInteger(row) || !Number.isInteger(col)) { this.log(`bad tile ${inp.row},${inp.col} for ${inp.chessId ?? inp.tokenId}`); return null; }
+    const row = Number(inp.row),
+      col = Number(inp.col);
+    if (!Number.isInteger(row) || !Number.isInteger(col)) {
+      this.log(`bad tile ${inp.row},${inp.col} for ${inp.chessId ?? inp.tokenId}`);
+      return null;
+    }
     const [r, c] = this.mapTile(ps, row, col, !!inp.abs);
     const dir = this.mapDir(ps, inp.dir, !!inp.abs);
     if (inp.kind === 'token') {
       const owner = inp.ownerUid != null ? ps.units.find((x) => x.uid === inp.ownerUid) : null;
       const def = this._tokenDef(inp.tokenId ?? inp.chessId, owner, inp.def);
-      if (!def) { this.log(`unknown token ${inp.tokenId}`); return null; }
+      if (!def) {
+        this.log(`unknown token ${inp.tokenId}`);
+        return null;
+      }
       // 召唤物皮肤 (docs/SKINS.md): a summon wears the appearance its owner's outfit brings (Unit.skin, display only).
-      const u = this._makeAlly(ps, def, 'token', r, c, { uid: inp.uid, ownerUnit: owner, dir, skin: owner?.skin ?? null });
+      const u = this._makeAlly(ps, def, 'token', r, c, {
+        uid: inp.uid,
+        ownerUnit: owner,
+        dir,
+        skin: owner?.skin ?? null,
+      });
       u.carry = inp.carryState ?? null;
       return u;
     }
@@ -159,9 +202,15 @@ export class BattlePlayers {
     if (inp.diy && typeof inp.diy === 'object') lo.diy = inp.diy;
     if (inp.standIn !== true && isPotential(inp.potential)) lo.potential = inp.potential;
     const def = this.data.getChess(inp.chessId, lo);
-    if (!def) { this.log(`unknown chess ${inp.chessId}${lo.diy ? ' (illegal 自选 pick)' : ''}`); return null; }
+    if (!def) {
+      this.log(`unknown chess ${inp.chessId}${lo.diy ? ' (illegal 自选 pick)' : ''}`);
+      return null;
+    }
     // a DIY slot has no body of its own (甄选干员): it fights only as a 自选 piece (its `diy` pick)
-    if (def.raw?.isDiy && !def.diyFor) { this.log(`自选 slot ${inp.chessId} without a pick`); return null; }
+    if (def.raw?.isDiy && !def.diyFor) {
+      this.log(`自选 slot ${inp.chessId} without a pick`);
+      return null;
+    }
     const u = this._makeAlly(ps, def, 'op', r, c, { uid: inp.uid, dir, skin: inp.skin });
     if (inp.commandReserveFor != null) {
       u.commandReserveFor = inp.commandReserveFor;
@@ -170,13 +219,17 @@ export class BattlePlayers {
     }
     if (inp.commandLayerCapBonus > 0) u.commandLayerCapBonus = inp.commandLayerCapBonus;
     u.items = [...(inp.items ?? [])];
-    if (inp.itemProgress) u.itemProgress = inp.itemProgress.map(p => ({ ...p }));
+    if (inp.itemProgress) u.itemProgress = inp.itemProgress.map((p) => ({ ...p }));
     u.carry = inp.carryState ?? null;
     // 练度 (自持有, 0.2.2): the owned operator's ×ATK / ×DEF / ×max HP (units.js Πmul) — never a 补位 stand-in's nor a
     // prototype 自选 pick's (another character than the one the player owns)
     if (isCultivate(inp.cultivate) && !def.standInFor && !def.raw?.diyProto) {
       const mul = typeof this.data.cultivateMul === 'function' ? this.data.cultivateMul(inp.cultivate) : null;
-      if (mul) { u.cultivate = inp.cultivate; u.cultMul = Object.freeze({ ...mul }); u.markDirty(); }
+      if (mul) {
+        u.cultivate = inp.cultivate;
+        u.cultMul = Object.freeze({ ...mul });
+        u.markDirty();
+      }
     }
     return u;
   }
@@ -189,20 +242,45 @@ export class BattlePlayers {
   _tokenDef(tokenId, owner, inline) {
     if (inline) return normalizeToken(tokenId, inline);
     if (!this.data.getToken) return null;
-    if (owner && typeof owner === 'object') return this.data.getToken(tokenId, owner.defId ?? null, owner.def?.loadout ?? null);
+    if (owner && typeof owner === 'object')
+      return this.data.getToken(tokenId, owner.defId ?? null, owner.def?.loadout ?? null);
     return this.data.getToken(tokenId, owner ?? null);
   }
 
   _makeAlly(ps, def, kind, r, c, extra = {}) {
     const st = def.stats;
     const u = new Unit({
-      id: ++this._idSeq, side: 'ally', kind, def, defId: def.id, name: def.name, ownerId: ps ? ps.playerId : null,
-      uid: extra.uid ?? null, ownerUnit: extra.ownerUnit ?? null, skin: extra.skin ?? null, x: c, y: r, tileR: r, tileC: c,
-      dir: extra.dir != null ? normDir(extra.dir) : extra.facing != null ? normDir(extra.facing) : ps ? ps.dir : 'RIGHT',
+      id: ++this._idSeq,
+      side: 'ally',
+      kind,
+      def,
+      defId: def.id,
+      name: def.name,
+      ownerId: ps ? ps.playerId : null,
+      uid: extra.uid ?? null,
+      ownerUnit: extra.ownerUnit ?? null,
+      skin: extra.skin ?? null,
+      x: c,
+      y: r,
+      tileR: r,
+      tileC: c,
+      dir:
+        extra.dir != null ? normDir(extra.dir) : extra.facing != null ? normDir(extra.facing) : ps ? ps.dir : 'RIGHT',
       base: {
-        maxHp: st.maxHp, atk: st.atk, def: st.def, res: st.res, aspd: st.aspd, bat: st.bat, blockCnt: st.blockCnt,
-        moveSpeed: 0, spRecovery: st.spRecovery, tauntLevel: st.tauntLevel, massLevel: st.massLevel,
-        hpRecoveryPerSec: st.hpRecoveryPerSec, cost: st.cost, respawnTime: st.respawnTime,
+        maxHp: st.maxHp,
+        atk: st.atk,
+        def: st.def,
+        res: st.res,
+        aspd: st.aspd,
+        bat: st.bat,
+        blockCnt: st.blockCnt,
+        moveSpeed: 0,
+        spRecovery: st.spRecovery,
+        tauntLevel: st.tauntLevel,
+        massLevel: st.massLevel,
+        hpRecoveryPerSec: st.hpRecoveryPerSec,
+        cost: st.cost,
+        respawnTime: st.respawnTime,
       },
     });
     u.alive = false;
@@ -228,7 +306,10 @@ export class BattlePlayers {
     const ps = this.getPlayer(playerId);
     if (!ps) return null;
     const def = this.data.getChess(chessId, opts.loadout ?? null);
-    if (!def) { this.log(`unknown chess ${chessId}`); return null; }
+    if (!def) {
+      this.log(`unknown chess ${chessId}`);
+      return null;
+    }
     const dir = opts.dir != null ? normDir(opts.dir) : ps.dir;
     const u = this._makeAlly(ps, def, 'op', row, col, { uid: opts.uid ?? null, dir, skin: opts.skin ?? null });
     if (opts.stats) for (const [k, v] of Object.entries(opts.stats)) if (Number.isFinite(v)) u.base[k] = v;
@@ -245,7 +326,9 @@ export class BattlePlayers {
   /** Resolve kit/profile/skill for a unit (called by content/index.js; safe to call again). */
   _setupUnit(u, kit = null) {
     if (!kit) {
-      try { kit = setupUnitKit(this, u, this.contentMode); } catch (e) {
+      try {
+        kit = setupUnitKit(this, u, this.contentMode);
+      } catch (e) {
         if (e?.contentFault || this.contentFault) throw e;
         this._internalError('setupUnitKit', e);
         kit = null;
@@ -253,14 +336,18 @@ export class BattlePlayers {
     }
     u.kit = kit || {};
     u.profile = resolveProfile(u.def, u.kit.trait || null);
-    if (u.def.untargetable) this.addBuff(u, { key: 'trait:untargetable', flags: { untargetable: true }, persist: true, allowDead: true });
+    if (u.def.untargetable)
+      this.addBuff(u, { key: 'trait:untargetable', flags: { untargetable: true }, persist: true, allowDead: true });
     // abnormal effects a summon holds (tokens.json `abnormal`, PRTS; user playtest #6 item 18): 禁疗 — no heal reaches it;
     // 孤立 ("无法被同阵营选中") — no ally heal or ally selection (auras over a range) reaches it
     const ab = u.def.abnormal;
     if (Array.isArray(ab) && ab.length) {
       const flags = {};
       if (ab.includes('healFree')) flags.noHeal = true;
-      if (ab.includes('isolated')) { flags.isolated = true; flags.noHeal = true; }
+      if (ab.includes('isolated')) {
+        flags.isolated = true;
+        flags.noHeal = true;
+      }
       if (Object.keys(flags).length) this.addBuff(u, { key: 'trait:abnormal', flags, persist: true, allowDead: true });
     }
     const spec = u.kit.skill || null;

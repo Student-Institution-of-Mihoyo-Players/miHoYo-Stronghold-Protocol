@@ -9,13 +9,17 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names
-      .filter((name) => name.startsWith(IMPORTED_ASSET_CACHE_PREFIX) && name !== IMPORTED_ASSET_CACHE)
-      .map((name) => caches.delete(name)));
-    await self.clients.claim();
-  })());
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((name) => name.startsWith(IMPORTED_ASSET_CACHE_PREFIX) && name !== IMPORTED_ASSET_CACHE)
+          .map((name) => caches.delete(name)),
+      );
+      await self.clients.claim();
+    })(),
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -27,16 +31,22 @@ self.addEventListener('fetch', (event) => {
   // is already decided by the page's caches.match before this probe.
   if (request.cache === 'only-if-cached') return;
   let url;
-  try { url = new URL(request.url); } catch { return; }
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (!IMPORTED_ASSET_PATH.test(url.pathname)) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(IMPORTED_ASSET_CACHE);
-    // The exact key: an import stores each URL without a query, so the path is the key. `ignoreSearch` would make
-    // Chrome scan every entry — about 4 s per request once a whole pack (some 43,000 entries) is imported.
-    const hit = await cache.match(url.origin + url.pathname);
-    if (hit) return hit;
-    // Do not cache the network response. The browser's own HTTP cache still applies to this fetch.
-    return fetch(request);
-  })());
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(IMPORTED_ASSET_CACHE);
+      // The exact key: an import stores each URL without a query, so the path is the key. `ignoreSearch` would make
+      // Chrome scan every entry — about 4 s per request once a whole pack (some 43,000 entries) is imported.
+      const hit = await cache.match(url.origin + url.pathname);
+      if (hit) return hit;
+      // Do not cache the network response. The browser's own HTTP cache still applies to this fetch.
+      return fetch(request);
+    })(),
+  );
 });

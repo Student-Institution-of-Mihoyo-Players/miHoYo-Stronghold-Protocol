@@ -41,7 +41,7 @@ function copyMediaFree(t, scriptMode = 'trusted') {
     fs.mkdirSync(dst, { recursive: true });
     const manifest = JSON.parse(fs.readFileSync(path.join(src, 'plugin.json'), 'utf8'));
     delete manifest.assets;
-    manifest.permissions = (manifest.permissions || []).filter(p => p !== 'assets.add');
+    manifest.permissions = (manifest.permissions || []).filter((p) => p !== 'assets.add');
     const files = new Set([
       ...(manifest.data ?? []),
       ...(manifest.operators ?? []),
@@ -61,14 +61,20 @@ function copyMediaFree(t, scriptMode = 'trusted') {
     }
   }
   if (scriptMode === 'trusted') {
-    fs.writeFileSync(path.join(pluginsDir, 'config.json'), JSON.stringify({ trusted: pins, classes: { script: true } }));
+    fs.writeFileSync(
+      path.join(pluginsDir, 'config.json'),
+      JSON.stringify({ trusted: pins, classes: { script: true } }),
+    );
   }
-  const registry = createPluginRegistry({
-    publicDir: path.join(ROOT, 'public'),
-    dataDir: path.join(ROOT, 'data'),
-    packsDir: path.join(dir, 'packs'),
-    pluginsDir,
-  }, { scriptMode, scriptHost: '127.0.0.1' });
+  const registry = createPluginRegistry(
+    {
+      publicDir: path.join(ROOT, 'public'),
+      dataDir: path.join(ROOT, 'data'),
+      packsDir: path.join(dir, 'packs'),
+      pluginsDir,
+    },
+    { scriptMode, scriptHost: '127.0.0.1' },
+  );
   const built = buildContentSet({ registry, ids: ['currency-protocol', 'hsr-aglaea'] });
   assert.deepEqual(built.problems, []);
   return built;
@@ -76,7 +82,7 @@ function copyMediaFree(t, scriptMode = 'trusted') {
 
 function makeFetch(built) {
   const served = contentSetFiles(built);
-  return async url => {
+  return async (url) => {
     const body = url.startsWith('/cs/')
       ? served.get(url.split('/').slice(3).join('/'))?.body
       : fs.readFileSync(path.join(ROOT, url.split('?')[0].replace(/^\//, '')));
@@ -87,15 +93,18 @@ function makeFetch(built) {
 function arena(baseData, second = false, bonds = {}) {
   const units = [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }];
   if (second) units.push({ uid: 'elite', chessId: chess + 'b', row: 11, col: 5 });
-  const data = new DataSource({
-    enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 20, speed: 0, atk: 0 }) },
-  }, baseData);
+  const data = new DataSource(
+    {
+      enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 20, speed: 0, atk: 0 }) },
+    },
+    baseData,
+  );
   const h = makeBattle({ data, units, bonds });
   h.step();
   return h;
 }
 
-test('Aglaea plugin composes media-free, translates stack labels, and executes in sandbox Worker', async t => {
+test('Aglaea plugin composes media-free, translates stack labels, and executes in sandbox Worker', async (t) => {
   const sandboxSet = copyMediaFree(t, 'sandbox');
   const enOverlay = JSON.parse(contentSetFiles(sandboxSet).get('i18n/en.json').body.toString('utf8'));
   for (const suffix of ['a', 'b']) {
@@ -117,9 +126,9 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
     loadTimeoutMs: WORKER_LOAD_MS,
     workerFactory: () => {
       const worker = new Worker(new URL('../helpers/simWorkerNode.mjs', import.meta.url));
-      const port = { postMessage: m => worker.postMessage(m), terminate: () => worker.terminate() };
-      worker.on('message', data => port.onmessage?.({ data }));
-      worker.on('error', e => port.onerror?.(e));
+      const port = { postMessage: (m) => worker.postMessage(m), terminate: () => worker.terminate() };
+      worker.on('message', (data) => port.onmessage?.({ data }));
+      worker.on('error', (e) => port.onerror?.(e));
       return port;
     },
   });
@@ -132,9 +141,22 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
     hashInput: sandboxSet.index,
   });
   const spec = {
-    v: 1, seed: 1, kind: 'normal', fieldId: 'n:p1', battleId: 'aglaea-sandbox',
-    stageId: 'act1autochess_m01', rect: { r0: 9, r1: 12, c0: 0, c1: 10 }, timeLimit: 8,
-    players: [{ playerId: 'p1', seat: 0, units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 9, col: 5 }], bonds: { [garden]: bond(100) } }],
+    v: 1,
+    seed: 1,
+    kind: 'normal',
+    fieldId: 'n:p1',
+    battleId: 'aglaea-sandbox',
+    stageId: 'act1autochess_m01',
+    rect: { r0: 9, r1: 12, c0: 0, c1: 10 },
+    timeLimit: 8,
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 9, col: 5 }],
+        bonds: { [garden]: bond(100) },
+      },
+    ],
     routes: [{ start: [9, 8], end: [9, 0], motion: 'WALK' }],
     spawns: [{ time: 0, enemyKey: 'enemy_1001_bigbo', count: 1, routeIndex: 0 }],
   };
@@ -142,11 +164,11 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   const { snap } = await host.step(30);
   assert.equal(snap.traitStacks?.length, 1);
   assert.deepEqual(snap.traitStacks[0].slice(1), ['garmentmaker-speed', 0, 4]);
-  const owner = snap.units.find(row => row[0] === snap.traitStacks[0][0]);
+  const owner = snap.units.find((row) => row[0] === snap.traitStacks[0][0]);
   assert.equal(owner[5], 10, 'one second at 2 SP/s from 8 initial SP');
 });
 
-test('Aglaea and Garmentmaker mechanics run in CI without local media', async t => {
+test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t) => {
   const built = copyMediaFree(t, 'trusted');
   installOfficialBounds(built.bounds);
   await loadScripts(built.scripts, {
@@ -158,13 +180,15 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   setGameData(built.data);
   t.after(() => setGameData(null));
   const h = arena(data, true, { [garden]: bond(3), [combo]: bond(2), yanShip: bond(50) });
-  const normal = h.unit('normal'), elite = h.unit('elite'), g = normal.mem.aglaea.sprite;
+  const normal = h.unit('normal'),
+    elite = h.unit('elite'),
+    g = normal.mem.aglaea.sprite;
   const copies = [normal, elite];
   for (const unit of copies) assert.equal(unit.s.spRecovery, 1.05);
   assert.equal(h.b.addLayers('p1', garden, 2), 2);
   h.step(2);
   for (const unit of copies) assert.equal(unit.s.spRecovery, 1.07);
-  const initialSp = copies.map(u => u.skill.sp);
+  const initialSp = copies.map((u) => u.skill.sp);
   h.step(30);
   copies.forEach((u, i) => assert.ok(Math.abs(u.skill.sp - initialSp[i] - 1.07) < 1e-8));
   h.b.addBuff(normal, { key: 'test:noSp', flags: { noSp: true } });
@@ -172,10 +196,23 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   h.step(3);
   assert.equal(normal.skill.sp, held);
   h.b.removeBuff(normal, 'test:noSp');
-  const other = makeBattle({ data, players: [
-    { playerId: 'p1', seat: 0, units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 10, col: 5 }], bonds: { [garden]: bond(5, false) } },
-    { playerId: 'p2', seat: 1, units: [{ kind: 'chess', uid: 2, chessId: chess + 'b', row: 11, col: 4 }], bonds: { [garden]: bond(998) } },
-  ] });
+  const other = makeBattle({
+    data,
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 10, col: 5 }],
+        bonds: { [garden]: bond(5, false) },
+      },
+      {
+        playerId: 'p2',
+        seat: 1,
+        units: [{ kind: 'chess', uid: 2, chessId: chess + 'b', row: 11, col: 4 }],
+        bonds: { [garden]: bond(998) },
+      },
+    ],
+  });
   assert.equal(other.b.addLayers('p2', garden, 5), 1);
   other.step(2);
   assert.equal(other.unit(chess + 'b').s.spRecovery, 1 + 999 * 0.01, 'gain is clamped before computing recovery');
@@ -190,7 +227,7 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   h.b.addBuff(g, { key: 'atk-zero', mods: { atkMul: 0 } });
   const hp0 = e.hp;
   h.b.forceAttack(g, [e]);
-  assert.ok(Math.abs((hp0 - e.hp) - 465 * 0.35) < 1, 'owner ATK scales normal strike even at zero summon ATK');
+  assert.ok(Math.abs(hp0 - e.hp - 465 * 0.35) < 1, 'owner ATK scales normal strike even at zero summon ATK');
   h.b.removeBuff(g, 'atk-zero');
 
   for (let i = 0; i < 4; i++) h.b.forceAttack(g, [e]);
@@ -210,11 +247,13 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   assert.ok(normal.mem.aglaea.ready);
   h.b.drainEvents();
   const hits = [];
-  h.b.on('damageApplied', c => { if (c.source === g) hits.push([c.dmg.type, c.hpRemoved]); });
+  h.b.on('damageApplied', (c) => {
+    if (c.source === g) hits.push([c.dmg.type, c.hpRemoved]);
+  });
   h.b.forceAttack(g, [e]);
   const evs = h.b.drainEvents();
-  const castIdx = evs.findIndex(ev => ev[0] === 'cast' && ev[1] === g.id && ev[2] === 0 && ev[3] === 'strike');
-  const atkIdx = evs.findIndex(ev => ev[0] === 'atk' && ev[1] === g.id);
+  const castIdx = evs.findIndex((ev) => ev[0] === 'cast' && ev[1] === g.id && ev[2] === 0 && ev[3] === 'strike');
+  const atkIdx = evs.findIndex((ev) => ev[0] === 'atk' && ev[1] === g.id);
   assert.ok(castIdx >= 0 && atkIdx > castIdx);
   assert.equal(hits[0][0], 'arts');
   assert.ok(Math.abs(hits[0][1] - 465 * 0.6 * 0.8) < 1);

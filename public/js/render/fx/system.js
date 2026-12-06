@@ -36,32 +36,33 @@ export class FxSystem {
     this.shadowLayer = new P.Container();
     ctx.layers.fxNormal.addChild(this.shadowLayer, this.normPc);
     ctx.layers.fxAdd.addChild(this.addPc);
-    this.parts = [];          // active particle records { sp, add, x, y, vx, … }
-    this.freeAdd = []; this.freeNorm = [];   // pooled particle records (their sprites stay in the containers)
+    this.parts = []; // active particle records { sp, add, x, y, vx, … }
+    this.freeAdd = [];
+    this.freeNorm = []; // pooled particle records (their sprites stay in the containers)
     this.projs = [];
     this.projFree = [];
     this.projLayer = new P.Container();
     ctx.layers.fxAdd.addChild(this.projLayer);
-    this.locks = [];          // lock-on reticles { view, id, src, x, y, z, t, idle, max, out, ring, core, shell }
+    this.locks = []; // lock-on reticles { view, id, src, x, y, z, t, idle, max, out, ring, core, shell }
     this.lockFree = [];
-    this._po = {};            // options of the per-frame emitters (see _o)
+    this._po = {}; // options of the per-frame emitters (see _o)
     this.beams = new P.Graphics();
     this.beams.blendMode = P.BLEND_MODES.ADD;
     ctx.layers.fxAdd.addChild(this.beams);
     this.beamList = [];
-    this.flames = [];         // fire jets (炎佑 祛恶之焰) { src, tgt, x, y, z, r, col, t, end, disc, edge, … }
+    this.flames = []; // fire jets (炎佑 祛恶之焰) { src, tgt, x, y, z, r, col, t, end, disc, edge, … }
     this.nums = [];
-    this._numPools = new Map();   // bitmap font → free number records
-    this.auras = new Map();   // unit id → { sprite, ring, t }
-    this.rings = [];          // ground rings { sprite, x, y, z, t, dur, r0, r1, tint }
+    this._numPools = new Map(); // bitmap font → free number records
+    this.auras = new Map(); // unit id → { sprite, ring, t }
+    this.rings = []; // ground rings { sprite, x, y, z, t, dur, r0, r1, tint }
     this.ringFree = [];
-    this.pops = [];           // screen-space pops (bond glyphs, coins)
-    this.zones = [];          // persistent ground areas (zone / telegraph fx)
+    this.pops = []; // screen-space pops (bond glyphs, coins)
+    this.zones = []; // persistent ground areas (zone / telegraph fx)
     this.blackHoles = new BlackHoles(ctx, (x, y) => this._groundZ(x, y));
-    this.labels = [];         // floating '!' / '+n' labels
-    this.tileFlashes = [];    // flashing tile sets (telegraphed boxes)
+    this.labels = []; // floating '!' / '+n' labels
+    this.tileFlashes = []; // flashing tile sets (telegraphed boxes)
     this.domains = new Map(); // key → tile field the sim keeps re-sending (国度: zones.js domainField)
-    this.domainGfx = new P.Graphics();   // normal blend: a dark field under the flashes
+    this.domainGfx = new P.Graphics(); // normal blend: a dark field under the flashes
     ctx.layers.groundFx.addChild(this.domainGfx);
     this.tileGfx = new P.Graphics();
     this.tileGfx.blendMode = P.BLEND_MODES.ADD;
@@ -70,7 +71,9 @@ export class FxSystem {
     this.tintSprite.alpha = 0;
     this.tintSprite.blendMode = P.BLEND_MODES.ADD;
     ctx.layers.screen.addChild(this.tintSprite);
-    this.tintT = 0; this.tintDur = 1; this.tintA = 0;
+    this.tintT = 0;
+    this.tintDur = 1;
+    this.tintA = 0;
     this.vignette = new P.Sprite(ctx.redVignette || P.Texture.EMPTY);
     this.vignette.alpha = 0;
     ctx.layers.screen.addChild(this.vignette);
@@ -92,7 +95,10 @@ export class FxSystem {
     this._slashAt = null;
     for (const t of this.nums) this._releaseNum(t);
     this.nums.length = 0;
-    for (const r of this.rings) { r.sp.visible = false; this.ringFree.push(r); }
+    for (const r of this.rings) {
+      r.sp.visible = false;
+      this.ringFree.push(r);
+    }
     this.rings.length = 0;
     for (const a of this.auras.values()) a.sp.destroy({ children: true });
     this.auras.clear();
@@ -113,7 +119,8 @@ export class FxSystem {
     this.tileGfx.clear();
     this.domains.clear();
     this.domainGfx.clear();
-    this.tintT = 0; this.tintSprite.alpha = 0;
+    this.tintT = 0;
+    this.tintSprite.alpha = 0;
   }
 
   update(dt) {
@@ -134,19 +141,30 @@ export class FxSystem {
     if (this.tintT > 0) {
       this.tintT = Math.max(0, this.tintT - dt);
       const size = this.ctx.screenSize();
-      this.tintSprite.width = size.width; this.tintSprite.height = size.height;
+      this.tintSprite.width = size.width;
+      this.tintSprite.height = size.height;
       this.tintSprite.alpha = Math.sin((this.tintT / this.tintDur) * Math.PI) * this.tintA * 0.35;
     } else if (this.tintSprite.alpha) this.tintSprite.alpha = 0;
     if (this.vigT > 0) {
       this.vigT = Math.max(0, this.vigT - dt);
       const size = this.ctx.screenSize();
-      this.vignette.width = size.width; this.vignette.height = size.height;
+      this.vignette.width = size.width;
+      this.vignette.height = size.height;
       this.vignette.alpha = Math.sin((this.vigT / 0.9) * Math.PI) * 0.55;
     } else if (this.vignette.alpha) this.vignette.alpha = 0;
   }
 
   get counts() {
-    return { particles: this.parts.length, projectiles: this.projs.length, numbers: this.nums.length, rings: this.rings.length, auras: this.auras.size, locks: this.locks.length, flames: this.flames.length, promotions: this.promotions || 0 };
+    return {
+      particles: this.parts.length,
+      projectiles: this.projs.length,
+      numbers: this.nums.length,
+      rings: this.rings.length,
+      auras: this.auras.size,
+      locks: this.locks.length,
+      flames: this.flames.length,
+      promotions: this.promotions || 0,
+    };
   }
 
   destroy() {
@@ -158,7 +176,8 @@ export class FxSystem {
     this.shadowLayer.destroy({ children: true });
     this.lockFree.length = 0;
     this.projFree.length = 0;
-    this.freeAdd.length = 0; this.freeNorm.length = 0;
+    this.freeAdd.length = 0;
+    this.freeNorm.length = 0;
     this.beams.destroy();
     this.vignette.destroy();
     this.tileGfx.destroy();
@@ -170,7 +189,97 @@ export class FxSystem {
 }
 
 const FX_PARTS = [FxParticles, FxProjectiles, FxBeams, FxLocks, FxNumbers, FxRings, FxArrivals, FxSim, FxZones];
-const FX_METHOD_ORDER = ["quality","load","maxParticles","rich","_room","_ts","_groundZ","particle","_o","_freeParticle","_updateParticles","_proj","_onGround","_chest","_bodyPt","burst","attack","_takeProj","_dressProj","_releaseProj","_updateProjs","_shotPoint","_stepShot","_stepBoomerang","_stepMortar","_mote","_puff","_muzzle","_impact","_catch","mortar","_landed","_beam","_updateBeams","_flame","_freeFlame","_updateFlames","_lock","_touchLocks","_nearestLock","_releaseLock","_freeLock","_updateLocks","damage","_slash","heal","resourceNumber","officialNumber","number","_growFits","_numSlotPx","_layoutNums","_layoutNumsOnce","_sizeNum","_fadeNum","_takeNum","_releaseNum","_updateNums","ring","_updateRings","skill","_aura","_updateAuras","deploy","promote","death","crateBreak","_viewOf","_where","_point","simFx","explosion","smoke","streak","strike","numberAt","_updateLabels","zone","_freeZone","_updateZones","tileFlash","_updateTileFlashes","domainField","_updateDomains","flashScreen","snowfall","leak","pop","_updatePops"];
+const FX_METHOD_ORDER = [
+  'quality',
+  'load',
+  'maxParticles',
+  'rich',
+  '_room',
+  '_ts',
+  '_groundZ',
+  'particle',
+  '_o',
+  '_freeParticle',
+  '_updateParticles',
+  '_proj',
+  '_onGround',
+  '_chest',
+  '_bodyPt',
+  'burst',
+  'attack',
+  '_takeProj',
+  '_dressProj',
+  '_releaseProj',
+  '_updateProjs',
+  '_shotPoint',
+  '_stepShot',
+  '_stepBoomerang',
+  '_stepMortar',
+  '_mote',
+  '_puff',
+  '_muzzle',
+  '_impact',
+  '_catch',
+  'mortar',
+  '_landed',
+  '_beam',
+  '_updateBeams',
+  '_flame',
+  '_freeFlame',
+  '_updateFlames',
+  '_lock',
+  '_touchLocks',
+  '_nearestLock',
+  '_releaseLock',
+  '_freeLock',
+  '_updateLocks',
+  'damage',
+  '_slash',
+  'heal',
+  'resourceNumber',
+  'officialNumber',
+  'number',
+  '_growFits',
+  '_numSlotPx',
+  '_layoutNums',
+  '_layoutNumsOnce',
+  '_sizeNum',
+  '_fadeNum',
+  '_takeNum',
+  '_releaseNum',
+  '_updateNums',
+  'ring',
+  '_updateRings',
+  'skill',
+  '_aura',
+  '_updateAuras',
+  'deploy',
+  'promote',
+  'death',
+  'crateBreak',
+  '_viewOf',
+  '_where',
+  '_point',
+  'simFx',
+  'explosion',
+  'smoke',
+  'streak',
+  'strike',
+  'numberAt',
+  '_updateLabels',
+  'zone',
+  '_freeZone',
+  '_updateZones',
+  'tileFlash',
+  '_updateTileFlashes',
+  'domainField',
+  '_updateDomains',
+  'flashScreen',
+  'snowfall',
+  'leak',
+  'pop',
+  '_updatePops',
+];
 
 for (const key of FX_METHOD_ORDER) {
   let found = null;
@@ -180,6 +289,7 @@ for (const key of FX_METHOD_ORDER) {
     found = part;
   }
   if (!found) throw new Error(`FxSystem.${key} is missing`);
-  if (Object.prototype.hasOwnProperty.call(FxSystem.prototype, key)) throw new Error(`FxSystem.${key} is defined twice`);
+  if (Object.prototype.hasOwnProperty.call(FxSystem.prototype, key))
+    throw new Error(`FxSystem.${key} is defined twice`);
   Object.defineProperty(FxSystem.prototype, key, Object.getOwnPropertyDescriptor(found.prototype, key));
 }

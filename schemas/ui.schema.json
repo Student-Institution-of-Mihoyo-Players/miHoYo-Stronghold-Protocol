@@ -54,22 +54,35 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["v", "t", "op", "key"],
-      "properties": { "v": { "const": 1 }, "t": { "const": "storage" }, "op": { "const": "get" }, "key": { "$ref": "#/$defs/storageKey" } }
+      "properties": {
+        "v": { "const": 1 },
+        "t": { "const": "storage" },
+        "op": { "const": "get" },
+        "key": { "$ref": "#/$defs/storageKey" }
+      }
     },
     "storageSet": {
       "type": "object",
       "additionalProperties": false,
       "required": ["v", "t", "op", "key", "value"],
       "properties": {
-        "v": { "const": 1 }, "t": { "const": "storage" }, "op": { "const": "set" },
-        "key": { "$ref": "#/$defs/storageKey" }, "value": {}
+        "v": { "const": 1 },
+        "t": { "const": "storage" },
+        "op": { "const": "set" },
+        "key": { "$ref": "#/$defs/storageKey" },
+        "value": {}
       }
     },
     "storageDelete": {
       "type": "object",
       "additionalProperties": false,
       "required": ["v", "t", "op", "key"],
-      "properties": { "v": { "const": 1 }, "t": { "const": "storage" }, "op": { "const": "delete" }, "key": { "$ref": "#/$defs/storageKey" } }
+      "properties": {
+        "v": { "const": 1 },
+        "t": { "const": "storage" },
+        "op": { "const": "delete" },
+        "key": { "$ref": "#/$defs/storageKey" }
+      }
     },
     "pluginToHost": {
       "oneOf": [

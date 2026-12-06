@@ -9,13 +9,24 @@ import { DATA, makeMatch, give, checkInvariants, chessOfTier, legalTileFor } fro
 const normalFields = () => FakeBattle.instances.filter((b) => b.kind === 'normal');
 
 test('COMBAT: one battle per alive player with the board as input; watchers get m.field + b.snap/b.ev; g.watch switches', () => {
-  const h = makeMatch({ mode: 'coop', humans: 2, bots: 1, seed: 31, fake: true, instant: false, script: () => ({ duration: 3 }) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    humans: 2,
+    bots: 1,
+    seed: 31,
+    fake: true,
+    instant: false,
+    script: () => ({ duration: 3 }),
+  }).start();
   const m = h.m;
   h.toPrep(1);
   const a = h.ps('p_0');
   const id = chessOfTier(1, (c) => c.position === 'RANGED').find((x) => m.pool.has(x));
   const piece = give(m, a, id);
-  const tile = [...a.deployMap()].find(([, v]) => v)[0].split(',').map(Number);
+  const tile = [...a.deployMap()]
+    .find(([, v]) => v)[0]
+    .split(',')
+    .map(Number);
   m.handle('p_0', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: tile[0], col: tile[1] } });
   m.handle('p_0', { t: 'g.ready', ready: true });
   m.handle('p_1', { t: 'g.ready', ready: true });
@@ -27,7 +38,10 @@ test('COMBAT: one battle per alive player with the board as input; watchers get 
   assert.equal(fa.opts.timeLimit, m.gd.combatTimeLimit(1));
   assert.equal(fa.opts.flags.layerGainsEnabled, true);
   assert.equal(fa.opts.players.length, 1);
-  assert.deepEqual(fa.opts.players[0].units.map((u) => [u.chessId, u.row, u.col]), [[id, tile[0], tile[1]]]);
+  assert.deepEqual(
+    fa.opts.players[0].units.map((u) => [u.chessId, u.row, u.col]),
+    [[id, tile[0], tile[1]]],
+  );
   assert.ok(fa.opts.spawns.length > 0 && fa.opts.spawns.every((s) => s.ownerPlayerId === 'p_0'));
   const seeds = new Set(normalFields().map((b) => b.opts.seed));
   assert.equal(seeds.size, 3, 'every field has its own seed');
@@ -66,8 +80,12 @@ test('COMBAT: one battle per alive player with the board as input; watchers get 
 
 test('SETTLE: LP −min(leaks, 10), bounty coins next round, IN_BATTLE layer gains applied, perfect rounds counted', () => {
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 32, fake: true,
-    script: (b) => (b.round === 1 ? { leaks: { p_0: 14, p_1: 3 }, coins: { p_0: 2 }, layerGains: { p_0: { yanShip: 5 } } } : {}),
+    mode: 'coop',
+    humans: 2,
+    seed: 32,
+    fake: true,
+    script: (b) =>
+      b.round === 1 ? { leaks: { p_0: 14, p_1: 3 }, coins: { p_0: 2 }, layerGains: { p_0: { yanShip: 5 } } } : {},
   }).start();
   const m = h.m;
   h.toPrep(1);
@@ -89,7 +107,16 @@ test('SETTLE: LP −min(leaks, 10), bounty coins next round, IN_BATTLE layer gai
 
 test('elimination: LP ≤ 0 → out, copies back to the pool; everyone out → RESULT defeat', () => {
   // p_1 is perfect → 联防 re-fights p_0's leaks; all 10 survive and cost p_0 its last LP
-  const h = makeMatch({ mode: 'coop', humans: 2, seed: 33, fake: true, script: (b) => (b.kind === 'unite' ? { survivors: { p_0: 10 } } : { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 10 : 0])) }) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    humans: 2,
+    seed: 33,
+    fake: true,
+    script: (b) =>
+      b.kind === 'unite'
+        ? { survivors: { p_0: 10 } }
+        : { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 10 : 0])) },
+  }).start();
   const m = h.m;
   h.toPrep(1);
   const a = h.ps('p_0');
@@ -123,7 +150,10 @@ test('elimination: LP ≤ 0 → out, copies back to the pool; everyone out → R
 
 test('联防: trigger, helpers (≤ 2, highest LP then seat), carry state, sources, survivors cost the SOURCE (cap 10)', () => {
   const h = makeMatch({
-    mode: 'coop', humans: 4, seed: 34, fake: true,
+    mode: 'coop',
+    humans: 4,
+    seed: 34,
+    fake: true,
     script: (b) => {
       if (b.kind === 'normal') return { leaks: { p_0: 6, p_3: 12 } };
       if (b.kind === 'unite') return { survivors: { p_0: 2, p_3: 11 } };
@@ -133,20 +163,42 @@ test('联防: trigger, helpers (≤ 2, highest LP then seat), carry state, sourc
   const m = h.m;
   h.toPrep(1);
   const ps = ['p_0', 'p_1', 'p_2', 'p_3'].map((id) => h.ps(id));
-  ps[1].lp = 30; ps[2].lp = 30; ps[0].lp = 40; ps[3].lp = 40;
+  ps[1].lp = 30;
+  ps[2].lp = 30;
+  ps[0].lp = 40;
+  ps[3].lp = 40;
   // give p_1 a unit so the helper input has something to carry
   const id = chessOfTier(1, (c) => c.position === 'MELEE').find((x) => m.pool.has(x));
-  const unit = give(m, ps[1], id, 'board', [...ps[1].deployMap()].find(([, v]) => v === 'melee')[0].split(',').map(Number));
+  const unit = give(
+    m,
+    ps[1],
+    id,
+    'board',
+    [...ps[1].deployMap()]
+      .find(([, v]) => v === 'melee')[0]
+      .split(',')
+      .map(Number),
+  );
   h.drive(() => m.phase === PHASE.UNITE);
   const plan = m.unitePlan;
   assert.deepEqual(plan.leakers.map((p) => p.playerId).sort(), ['p_0', 'p_3']);
-  assert.deepEqual(plan.helpers.map((p) => p.playerId), ['p_1', 'p_2'], 'equal LP → lower seat first');
+  assert.deepEqual(
+    plan.helpers.map((p) => p.playerId),
+    ['p_1', 'p_2'],
+    'equal LP → lower seat first',
+  );
   const u = FakeBattle.instances.find((b) => b.kind === 'unite');
   assert.equal(u.fieldId, 'u');
   assert.deepEqual(u.opts.rect, GEO.UNITE_RECT);
   assert.equal(u.opts.flags.layerGainsEnabled, false);
   // unite.js (research 08 §5): the first-ranked helper "率先迎敌" on the right-hand field (colOffset +8)
-  assert.deepEqual(u.opts.players.map((p) => [p.playerId, p.colOffset]), [['p_1', 8], ['p_2', 0]]);
+  assert.deepEqual(
+    u.opts.players.map((p) => [p.playerId, p.colOffset]),
+    [
+      ['p_1', 8],
+      ['p_2', 0],
+    ],
+  );
   const carried = u.opts.players[0].units.find((x) => x.uid === unit.uid);
   assert.deepEqual(carried.carryState, { hpPct: 0.5, sp: 3 }, 'HP%/SP from the end of the own combat');
   assert.equal(u.opts.spawns.length, 18, 'union of every counted leak');
@@ -166,10 +218,13 @@ test('联防: trigger, helpers (≤ 2, highest LP then seat), carry state, sourc
   m.dispose();
 });
 
-test('联防: an operator knocked out at the end of the helper\'s own combat is fielded `down` (强制退场, with its summons); the living carry their state', () => {
+test("联防: an operator knocked out at the end of the helper's own combat is fielded `down` (强制退场, with its summons); the living carry their state", () => {
   let deadUid = null;
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 37, fake: true,
+    mode: 'coop',
+    humans: 2,
+    seed: 37,
+    fake: true,
     script: (b) => (b.kind === 'normal' ? { leaks: { p_0: 3 }, deadUids: deadUid != null ? [deadUid] : [] } : {}),
   }).start();
   const m = h.m;
@@ -186,23 +241,42 @@ test('联防: an operator knocked out at the end of the helper\'s own combat is 
   for (const [k] of helper.deployMap()) {
     const [r, c] = k.split(',').map(Number);
     if (helper.board.has(k)) continue;
-    if (m.handle('p_1', { t: 'g.move', uid: stack.uid, to: { area: 'board', row: r, col: c } }).ok) { placed = k; break; }
+    if (m.handle('p_1', { t: 'g.move', uid: stack.uid, to: { area: 'board', row: r, col: c } }).ok) {
+      placed = k;
+      break;
+    }
   }
   assert.ok(placed, 'the summon stands on the board');
   deadUid = hemo.uid;
   h.drive(() => m.phase === PHASE.UNITE);
-  assert.deepEqual(m.unitePlan.helpers.map((p) => p.playerId), ['p_1']);
+  assert.deepEqual(
+    m.unitePlan.helpers.map((p) => p.playerId),
+    ['p_1'],
+  );
   const u = FakeBattle.instances.find((b) => b.kind === 'unite');
   const units = u.opts.players[0].units;
   // PRTS 卫戍协议/帮助: deployed, then "上一阶段为退场状态的干员强制退场" — the sim puts it down on its tile with its redeploy
   // timer (user playtest #5 item 2: it used to be left out and vanished); its summons are fielded as the board has them
-  assert.deepEqual(units.find((x) => x.uid === hemo.uid)?.carryState, { down: true }, 'the knocked-out operator enters 联防 down');
-  assert.ok(units.some((x) => x.kind === 'token' && x.ownerUid === hemo.uid), 'its summons are fielded');
+  assert.deepEqual(
+    units.find((x) => x.uid === hemo.uid)?.carryState,
+    { down: true },
+    'the knocked-out operator enters 联防 down',
+  );
+  assert.ok(
+    units.some((x) => x.kind === 'token' && x.ownerUid === hemo.uid),
+    'its summons are fielded',
+  );
   assert.deepEqual(units.find((x) => x.uid === alive.uid).carryState, { hpPct: 0.5, sp: 3 });
-  assert.ok(helper.board.has(`${t0[0]},${t0[1]}`) && helper.board.has(placed), 'the board itself is untouched (next round as usual)');
+  assert.ok(
+    helper.board.has(`${t0[0]},${t0[1]}`) && helper.board.has(placed),
+    'the board itself is untouched (next round as usual)',
+  );
   // during 联防 an 'n:<pid>' id names no field: refused, and the viewer keeps streaming the 联防 field
   assert.equal(m.watchers.get('p_0'), 'u');
-  assert.deepEqual(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_1' }), { error: 'BAD_TARGET', detail: 'no such field' });
+  assert.deepEqual(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_1' }), {
+    error: 'BAD_TARGET',
+    detail: 'no such field',
+  });
   assert.equal(m.watchers.get('p_0'), 'u');
   h.drive(() => m.phase === PHASE.SETTLE);
   // outside battles the prep scouting view works as before
@@ -213,7 +287,11 @@ test('联防: an operator knocked out at the end of the helper\'s own combat is 
 });
 
 test('联防 is skipped when everyone is perfect, everyone leaked, or in solo', () => {
-  for (const [mode, humans, leaks] of [['coop', 2, {}], ['coop', 2, { p_0: 3, p_1: 2 }], ['solo', 1, { p_0: 5 }]]) {
+  for (const [mode, humans, leaks] of [
+    ['coop', 2, {}],
+    ['coop', 2, { p_0: 3, p_1: 2 }],
+    ['solo', 1, { p_0: 5 }],
+  ]) {
     const h = makeMatch({ mode, humans, seed: 35, fake: true, script: () => ({ leaks }) }).start();
     h.toPrep(1);
     h.drive(() => h.m.phase === PHASE.SETTLE || h.m.phase === PHASE.UNITE);
@@ -224,7 +302,13 @@ test('联防 is skipped when everyone is perfect, everyone leaked, or in solo', 
 });
 
 test('error isolation: a battle that throws is force-ended as a timeout; a constructor failure yields a clean result', () => {
-  const h = makeMatch({ mode: 'coop', humans: 2, seed: 36, fake: true, script: (b) => (b.fieldId === 'n:p_0' ? { throwAt: 10 } : b.fieldId === 'n:p_1' ? { throwInCtor: true } : {}) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    humans: 2,
+    seed: 36,
+    fake: true,
+    script: (b) => (b.fieldId === 'n:p_0' ? { throwAt: 10 } : b.fieldId === 'n:p_1' ? { throwInCtor: true } : {}),
+  }).start();
   const m = h.m;
   h.toPrep(1);
   h.drive(() => m.phase === PHASE.SETTLE);

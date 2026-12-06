@@ -70,10 +70,14 @@ function firstTarget(battle, unit) {
 
 export default {
   char_377_gdglow: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const prob = num(t0['attack@prob']), blastScale = num(t0['attack@atk_scale_2']);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const prob = num(t0['attack@prob']),
+      blastScale = num(t0['attack@atk_scale_2']);
     const maxStack = Math.max(1, Math.floor(num(t0['attack@max_stack_cnt'], 40)));
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const drones = (b) => 1 + Math.max(0, Math.floor(num(b['attack@cnt'])));
 
@@ -83,20 +87,34 @@ export default {
       d.ramp = d.rampId === t.id ? Math.min(f.max, d.ramp + f.delta) : f.init;
       d.rampId = t.id;
       battle.fx('drone', { x: t.x, y: t.y, id: unit.id });
-      battle.dealDamage(unit, t, { amount: unit.s.atk * unit.s.atkScaleMul * d.ramp, type: 'arts', isSkill: true, tags: ['skill', 'drone', DRONE_TAG] });
+      battle.dealDamage(unit, t, {
+        amount: unit.s.atk * unit.s.atkScaleMul * d.ramp,
+        type: 'arts',
+        isSkill: true,
+        tags: ['skill', 'drone', DRONE_TAG],
+      });
       if (sluggish > 0 && t.alive) battle.applyStatus(t, 'sluggish', { duration: sluggish, source: unit });
       if (!(prob > 0) || !(blastScale > 0) || !unit.alive) return;
       // 信标的愤怒: prob × stacks, sure past the cap; a miss adds a stack
       const st = unit.mem.gdStacks || (unit.mem.gdStacks = []);
       const k = st[d.i] ?? 1;
-      if (!(k > maxStack || battle.rng.chance(Math.min(1, prob * k)))) { st[d.i] = Math.min(maxStack + 1, k + 1); return; }
+      if (!(k > maxStack || battle.rng.chance(Math.min(1, prob * k)))) {
+        st[d.i] = Math.min(maxStack + 1, k + 1);
+        return;
+      }
       st[d.i] = 1;
-      const x = t.x, y = t.y;
+      const x = t.x,
+        y = t.y;
       d.lock = null; // back to her
       battle.fx('explode', { x, y, radius: BLAST_RADIUS, id: unit.id, dmgType: 'arts', skill: 'gdglow:blast' });
       for (const e of battle.foesInRadius(x, y, BLAST_RADIUS, true)) {
         if (!e.alive) continue;
-        battle.dealDamage(unit, e, { amount: unit.s.atk * blastScale, type: 'arts', isSkill: true, tags: ['skill', BLAST_TAG] });
+        battle.dealDamage(unit, e, {
+          amount: unit.s.atk * blastScale,
+          type: 'arts',
+          isSkill: true,
+          tags: ['skill', BLAST_TAG],
+        });
         if (sluggish > 0 && e.alive) battle.applyStatus(e, 'sluggish', { duration: sluggish, source: unit });
       }
     };
@@ -127,7 +145,9 @@ export default {
           droneHit(battle, unit, d, d.lock, sluggish);
         }
       },
-      onEnd({ unit }) { unit.mem.gdDrones = null; },
+      onEnd({ unit }) {
+        unit.mem.gdDrones = null;
+      },
     });
 
     return {
@@ -155,14 +175,25 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 信标的愤怒: the skill drones' self-destruct (droneHit); counts reset at every deployment
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) unit.mem.gdStacks = []; }, { owner: unit });
-        } },
-        { install(battle, unit) { // 精准导流: 无视敌人 N 点法术抗性 (her drones' damage is hers)
-          statBuff(battle, unit, 'talent:gdglow:pen', { resIgnoreFlat: num(t1.magic_resist_penetrate_fixed) });
-        } },
+        {
+          install(battle, unit) {
+            // 信标的愤怒: the skill drones' self-destruct (droneHit); counts reset at every deployment
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) unit.mem.gdStacks = [];
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 精准导流: 无视敌人 N 点法术抗性 (her drones' damage is hers)
+            statBuff(battle, unit, 'talent:gdglow:pen', { resIgnoreFlat: num(t1.magic_resist_penetrate_fixed) });
+          },
+        },
       ],
     };
   },
 };
-

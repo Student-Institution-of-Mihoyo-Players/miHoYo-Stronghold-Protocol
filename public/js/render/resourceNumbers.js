@@ -13,6 +13,9 @@ export function resourceFloat(event, settings) {
   // [ASSUMED] Up to two decimals when the remaining cap is fractional; never turn a partial receipt into a whole point.
   const n = Number(Math.abs(amount).toFixed(2));
   if (!n) return null;
-  return { id, text: `${resource === 'sp' ? 'SP' : 'COST'} ${amount < 0 ? '−' : ''}${n}`,
-    type: resource === 'sp' ? 'sp' : amount < 0 ? 'costLoss' : 'cost' };
+  return {
+    id,
+    text: `${resource === 'sp' ? 'SP' : 'COST'} ${amount < 0 ? '−' : ''}${n}`,
+    type: resource === 'sp' ? 'sp' : amount < 0 ? 'costLoss' : 'cost',
+  };
 }

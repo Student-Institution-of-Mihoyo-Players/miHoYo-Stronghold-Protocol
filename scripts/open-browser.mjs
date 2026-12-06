@@ -27,7 +27,11 @@ import { spawn } from 'node:child_process';
 
 /** Does this path exist? Injectable as `exists` so the Windows rung can be tested without the host's filesystem. */
 function realExists(p) {
-  try { return fs.existsSync(p); } catch { return false; }
+  try {
+    return fs.existsSync(p);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -85,7 +89,10 @@ export function browserCommands(url, { platform = process.platform, env = proces
  *           exists?: (p: string) => boolean, log?: (m: string) => void }} [o]
  * @returns {string | null}
  */
-export function openBrowser(url, { spawnImpl = spawn, platform = process.platform, env = process.env, exists = realExists, log } = {}) {
+export function openBrowser(
+  url,
+  { spawnImpl = spawn, platform = process.platform, env = process.env, exists = realExists, log } = {},
+) {
   for (const { cmd, args, label } of browserCommands(url, { platform, env, exists })) {
     try {
       const child = spawnImpl(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true });

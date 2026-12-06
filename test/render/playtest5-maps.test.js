@@ -23,8 +23,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const stages = JSON.parse(readFileSync(path.join(ROOT, 'data/stages.json'), 'utf8'));
 const M01 = stages.act2autochess_m01;
 
-const devicesIn3d = (st, vk) => buildBoard(st, { area: boardArea(vk) }).devices.map((d) => `${d.kind}@${d.r},${d.c}`).sort();
-const blowersIn3d = (st, vk) => buildBoard(st, { area: boardArea(vk) }).devices.filter((d) => d.kind === 'blower').map((d) => `${d.r},${d.c}`).sort();
+const devicesIn3d = (st, vk) =>
+  buildBoard(st, { area: boardArea(vk) })
+    .devices.map((d) => `${d.kind}@${d.r},${d.c}`)
+    .sort();
+const blowersIn3d = (st, vk) =>
+  buildBoard(st, { area: boardArea(vk) })
+    .devices.filter((d) => d.kind === 'blower')
+    .map((d) => `${d.r},${d.c}`)
+    .sort();
 
 /**
  * Inside the 3D area of a view (the 2D board also shows the partner's half of rows 9–12 as a display in the own views,
@@ -44,14 +51,33 @@ async function devicesIn2d(st, vk) {
     const P = globalThis.PIXI;
     P.BLEND_MODES = { ADD: 1, NORMAL: 0 };
     const { TileField } = await import('../../public/js/render/tiles.js');
-    const layers = { ground: new P.Container(), overlay: new P.Container(), props: new P.Container(), anim: new P.Container() };
-    for (const l of Object.values(layers)) l.addChild = function (...kids) { for (const k of kids) { k.parent = this; this.children.push(k); } return kids[0]; };
+    const layers = {
+      ground: new P.Container(),
+      overlay: new P.Container(),
+      props: new P.Container(),
+      anim: new P.Container(),
+    };
+    for (const l of Object.values(layers))
+      l.addChild = function (...kids) {
+        for (const k of kids) {
+          k.parent = this;
+          this.children.push(k);
+        }
+        return kids[0];
+      };
     const f = new TileField(layers);
     f.setExternal(true);
     f.setView(bandFor(vk), null, fieldRows(vk));
     f.setStage(st);
-    const out = f._stageDevices().map((d) => `${d.role}@${d.pos[0]},${d.pos[1]}`).filter(inArea(vk)).sort();
-    const flow = f.blowers.map((b) => `${b.row},${b.col}`).filter(inArea(vk)).sort();
+    const out = f
+      ._stageDevices()
+      .map((d) => `${d.role}@${d.pos[0]},${d.pos[1]}`)
+      .filter(inArea(vk))
+      .sort();
+    const flow = f.blowers
+      .map((b) => `${b.row},${b.col}`)
+      .filter(inArea(vk))
+      .sort();
     f.destroy();
     return { devices: out, flow };
   } finally {
@@ -62,7 +88,7 @@ async function devicesIn2d(st, vk) {
 const VIEWS = ['prep', 'normal', 'unite', 'bossPrep', 'boss', 'pen'];
 
 describe('#6 act2 m01 blowers in every view', () => {
-  test('repro: the normal / prep view builds the own field\'s row-13 blowers (cols 5, 9) above the wind lanes', () => {
+  test("repro: the normal / prep view builds the own field's row-13 blowers (cols 5, 9) above the wind lanes", () => {
     // (plus the boss field's row-6 machines on the wall under the bench, as in v2.3 — they blow away from this field)
     assert.deepEqual(blowersIn3d(M01, 'normal'), ['13,5', '13,9', '6,5', '6,9'], 'normal');
     // the prep view builds the enemy pen's block too (the maintainer's decision of 2026-10-15: the pen shows in 休整期),
@@ -70,10 +96,15 @@ describe('#6 act2 m01 blowers in every view', () => {
     assert.deepEqual(blowersIn3d(M01, 'prep'), ['13,13', '13,5', '13,9', '6,5', '6,9'], 'prep');
   });
 
-  test('联防 builds both halves\' row-13 blowers; the Final Assault builds the four row-6 blowers', () => {
+  test("联防 builds both halves' row-13 blowers; the Final Assault builds the four row-6 blowers", () => {
     // (the partner's row-6 machines (6,11) / (6,15) stand off the island: row 7–8 are '#' right of col 9 in 联防)
     assert.deepEqual(blowersIn3d(M01, 'unite'), ['13,13', '13,17', '13,5', '13,9', '6,5', '6,9']);
-    for (const vk of ['boss', 'bossPrep', viewKind('hidden'), viewKind('prep', { rect: { r0: 0, r1: 5, c0: 0, c1: 10 } })]) {
+    for (const vk of [
+      'boss',
+      'bossPrep',
+      viewKind('hidden'),
+      viewKind('prep', { rect: { r0: 0, r1: 5, c0: 0, c1: 10 } }),
+    ]) {
       assert.deepEqual(blowersIn3d(M01, vk), ['6,11', '6,15', '6,5', '6,9'], vk);
     }
   });
@@ -91,10 +122,20 @@ describe('#6 act2 m01 blowers in every view', () => {
       assert.deepEqual(onto, d.r === 13 ? [true, true, true] : [false, false, false], `${d.r},${d.c}`);
     }
     // the separator row is built along the field's top edge (the pen rows 14–18 are not, in battle)
-    const rows = new Set(b.grid.flat().filter((t) => t.drawn).map((t) => t.r));
+    const rows = new Set(
+      b.grid
+        .flat()
+        .filter((t) => t.drawn)
+        .map((t) => t.r),
+    );
     assert.ok(rows.has(13) && !rows.has(14) && !rows.has(5), [...rows].join());
     // the prep view builds the pen rows too
-    const p = new Set(buildBoard(M01, { area: boardArea('prep') }).grid.flat().filter((t) => t.drawn).map((t) => t.r));
+    const p = new Set(
+      buildBoard(M01, { area: boardArea('prep') })
+        .grid.flat()
+        .filter((t) => t.drawn)
+        .map((t) => t.r),
+    );
     assert.ok(p.has(13) && p.has(14) && p.has(18) && !p.has(5), [...p].join());
   });
 
@@ -121,7 +162,11 @@ describe('#6 audit: every device of every stage is drawn in the views of the fie
     const KINDS = new Set(['crate', 'platform', 'mound', 'blower', 'turret', 'waterPlatform', 'bush', 'sealedFloor']);
     const inRect = (r, c, R) => r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1;
     // the fields inside their separator walls (normal / 联防: rows 7–12; boss: rows 0–5)
-    const INNER = { prep: { r0: 7, r1: 12, c0: 0, c1: 10 }, unite: { r0: 7, r1: 12, c0: 0, c1: 20 }, boss: { r0: 0, r1: 5, c0: 0, c1: 20 } };
+    const INNER = {
+      prep: { r0: 7, r1: 12, c0: 0, c1: 10 },
+      unite: { r0: 7, r1: 12, c0: 0, c1: 20 },
+      boss: { r0: 0, r1: 5, c0: 0, c1: 20 },
+    };
     for (const [id, st] of Object.entries(stages)) {
       for (const [vk, F] of Object.entries(INNER)) {
         const b = buildBoard(st, { area: boardArea(vk) });
@@ -131,8 +176,14 @@ describe('#6 audit: every device of every stage is drawn in the views of the fie
           const [r, c] = d.pos;
           const key = `${d.role}@${r},${c}`;
           const onIsland = boardArea(vk).some((a) => inRect(r, c, a)) && !!b.grid[r]?.[c]?.drawn;
-          const acts = (d.rangeTiles || []).some(([rr, cc]) => (rr !== r || cc !== c) && inRect(rr, cc, F) && b.grid[rr]?.[cc]?.content);
-          assert.equal(built.has(key), onIsland, `${id} ${vk}: ${key} (${d.alias || d.key}) drawn iff on the built island`);
+          const acts = (d.rangeTiles || []).some(
+            ([rr, cc]) => (rr !== r || cc !== c) && inRect(rr, cc, F) && b.grid[rr]?.[cc]?.content,
+          );
+          assert.equal(
+            built.has(key),
+            onIsland,
+            `${id} ${vk}: ${key} (${d.alias || d.key}) drawn iff on the built island`,
+          );
           if (inRect(r, c, F) || acts) assert.ok(built.has(key), `${id} ${vk}: ${key} of this field drawn`);
         }
       }
@@ -140,9 +191,17 @@ describe('#6 audit: every device of every stage is drawn in the views of the fie
   });
 
   test('stageDevices keeps every active device on a drawn tile', () => {
-    const blowers = (area) => stageDevices(M01, classifyStage(M01, area)).filter((d) => d.kind === 'blower').map((d) => `${d.r},${d.c}`).sort();
+    const blowers = (area) =>
+      stageDevices(M01, classifyStage(M01, area))
+        .filter((d) => d.kind === 'blower')
+        .map((d) => `${d.r},${d.c}`)
+        .sort();
     assert.deepEqual(blowers(AREAS.boss), ['6,11', '6,15', '6,5', '6,9']);
-    assert.deepEqual(blowers(AREAS.normal), ['13,13', '13,5', '13,9', '6,5', '6,9'], 'the pen block\'s front wall holds the partner\'s (13,13)');
+    assert.deepEqual(
+      blowers(AREAS.normal),
+      ['13,13', '13,5', '13,9', '6,5', '6,9'],
+      "the pen block's front wall holds the partner's (13,13)",
+    );
     assert.equal(blowers(AREAS.all).length, 8, 'the whole map: all 8');
   });
 });

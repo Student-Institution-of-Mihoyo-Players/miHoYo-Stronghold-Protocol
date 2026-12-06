@@ -22,13 +22,16 @@ function slot(battle, pluginId, limit) {
   const m = slots(battle);
   let s = m.get(pluginId);
   if (!s) {
-    m.set(pluginId, (s = {
-      used: 0,
-      limit: limit > 0 ? limit : DEFAULT_BUDGET,
-      disabled: false,
-      reported: false,
-      timers: [],
-    }));
+    m.set(
+      pluginId,
+      (s = {
+        used: 0,
+        limit: limit > 0 ? limit : DEFAULT_BUDGET,
+        disabled: false,
+        reported: false,
+        timers: [],
+      }),
+    );
   } else if (limit > 0 && s.used === 0 && !s.disabled) {
     // trackTimer opens the slot when an `every` talent is installed, before any action has named spec.budget.
     s.limit = limit;
@@ -53,10 +56,18 @@ function cutoff(battle, unit, pluginId, s) {
   if (s.disabled) return;
   s.disabled = true;
   for (const t of s.timers) {
-    try { t.cancel(); } catch { /* timer already finished */ }
+    try {
+      t.cancel();
+    } catch {
+      /* timer already finished */
+    }
   }
   s.timers.length = 0;
-  try { stripBuffs(battle, pluginId); } catch { /* a unit already left the field */ }
+  try {
+    stripBuffs(battle, pluginId);
+  } catch {
+    /* a unit already left the field */
+  }
   if (s.reported) return;
   s.reported = true;
   const err = new Error(`action budget ${s.limit} exceeded`);
@@ -84,7 +95,11 @@ export function trackTimer(battle, pluginId, sched, limit) {
   if (!battle || !sched) return;
   const s = slot(battle, pluginId, limit);
   if (s.disabled) {
-    try { sched.cancel(); } catch { /* ignore */ }
+    try {
+      sched.cancel();
+    } catch {
+      /* ignore */
+    }
     return;
   }
   s.timers = s.timers.filter((timer) => !timer.cancelled);

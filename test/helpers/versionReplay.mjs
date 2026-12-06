@@ -16,6 +16,10 @@ installOfficialBounds(officialBoundsOf(data));
 const { replayTestMatch } = await import('../../server/match/testReplay.js');
 const entries = JSON.parse(fs.readFileSync(file, 'utf8'));
 let summary = null;
-const m = replayTestMatch(data, entries, { onEnd: (s) => { summary = s; } });
+const m = replayTestMatch(data, entries, {
+  onEnd: (s) => {
+    summary = s;
+  },
+});
 process.stdout.write(JSON.stringify({ summary, version: m.version }));
 m.dispose?.();

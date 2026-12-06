@@ -43,7 +43,7 @@ for (const leg of stance) {
   // vertices pinned to the pelvis twists the stocking into a triangular fold.
   const thigh = bone(leg.name + '2');
   const mesh = rig.skins[0].attachments[leg.name][leg.name];
-  const angle = thigh.rotation * Math.PI / 180;
+  const angle = (thigh.rotation * Math.PI) / 180;
   for (let i = 0; i < mesh.vertices.length;) {
     const count = mesh.vertices[i++];
     for (let n = 0; n < count; n++, i += 4) {
@@ -83,38 +83,61 @@ function prop(name, boneName, art, options = {}) {
 }
 
 // Continue the patterned front panel from the belt down over the near thigh.
-prop('front-skirt-inner', '身体', { x: -4, y: -41, rotation: 74, width: 104, height: 95 }, {
-  visible: true, before: '腰部装饰',
-});
-prop('front-skirt', '身体', { x: 8, y: -43, rotation: 48, width: 86, height: 115 }, {
-  visible: true, before: '腰部装饰',
-});
+prop(
+  'front-skirt-inner',
+  '身体',
+  { x: -4, y: -41, rotation: 74, width: 104, height: 95 },
+  {
+    visible: true,
+    before: '腰部装饰',
+  },
+);
+prop(
+  'front-skirt',
+  '身体',
+  { x: 8, y: -43, rotation: 48, width: 86, height: 115 },
+  {
+    visible: true,
+    before: '腰部装饰',
+  },
+);
 rig.bones.push({ name: 'sword-grip', parent: '身体16' });
 rig.bones.push({ name: 'bow-grip', parent: '身体10', transform: 'onlyTranslation', rotation: 116 });
 prop('bow', 'bow-grip', { x: 34, width: 102, height: 10 }, { before: '00_R_正常_手' });
-prop('sword', 'sword-grip', { x: 19, y: 41, rotation: 65, width: 116, height: 29 }, {
-  visible: true, before: '00_R_正常_手',
-});
+prop(
+  'sword',
+  'sword-grip',
+  { x: 19, y: 41, rotation: 65, width: 116, height: 29 },
+  {
+    visible: true,
+    before: '00_R_正常_手',
+  },
+);
 prop('slash', 'slash-anchor', { width: 131, height: 112 }, { add: true, before: 'sword' });
 prop('wave', 'wave-anchor', { width: 113, height: 81 }, { add: true, before: 'sword' });
 
 const time = (frame) => frame / 30;
 const ease = { curve: 0.33, c2: 0, c3: 0.67, c4: 1 };
 const key = (frame, fields) => ({ time: time(frame), ...fields });
-const timeline = (frames, values, fields) => frames.map((frame, i) => key(frame, {
-  ...fields(values[i]),
-  ...(i < frames.length - 1 ? ease : {}),
-}));
+const timeline = (frames, values, fields) =>
+  frames.map((frame, i) =>
+    key(frame, {
+      ...fields(values[i]),
+      ...(i < frames.length - 1 ? ease : {}),
+    }),
+  );
 
 function openingPose() {
   const pose = {};
   for (const [name, timelines] of Object.entries(idle.bones)) {
-    pose[name] = Object.fromEntries(Object.entries(timelines)
-      .filter(([, [first]]) => (first.time ?? 0) === 0)
-      .map(([kind, [first]]) => {
-        const { curve, c2, c3, c4, ...fields } = first;
-        return [kind, [fields]];
-      }));
+    pose[name] = Object.fromEntries(
+      Object.entries(timelines)
+        .filter(([, [first]]) => (first.time ?? 0) === 0)
+        .map(([kind, [first]]) => {
+          const { curve, c2, c3, c4, ...fields } = first;
+          return [kind, [fields]];
+        }),
+    );
   }
   return pose;
 }
@@ -131,8 +154,8 @@ function gesture(frames, angles) {
 
 const show = (...keys) => ({ attachment: keys.map(([frame, name]) => key(frame, { name })) });
 
-const radians = (deg) => deg * Math.PI / 180;
-const degrees = (rad) => rad * 180 / Math.PI;
+const radians = (deg) => (deg * Math.PI) / 180;
+const degrees = (rad) => (rad * 180) / Math.PI;
 
 function samplePath(frames, points) {
   const samples = [points[0]];
@@ -175,8 +198,24 @@ function stepLeg(leg, shifts, steps, bones) {
 
 const strike = 8;
 const attackFrames = [0, 3, 6, strike, 11, 16, 22];
-const attackShift = samplePath(attackFrames, [[0, 0], [-3, -2], [-5, -4], [12, -6], [16, -7], [8, -4], [0, 0]]);
-const leadStep = samplePath(attackFrames, [[0, 0], [0, 0], [12, 9], [26, 0], [26, 0], [12, 7], [0, 0]]);
+const attackShift = samplePath(attackFrames, [
+  [0, 0],
+  [-3, -2],
+  [-5, -4],
+  [12, -6],
+  [16, -7],
+  [8, -4],
+  [0, 0],
+]);
+const leadStep = samplePath(attackFrames, [
+  [0, 0],
+  [0, 0],
+  [12, 9],
+  [26, 0],
+  [26, 0],
+  [12, 7],
+  [0, 0],
+]);
 const attack = {
   bones: gesture(attackFrames, {
     身体29: [0, 8, 12, -13, -18, -7, 0],
@@ -197,9 +236,21 @@ const attack = {
 };
 attack.bones.root = { translate: attackShift.map(([x, y], frame) => key(frame, { x, y })) };
 stepLeg(stance[0], attackShift, leadStep, attack.bones);
-stepLeg(stance[1], attackShift, attackShift.map(() => [0, 0]), attack.bones);
+stepLeg(
+  stance[1],
+  attackShift,
+  attackShift.map(() => [0, 0]),
+  attack.bones,
+);
 attack.bones['slash-anchor'] = {
-  scale: timeline([strike, 12], [[0.72, 0.76], [1.15, 1.05]], ([x, y]) => ({ x, y })),
+  scale: timeline(
+    [strike, 12],
+    [
+      [0.72, 0.76],
+      [1.15, 1.05],
+    ],
+    ([x, y]) => ({ x, y }),
+  ),
 };
 
 const skillFrames = [0, 6, 11, 20, 28, 34, 39];
@@ -228,27 +279,45 @@ const skill = {
 // Reuse the rig's relaxed closed-eye expression. Hold all of its facial
 // deforms through the bow strokes, then ease back into the neutral face.
 const closedEyes = emotes.emoji_3.deform.default;
-skill.deform = { default: Object.fromEntries(Object.entries(closedEyes).map(([slot, meshes]) => [
-  slot,
-  Object.fromEntries(Object.entries(meshes).map(([name, [frame]]) => {
-    const { offset, vertices } = frame;
-    assert.ok(vertices?.length, `Missing the closed-eye mesh for ${slot}`);
-    return [name, [key(2, {}), key(6, { offset, vertices }), key(34, { offset, vertices }), key(38, {})]];
-  })),
-])) };
+skill.deform = {
+  default: Object.fromEntries(
+    Object.entries(closedEyes).map(([slot, meshes]) => [
+      slot,
+      Object.fromEntries(
+        Object.entries(meshes).map(([name, [frame]]) => {
+          const { offset, vertices } = frame;
+          assert.ok(vertices?.length, `Missing the closed-eye mesh for ${slot}`);
+          return [name, [key(2, {}), key(6, { offset, vertices }), key(34, { offset, vertices }), key(38, {})]];
+        }),
+      ),
+    ]),
+  ),
+};
 skill.bones['wave-anchor'] = {
-  scale: timeline([12, 16, 20, 23, 27, 31], [
-    [0.48, 0.64], [1.05, 1.05], [0.55, 0.64], [1.04, 1], [0.57, 0.67], [1.22, 1.15],
-  ], ([x, y]) => ({ x, y })),
+  scale: timeline(
+    [12, 16, 20, 23, 27, 31],
+    [
+      [0.48, 0.64],
+      [1.05, 1.05],
+      [0.55, 0.64],
+      [1.04, 1],
+      [0.57, 0.67],
+      [1.22, 1.15],
+    ],
+    ([x, y]) => ({ x, y }),
+  ),
 };
 
 // Relax the free arm alongside the skirt and carry the sword clear of the
 // waist. Blend from this guard into the authored strike and violin gestures.
 for (const [name, offset] of Object.entries({ 身体7: -62, 身体9: -15, 身体13: -14, 身体16: 12 })) {
-  const track = (idle.bones[name] ??= {}).rotate ??= [{}];
+  const track = ((idle.bones[name] ??= {}).rotate ??= [{}]);
   for (const frame of track) frame.angle = (frame.angle ?? 0) + offset;
-  for (const [clip, frames] of [[attack, attackFrames], [skill, skillFrames]]) {
-    const joint = clip.bones[name] ??= {};
+  for (const [clip, frames] of [
+    [attack, attackFrames],
+    [skill, skillFrames],
+  ]) {
+    const joint = (clip.bones[name] ??= {});
     const base = joint.rotate?.[0]?.angle ?? 0;
     if (joint.rotate?.length !== frames.length) joint.rotate = timeline(frames, frames, () => ({ angle: base }));
     joint.rotate[0].angle += offset;

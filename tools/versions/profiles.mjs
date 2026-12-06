@@ -41,7 +41,7 @@ export const TABLE_NAMES = Object.freeze(['stock', 'shopDraft', 'tacticDraft', '
 export function tableSpecError(tables) {
   if (tables === 'default') return null;
   if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
-    return 'tables must be \'default\' or { stock, shopDraft, tacticDraft, bountyDrafts }';
+    return "tables must be 'default' or { stock, shopDraft, tacticDraft, bountyDrafts }";
   }
   for (const k of Object.keys(tables)) {
     if (!TABLE_NAMES.includes(k)) return `tables.${k} is not one of ${TABLE_NAMES.join(', ')}`;
@@ -107,7 +107,9 @@ export async function loadProfile(id) {
   const slug = versionSlug(entry);
   const profile = (await import(`./${slug}.mjs`)).default;
   if (!profile || profile.id !== entry.id || profile.season !== entry.season) {
-    throw new Error(`tools/versions/${slug}.mjs: id / season ${profile?.id} / ${profile?.season} do not match ${entry.id} / ${entry.season}`);
+    throw new Error(
+      `tools/versions/${slug}.mjs: id / season ${profile?.id} / ${profile?.season} do not match ${entry.id} / ${entry.season}`,
+    );
   }
   return { entry, profile, slug };
 }

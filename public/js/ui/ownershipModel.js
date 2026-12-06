@@ -63,8 +63,11 @@ export function parseStoredOwnershipChars(raw) {
 }
 
 /** Serialised form for localStorage (v2: charIds; `notOwned`: the copy by 第二期下半's chess ids for older builds, when given). */
-export const toStoredOwnership = (notOwnedChars, notOwned = undefined) => ({ v: OWNERSHIP_VERSION, notOwnedChars: cleanIds(notOwnedChars),
-  ...(Array.isArray(notOwned) ? { notOwned: cleanIds(notOwned) } : {}) });
+export const toStoredOwnership = (notOwnedChars, notOwned = undefined) => ({
+  v: OWNERSHIP_VERSION,
+  notOwnedChars: cleanIds(notOwnedChars),
+  ...(Array.isArray(notOwned) ? { notOwned: cleanIds(notOwned) } : {}),
+});
 /** The v1 form (chess ids), written only while a v1 store still waits for its migration. */
 export const toStoredOwnershipV1 = (notOwned) => ({ v: 1, notOwned: cleanIds(notOwned) });
 
@@ -85,8 +88,16 @@ export function rebaseChars(chars, prev, next, charOf) {
   const out = new Set(chars || []);
   const keep = new Set(next || []);
   const had = new Set(prev || []);
-  for (const id of had) if (!keep.has(id)) { const c = charOf(id); if (c) out.delete(c); }
-  for (const id of keep) if (!had.has(id)) { const c = charOf(id); if (typeof c === 'string' && c) out.add(c); }
+  for (const id of had)
+    if (!keep.has(id)) {
+      const c = charOf(id);
+      if (c) out.delete(c);
+    }
+  for (const id of keep)
+    if (!had.has(id)) {
+      const c = charOf(id);
+      if (typeof c === 'string' && c) out.add(c);
+    }
   return cleanIds([...out]);
 }
 
@@ -112,7 +123,8 @@ export function isOwned(notOwned, chessId) {
  */
 export function setOwned(notOwned, chessId, owned = !isOwned(notOwned, chessId)) {
   const set = new Set(cleanIds(notOwned));
-  if (owned) set.delete(chessId); else set.add(chessId);
+  if (owned) set.delete(chessId);
+  else set.add(chessId);
   return [...set].sort();
 }
 
@@ -125,7 +137,12 @@ export function setOwned(notOwned, chessId, owned = !isOwned(notOwned, chessId))
 export function ownershipRoster(list) {
   return (Array.isArray(list) ? list : [])
     .filter((c) => isDroppableChess(c) && c.visible !== false && !c.isHidden)
-    .sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || (a.shopSortId ?? 0) - (b.shopSortId ?? 0) || String(a.chessId).localeCompare(String(b.chessId)));
+    .sort(
+      (a, b) =>
+        (a.tier ?? 0) - (b.tier ?? 0) ||
+        (a.shopSortId ?? 0) - (b.shopSortId ?? 0) ||
+        String(a.chessId).localeCompare(String(b.chessId)),
+    );
 }
 
 /** The roster grouped by tier: [{ tier, list }] in tier order. */
@@ -147,11 +164,21 @@ export function rosterByTier(roster) {
  */
 export function standInSummary(chess, backups) {
   let rec;
-  try { rec = standInRecord(chess, backups); } catch { rec = null; }
+  try {
+    rec = standInRecord(chess, backups);
+  } catch {
+    rec = null;
+  }
   if (!rec) return null;
   return {
-    charId: rec.charId, name: rec.name, appellation: rec.appellation || '', profession: rec.profession,
-    subProfessionName: rec.subProfessionName || '', rarity: rec.rarity, skill: rec.skill, record: rec,
+    charId: rec.charId,
+    name: rec.name,
+    appellation: rec.appellation || '',
+    profession: rec.profession,
+    subProfessionName: rec.subProfessionName || '',
+    rarity: rec.rarity,
+    skill: rec.skill,
+    record: rec,
   };
 }
 
@@ -194,15 +221,23 @@ export function parseOwnershipImport(input) {
     if (raw.length > OWNERSHIP_IMPORT_MAX_BYTES) return { ok: false, error: t('内容过长，无法导入') };
     const text = raw.trim();
     if (!text) return { ok: false, error: t('没有可导入的内容') };
-    try { raw = JSON.parse(text); } catch { return { ok: false, error: t('无法识别的内容') }; }
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return { ok: false, error: t('无法识别的内容') };
+    }
   }
   if (Array.isArray(raw)) return { ok: true, notOwned: cleanIds(raw) };
   if (!isObj(raw)) return { ok: false, error: t('无法识别的格式') };
   const v = Number.isInteger(raw.v) ? raw.v : null;
-  if (v != null && v > OWNERSHIP_VERSION) return { ok: false, error: t('这份数据来自更新的版本（v{v}），请先更新游戏', { v }) };
+  if (v != null && v > OWNERSHIP_VERSION)
+    return { ok: false, error: t('这份数据来自更新的版本（v{v}），请先更新游戏', { v }) };
   const kind = typeof raw.kind === 'string' ? raw.kind : null;
   if (kind && kind !== OWNERSHIP_EXPORT_KIND) return { ok: false, error: t('这不是干员持有的数据') };
-  if (v === 2) return Array.isArray(raw.notOwnedChars) ? { ok: true, notOwnedChars: cleanIds(raw.notOwnedChars) } : { ok: false, error: t('里面没有干员持有的数据') };
+  if (v === 2)
+    return Array.isArray(raw.notOwnedChars)
+      ? { ok: true, notOwnedChars: cleanIds(raw.notOwnedChars) }
+      : { ok: false, error: t('里面没有干员持有的数据') };
   if (!Array.isArray(raw.notOwned)) return { ok: false, error: t('里面没有干员持有的数据') };
   return { ok: true, notOwned: cleanIds(raw.notOwned) };
 }

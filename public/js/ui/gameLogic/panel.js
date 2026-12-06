@@ -2,7 +2,6 @@
 
 import { isObj } from './shared.js';
 
-
 // ---- detail panel placement (user playtest #2 item 8) ---------------------------------------------------------------
 
 /**
@@ -38,12 +37,21 @@ export function panelSlots(vp, rem, { shopOpen = false, reg = false, side = fals
   const R = rem > 0 ? rem : 100;
   const top = R * 2.1;
   const leftH = Math.min(R * 8.4, H - top - R * 1.02);
-  const shopInset = !reg ? PANEL_RIGHT_BOTTOM_SHOP : H <= 430 ? PANEL_RIGHT_BOTTOM_SHOP_REG_SHORT : PANEL_RIGHT_BOTTOM_SHOP_REG;
+  const shopInset = !reg
+    ? PANEL_RIGHT_BOTTOM_SHOP
+    : H <= 430
+      ? PANEL_RIGHT_BOTTOM_SHOP_REG_SHORT
+      : PANEL_RIGHT_BOTTOM_SHOP_REG;
   const rightBottom = H - R * (shopOpen ? shopInset : PANEL_RIGHT_BOTTOM);
   const gap = side ? HUD_SIDE_PANEL.right : PANEL_RIGHT_GAP;
   return {
     left: { left: X + R * 2.3, right: X + R * (2.3 + 4.9), top: Y + top, bottom: Y + top + leftH },
-    right: { left: X + W - R * (gap + 4.9), right: X + W - R * gap, top: Y + top, bottom: Y + Math.max(top + R, rightBottom) },
+    right: {
+      left: X + W - R * (gap + 4.9),
+      right: X + W - R * gap,
+      top: Y + top,
+      bottom: Y + Math.max(top + R, rightBottom),
+    },
   };
 }
 /** Right detail panel slot insets (rem; keep in sync with css/screens/game-panels.css .dpanel--right). */
@@ -55,7 +63,15 @@ export const PANEL_RIGHT_BOTTOM_SHOP_REG = 4.44;
 export const PANEL_RIGHT_BOTTOM_SHOP_REG_SHORT = 2.92;
 
 /** Bond popup geometry (rem; keep in sync with css/screens/game-panels.css .bpop / .bpop--*). */
-export const BPOP = Object.freeze({ width: 5.4, top: 2.1, bottomGap: 0.3, left: 2.3, beside: 7.32, besideR: 5.92, right: 0.9 });
+export const BPOP = Object.freeze({
+  width: 5.4,
+  top: 2.1,
+  bottomGap: 0.3,
+  left: 2.3,
+  beside: 7.32,
+  besideR: 5.92,
+  right: 0.9,
+});
 /**
  * The built-in HUD layout's right insets (rem; css/screens/game-astral.css "the HUD layout": .dpanel--right, .bpop--right,
  * .bpop--besideR — keep in sync): the squad column holds the right edge, so the right detail card and the popup dock
@@ -85,13 +101,20 @@ export function bondPopupPlace(uf, vp, rem, card = null, { side = false } = {}) 
   const top = Y + R * BPOP.top;
   const bottom = Y + Math.max(R * BPOP.top + R, H - R * BPOP.bottomGap);
   const rectOf = (p) => {
-    const left = X + (p === 'left' ? R * BPOP.left : p === 'beside' ? R * BPOP.beside
-      : p === 'besideR' ? W - R * ((side ? HUD_SIDE_PANEL.bpopBesideR : BPOP.besideR) + BPOP.width)
-        : W - R * ((side ? HUD_SIDE_PANEL.bpopRight : BPOP.right) + BPOP.width));
+    const left =
+      X +
+      (p === 'left'
+        ? R * BPOP.left
+        : p === 'beside'
+          ? R * BPOP.beside
+          : p === 'besideR'
+            ? W - R * ((side ? HUD_SIDE_PANEL.bpopBesideR : BPOP.besideR) + BPOP.width)
+            : W - R * ((side ? HUD_SIDE_PANEL.bpopRight : BPOP.right) + BPOP.width));
     return { left, right: left + R * BPOP.width, top, bottom };
   };
   // last resort: over the card it was opened from (closing the popup shows the card again)
-  const order = card === 'left' ? ['beside', 'right', 'left'] : card === 'right' ? ['besideR', 'left', 'right'] : ['left', 'right'];
+  const order =
+    card === 'left' ? ['beside', 'right', 'left'] : card === 'right' ? ['besideR', 'left', 'right'] : ['left', 'right'];
   if (!isObj(uf)) return order[0];
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   return order.find((p) => !hit(uf, rectOf(p))) || order[0];

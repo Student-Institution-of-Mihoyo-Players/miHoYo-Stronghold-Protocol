@@ -28,7 +28,9 @@ function Pair({ label, left, right, testid }) {
 
 /** An image of the manifest at a path, or a placeholder. */
 function Pic({ src, alt = '' }) {
-  return src ? html`<${Img} class="st-pic" src=${src} alt=${alt} fallback=${html`<div class="st-pic is-none">${t('无图')}</div>`} />` : html`<div class="st-pic is-none">${t('无图')}</div>`;
+  return src
+    ? html`<${Img} class="st-pic" src=${src} alt=${alt} fallback=${html`<div class="st-pic is-none">${t('无图')}</div>`} />`
+    : html`<div class="st-pic is-none">${t('无图')}</div>`;
 }
 
 /**
@@ -40,8 +42,10 @@ export function CardPreview({ target, version }) {
   const [e2, setE2] = useState(false);
   void version;
   if (target.kind === 'operator') {
-    const chess = data.list('chess').find((c) => c && c.charId === target.key && !!c.isGolden === e2)
-      || data.list('chess').find((c) => c && c.charId === target.key) || null;
+    const chess =
+      data.list('chess').find((c) => c && c.charId === target.key && !!c.isGolden === e2) ||
+      data.list('chess').find((c) => c && c.charId === target.key) ||
+      null;
     if (!chess) {
       // an operator without a shop chess (补位 / 自选): its pictures as they are
       return html`<div class="st-cards">
@@ -71,7 +75,10 @@ export function CardPreview({ target, version }) {
     </div>`;
   }
   const at = target.kind === 'enemy' ? ['enemies', target.key, 'icon'] : [...target.container, target.key];
-  const pat = target.kind === 'enemy' ? ['enemies', `${target.key}${PLUGIN_SUFFIX}`, 'icon'] : [...target.container, `${target.key}${PLUGIN_SUFFIX}`];
+  const pat =
+    target.kind === 'enemy'
+      ? ['enemies', `${target.key}${PLUGIN_SUFFIX}`, 'icon']
+      : [...target.container, `${target.key}${PLUGIN_SUFFIX}`];
   return html`<div class="st-cards">
     <${Pair} label=${t('图标')} testid="pair-icon" left=${html`<${Pic} src=${getPath(m, at)} />`} right=${html`<${Pic} src=${getPath(m, pat)} />`} />
   </div>`;

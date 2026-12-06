@@ -36,7 +36,7 @@ async function readClip(name, source) {
 
 async function install(source) {
   const names = Object.values(clips).flat();
-  const audio = await Promise.all(names.map(name => readClip(name, source)));
+  const audio = await Promise.all(names.map((name) => readClip(name, source)));
   const stagingDir = await mkdtemp(path.join(plugins, '_march-voices-'));
   const stage = path.join(stagingDir, id);
   const backup = path.join(stagingDir, 'previous');
@@ -45,18 +45,19 @@ async function install(source) {
     await cp(target, stage, { recursive: true });
     await mkdir(path.join(stage, 'voice'), { recursive: true });
     await Promise.all(names.map((name, i) => writeFile(path.join(stage, 'voice', name), audio[i])));
-    const voice = Object.fromEntries(Object.entries(clips)
-      .map(([slot, files]) => [slot, files.map(name => `voice/${name}`)]));
+    const voice = Object.fromEntries(
+      Object.entries(clips).map(([slot, files]) => [slot, files.map((name) => `voice/${name}`)]),
+    );
     const manifestPath = path.join(stage, 'plugin.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     const assets = manifest.assets;
-    const audioAssets = assets.audio ??= {};
+    const audioAssets = (assets.audio ??= {});
     (audioAssets.voice ??= {})[charId] = voice;
     if (audioAssets.sfx?.units?.[charId]) delete audioAssets.sfx.units[charId].die;
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     const dataDir = path.join(root, 'data');
     const packed = packPlugin(stage, { dataDir, vanilla: readVanillaAssets(dataDir), where: `plugins/${id}/` });
-    const issues = [packed.build, packed.check].flatMap(result => result?.issues ?? []);
+    const issues = [packed.build, packed.check].flatMap((result) => result?.issues ?? []);
     if (!packed.wrote || issues.length) throw new Error(JSON.stringify(issues));
     await rename(target, backup);
     try {
@@ -66,15 +67,19 @@ async function install(source) {
       await rename(backup, target);
       throw error;
     }
-    const old = await lstat(legacy).catch(error => {
+    const old = await lstat(legacy).catch((error) => {
       if (error.code !== 'ENOENT') throw error;
     });
     if (old) await rename(legacy, path.join(stagingDir, 'previous-voice-addon'));
   } finally {
     // Preserve a backup if the installation succeeded or restoring the original failed.
-    if (!installed && !await lstat(backup).catch(error => {
-      if (error.code !== 'ENOENT') throw error;
-    })) await rm(stagingDir, { recursive: true, force: true });
+    if (
+      !installed &&
+      !(await lstat(backup).catch((error) => {
+        if (error.code !== 'ENOENT') throw error;
+      }))
+    )
+      await rm(stagingDir, { recursive: true, force: true });
   }
   console.log(`Installed voices into ${id}. Reload the plugin in the room and select Chinese voice. Backup: ${backup}`);
 }

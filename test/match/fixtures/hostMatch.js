@@ -25,20 +25,32 @@ export class Match extends StubMatch {
       const d = getData();
       const modes = Object.keys(d.config?.modes || {});
       const seat = (this.opts.seats || []).find((x) => x.playerId === playerId) || {};
-      this.sendFn(playerId, { t: 'm.toast', kind: 'info', text: `probe;cs=${this.opts.cs || ''};requireCs=${this.opts.requireCs === true};modeId=${this.opts.modeId};`
-        + `bond=${d.bonds?.deputShip?.bb?.base_def};plugin-modes=${modes.filter((m) => m.startsWith('mode_x_')).join(',')};ops=${JSON.stringify(seat.ops || null)};`
-        + `times-cap=${bbCap('times')}` });
+      this.sendFn(playerId, {
+        t: 'm.toast',
+        kind: 'info',
+        text:
+          `probe;cs=${this.opts.cs || ''};requireCs=${this.opts.requireCs === true};modeId=${this.opts.modeId};` +
+          `bond=${d.bonds?.deputShip?.bb?.base_def};plugin-modes=${modes.filter((m) => m.startsWith('mode_x_')).join(',')};ops=${JSON.stringify(seat.ops || null)};` +
+          `times-cap=${bbCap('times')}`,
+      });
       return { ok: true };
     }
     if (msg && msg.t === 'g.emote' && msg.id === EMOTES[1]) {
-      for (;;) { /* the plugin's code never returns: no answer, no heartbeat */ }
+      for (;;) {
+        /* the plugin's code never returns: no answer, no heartbeat */
+      }
     }
     if (msg && msg.t === 'g.emote' && msg.id === EMOTES[2]) {
-      setTimeout(() => { throw new Error('a plugin crashed its worker'); }, 0);
+      setTimeout(() => {
+        throw new Error('a plugin crashed its worker');
+      }, 0);
       return { ok: true };
     }
     if (msg && msg.t === 'g.emote' && msg.id === EMOTES[3]) {
-      setTimeout(() => { const keep = []; for (;;) keep.push(new Array(1e6).fill(keep.length)); }, 0);
+      setTimeout(() => {
+        const keep = [];
+        for (;;) keep.push(new Array(1e6).fill(keep.length));
+      }, 0);
       return { ok: true };
     }
     return super.handle(playerId, msg);

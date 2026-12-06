@@ -4,7 +4,13 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { assetCoverage } from '../tools/assets/coverage.mjs';
-import { addManifestEntries, presentationUnion, versionAssetData, versionAssetJobs, versionAudioData } from '../tools/assets/versions.mjs';
+import {
+  addManifestEntries,
+  presentationUnion,
+  versionAssetData,
+  versionAssetJobs,
+  versionAudioData,
+} from '../tools/assets/versions.mjs';
 import { localFxIndexPath } from '../tools/assets/cache.mjs';
 import { VERSIONS } from '../shared/versions.js';
 import { loadProfile, pinnedShaOf } from '../tools/versions/profiles.mjs';
@@ -17,36 +23,53 @@ const assets = JSON.parse(readFileSync(path.join(root, 'data/assets.json'), 'utf
 test('every official version declares comparable pictures, models, clips, icons and scenes without installed art', () => {
   const result = assetCoverage({ root, local: { groups: {} } });
   assert.equal(result.versions.length, VERSIONS.length);
-  assert.deepEqual(result.missing.filter((r) => r.version !== 'act3autochess@V3_1'), []);
+  assert.deepEqual(
+    result.missing.filter((r) => r.version !== 'act3autochess@V3_1'),
+    [],
+  );
   // The updated client has an effect-only cocoon without an icon and dynamic boards without baked scene art.
-  assert.deepEqual(result.missing.filter((r) => r.version === 'act3autochess@V3_1').map((r) => [r.id, r.missing]), [
-    ['enemy_9036_acweb', ['icon']],
-    ...['01', '02', '03', '04', '05', '06', '09', '10', '11', '12'].map((n) => [`act3autochess_m${n}`, ['scene']]),
-  ]);
+  assert.deepEqual(
+    result.missing.filter((r) => r.version === 'act3autochess@V3_1').map((r) => [r.id, r.missing]),
+    [
+      ['enemy_9036_acweb', ['icon']],
+      ...['01', '02', '03', '04', '05', '06', '09', '10', '11', '12'].map((n) => [`act3autochess_m${n}`, ['scene']]),
+    ],
+  );
 });
 
 test('coverage fails for missing earlier-version pictures, model, skill icon, enemy and strategy art', () => {
   for (const [kind, id, field] of [
-    ['chars', 'char_198_blackd', 'avatar'], ['chars', 'char_198_blackd', 'portraitE2'],
-    ['chars', 'char_198_blackd', 'spine'], ['skills', 'skchr_blackd_2'],
-    ['enemies', 'enemy_1254_lypa'], ['bands', 'band_zumama'],
+    ['chars', 'char_198_blackd', 'avatar'],
+    ['chars', 'char_198_blackd', 'portraitE2'],
+    ['chars', 'char_198_blackd', 'spine'],
+    ['skills', 'skchr_blackd_2'],
+    ['enemies', 'enemy_1254_lypa'],
+    ['bands', 'band_zumama'],
   ]) {
     const broken = structuredClone(assets);
     if (field) delete broken[kind][id][field];
     else delete broken[kind][id];
     const result = assetCoverage({ root, assets: broken, local: { groups: {} } });
-    assert.ok(result.missing.some((r) => r.version === 'act1autochess'), `${kind}.${id}.${field}`);
+    assert.ok(
+      result.missing.some((r) => r.version === 'act1autochess'),
+      `${kind}.${id}.${field}`,
+    );
     assert.equal(result.versions[0].missing, 0, 'the default roster alone would not detect this regression');
   }
 });
 
 test('presentation union retains the operators behind reused chess ids and their skills', () => {
-  const sets = versionAssetData(root), all = presentationUnion(sets);
+  const sets = versionAssetData(root),
+    all = presentationUnion(sets);
   assert.equal(Object.keys(all.operators).length, 269);
   assert.ok(all.operators.char_198_blackd.skills.some((s) => s.skillId === 'skchr_blackd_2'));
   assert.ok(all.enemies.enemy_1254_lypa);
   assert.ok(all.bands.band_zumama);
-  assert.equal(Object.keys(all.tokens).length, 62, 'including enemy/char-backed summons and the two regulation summons');
+  assert.equal(
+    Object.keys(all.tokens).length,
+    62,
+    'including enemy/char-backed summons and the two regulation summons',
+  );
 });
 
 test('regulation art uses the actual default patch skin, one-facing robot and boss prefab references', () => {
@@ -66,7 +89,8 @@ test('regulation enemy timing uses committed local model clips', () => {
   const sets = versionAssetData(root);
   const regulation = sets.find((s) => s.version.family === 'regulation');
   for (const id of ['enemy_9029_acfnc_2', 'enemy_9037_aceel_2']) {
-    const model = assets.enemies[id].spineLocal, clip = model.anims.attack.loop;
+    const model = assets.enemies[id].spineLocal,
+      clip = model.anims.attack.loop;
     assert.equal(regulation.enemies[id].attackAnim.clip, clip);
     assert.equal(regulation.enemies[id].attackAnim.dur, model.animations[clip]);
   }
@@ -74,8 +98,17 @@ test('regulation enemy timing uses committed local model clips', () => {
 
 test('version gap planning includes missing summons and preserves the official mixed-case bond sprite name', (t) => {
   const f = fxFixture(t);
-  const tables = { chess: {}, backups: {}, tokens: { token_10018_robrta_mach: {} }, enemies: {},
-    items: {}, bands: {}, bonds: { ursusShip: { iconId: 'icon_ursusShip' } }, bosses: {}, stages: {} };
+  const tables = {
+    chess: {},
+    backups: {},
+    tokens: { token_10018_robrta_mach: {} },
+    enemies: {},
+    items: {},
+    bands: {},
+    bonds: { ursusShip: { iconId: 'icon_ursusShip' } },
+    bosses: {},
+    stages: {},
+  };
   for (const [name, value] of Object.entries(tables)) f.put(`data/${name}.json`, value);
   f.put('data/assets.json', { chars: {}, enemies: {}, tokens: {} });
   const jobs = versionAssetJobs(f.root);
@@ -94,13 +127,18 @@ test('asset tools follow the manifest-selected immutable FX index and retain the
 });
 
 test('pinned season audio adds new bank names without replacing legacy banks or requiring network access', async (t) => {
-  const f = fxFixture(t), base = { soundFXBanks: [{ name: 'shared', sounds: ['keep'] }],
-    bgmBanks: [], bankAlias: { shared: 'keep' } };
+  const f = fxFixture(t),
+    base = { soundFXBanks: [{ name: 'shared', sounds: ['keep'] }], bgmBanks: [], bankAlias: { shared: 'keep' } };
   const { entry, profile } = await loadProfile('act3autochess@V3_1');
   const tag = sourceOfProfile(profile).cacheTag(pinnedShaOf(profile, 'excel/audio_data.json'));
-  f.put(`.cache/gamedata@${tag}/excel/audio_data.json`, { soundFXBanks: [
-    { name: 'shared', sounds: ['replace'] }, { name: 'new', sounds: [] },
-  ], bgmBanks: [], bankAlias: { shared: 'replace', added: 'new' } });
+  f.put(`.cache/gamedata@${tag}/excel/audio_data.json`, {
+    soundFXBanks: [
+      { name: 'shared', sounds: ['replace'] },
+      { name: 'new', sounds: [] },
+    ],
+    bgmBanks: [],
+    bankAlias: { shared: 'replace', added: 'new' },
+  });
   assert.deepEqual(versionAudioData(f.root, base), base, 'an uninstalled season is not planned');
   f.put(`data/${entry.dir}chess.json`, {});
   const merged = versionAudioData(f.root, base);
@@ -111,7 +149,9 @@ test('pinned season audio adds new bank names without replacing legacy banks or 
 
 test('add-only keeps existing nested values, arrays and null while admitting new identities', () => {
   const old = { chars: { old: { avatar: '/old.png', events: ['a'], optional: null } }, audio: { hit: '/hit.mp3' } };
-  const next = { chars: { old: { avatar: '/new.png', events: ['b'], optional: 'new' }, added: { avatar: '/added.png' } } };
+  const next = {
+    chars: { old: { avatar: '/new.png', events: ['b'], optional: 'new' }, added: { avatar: '/added.png' } },
+  };
   assert.deepEqual(addManifestEntries(old, next), { ...old, chars: { ...old.chars, added: next.chars.added } });
   assert.deepEqual(old.chars.old.events, ['a']);
 });
@@ -119,17 +159,31 @@ test('add-only keeps existing nested values, arrays and null while admitting new
 test('fx discovery includes each season even when their chess ids collide', (t) => {
   const f = fxFixture(t);
   f.put('data/chess.json', { shared: { charId: 'char_9001_current', skills: [{ skillId: 'sk_current' }] } });
-  f.put('data/versions/earlier/chess.json', { shared: { charId: 'char_9002_earlier', skills: [{ skillId: 'sk_earlier' }] } });
+  f.put('data/versions/earlier/chess.json', {
+    shared: { charId: 'char_9002_earlier', skills: [{ skillId: 'sk_earlier' }] },
+  });
   f.put('.cache/gamedata/excel/character_table.json', {
     char_9001_current: { skills: [{ skillId: 'sk_shared[3]' }] },
     char_9002_earlier: { skills: [{ skillId: 'sk_shared[3]', overridePrefabKey: 'skchr_earlier_1' }] },
   });
-  const r = spawnSync('python3', ['-B', '-c', `import sys,json\nsys.path.insert(0,${JSON.stringify(path.join(root, 'tools/local-extract'))})\nimport fx\nprint(json.dumps(fx.game_data(${JSON.stringify(f.root)})))`], { encoding: 'utf8' });
+  const r = spawnSync(
+    'python3',
+    [
+      '-B',
+      '-c',
+      `import sys,json\nsys.path.insert(0,${JSON.stringify(path.join(root, 'tools/local-extract'))})\nimport fx\nprint(json.dumps(fx.game_data(${JSON.stringify(f.root)})))`,
+    ],
+    { encoding: 'utf8' },
+  );
   assert.equal(r.status, 0, r.stderr);
   const gd = JSON.parse(r.stdout);
   assert.deepEqual(gd.chars, ['char_9001_current', 'char_9002_earlier']);
   assert.deepEqual(gd.skills.char_9002_earlier, ['sk_earlier']);
-  assert.deepEqual(gd.skillOverrides, { char_9002_earlier: { sk_shared: 'skchr_earlier_1' } }, 'official art overrides stay scoped to their operator');
+  assert.deepEqual(
+    gd.skillOverrides,
+    { char_9002_earlier: { sk_shared: 'skchr_earlier_1' } },
+    'official art overrides stay scoped to their operator',
+  );
 });
 
 test('add-only FX extraction retains shared metadata and old files while crawling only new units', (t) => {

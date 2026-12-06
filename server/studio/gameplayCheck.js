@@ -13,7 +13,12 @@ import { readPluginFolder, readOffers } from '../plugins/registry.js';
 import { readPluginManifest } from '../../shared/plugins/manifest.js';
 import { readContentData } from '../plugins/contentData.js';
 
-const finding = p => ({ code: p.code, path: p.params?.where || p.file || p.at?.join('.') || '', message: p.text, params: p.params });
+const finding = (p) => ({
+  code: p.code,
+  path: p.params?.where || p.file || p.at?.join('.') || '',
+  message: p.text,
+  params: p.params,
+});
 
 function contentForCheck(dir, raw, checked, problems, strict) {
   if (checked?.class === 'content') return checked;
@@ -24,11 +29,18 @@ function contentForCheck(dir, raw, checked, problems, strict) {
   if (!manifest) return null; // The ordinary checker reports broken manifests.
   const data = readContentData(dir, manifest);
   // Content-reader I/O/JSON failures name the folder; keep the location stable across live/candidate roots.
-  problems.push(...data.problems.map(p => ({ ...p, path: p.path === dir ? 'content' : p.path })));
+  problems.push(...data.problems.map((p) => ({ ...p, path: p.path === dir ? 'content' : p.path })));
   if (!data.content) return null; // Malformed documents are findings, never passed to the composer.
   const offers = readOffers(manifest, data.content);
-  problems.push(...offers.issues.filter(p => strict || p.level === 'problem').map(finding));
-  return { id: manifest.id, class: 'content', status: 'loaded', manifest, content: data.content, offers: offers.offers };
+  problems.push(...offers.issues.filter((p) => strict || p.level === 'problem').map(finding));
+  return {
+    id: manifest.id,
+    class: 'content',
+    status: 'loaded',
+    manifest,
+    content: data.content,
+    offers: offers.offers,
+  };
 }
 
 export function checkGameplayDraft(id, made, { dataDir = DATA_DIR, pluginsDir = null, strict = false } = {}) {
@@ -40,14 +52,23 @@ export function checkGameplayDraft(id, made, { dataDir = DATA_DIR, pluginsDir = 
     writeTrialDraftFile(dir, 'plugin.json', JSON.stringify(made.manifest));
     for (const [rel, text] of Object.entries(made.files)) writeTrialDraftFile(dir, rel, text);
     return checkGameplayFolder(dir, { dataDir, pluginsDir, strict, made });
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
-export function checkGameplayFolder(dir, { dataDir = DATA_DIR, pluginsDir = null, strict = true, updateLock = true, made = null, enforceLimits = false } = {}) {
+export function checkGameplayFolder(
+  dir,
+  { dataDir = DATA_DIR, pluginsDir = null, strict = true, updateLock = true, made = null, enforceLimits = false } = {},
+) {
   const id = path.basename(dir);
   let modelProblems = [];
   let manifest = {};
-  try { manifest = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8')); } catch { /* the checker reports malformed manifests */ }
+  try {
+    manifest = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
+  } catch {
+    /* the checker reports malformed manifests */
+  }
   const available = stageAuthorDependencies(path.dirname(dir), id, manifest, { dataDir, pluginsDir });
   if (strict) {
     // The packer's skeleton/atlas readers validate new media and rebuild clip metadata before strict checking.
@@ -57,26 +78,36 @@ export function checkGameplayFolder(dir, { dataDir = DATA_DIR, pluginsDir = null
       const bytes = Buffer.from(JSON.stringify(model.lock, null, 2) + '\n');
       const old = path.join(dir, 'plugin.lock.json');
       if (!fs.existsSync(old) || !fs.readFileSync(old).equals(bytes))
-        createPluginFiles(path.dirname(dir)).write(id, 'plugin.lock.json', bytes, { generated: true, aggregate: false });
+        createPluginFiles(path.dirname(dir)).write(id, 'plugin.lock.json', bytes, {
+          generated: true,
+          aggregate: false,
+        });
       if (made) made.files['plugin.lock.json'] = bytes;
     }
   }
   if (enforceLimits) candidateLimits({ dir });
   const check = checkPluginFolder(dir, undefined, { dataDir });
-  const problems = [...modelProblems, ...check.issues].filter(p => strict || p.level === 'problem').map(finding);
+  const problems = [...modelProblems, ...check.issues].filter((p) => strict || p.level === 'problem').map(finding);
   const content = contentForCheck(dir, manifest, check.plugin, problems, strict);
   if (content) {
-    const registry = { contentDirs: { dataDir }, plugin: key => key === id ? content : available.get(key) };
+    const registry = { contentDirs: { dataDir }, plugin: (key) => (key === id ? content : available.get(key)) };
     // The folder checker already composes a trait plugin that has no other problem (pack.js): a finding both
     // compositions report is one finding, or a repair upload would count its second copy as new. Each of the checker's
     // findings excuses one identical copy; repeated findings of other kinds keep their count.
-    const key = p => JSON.stringify([p.code, p.path || p.params?.where || p.file || p.at?.join('.') || '', p.message ?? p.text ?? p.params?.detail ?? '']);
+    const key = (p) =>
+      JSON.stringify([
+        p.code,
+        p.path || p.params?.where || p.file || p.at?.join('.') || '',
+        p.message ?? p.text ?? p.params?.detail ?? '',
+      ]);
     const reported = new Map();
     for (const p of problems) reported.set(key(p), (reported.get(key(p)) || 0) + 1);
-    for (const version of content.manifest.versions ?? [DEFAULT_VERSION]) for (const p of buildContentSet({ registry, ids: [id], version, checkDataOnly: true }).problems) {
-      const n = reported.get(key(p)) || 0;
-      if (n) reported.set(key(p), n - 1); else problems.push(p);
-    }
+    for (const version of content.manifest.versions ?? [DEFAULT_VERSION])
+      for (const p of buildContentSet({ registry, ids: [id], version, checkDataOnly: true }).problems) {
+        const n = reported.get(key(p)) || 0;
+        if (n) reported.set(key(p), n - 1);
+        else problems.push(p);
+      }
   }
   return { ok: !problems.length, problems, warnings: check.warnings };
 }
@@ -86,20 +117,24 @@ export function stageAuthorDependencies(tmp, id, manifest, { dataDir, pluginsDir
   // Link regular dependency files after refusing links in their source; never evaluate author scripts.
   const available = new Map();
   if (pluginsDir) {
-    const source = createPluginFiles(pluginsDir), queue = [manifest], seen = new Set([id]);
-    for (let i = 0; i < queue.length && i < 256; i++) for (const dep of Object.keys(queue[i]?.requires || {})) {
-      if (seen.has(dep)) continue;
-      if (seen.size >= 256) throw new StudioError('PLUGIN_STUDIO_SIZE', 413);
-      seen.add(dep);
-      if (!source.ids().includes(dep)) continue;
-      const target = path.join(tmp, dep);
-      if (!fs.existsSync(target)) { fs.mkdirSync(target);
-        for (const f of inventory(source.root(dep))) linkFile(f.abs, path.join(target, f.rel));
+    const source = createPluginFiles(pluginsDir),
+      queue = [manifest],
+      seen = new Set([id]);
+    for (let i = 0; i < queue.length && i < 256; i++)
+      for (const dep of Object.keys(queue[i]?.requires || {})) {
+        if (seen.has(dep)) continue;
+        if (seen.size >= 256) throw new StudioError('PLUGIN_STUDIO_SIZE', 413);
+        seen.add(dep);
+        if (!source.ids().includes(dep)) continue;
+        const target = path.join(tmp, dep);
+        if (!fs.existsSync(target)) {
+          fs.mkdirSync(target);
+          for (const f of inventory(source.root(dep))) linkFile(f.abs, path.join(target, f.rel));
+        }
+        const manifest = JSON.parse(fs.readFileSync(path.join(target, 'plugin.json'), 'utf8'));
+        queue.push(manifest);
+        available.set(dep, readPluginFolder(target, { dataDir }).plugin);
       }
-      const manifest = JSON.parse(fs.readFileSync(path.join(target, 'plugin.json'), 'utf8'));
-      queue.push(manifest);
-      available.set(dep, readPluginFolder(target, { dataDir }).plugin);
-    }
   }
   return available;
 }

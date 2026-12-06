@@ -52,16 +52,32 @@ import * as garrisons from '../garrisons.js';
 const int = (v, d = 0) => Math.trunc(num(v, d));
 // [ASSUMED] DESIGN §32.5: bb.count grant and slot loops share the official `count` cap. Read at call time.
 const timesOf = (v, d = 1) => Math.min(bbCap('count'), Math.max(1, int(v, d)));
-const list = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-const hasBond = (ctx, id, bond) => { const c = ctx.gd.chess(id); return !!(c && Array.isArray(c.bonds) && c.bonds.includes(bond)); };
-const isNormalChess = (ctx, id) => { const c = ctx.gd.chess(id); return !!(c && !c.isGolden); };
+const list = (s) =>
+  String(s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+const hasBond = (ctx, id, bond) => {
+  const c = ctx.gd.chess(id);
+  return !!(c && Array.isArray(c.bonds) && c.bonds.includes(bond));
+};
+const isNormalChess = (ctx, id) => {
+  const c = ctx.gd.chess(id);
+  return !!(c && !c.isGolden);
+};
 
 /** Per-round counter: reset lazily when the round changes. */
 function roundCounter(ctx, key) {
-  if (ctx.counter(`${key}:r`) !== ctx.round) { ctx.setCounter(`${key}:r`, ctx.round); ctx.setCounter(key, 0); }
+  if (ctx.counter(`${key}:r`) !== ctx.round) {
+    ctx.setCounter(`${key}:r`, ctx.round);
+    ctx.setCounter(key, 0);
+  }
   return ctx.counter(key);
 }
-const bumpRound = (ctx, key, n = 1) => { roundCounter(ctx, key); return ctx.incCounter(key, n); };
+const bumpRound = (ctx, key, n = 1) => {
+  roundCounter(ctx, key);
+  return ctx.incCounter(key, n);
+};
 
 /** Grant a chess or an item by id. */
 function grant(ctx, id, opts = {}) {
@@ -71,7 +87,11 @@ function grant(ctx, id, opts = {}) {
 }
 
 /** Indices of unsold chess slots of the shop. */
-const chessSlots = (ctx) => ctx.shopSlots().map((s, i) => (s && s.kind === 'chess' && !s.sold ? i : -1)).filter((i) => i >= 0);
+const chessSlots = (ctx) =>
+  ctx
+    .shopSlots()
+    .map((s, i) => (s && s.kind === 'chess' && !s.sold ? i : -1))
+    .filter((i) => i >= 0);
 
 /** Up to `n` distinct item ids of an equip pool. */
 function rollItems(ctx, poolId, n, exclude = []) {
@@ -96,7 +116,10 @@ function rollItems(ctx, poolId, n, exclude = []) {
 
 /** Random chess of `bond`, tier ≤ shop level (fallback: any tier when `anyTier`). */
 function rollBond(ctx, bond, { anyTier = false } = {}) {
-  return ctx.rollChess({ bond, maxTier: Math.max(1, ctx.shopLevel()) }) || (anyTier ? ctx.rollChess({ bond, maxTier: 6 }) : null);
+  return (
+    ctx.rollChess({ bond, maxTier: Math.max(1, ctx.shopLevel()) }) ||
+    (anyTier ? ctx.rollChess({ bond, maxTier: 6 }) : null)
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -117,7 +140,8 @@ K.prep_finish_char_bond_add_layer = (ps) => ({
     }
     for (const t of [...byTier.keys()].sort((a, b) => a - b)) {
       const p = ctx.rng.pick(byTier.get(t));
-      for (const b of metaBonds(ctx, p)) ctx.addLayers(b, n, { requireActive: ctx.data?.config?.version?.family === 'regulation', reason: 'band' });
+      for (const b of metaBonds(ctx, p))
+        ctx.addLayers(b, n, { requireActive: ctx.data?.config?.version?.family === 'regulation', reason: 'band' });
     }
   },
 });
@@ -201,7 +225,8 @@ K.band_coin_cost_gain_random_char_by_shop_level = (ps) => ({
     let acc = ctx.incCounter('band:kirara:acc', ev.amount);
     let guard = 0;
     const limit = burstLimit(10000); // [ASSUMED] one spend cannot grant more than this many shop rolls
-    while (acc >= step && guard++ < limit) { // loop-cap: coin_cnt
+    while (acc >= step && guard++ < limit) {
+      // loop-cap: coin_cnt
       acc = ctx.incCounter('band:kirara:acc', -step);
       for (let k = 0; k < timesOf(p.count, 1); k++) {
         const id = ctx.rollChess({ maxTier: Math.max(1, ctx.shopLevel()) });
@@ -238,7 +263,8 @@ K.up_shop_next_refresh_must_present_bond_char = (ps) => ({
 K.gain_bond_char_per_round = (ps) => ({
   onRoundStart(ctx) {
     const p = ps[0];
-    const r0 = int(p.round, 1), every = Math.max(1, int(p.preround, 1));
+    const r0 = int(p.round, 1),
+      every = Math.max(1, int(p.preround, 1));
     if (ctx.round < r0 || (ctx.round - r0) % every !== 0) return;
     for (let k = 0; k < timesOf(p.count, 1); k++) {
       const id = rollBond(ctx, p.bond, { anyTier: ctx.data?.config?.version?.family !== 'regulation' });
@@ -281,7 +307,9 @@ K.round_start_bond_check_gain_layer = (ps) => ({
   onRoundStart(ctx) {
     const p = ps[0];
     if (ctx.round !== int(p.round, -1)) return;
-    const active = Object.entries(ctx.bonds()).filter(([, b]) => b && b.active).map(([id]) => id);
+    const active = Object.entries(ctx.bonds())
+      .filter(([, b]) => b && b.active)
+      .map(([id]) => id);
     const n = active.length === int(p.factioncount, 1) ? int(p.count1, 0) : int(p.count2, 0);
     for (const b of active) {
       if (ctx.gd.bond(b)?.noStack) continue;
@@ -309,7 +337,8 @@ K.up_shop_add_special_goods = (ps, bandId) => ({
 K.coin_carry_over = (ps) => ({
   onIncome(ctx, ev) {
     const p = ps[0];
-    const cap = int(p.capital, 0), left = ctx.funds();
+    const cap = int(p.capital, 0),
+      left = ctx.funds();
     if (cap <= 0 || left < cap) return;
     const bonus = Math.min(int(p.max, Infinity), Math.floor(left / cap) * int(p.interest, 0));
     if (bonus > 0) ev.income = int(ev.income, 0) + bonus;
@@ -320,11 +349,14 @@ K.round_start_activate_char_chess_effect_in_board = (ps) => ({
   onRoundStart(ctx) {
     const p = ps[0];
     const event = p.event_type || 'SERVER_GAIN';
-    const cands = ctx.board().filter((v) => v && v.kind === 'chess' && ctx.garrisonsOf(v.uid).some((g) => g.eventType === event));
+    const cands = ctx
+      .board()
+      .filter((v) => v && v.kind === 'chess' && ctx.garrisonsOf(v.uid).some((g) => g.eventType === event));
     if (!cands.length) return;
-    cands.sort((a, b) => (b.col - a.col) || (a.row - b.row));
+    cands.sort((a, b) => b.col - a.col || a.row - b.row);
     for (const v of cands.slice(0, timesOf(p.count, 1))) {
-      if (event === 'SERVER_GAIN' && typeof garrisons.triggerGainEffects === 'function') garrisons.triggerGainEffects(ctx, v);
+      if (event === 'SERVER_GAIN' && typeof garrisons.triggerGainEffects === 'function')
+        garrisons.triggerGainEffects(ctx, v);
       else ctx.triggerGarrisons(v.uid, event);
     }
   },
@@ -365,7 +397,8 @@ K.round_start_gain_coin_by_bond_char_chess_buy = (ps) => ({
   onBuy(ctx, ev) {
     const p = ps[0];
     if (ev.kind !== 'chess' || !hasBond(ctx, ev.slot.id, p.bond)) return;
-    const n = int(p.count, 1), max = int(p.max_count, Infinity);
+    const n = int(p.count, 1),
+      max = int(p.max_count, Infinity);
     const used = roundCounter(ctx, 'band:mlynar');
     const add = Math.min(n, max - used);
     if (add <= 0) return;
@@ -379,8 +412,10 @@ K.refresh_shop_count_gain_coin_bond_char_chess = (ps) => ({
     const p = ps[0];
     const every = int(p.refresh_count, 0);
     if (every <= 0) return;
-    const refreshes = ctx.data?.config?.version?.family === 'regulation'
-      ? ctx.roundStats().refreshes : ctx.incCounter('band:chiave:refreshes', 1);
+    const refreshes =
+      ctx.data?.config?.version?.family === 'regulation'
+        ? ctx.roundStats().refreshes
+        : ctx.incCounter('band:chiave:refreshes', 1);
     if (refreshes % every !== 0) return;
     if (roundCounter(ctx, 'band:chiave') >= int(p.max_count, Infinity)) return;
     const id = rollBond(ctx, p.bond);
@@ -467,7 +502,8 @@ const notOwn = (s) => !s || s.tag === 'bounty' || s.tag === 'duck';
 export function duckPicks(gd, rng, base, p, { routes = null, side = null, leader = false, typeRng = rng } = {}) {
   const ducks = list(p.enemylist).filter((k) => gd.enemy(k));
   if (!ducks.length || !Array.isArray(base)) return [];
-  const lo = Math.max(0, int(p.min, 0)), hi = Math.max(lo, int(p.max, lo));
+  const lo = Math.max(0, int(p.min, 0)),
+    hi = Math.max(lo, int(p.max, lo));
   const want = lo + rng.int(hi - lo + 1);
   if (want <= 0) return [];
   const half = side === 'L' || side === 'R';
@@ -496,15 +532,25 @@ export function duckPicks(gd, rng, base, p, { routes = null, side = null, leader
     for (let k = 0; k < cnt; k++) flat.push({ i, action, k: k0 + k, t: num(s.time, 0) + k * num(s.interval, 0) });
   }
   flat.sort((a, b) => a.t - b.t || a.i - b.i || a.k - b.k);
-  const w0 = num(p.minweight, 0), w1 = num(p.maxweight, 1);
+  const w0 = num(p.minweight, 0),
+    w1 = num(p.maxweight, 1);
   const n = flat.length;
   const ok = flat.filter((f, j) => {
     const s = base[f.i];
     const e = gd.enemy(s.enemyKey);
     const frac = n > 1 ? j / (n - 1) : 0;
     const route = Array.isArray(routes) ? routes[s.routeIndex] : null;
-    return !s.tag && s.countInTotal !== false && e && e.rank !== 'BOSS' && !e.notCountInTotal && e.stats?.motion !== 'FLY'
-      && frac >= w0 - 1e-9 && frac <= w1 + 1e-9 && gateOf(route?.start, leader) === 'lower';
+    return (
+      !s.tag &&
+      s.countInTotal !== false &&
+      e &&
+      e.rank !== 'BOSS' &&
+      !e.notCountInTotal &&
+      e.stats?.motion !== 'FLY' &&
+      frac >= w0 - 1e-9 &&
+      frac <= w1 + 1e-9 &&
+      gateOf(route?.start, leader) === 'lower'
+    );
   });
   const picked = rng.shuffle(ok).slice(0, want);
   if (!picked.length) return [];
@@ -520,24 +566,42 @@ export function duckPicks(gd, rng, base, p, { routes = null, side = null, leader
 export function applyDuckPicks(spawns, picks, ownerPlayerId) {
   if (!Array.isArray(spawns) || !picks.length) return [];
   const byAction = new Map();
-  for (const pk of picks) { if (!byAction.has(pk.action)) byAction.set(pk.action, new Map()); byAction.get(pk.action).set(pk.k, pk.enemyKey); }
+  for (const pk of picks) {
+    if (!byAction.has(pk.action)) byAction.set(pk.action, new Map());
+    byAction.get(pk.action).set(pk.k, pk.enemyKey);
+  }
   const seen = new Map();
   const out = [];
   const next = [];
   let pos = -1;
   for (const s of spawns) {
-    if (notOwn(s)) { if (s) next.push(s); continue; }
+    if (notOwn(s)) {
+      if (s) next.push(s);
+      continue;
+    }
     pos++;
     const action = unitAction(s, pos);
     const cnt = Math.max(1, int(s.count, 1));
     const k0 = seen.get(action) ?? 0;
     seen.set(action, k0 + cnt);
     const ks = byAction.get(action);
-    if (!ks || ![...ks.keys()].some((k) => k >= k0 && k < k0 + cnt)) { next.push(s); continue; }
-    const one = (j) => ({ ...s, mods: s.mods ? { ...s.mods } : undefined, count: 1, interval: 0, time: num(s.time, 0) + j * num(s.interval, 0) });
+    if (!ks || ![...ks.keys()].some((k) => k >= k0 && k < k0 + cnt)) {
+      next.push(s);
+      continue;
+    }
+    const one = (j) => ({
+      ...s,
+      mods: s.mods ? { ...s.mods } : undefined,
+      count: 1,
+      interval: 0,
+      time: num(s.time, 0) + j * num(s.interval, 0),
+    });
     for (let j = 0; j < cnt; j++) {
       const key = ks.get(k0 + j);
-      if (key == null) { next.push(one(j)); continue; } // the unreplaced copies of a multi-count spec, at their own times
+      if (key == null) {
+        next.push(one(j));
+        continue;
+      } // the unreplaced copies of a multi-count spec, at their own times
       const d = { ...one(j), enemyKey: key, tag: 'duck', bounty: { coins: DUCK_COINS, ownerPlayerId } };
       if (d.mods) delete d.mods.slot;
       out.push(d);
@@ -552,16 +616,27 @@ export function applyDuckPicks(spawns, picks, ownerPlayerId) {
  * Rewrite `spawns` in place (exported for tests): draw the swaps from `base` (default: `spawns` without its bounty
  * units) with `rng` (default ctx.rng) and apply them. Returns the replaced spawn specs.
  */
-export function duckReplace(ctx, spawns, p, ownerPlayerId, { routes = null, side = null, leader = false, base = null, rng = ctx.rng, typeRng = rng } = {}) {
+export function duckReplace(
+  ctx,
+  spawns,
+  p,
+  ownerPlayerId,
+  { routes = null, side = null, leader = false, base = null, rng = ctx.rng, typeRng = rng } = {},
+) {
   if (!Array.isArray(spawns)) return [];
-  const picks = duckPicks(ctx.gd, rng, Array.isArray(base) ? base : spawns.filter((s) => !notOwn(s)), p, { routes, side, leader, typeRng });
+  const picks = duckPicks(ctx.gd, rng, Array.isArray(base) ? base : spawns.filter((s) => !notOwn(s)), p, {
+    routes,
+    side,
+    leader,
+    typeRng,
+  });
   return applyDuckPicks(spawns, picks, ownerPlayerId);
 }
 
 const duckGlobal = {
   onBattleStart(ctx, ev) {
     if (!ev || !DUCK_KINDS.has(ev.kind) || !Array.isArray(ev.spawns)) return;
-    const holder = [ctx, ...ctx.teammates()].find(t => duckParams(t.bandId(), t.commandEffectId));
+    const holder = [ctx, ...ctx.teammates()].find((t) => duckParams(t.bandId(), t.commandEffectId));
     if (!holder) return;
     const p = duckParams(holder.bandId(), holder.commandEffectId);
     if (!p || ctx.round < int(p.round, 1)) return;
@@ -571,7 +646,14 @@ const duckGlobal = {
     const seeded = typeof ctx.seedFor === 'function';
     const rng = seeded ? createRng(ctx.seedFor(`duck:${ctx.round}`)) : ctx.rng;
     const typeRng = seeded ? createRng(ctx.seedFor(`duck:${ctx.round}:${ctx.playerId}`)) : rng;
-    duckReplace(ctx, ev.spawns, p, ctx.playerId, { routes: ev.routes, side: ev.side, leader: ev.kind !== 'normal', base: ev.waveSpawns, rng, typeRng });
+    duckReplace(ctx, ev.spawns, p, ctx.playerId, {
+      routes: ev.routes,
+      side: ev.side,
+      leader: ev.kind !== 'normal',
+      base: ev.waveSpawns,
+      rng,
+      typeRng,
+    });
   },
 };
 
@@ -584,7 +666,12 @@ function merge(parts) {
     for (const [name, fn] of Object.entries(h)) {
       if (typeof fn !== 'function') continue;
       const prev = out[name];
-      out[name] = prev ? function merged(ctx, ev) { prev(ctx, ev); fn(ctx, ev); } : fn;
+      out[name] = prev
+        ? function merged(ctx, ev) {
+            prev(ctx, ev);
+            fn(ctx, ev);
+          }
+        : fn;
     }
   }
   return out;
@@ -613,7 +700,8 @@ export function registerMeta(registry) {
       for (const holder of [ctx, ...ctx.teammates()]) {
         for (const b of buffsOf(bandRecord(holder.bandId()))) {
           if (b.key !== 'auto_chess_change_map') continue;
-          for (const [alias, on] of Object.entries(b.p)) if (alias.startsWith('trap_') && alias.includes('#')) ctx.setDeviceActive(alias, !!on);
+          for (const [alias, on] of Object.entries(b.p))
+            if (alias.startsWith('trap_') && alias.includes('#')) ctx.setDeviceActive(alias, !!on);
         }
       }
     },

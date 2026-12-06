@@ -44,7 +44,11 @@ export function mediaUrl(url, origin = globalThis.location?.origin) {
   if (typeof url !== 'string' || !url) return url;
   let u;
   // No origin known (Node / tests): parse relative URLs against a placeholder, absolute ones are rejected below.
-  try { u = new URL(url, origin || 'http://localhost'); } catch { return url; }
+  try {
+    u = new URL(url, origin || 'http://localhost');
+  } catch {
+    return url;
+  }
   // Cross-origin (or absolute while the page origin is unknown) stays untouched: that host serves its own media.
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//');
   if (origin ? u.origin !== origin : absolute) return url;
@@ -54,7 +58,13 @@ export function mediaUrl(url, origin = globalThis.location?.origin) {
   if (pm) {
     const ext = PLUGIN_AUDIO_EXTS.find((e) => pm[1].endsWith(e));
     const stem = ext ? u.pathname.slice(0, -ext.length) : '';
-    if (!ext || /\.[A-Za-z0-9]+$/.test(stem) || stem.endsWith('/') || stem.split('/').some((x) => x === '.' || x === '..')) return url;
+    if (
+      !ext ||
+      /\.[A-Za-z0-9]+$/.test(stem) ||
+      stem.endsWith('/') ||
+      stem.split('/').some((x) => x === '.' || x === '..')
+    )
+      return url;
     return `${stem}${u.search}`;
   }
   const { hash, path: plain } = splitHashedPath(u.pathname);
@@ -62,7 +72,7 @@ export function mediaUrl(url, origin = globalThis.location?.origin) {
   if (!m) return url;
   let rest = m[1];
   const ext = AUDIO_EXTS.find((e) => rest.toLowerCase().endsWith(e));
-  if (!ext) return url;             // not a file we serve as audio (e.g. "x.mp3.bak") — leave it alone
+  if (!ext) return url; // not a file we serve as audio (e.g. "x.mp3.bak") — leave it alone
   rest = rest.slice(0, -ext.length);
   const segments = rest.split('/');
   if (!rest || segments.some((s) => !s || s === '.' || s === '..' || s.startsWith('.'))) return url;

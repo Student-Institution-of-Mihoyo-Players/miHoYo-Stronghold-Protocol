@@ -23,7 +23,18 @@
 
 import { RAW, joinUrl, safeName, urlBase, urlDir } from './sources.mjs';
 import { kindOf } from './formats.mjs';
-import { pickUnitSfx, assignSkillModeSfx, UI_SFX, BATTLE_SFX, resolveSpec, indexVoice, nativeVoiceDirs, VOICE_DIRS, VOICE_CUSTOM_DIR, VOICE_BATTLE_SLOTS } from './audio.mjs';
+import {
+  pickUnitSfx,
+  assignSkillModeSfx,
+  UI_SFX,
+  BATTLE_SFX,
+  resolveSpec,
+  indexVoice,
+  nativeVoiceDirs,
+  VOICE_DIRS,
+  VOICE_CUSTOM_DIR,
+  VOICE_BATTLE_SLOTS,
+} from './audio.mjs';
 import { literal } from './manifest.mjs';
 import { EMOTE_CATALOG } from '../../shared/constants.js';
 import { DEFAULT_VERSION } from '../../shared/versions.js';
@@ -98,40 +109,103 @@ export const GUIDE_PAGES = Object.freeze([
 export const UI_EXTRAS = (() => {
   const L = [];
   const mc = 'ui/autochess/[uc]autochessouter/modechoice/auto_chess_mode_choice_state/';
-  for (const m of ['normal', 'hard', 'abyss', 'funny']) L.push(['modeChoice', `${m}_rhodes_island`, `${mc}${m}_rhodes_island.png`]);
+  for (const m of ['normal', 'hard', 'abyss', 'funny'])
+    L.push(['modeChoice', `${m}_rhodes_island`, `${mc}${m}_rhodes_island.png`]);
   const br = 'ui/autochess/[uc]autochessouter/battleready/auto_chess_battle_ready_state/';
-  for (const k of ['bg_mountain1', 'bg_mountain2', 'bg_terrain', 'bg_ring', 'rhodes', 'rhodes_white', 'rhodes_outline']) L.push(['battleReady', k, `${br}${k}.png`]);
+  for (const k of ['bg_mountain1', 'bg_mountain2', 'bg_terrain', 'bg_ring', 'rhodes', 'rhodes_white', 'rhodes_outline'])
+    L.push(['battleReady', k, `${br}${k}.png`]);
   const bn = 'arts/ui/[uc]battlecommon/ui_battle_new/';
-  for (const k of ['btn_speed_1x', 'btn_speed_2x', 'btn_pause', 'slider_hp_back', 'slider_hp_fill', 'attack_range_attack', 'attack_range_stand']) L.push(['battleUi', k, `${bn}${k}.png`]);
+  for (const k of [
+    'btn_speed_1x',
+    'btn_speed_2x',
+    'btn_pause',
+    'slider_hp_back',
+    'slider_hp_fill',
+    'attack_range_attack',
+    'attack_range_stand',
+  ])
+    L.push(['battleUi', k, `${bn}${k}.png`]);
   L.push(['battleUi', 'boss_avatar_bg', `${bn}enemybossinfo/sprite_enemy_boss_avatar_bg.png`]);
   L.push(['battleUi', 'skill_ready', 'arts/ui/[uc]battlecommon/ui_battle/sprite_skill_ready.png']);
   L.push(['skillIcon', 'empty', 'arts/ui/[uc]charcommon/skills/empty_skill.png']);
   L.push(['skillIcon', 'empty_large', 'arts/ui/[uc]charcommon/skills/empty_skill_large.png']);
   L.push(['entry', 'season_logo_settle', 'activity/[uc]act2autochess/arts/seasonlogo/season_logo_settle_game.png']);
   const ec = 'ui/autochess/[uc]autochessbattle/effectchoose/';
-  for (const k of ['bg_circle', 'bg_grad', 'bottom', 'deco_glow_top', 'plus', 'square_1', 'square_2', 'square_fill_1', 'square_fill_2', 'tip_glow', 'tip_wait', 'title']) {
+  for (const k of [
+    'bg_circle',
+    'bg_grad',
+    'bottom',
+    'deco_glow_top',
+    'plus',
+    'square_1',
+    'square_2',
+    'square_fill_1',
+    'square_fill_2',
+    'tip_glow',
+    'tip_wait',
+    'title',
+  ]) {
     L.push(['effectChoose', k, `${ec}autochess_battle_effect_choose_panel/${k}.png`]);
   }
-  for (const k of ['bg_normal', 'bg_selected', 'btn_bg', 'btn_icon', 'select_frame', 'select_glow']) L.push(['effectChoose', `card_${k}`, `${ec}card_small_item/${k}.png`]);
-  for (const k of ['head_bg', 'head_outline']) L.push(['effectChoose', `avatar_${k}`, `${ec}card_avatar_item/${k}.png`]);
+  for (const k of ['bg_normal', 'bg_selected', 'btn_bg', 'btn_icon', 'select_frame', 'select_glow'])
+    L.push(['effectChoose', `card_${k}`, `${ec}card_small_item/${k}.png`]);
+  for (const k of ['head_bg', 'head_outline'])
+    L.push(['effectChoose', `avatar_${k}`, `${ec}card_avatar_item/${k}.png`]);
   const er = 'ui/autochess/[uc]autochessbattle/equipreplace/equip_replace_dialog/equip_replace_';
-  for (const k of ['bg', 'arrow_head', 'arrow_line', 'avatart_bg', 'avatart_frame', 'close', 'replace_icon', 'opiton_bg']) L.push(['equipReplace', k, `${er}${k}.png`]);
+  for (const k of [
+    'bg',
+    'arrow_head',
+    'arrow_line',
+    'avatart_bg',
+    'avatart_frame',
+    'close',
+    'replace_icon',
+    'opiton_bg',
+  ])
+    L.push(['equipReplace', k, `${er}${k}.png`]);
   const bd = 'ui/autochess/[uc]autochessbattle/hud/dialog/autochess_hud_bond_detail_dialog/';
-  for (const k of ['active_icon', 'active_stack_bg', 'arrow', 'detail_bg', 'matte_circle', 'title_char_icon']) L.push(['bondDetail', k, `${bd}${k}.png`]);
+  for (const k of ['active_icon', 'active_stack_bg', 'arrow', 'detail_bg', 'matte_circle', 'title_char_icon'])
+    L.push(['bondDetail', k, `${bd}${k}.png`]);
   const pr = 'ui/autochess/[uc]autochessbattle/prepready/';
-  for (const k of ['cancel_bg', 'cancel_icon', 'player_bg', 'player_frame', 'player_ready', 'ready_bg', 'ready_frame', 'ready_icon']) L.push(['prepReady', k, `${pr}panel_prep_ready/${k}.png`]);
+  for (const k of [
+    'cancel_bg',
+    'cancel_icon',
+    'player_bg',
+    'player_frame',
+    'player_ready',
+    'ready_bg',
+    'ready_frame',
+    'ready_icon',
+  ])
+    L.push(['prepReady', k, `${pr}panel_prep_ready/${k}.png`]);
   L.push(['prepReady', 'countdown_arrow', `${pr}countdown_arrow.png`]);
   const si = 'ui/autochess/[uc]autochessouter/stageinfo/auto_chess_stage_info_state/';
-  for (const k of ['img_title_mode_abyss', 'img_title_mode_funny', 'img_title_mode_hard', 'img_title_mode_normal', 'btn_confirm', 'btn_confirmed']) L.push(['stageInfo', k, `${si}${k}.png`]);
-  for (const e of EMOTE_CATALOG) L.push([`emoticon/${e.dir}`, e.picId, `ui/emoticon/theme/[uc]${e.themeId}/icon/${e.picId}.png`]);
+  for (const k of [
+    'img_title_mode_abyss',
+    'img_title_mode_funny',
+    'img_title_mode_hard',
+    'img_title_mode_normal',
+    'btn_confirm',
+    'btn_confirmed',
+  ])
+    L.push(['stageInfo', k, `${si}${k}.png`]);
+  for (const e of EMOTE_CATALOG)
+    L.push([`emoticon/${e.dir}`, e.picId, `ui/emoticon/theme/[uc]${e.themeId}/icon/${e.picId}.png`]);
   for (const k of GUIDE_PAGES) L.push(['guide', k, `arts/guidebookpages/[pack]autochess/${k}.png`]);
   return Object.freeze(L.map((x) => Object.freeze(x)));
 })();
 
 /** Renames of research 07 `arts` groups to manifest UI groups. */
 const ARTS_GROUPS = Object.freeze({
-  rarityStars: 'rarity', rarityStarsYellow: 'rarityYellow', eliteIcon: 'elite', eliteIconLarge: 'eliteLarge',
-  campLogo: 'campLogo', loadingIllust: 'loading', battleCommon: 'battle', act2Entry: 'entry', itemRarityBg: 'itemRarity',
+  rarityStars: 'rarity',
+  rarityStarsYellow: 'rarityYellow',
+  eliteIcon: 'elite',
+  eliteIconLarge: 'eliteLarge',
+  campLogo: 'campLogo',
+  loadingIllust: 'loading',
+  battleCommon: 'battle',
+  act2Entry: 'entry',
+  itemRarityBg: 'itemRarity',
 });
 
 // ---------------------------------------------------------------------------
@@ -217,7 +291,10 @@ function skelStem(urlOrName) {
 
 /** Collect every enemy key referenced under a wave/branch structure. */
 function walkKeys(node, add) {
-  if (Array.isArray(node)) { for (const x of node) walkKeys(x, add); return; }
+  if (Array.isArray(node)) {
+    for (const x of node) walkKeys(x, add);
+    return;
+  }
   if (node && typeof node === 'object') {
     if (typeof node.key === 'string') add(node.key);
     for (const v of Object.values(node)) walkKeys(v, add);
@@ -240,15 +317,28 @@ export function patternOperator(id, x = {}) {
     return { skel: `${b}.skel`, atlas: `${b}.atlas`, png: `${b}.png` };
   };
   return {
-    name: x.name ?? null, subProfessionId: x.subProfessionId ?? null, nationId: x.nationId ?? null, chess: [],
-    avatar: { e0e1: { url: `${RAW.yuanyan}avatar/${id}${baseE2 ? '_2' : ''}.png` }, e2: { url: `${RAW.yuanyan}avatar/${id}_2.png` } },
-    portrait: { e0e1: { url: `${RAW.yuanyan}portrait/${id}_${baseE2 ? '2' : '1'}.png` }, e2: { url: `${RAW.yuanyan}portrait/${id}_2.png` } },
+    name: x.name ?? null,
+    subProfessionId: x.subProfessionId ?? null,
+    nationId: x.nationId ?? null,
+    chess: [],
+    avatar: {
+      e0e1: { url: `${RAW.yuanyan}avatar/${id}${baseE2 ? '_2' : ''}.png` },
+      e2: { url: `${RAW.yuanyan}avatar/${id}_2.png` },
+    },
+    portrait: {
+      e0e1: { url: `${RAW.yuanyan}portrait/${id}_${baseE2 ? '2' : '1'}.png` },
+      e2: { url: `${RAW.yuanyan}portrait/${id}_2.png` },
+    },
     skills: (x.skills || []).map((s) => ({
-      index: s.index, skillId: s.skillId, iconId: s.iconId || s.skillId,
+      index: s.index,
+      skillId: s.skillId,
+      iconId: s.iconId || s.skillId,
       icon: { url: `${RAW.yuanyan}skill/skill_icon_${encodeURIComponent(s.iconId || s.skillId)}.png` },
     })),
     battleSpine: { front: sp('Front'), back: sp('Back'), note: null },
-    subProfessionIcon: x.subProfessionId ? joinUrl(RAW.aa2, `arts/ui/subprofessionicon/sub_${x.subProfessionId}_icon.png`) : null,
+    subProfessionIcon: x.subProfessionId
+      ? joinUrl(RAW.aa2, `arts/ui/subprofessionicon/sub_${x.subProfessionId}_icon.png`)
+      : null,
   };
 }
 
@@ -325,7 +415,9 @@ export function skillIndicesByChar(ops03) {
 export function collectEnemyIds({ assets07, enemies05, maps05, ops03 }) {
   const known = (id) => !!(enemies05?.enemies?.[id] || assets07?.enemies?.[id]);
   const set = new Set(Object.keys(assets07?.enemies || {}));
-  const add = (k) => { if (typeof k === 'string' && /^enemy_\d+_[a-z0-9_]+$/i.test(k)) set.add(k); };
+  const add = (k) => {
+    if (typeof k === 'string' && /^enemy_\d+_[a-z0-9_]+$/i.test(k)) set.add(k);
+  };
   for (const c of Array.isArray(ops03?.chess) ? ops03.chess : []) {
     const kit = JSON.stringify([c?.skill ?? null, c?.talents ?? null, c?.tokens ?? null]);
     for (const m of kit.match(/enemy_\d+_[a-z0-9_]+/gi) || []) add(m);
@@ -337,7 +429,10 @@ export function collectEnemyIds({ assets07, enemies05, maps05, ops03 }) {
     walkKeys(lv?.waves, add);
     walkKeys(lv?.branches, add);
   }
-  for (const b of Object.values(enemies05?.bosses || {})) { add(b?.enemyId); for (const s of b?.spawns || []) add(s); }
+  for (const b of Object.values(enemies05?.bosses || {})) {
+    add(b?.enemyId);
+    for (const s of b?.spawns || []) add(s);
+  }
   // Closure over summons: randomEnemyAttribute spawns + `enemy_key` blackboard references.
   let changed = true;
   while (changed) {
@@ -346,8 +441,13 @@ export function collectEnemyIds({ assets07, enemies05, maps05, ops03 }) {
       const e = enemies05?.enemies?.[id];
       if (!e) continue;
       const refs = new Set(e.ac?.rand?.spawns || []);
-      for (const m of JSON.stringify([e.skills ?? null, e.talent ?? null]).match(/enemy_\d+_[a-z0-9_]+/gi) || []) refs.add(m);
-      for (const r of refs) if (!set.has(r) && known(r)) { set.add(r); changed = true; }
+      for (const m of JSON.stringify([e.skills ?? null, e.talent ?? null]).match(/enemy_\d+_[a-z0-9_]+/gi) || [])
+        refs.add(m);
+      for (const r of refs)
+        if (!set.has(r) && known(r)) {
+          set.add(r);
+          changed = true;
+        }
     }
   }
   return [...set].sort();
@@ -398,26 +498,54 @@ export function collectEnemyIds({ assets07, enemies05, maps05, ops03 }) {
  *   object's keys. The default season is never written under `seasons` even if the spec names it.
  * @returns {{ template: any, models: Map<string, any>, notes: string[] }}
  */
-export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsData, charword = null, voiceLang = 'cn',
-  voiceJp = true, voiceSlots = VOICE_BATTLE_SLOTS, optionalVoice = false,
-  extraEnemyIds = [], extraTokenIds = [], extraHandbook = {}, localEnemySpines = {}, localTokenSpines = {}, extraOperators = {},
-  moduleTypes = [], statsTemplate = [], charModes = null, extraBands = {}, extraItems = {}, extraBonds = {},
-  seasonMusic = null }) {
+export function buildPlan({
+  assets07,
+  ops03,
+  enemies05,
+  maps05,
+  audio,
+  modelsData,
+  charword = null,
+  voiceLang = 'cn',
+  voiceJp = true,
+  voiceSlots = VOICE_BATTLE_SLOTS,
+  optionalVoice = false,
+  extraEnemyIds = [],
+  extraTokenIds = [],
+  extraHandbook = {},
+  localEnemySpines = {},
+  localTokenSpines = {},
+  extraOperators = {},
+  moduleTypes = [],
+  statsTemplate = [],
+  charModes = null,
+  extraBands = {},
+  extraItems = {},
+  extraBonds = {},
+  seasonMusic = null,
+}) {
   const notes = [];
   /** @type {Map<string, any>} */
   const models = new Map();
   const skillIdx = skillIndicesByChar(ops03);
 
   // --- Spine model helpers -------------------------------------------------
-  const addModel = (key, def) => { if (!models.has(key)) models.set(key, { key, ...def }); return { model: key }; };
+  const addModel = (key, def) => {
+    if (!models.has(key)) models.set(key, { key, ...def });
+    return { model: key };
+  };
   const fexliModel = (key, kind, dir, rec, skillIndices) => {
     // rec: 07 { skel:{url,bytes}|url|url[], atlas, png } — arrays are candidate folders (same order for all three)
-    const us = (x) => (Array.isArray(x) ? x : [typeof x === 'string' ? x : x?.url]).filter((v) => typeof v === 'string' && v);
+    const us = (x) =>
+      (Array.isArray(x) ? x : [typeof x === 'string' ? x : x?.url]).filter((v) => typeof v === 'string' && v);
     const b = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x.bytes : undefined);
     if (!us(rec?.skel).length || !us(rec?.atlas).length || !us(rec?.png).length) return null;
     const stem = skelStem(us(rec.skel)[0]);
     return addModel(key, {
-      kind, dir, pma: false, skillIndices,
+      kind,
+      dir,
+      pma: false,
+      skillIndices,
       baseUrl: urlDir(us(rec.atlas)[0]),
       skel: alt(`${dir}${stem}.skel`, us(rec.skel), b(rec.skel)),
       // pixi-spine finds the atlas by swapping the .skel extension: keep the same stem.
@@ -441,7 +569,8 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   };
   const known = assets07?.operators || {};
   const extraOps = {};
-  for (const [id, x] of Object.entries(extraOperators || {})) if (/^char_\d+_[a-z0-9]+$/i.test(id) && !known[id]) extraOps[id] = patternOperator(id, x);
+  for (const [id, x] of Object.entries(extraOperators || {}))
+    if (/^char_\d+_[a-z0-9]+$/i.test(id) && !known[id]) extraOps[id] = patternOperator(id, x);
   const operators = { ...known, ...extraOps };
   const charIds = Object.keys(operators).sort();
   for (const id of charIds) {
@@ -449,24 +578,39 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
     // DESIGN §16 operator loadouts: any skill of the character can be equipped — the icons, skill SFX and Spine skill
     // clips of every skill index (the pool's primary index first, as before)
     const idx0 = skillIdx.get(id) || [0];
-    const idx = [...idx0, ...(o.skills || []).map((k) => k.index).filter((i) => Number.isInteger(i) && i >= 0 && !idx0.includes(i)).sort((a, b) => a - b)];
+    const idx = [
+      ...idx0,
+      ...(o.skills || [])
+        .map((k) => k.index)
+        .filter((i) => Number.isInteger(i) && i >= 0 && !idx0.includes(i))
+        .sort((a, b) => a - b),
+    ];
     const c = {};
     const baseE2 = id === 'char_1037_amiya3'; // the default patch skin above, including non-golden chess
     c.avatar = leaf(alt(`char/avatar/${id}${baseE2 ? '_2' : ''}.png`, o.avatar?.e0e1?.url, o.avatar?.e0e1?.bytes));
     if (o.avatar?.e2?.url) c.avatarE2 = leaf(alt(`char/avatar/${id}_2.png`, o.avatar.e2.url, o.avatar.e2.bytes));
-    c.portrait = leaf(alt(`char/portrait/${id}_${baseE2 ? '2' : '1'}.png`, o.portrait?.e0e1?.url, o.portrait?.e0e1?.bytes));
-    if (o.portrait?.e2?.url) c.portraitE2 = leaf(alt(`char/portrait/${id}_2.png`, o.portrait.e2.url, o.portrait.e2.bytes));
+    c.portrait = leaf(
+      alt(`char/portrait/${id}_${baseE2 ? '2' : '1'}.png`, o.portrait?.e0e1?.url, o.portrait?.e0e1?.bytes),
+    );
+    if (o.portrait?.e2?.url)
+      c.portraitE2 = leaf(alt(`char/portrait/${id}_2.png`, o.portrait.e2.url, o.portrait.e2.bytes));
     c.spine = {};
     const front = fexliModel(`op:${id}:front`, 'op', `spine/op/${id}/front/`, o.battleSpine?.front, idx);
-    if (front) c.spine.front = front; else notes.push(`${id}: no Front battle Spine in research data`);
+    if (front) c.spine.front = front;
+    else notes.push(`${id}: no Front battle Spine in research data`);
     const back = fexliModel(`op:${id}:back`, 'op', `spine/op/${id}/back/`, o.battleSpine?.back, idx);
     if (back) c.spine.back = back;
     chars[id] = c;
     // skill icons (+ skill SFX) of every skill index; normal-mode attack / impact sounds only (a ranged operator's own
     // projectile banks projectile_chr_<name> as fallbacks — user playtest #4 item 6, audio.mjs pickUnitSfx)
     const short = id.replace(/^char_\d+_/, '');
-    const sfx = pickUnitSfx(audio.unitBanks.get(id), { operator: true, projectile: {
-      born: audio.bank(`battle.ON_PROJECTILE_BORN.projectile_chr_${short}`), hit: audio.bank(`battle.ON_PROJECTILE_HIT.projectile_chr_${short}`) } });
+    const sfx = pickUnitSfx(audio.unitBanks.get(id), {
+      operator: true,
+      projectile: {
+        born: audio.bank(`battle.ON_PROJECTILE_BORN.projectile_chr_${short}`),
+        hit: audio.bank(`battle.ON_PROJECTILE_HIT.projectile_chr_${short}`),
+      },
+    });
     const { roles: u, mix } = unitSounds(audio, sfx, poolRef);
     const skillSfx = {};
     // Per-skill ATTACK / IMPACT sound (audio.mjs assignSkillModeSfx): a skill mode has its own swing and its own hit
@@ -484,7 +628,8 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
       const start = s.skillId ? audio.skillBanks.get(s.skillId)?.get('ON_SKILL_START') : null;
       const linked = cm && s.skillId ? cm.skillMode.get(s.skillId) : undefined;
       skillRows.push({
-        index: i, skillId: s.skillId ?? null,
+        index: i,
+        skillId: s.skillId ?? null,
         mode: Number.isInteger(linked) ? linked : null,
         start: start?.[0] ?? null,
       });
@@ -492,13 +637,19 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
     const assigned = assignSkillModeSfx(audio.unitBanks.get(id), skillRows, cm?.modes ?? null, cm?.skillMode ?? null);
     const attacks = {};
     const hits = {};
-    const attackMix = {}, hitMix = {};
-    const attackPools = {}, hitPools = {};
+    const attackMix = {},
+      hitMix = {};
+    const attackPools = {},
+      hitPools = {};
     for (const i of idx) {
       const s = (o.skills || []).find((k) => k.index === i);
-      if (!s) { notes.push(`${id}: skill index ${i} missing in research data`); continue; }
+      if (!s) {
+        notes.push(`${id}: skill index ${i} missing in research data`);
+        continue;
+      }
       const iconId = s.iconId || s.skillId;
-      if (s.icon?.url && !skills[iconId]) skills[iconId] = leaf(alt(`skill/${safeName(iconId)}.png`, s.icon.url, s.icon.bytes));
+      if (s.icon?.url && !skills[iconId])
+        skills[iconId] = leaf(alt(`skill/${safeName(iconId)}.png`, s.icon.url, s.icon.bytes));
       if (s.skillId) skillsById[s.skillId] = iconId;
       const ss = audio.skillBanks.get(s.skillId)?.get('ON_SKILL_START');
       if (ss?.length) skillSfx[String(i)] = soundLeaf(ss);
@@ -554,10 +705,20 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
     } else if (Array.isArray(t.battleSpineSkinVariantsOnly) && t.battleSpineSkinVariantsOnly.length) {
       // Skin-variant models live in a `Spine/` folder, or `Front/` for directional ones.
       const v = t.battleSpineSkinVariantsOnly[0];
-      const bases = ['Spine', 'Front'].map((f) => `${RAW.fexli}spine/${encodeURIComponent(id)}/${encodeURIComponent(v)}/${f}/${encodeURIComponent(v)}`);
-      model = fexliModel(`token:${id}`, 'token', `spine/token/${id}/`, {
-        skel: bases.map((b) => b + '.skel'), atlas: bases.map((b) => b + '.atlas'), png: bases.map((b) => b + '.png'),
-      }, [0]);
+      const bases = ['Spine', 'Front'].map(
+        (f) => `${RAW.fexli}spine/${encodeURIComponent(id)}/${encodeURIComponent(v)}/${f}/${encodeURIComponent(v)}`,
+      );
+      model = fexliModel(
+        `token:${id}`,
+        'token',
+        `spine/token/${id}/`,
+        {
+          skel: bases.map((b) => b + '.skel'),
+          atlas: bases.map((b) => b + '.atlas'),
+          png: bases.map((b) => b + '.png'),
+        },
+        [0],
+      );
       if (model) entry.spineVariant = v;
     }
     entry.spine = model;
@@ -575,29 +736,41 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
 
   // --- enemies -------------------------------------------------------------
   const handbookOf = new Map();
-  for (const b of Object.values(enemies05?.bosses || {})) if (b?.enemyId && b.handbookId && b.handbookId !== b.enemyId) handbookOf.set(b.enemyId, b.handbookId);
-  for (const [eid, hb] of Object.entries(extraHandbook || {})) if (typeof hb === 'string' && hb !== eid && !handbookOf.has(eid)) handbookOf.set(eid, hb);
+  for (const b of Object.values(enemies05?.bosses || {}))
+    if (b?.enemyId && b.handbookId && b.handbookId !== b.enemyId) handbookOf.set(b.enemyId, b.handbookId);
+  for (const [eid, hb] of Object.entries(extraHandbook || {}))
+    if (typeof hb === 'string' && hb !== eid && !handbookOf.has(eid)) handbookOf.set(eid, hb);
   const mdData = modelsData?.data || {};
   const enemyDir = modelsData?.storageDirectory?.Enemy || 'models_enemies';
   const pick = (v) => (Array.isArray(v) ? (v.find((x) => typeof x === 'string' && !x.includes('$')) ?? v[0]) : v);
   const arkModel = (eid) => {
     const key = eid.replace(/^enemy_/, '');
     const al = mdData[key]?.assetList;
-    const skel = pick(al?.['.skel']); const atlas = pick(al?.['.atlas']); const png = pick(al?.['.png']);
+    const skel = pick(al?.['.skel']);
+    const atlas = pick(al?.['.atlas']);
+    const png = pick(al?.['.png']);
     if (![skel, atlas, png].every((x) => typeof x === 'string' && x)) return null;
     const base = `${RAW.arkModels}${enemyDir}/${encodeURIComponent(key)}/`;
     const rec07 = assets07?.enemies?.[eid]?.battleSpine;
     const dir = `spine/enemy/${eid}/`;
     const stem = skelStem(skel);
-    const mk = (file, r, rel) => alt(rel ?? dir + safeName(file), base + encodeURIComponent(file), bytesOf(r, base + encodeURIComponent(file)));
+    const mk = (file, r, rel) =>
+      alt(rel ?? dir + safeName(file), base + encodeURIComponent(file), bytesOf(r, base + encodeURIComponent(file)));
     return addModel(`enemy:${eid}`, {
-      kind: 'enemy', dir, pma: true, skillIndices: [0], baseUrl: base,
+      kind: 'enemy',
+      dir,
+      pma: true,
+      skillIndices: [0],
+      baseUrl: base,
       skel: mk(skel, rec07?.skel, `${dir}${stem}.skel`),
       atlas: { ...mk(atlas, rec07?.atlas, `${dir}${stem}.atlas`), mutable: true },
       pngs: [mk(png, rec07?.png)],
     });
   };
-  const baseIdOf = (eid) => { const m = /^(enemy_\d+_[a-z0-9]+?)_\d+$/i.exec(eid); return m ? m[1] : null; };
+  const baseIdOf = (eid) => {
+    const m = /^(enemy_\d+_[a-z0-9]+?)_\d+$/i.exec(eid);
+    return m ? m[1] : null;
+  };
   const enemyIdSet = new Set(collectEnemyIds({ assets07, enemies05, maps05, ops03 }));
   for (const id of extraEnemyIds) if (typeof id === 'string' && /^enemy_\d+_[a-z0-9_]+$/i.test(id)) enemyIdSet.add(id);
   // Boss handbook ids (their own icon/model ids) are addressable too.
@@ -607,8 +780,11 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   for (const id of enemyIds) {
     const e = {};
     const icon07 = assets07?.enemies?.[id]?.icon;
-    const iconAlts = [alt(`enemy/icon/${id}.png`, `${RAW.yuanyan}enemy/${id}.png`, bytesOf(icon07, `${RAW.yuanyan}enemy/${id}.png`))];
-    for (const other of [handbookOf.get(id), baseIdOf(id)]) if (other) iconAlts.push(alt(`enemy/icon/${id}.png`, `${RAW.yuanyan}enemy/${other}.png`));
+    const iconAlts = [
+      alt(`enemy/icon/${id}.png`, `${RAW.yuanyan}enemy/${id}.png`, bytesOf(icon07, `${RAW.yuanyan}enemy/${id}.png`)),
+    ];
+    for (const other of [handbookOf.get(id), baseIdOf(id)])
+      if (other) iconAlts.push(alt(`enemy/icon/${id}.png`, `${RAW.yuanyan}enemy/${other}.png`));
     e.icon = leaf(iconAlts);
     // Spine: own model, else alias chain (research 07 §5.6).
     let spine = arkModel(id);
@@ -647,21 +823,38 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   // --- bonds / items / bands -------------------------------------------------
   const bonds = {};
   for (const [bondId, b] of Object.entries(assets07?.bonds || {})) {
-    bonds[bondId] = leaf(alt(`bond/${bondId}.png`, b.icon?.url, b.icon?.bytes), b.fallbackCampLogo ? alt(`bond/${bondId}.png`, b.fallbackCampLogo) : null);
+    bonds[bondId] = leaf(
+      alt(`bond/${bondId}.png`, b.icon?.url, b.icon?.bytes),
+      b.fallbackCampLogo ? alt(`bond/${bondId}.png`, b.fallbackCampLogo) : null,
+    );
   }
   const items = {};
-  for (const [trapId, it] of Object.entries(assets07?.items || {})) items[trapId] = leaf(alt(`item/${trapId}.png`, it.icon?.url, it.icon?.bytes));
-  for (const [id, b] of Object.entries(extraBonds)) if (!bonds[id] && b.iconId) {
-    bonds[id] = leaf(alt(`bond/${id}.png`, joinUrl(RAW.aa2, `ui/autochess/[uc]autochesscommon/arts/bondicon/${b.iconId.toLowerCase()}.png`)));
-  }
-  for (const id of Object.keys(extraItems)) if (!items[id]) {
-    items[id] = leaf(alt(`item/${id}.png`, joinUrl(RAW.aa2, `ui/autochess/[uc]autochesscommon/arts/shopitemicon/${id}.png`)));
-  }
+  for (const [trapId, it] of Object.entries(assets07?.items || {}))
+    items[trapId] = leaf(alt(`item/${trapId}.png`, it.icon?.url, it.icon?.bytes));
+  for (const [id, b] of Object.entries(extraBonds))
+    if (!bonds[id] && b.iconId) {
+      bonds[id] = leaf(
+        alt(
+          `bond/${id}.png`,
+          joinUrl(RAW.aa2, `ui/autochess/[uc]autochesscommon/arts/bondicon/${b.iconId.toLowerCase()}.png`),
+        ),
+      );
+    }
+  for (const id of Object.keys(extraItems))
+    if (!items[id]) {
+      items[id] = leaf(
+        alt(`item/${id}.png`, joinUrl(RAW.aa2, `ui/autochess/[uc]autochesscommon/arts/shopitemicon/${id}.png`)),
+      );
+    }
   const bands = {};
-  for (const [bandId, b] of Object.entries(assets07?.bands || {})) bands[bandId] = leaf(alt(`band/${bandId}.png`, b.icon?.url, b.icon?.bytes));
-  for (const [bandId, b] of Object.entries(extraBands)) if (!bands[bandId] && b.iconId) {
-    bands[bandId] = leaf(alt(`band/${bandId}.png`, joinUrl(RAW.aa2, `ui/autochess/[uc]autochesscommon/arts/bandicon/${b.iconId}.png`)));
-  }
+  for (const [bandId, b] of Object.entries(assets07?.bands || {}))
+    bands[bandId] = leaf(alt(`band/${bandId}.png`, b.icon?.url, b.icon?.bytes));
+  for (const [bandId, b] of Object.entries(extraBands))
+    if (!bands[bandId] && b.iconId) {
+      bands[bandId] = leaf(
+        alt(`band/${bandId}.png`, joinUrl(RAW.aa2, `ui/autochess/[uc]autochesscommon/arts/bandicon/${b.iconId}.png`)),
+      );
+    }
 
   // --- professions ----------------------------------------------------------
   const prof = { icon: {}, large: {}, battlecard: {}, mark: {}, sub: {} };
@@ -671,14 +864,22 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
     const l = assets07?.arts?.professionIconLargeWhite?.[p];
     if (l) prof.large[p] = leaf(alt(`prof/large_${p}.png`, l));
     // White-on-transparent sign used by the 规程 shop name bar; the ordinary profession icon stays in detail panels.
-    prof.mark[p] = leaf(alt(`prof/mark_${p}.png`, joinUrl(RAW.aa2, `arts/misc/profession_icons_v2_hub/icon_profession_${p}.png`)));
+    prof.mark[p] = leaf(
+      alt(`prof/mark_${p}.png`, joinUrl(RAW.aa2, `arts/misc/profession_icons_v2_hub/icon_profession_${p}.png`)),
+    );
   }
   for (const p of [...PROFESSIONS, 'token']) {
-    prof.battlecard[p] = leaf(alt(`prof/battlecard_${p}.png`, joinUrl(RAW.aa2, `arts/ui/[uc]battlecommon/ui_battle_new/battlecard/icon_profession_${p}.png`)));
+    prof.battlecard[p] = leaf(
+      alt(
+        `prof/battlecard_${p}.png`,
+        joinUrl(RAW.aa2, `arts/ui/[uc]battlecommon/ui_battle_new/battlecard/icon_profession_${p}.png`),
+      ),
+    );
   }
   for (const o of Object.values(operators)) {
     const sub = o.subProfessionId;
-    if (typeof sub === 'string' && sub && !prof.sub[sub] && o.subProfessionIcon) prof.sub[sub] = leaf(alt(`prof/sub/${safeName(sub)}.png`, o.subProfessionIcon));
+    if (typeof sub === 'string' && sub && !prof.sub[sub] && o.subProfessionIcon)
+      prof.sub[sub] = leaf(alt(`prof/sub/${safeName(sub)}.png`, o.subProfessionIcon));
   }
 
   // --- UI ------------------------------------------------------------------
@@ -691,9 +892,14 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   for (const [group, entries] of Object.entries(assets07?.autochessUi || {})) {
     for (const [key, url] of Object.entries(entries || {})) addUi(group, key, url);
   }
-  const nations = new Set(Object.values(operators).map((o) => o.nationId).filter(Boolean));
+  const nations = new Set(
+    Object.values(operators)
+      .map((o) => o.nationId)
+      .filter(Boolean),
+  );
   const logos = new Set(['logo_rhodes', ...[...nations].map((n) => `logo_${n}`)]);
-  for (const b of Object.values(assets07?.bonds || {})) if (b.fallbackCampLogo) logos.add(urlBase(b.fallbackCampLogo).replace(/\.png$/i, ''));
+  for (const b of Object.values(assets07?.bonds || {}))
+    if (b.fallbackCampLogo) logos.add(urlBase(b.fallbackCampLogo).replace(/\.png$/i, ''));
   for (const [src, group] of Object.entries(ARTS_GROUPS)) {
     for (const [key, url] of Object.entries(assets07?.arts?.[src] || {})) {
       if (src === 'campLogo' && !logos.has(key)) continue;
@@ -707,7 +913,10 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   // --- audio ----------------------------------------------------------------
   const bgmLeaf = (bankName) => {
     const b = audio.bgm(bankName);
-    if (!b?.loop) { notes.push(`BGM bank ${bankName} not found`); return null; }
+    if (!b?.loop) {
+      notes.push(`BGM bank ${bankName} not found`);
+      return null;
+    }
     const out = { loop: soundLeaf([b.loop], 'bgm', 1) };
     if (b.intro) out.intro = soundLeaf([b.intro], 'bgm', 1);
     return out;
@@ -732,7 +941,8 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   // `bat_kazimierz2_2` (test/ui/audio.test.js pins both the order and the round table).
   // Kept out of `bgm` below when the index has neither bank, so the manifest stays valid for an older audio_data.
   const combatAlts = ['battle.ON_GAME_READY.bat_kazimierz2_1', 'battle.ON_GAME_READY.bat_kazimierz2_2']
-    .map((n) => flatBgm(bgmLeaf(n))).filter(Boolean);
+    .map((n) => flatBgm(bgmLeaf(n)))
+    .filter(Boolean);
   const bgm = {
     lobby: flatBgm(bgmLeaf('sys.ON_ACTIVITY_LOADED.act2autochess')),
     prep: flatBgm(bgmLeaf('battle.ON_GAME_READY.act1autochess_shop')),
@@ -746,7 +956,8 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
     if (typeof lv?.bgm !== 'string') continue;
     for (const u of lv.usedBy || []) {
       const m = /\(boss:(boss_\d+)\)/.exec(String(u));
-      if (m && !bossBgm[m[1]] && !String(u).startsWith('mode_training')) bossBgm[m[1]] = flatBgm(bgmLeaf(`battle.ON_GAME_READY.${lv.bgm}`));
+      if (m && !bossBgm[m[1]] && !String(u).startsWith('mode_training'))
+        bossBgm[m[1]] = flatBgm(bgmLeaf(`battle.ON_GAME_READY.${lv.bgm}`));
     }
   }
   // Other seasons (第一期, 规程, …). The default season is the top-level `bgm` / `bossBgm` above and is not repeated
@@ -757,7 +968,8 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
     const built = {};
     for (const [season, spec] of Object.entries(seasonMusic.seasons)) {
       if (season === DEFAULT_VERSION || !spec || typeof spec !== 'object' || Array.isArray(spec)) continue;
-      for (const note of Array.isArray(spec.notes) ? spec.notes : []) if (typeof note === 'string' && note) notes.push(note);
+      for (const note of Array.isArray(spec.notes) ? spec.notes : [])
+        if (typeof note === 'string' && note) notes.push(note);
       const slotBgm = {};
       const lobbyName = `sys.ON_ACTIVITY_LOADED.${season}`;
       if (audio.bgm(lobbyName)?.loop) {
@@ -765,7 +977,13 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
         if (lobby) slotBgm.lobby = lobby;
       }
       const combat = spec.combat;
-      if (combat && typeof combat.late === 'string' && combat.late && typeof combat.early === 'string' && combat.early) {
+      if (
+        combat &&
+        typeof combat.late === 'string' &&
+        combat.late &&
+        typeof combat.early === 'string' &&
+        combat.early
+      ) {
         const late = flatBgm(bgmLeaf(`battle.ON_GAME_READY.${combat.late}`));
         const early = flatBgm(bgmLeaf(`battle.ON_GAME_READY.${combat.early}`));
         // Both or neither. One missing bank must not shift the indexes (0 = rounds 8+, 1 = rounds 1–7).
@@ -781,7 +999,8 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
         if (uniteTrack) slotBgm.unite = uniteTrack;
       }
       const slotBoss = {};
-      const bossIds = Object.keys(spec.bosses || {}).filter((id) => /^boss_\d+$/.test(id))
+      const bossIds = Object.keys(spec.bosses || {})
+        .filter((id) => /^boss_\d+$/.test(id))
         .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
       for (const id of bossIds) {
         const name = spec.bosses[id];
@@ -789,23 +1008,39 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
         const bossTrack = flatBgm(bgmLeaf(`battle.ON_GAME_READY.${name}`));
         if (bossTrack) slotBoss[id] = bossTrack;
       }
-      if (Object.keys(slotBgm).length || Object.keys(slotBoss).length) built[season] = { bgm: slotBgm, bossBgm: slotBoss };
+      if (Object.keys(slotBgm).length || Object.keys(slotBoss).length)
+        built[season] = { bgm: slotBgm, bossBgm: slotBoss };
     }
     if (Object.keys(built).length) seasons = built;
   }
   const sfxUi = {};
-  for (const [name, spec] of Object.entries(UI_SFX)) { const l = soundLeaf(resolveSpec(spec, audio.bank)); if (l) sfxUi[name] = l; else notes.push(`UI SFX ${name}: no sound`); }
+  for (const [name, spec] of Object.entries(UI_SFX)) {
+    const l = soundLeaf(resolveSpec(spec, audio.bank));
+    if (l) sfxUi[name] = l;
+    else notes.push(`UI SFX ${name}: no sound`);
+  }
   const sfxBattle = {};
-  for (const [name, spec] of Object.entries(BATTLE_SFX)) { const l = soundLeaf(resolveSpec(spec, audio.bank)); if (l) sfxBattle[name] = l; else notes.push(`battle SFX ${name}: no sound`); }
+  for (const [name, spec] of Object.entries(BATTLE_SFX)) {
+    const l = soundLeaf(resolveSpec(spec, audio.bank));
+    if (l) sfxBattle[name] = l;
+    else notes.push(`battle SFX ${name}: no sound`);
+  }
 
   // --- module type icons ----------------------------------------------------
   const modules = {};
-  for (const t of [...new Set(moduleTypes || [])].filter((x) => typeof x === 'string' && /^[a-z0-9-]+$/i.test(x)).sort()) {
+  for (const t of [...new Set(moduleTypes || [])]
+    .filter((x) => typeof x === 'string' && /^[a-z0-9-]+$/i.test(x))
+    .sort()) {
     // the client's file name, else its lower-case form (the type id of a few modules is mixed case: WAH-Y → wah-y.png).
     // One lower-case file per type: the official data spells one DEC X module 'dec-X' (uniequip_003_aglina) and the
     // others 'dec-x'; two paths that differ only in case are one file on Windows / macOS (and in a release zip built or
     // extracted there), so a case-sensitive server would miss one of them.
-    modules[t] = leaf(alt(`module/${safeName(t).toLowerCase()}.png`, [...new Set([t, t.toLowerCase()])].map((n) => joinUrl(RAW.aa2, `arts/ui/uniequiptype/${n}.png`))));
+    modules[t] = leaf(
+      alt(
+        `module/${safeName(t).toLowerCase()}.png`,
+        [...new Set([t, t.toLowerCase()])].map((n) => joinUrl(RAW.aa2, `arts/ui/uniequiptype/${n}.png`)),
+      ),
+    );
   }
 
   // --- 干员战斗语音 (excel/charword_table.json → audio.voice, audio.voiceJp) ---------------------------------
@@ -824,7 +1059,7 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   const voiceTree = (lang, dirOf = null) => {
     const tree = {};
     for (const [charId, slots] of voiceSlotsByChar) {
-      if (!chars[charId]) continue;          // only the operators this game can field (`chars`: the 138 pool charIds and the 自选 picks)
+      if (!chars[charId]) continue; // only the operators this game can field (`chars`: the 138 pool charIds and the 自选 picks)
       const dir = dirOf ? dirOf(charId) : null;
       if (dirOf && !dir) continue;
       const v = {};
@@ -859,10 +1094,22 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
   }
 
   const template = {
-    chars, enemies, tokens, bonds, items, bands, skills, skillsById, modules, ui, prof,
+    chars,
+    enemies,
+    tokens,
+    bonds,
+    items,
+    bands,
+    skills,
+    skillsById,
+    modules,
+    ui,
+    prof,
     audio: {
       bgm,
-      bossBgm: Object.fromEntries(Object.entries(bossBgm).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))),
+      bossBgm: Object.fromEntries(
+        Object.entries(bossBgm).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })),
+      ),
       ...(seasons ? { seasons } : {}),
       voice,
       ...(voiceJp ? { voiceJp: voiceTree(VOICE_JP_LANG) } : {}),

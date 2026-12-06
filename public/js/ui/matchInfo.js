@@ -50,21 +50,30 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 export function matchInfoModel(pub, { bonds = [], chess = () => null, mode = null, priv = null, diyData = null } = {}) {
   const sets = disabledBondSets(pub, mode?.inactiveBondIds);
   const stateOf = (id) => (sets.off.has(id) ? 'off' : sets.drawn.has(id) ? 'drawn' : null);
-  const list = (Array.isArray(bonds) ? bonds : []).filter((b) => !!b && typeof b === 'object' && typeof b.bondId === 'string')
+  const list = (Array.isArray(bonds) ? bonds : [])
+    .filter((b) => !!b && typeof b === 'object' && typeof b.bondId === 'string')
     .sort((a, b) => (a.bondOrder ?? 0) - (b.bondOrder ?? 0) || (a.identifier ?? 0) - (b.identifier ?? 0));
   const tierOf = (id) => chess(id)?.tier ?? 0;
-  const banned = (Array.isArray(pub?.bannedChess) ? pub.bannedChess : []).filter((id) => typeof id === 'string' && !!chess(id))
+  const banned = (Array.isArray(pub?.bannedChess) ? pub.bannedChess : [])
+    .filter((id) => typeof id === 'string' && !!chess(id))
     .sort((a, b) => tierOf(a) - tierOf(b));
   const regulation = pub?.bondDraw === 'regulation';
   // 规程's official briefing lists only the bonds the mode loads (标准 / 极速 / 规程等级1–4 show 8 core and 10 add-on discs:
   // the mode's fixed inactive list is left out) and puts the lit discs before the greyed ones, each in the usual order
   // (BV11NW869ELq parts 3 / 5 / 10, BV12ZWP6pE7m, BV13LWM6BEvY); 盟约 shows every bond in its order, the fixed ones greyed
   const shown = regulation ? list.filter((b) => stateOf(b.bondId) !== 'off') : list;
-  const litFirst = (arr) => (regulation ? [...arr.filter((b) => !stateOf(b.bondId)), ...arr.filter((b) => stateOf(b.bondId))] : arr);
+  const litFirst = (arr) =>
+    regulation ? [...arr.filter((b) => !stateOf(b.bondId)), ...arr.filter((b) => stateOf(b.bondId))] : arr;
   return {
-    regulation, choice: pub?.bondChoice ?? null,
-    sets, stateOf, bonds: list, core: litFirst(shown.filter((b) => b.isCore)), addon: litFirst(shown.filter((b) => !b.isCore)),
-    banned, perBond: bannedPerBond(list, banned),
+    regulation,
+    choice: pub?.bondChoice ?? null,
+    sets,
+    stateOf,
+    bonds: list,
+    core: litFirst(shown.filter((b) => b.isCore)),
+    addon: litFirst(shown.filter((b) => !b.isCore)),
+    banned,
+    perBond: bannedPerBond(list, banned),
     diyBanned: priv && diyData ? diyBannedPieces(priv, chess, diyData) : [],
   };
 }
@@ -144,7 +153,12 @@ export function BondLackTag() {
 export function MatchBondRow({ title, micro, bonds, model, onBond, head = null }) {
   const m = data.get('assets');
   const banned = new Set(model.banned);
-  const heading = head === false ? null : head != null ? head : html`<h3 class="brief-h"><span>${title}</span><${MicroLabel}>${micro}</${MicroLabel}></h3>`;
+  const heading =
+    head === false
+      ? null
+      : head != null
+        ? head
+        : html`<h3 class="brief-h"><span>${title}</span><${MicroLabel}>${micro}</${MicroLabel}></h3>`;
   return html`<div class="brief-bonds">
     ${heading}
     <div class="brief-bonds__row">
@@ -155,7 +169,7 @@ export function MatchBondRow({ title, micro, bonds, model, onBond, head = null }
         return html`<${Tooltip} key=${b.bondId} text=${briefingBondTip(b.name, state, bannedN, model.regulation && b.isCore)}
           aside=${bannedN > 0 ? BondBannedAside(b, model, banned) : null}>
           <div class=${cx('brief-bond', off && 'is-off', state === 'drawn' && 'is-incomplete', !off && bannedN > 0 && 'is-partial')} data-bond=${b.bondId}>
-            <${BondDisc} name=${b.name} icon=${bondIconUrl(m, b.bondId)} active=${!off} disabled=${off} tier=${off ? 0 : (b.thresholds?.length || 1)}
+            <${BondDisc} name=${b.name} icon=${bondIconUrl(m, b.bondId)} active=${!off} disabled=${off} tier=${off ? 0 : b.thresholds?.length || 1}
               maxTier=${Math.max(1, b.thresholds?.length || 1)} size="md" onClick=${onBond ? () => onBond(b.bondId) : undefined}
               cross=${state === 'off'} tag=${state === 'drawn' ? html`<${BondLackTag} />` : null} />
           </div>
@@ -189,13 +203,15 @@ function regulationGroupPanels({ model, onPick, onBond, disabled, busy }) {
   return html`<div class="brief-bond-groups reg-panels" data-testid="bond-groups">
     <${RegulationHead} title=${t('核心盟约')} />
     <p class="brief-bond-groups__hint">${t(BOND_GROUP_HINT)}</p>
-    ${model.choice.groups.map((ids, idx) => html`<div class="brief-bond-group" key=${idx}>
+    ${model.choice.groups.map(
+      (ids, idx) => html`<div class="brief-bond-group" key=${idx}>
       <span class="reg-group__n">${t(N_('第 {n} 组'), { n: idx + 1 })}</span>
       <${MatchBondRow} head=${false} title="" micro="CORE BONDS"
         bonds=${ids.map((id) => model.core.find((b) => b.bondId === id)).filter(Boolean)} model=${model} onBond=${onBond} />
       <${Button} variant="primary" disabled=${disabled || busy} loading=${busy} data-testid=${`bond-group-${idx}`}
         onClick=${() => onPick(idx)}>${t(N_('激活第 {n} 组'), { n: idx + 1 })}<//>
-    </div>`)}
+    </div>`,
+    )}
     ${rest.length ? html`<${MatchBondRow} head=${false} title=${t('核心盟约')} micro="CORE BONDS" bonds=${rest} model=${model} onBond=${onBond} />` : null}
   </div>`;
 }
@@ -213,15 +229,17 @@ export function MatchBondGroups({ model, onPick, onBond, disabled = false, busy 
   }
   if (panels) return regulationGroupPanels({ model, onPick, onBond, disabled, busy });
   const grouped = new Set(model.choice.groups.flat());
-  const rest = model.core.filter(b => !grouped.has(b.bondId));
+  const rest = model.core.filter((b) => !grouped.has(b.bondId));
   return html`<div class="brief-bond-groups" data-testid="bond-groups">
     <p class="brief-bond-groups__hint">${t(BOND_GROUP_HINT)}</p>
-    ${model.choice.groups.map((ids, idx) => html`<div class="brief-bond-group" key=${idx}>
+    ${model.choice.groups.map(
+      (ids, idx) => html`<div class="brief-bond-group" key=${idx}>
       <${MatchBondRow} title=${t(N_('第 {n} 组'), { n: idx + 1 })} micro="CORE BONDS"
-        bonds=${ids.map(id => model.core.find(b => b.bondId === id)).filter(Boolean)} model=${model} onBond=${onBond} />
+        bonds=${ids.map((id) => model.core.find((b) => b.bondId === id)).filter(Boolean)} model=${model} onBond=${onBond} />
       <${Button} variant="primary" disabled=${disabled || busy} loading=${busy} data-testid=${`bond-group-${idx}`}
         onClick=${() => onPick(idx)}>${t(N_('激活第 {n} 组'), { n: idx + 1 })}<//>
-    </div>`)}
+    </div>`,
+    )}
     ${rest.length ? html`<${MatchBondRow} title=${t('核心盟约')} micro="CORE BONDS" bonds=${rest} model=${model} onBond=${onBond} />` : null}
   </div>`;
 }
@@ -243,9 +261,13 @@ export function BannedOperators({ model }) {
   const { banned } = model;
   return html`<div class="brief-banned">
     <h3 class="brief-h"><span>${t('本局禁用干员')}</span><${MicroLabel}>BANNED OPERATORS</${MicroLabel}><b class="num brief-banned__n">${banned.length}</b></h3>
-    ${banned.length ? html`<div class="brief-banned__grid">
+    ${
+      banned.length
+        ? html`<div class="brief-banned__grid">
       ${banned.map((id) => html`<${UnitThumb} key=${id} kind="chess" ownerId=${null} id=${id} size="sm" dim=${true} />`)}
-    </div>` : html`<p class="t-dim">${t('本局没有禁用干员')}</p>`}
+    </div>`
+        : html`<p class="t-dim">${t('本局没有禁用干员')}</p>`
+    }
     <${DiyBannedLine} model=${model} />
   </div>`;
 }
@@ -273,7 +295,9 @@ export function BannedByBond({ model, onBond }) {
   const m = data.get('assets');
   return html`<div class="brief-banned reg-banned">
     <${RegulationHead} title=${t('本局禁用干员')} />
-    ${banned.length ? html`<div class="reg-banned__groups">
+    ${
+      banned.length
+        ? html`<div class="reg-banned__groups">
       ${groups.map(({ bond, members }) => {
         const state = model.stateOf(bond.bondId);
         const off = !!state;
@@ -282,7 +306,7 @@ export function BannedByBond({ model, onBond }) {
           <${Tooltip} text=${briefingBondTip(bond.name, state, bannedN, model.regulation && bond.isCore)}>
             <div class="reg-banned__disc">
               <${BondDisc} name=${bond.name} icon=${bondIconUrl(m, bond.bondId)} active=${!off} disabled=${off}
-                tier=${off ? 0 : (bond.thresholds?.length || 1)} maxTier=${Math.max(1, bond.thresholds?.length || 1)}
+                tier=${off ? 0 : bond.thresholds?.length || 1} maxTier=${Math.max(1, bond.thresholds?.length || 1)}
                 size="md" onClick=${onBond ? () => onBond(bond.bondId) : undefined} />
             </div>
           <//>
@@ -291,10 +315,16 @@ export function BannedByBond({ model, onBond }) {
           </div>
         </div>`;
       })}
-      ${rest.length ? html`<div class="reg-banned__rest" data-testid="banned-rest">
+      ${
+        rest.length
+          ? html`<div class="reg-banned__rest" data-testid="banned-rest">
         ${rest.map((id) => html`<${UnitThumb} key=${id} kind="chess" ownerId=${null} id=${id} size="sm" dim=${true} />`)}
-      </div>` : null}
-    </div>` : html`<p class="t-dim">${t('本局没有禁用干员')}</p>`}
+      </div>`
+          : null
+      }
+    </div>`
+        : html`<p class="t-dim">${t('本局没有禁用干员')}</p>`
+    }
     <${DiyBannedLine} model=${model} />
   </div>`;
 }
@@ -319,10 +349,14 @@ export function MatchInfoDialog({ open, onClose, model, enemies = null, status =
   return html`<${Modal} open=${open && !!model} onClose=${onClose} title=${t('本局信息')} micro="MATCH INFO" class="minfo-dlg"
     actions=${html`${status ? html`<div class="minfo-dlg__status" data-testid="match-info-status">${status}</div>` : null}
       <${Button} variant="secondary" icon="close" data-autofocus data-testid="match-info-close" onClick=${onClose}>${t('关闭')}<//>`}>
-    ${open && model ? html`<div class=${cx('minfo-dlg__content', enemies && 'has-enemies')}>
+    ${
+      open && model
+        ? html`<div class=${cx('minfo-dlg__content', enemies && 'has-enemies')}>
       ${enemies ? html`<section class="minfo-dlg__enemies">${enemies}</section>` : null}
       <section class="minfo-dlg__bonds"><${MatchInfo} model=${model} onBond=${onBond} /></section>
-    </div>` : null}
+    </div>`
+        : null
+    }
   <//>`;
 }
 
@@ -336,7 +370,9 @@ export function MatchBondDialog({ bondId, onClose, ...props }) {
   useModalFocus(!!bondId, onClose, box);
   if (!bondId) return null;
   return html`<div class="modal match-bond-modal" role="presentation"
-    onMouseDown=${e => { if (e.target === e.currentTarget) onClose(); }}>
+    onMouseDown=${(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}>
     <div ref=${box} class="match-bond-dialog" tabindex="-1">
       <${BondPopup} bondId=${bondId} onClose=${onClose} modal=${true} ...${props} />
     </div>

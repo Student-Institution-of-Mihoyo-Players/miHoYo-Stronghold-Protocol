@@ -19,8 +19,16 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 export const BOOT_LEAVE_MS = 350;
 
 // the pre-game's sprites: this screen's, and the 请选择策略 band's (ui/turnBanner.js) — fetched and judged together
-const ART = ['battleReady/rhodes', 'battleReady/bg_terrain', 'battleReady/bg_mountain1', 'battleReady/bg_mountain2', 'battleReady/bg_ring',
-  'settle/common_logo', 'battleReady/rhodes_outline', 'roundStartDialog/round_emoji_head'];
+const ART = [
+  'battleReady/rhodes',
+  'battleReady/bg_terrain',
+  'battleReady/bg_mountain1',
+  'battleReady/bg_mountain2',
+  'battleReady/bg_ring',
+  'settle/common_logo',
+  'battleReady/rhodes_outline',
+  'roundStartDialog/round_emoji_head',
+];
 
 /** Whether every sprite has loaded (preloadBootArt): null = not fetched yet, false = missing or still loading. */
 let bootArt = null;
@@ -38,9 +46,14 @@ const waiting = new Set();
  * @param {() => void} fn
  */
 export function onBootArt(fn) {
-  if (bootArt === true) { fn(); return () => {}; }
+  if (bootArt === true) {
+    fn();
+    return () => {};
+  }
   waiting.add(fn);
-  return () => { waiting.delete(fn); };
+  return () => {
+    waiting.delete(fn);
+  };
 }
 
 /**
@@ -69,7 +82,9 @@ export function preloadBootArt() {
       for (const fn of [...waiting]) fn();
       waiting.clear();
     };
-    img.onerror = () => { left = -1; };
+    img.onerror = () => {
+      left = -1;
+    };
     img.src = src;
   }
 }
@@ -84,7 +99,14 @@ export function preloadBootArt() {
  */
 export function bootLayout(n) {
   if (n <= 1) return [{ x: 703, y: 645, side: 'c' }];
-  const NODES = [[939, 497], [1008, 513], [905, 548], [968, 575], [930, 610], [1000, 630]];
+  const NODES = [
+    [939, 497],
+    [1008, 513],
+    [905, 548],
+    [968, 575],
+    [930, 610],
+    [1000, 630],
+  ];
   return Array.from({ length: Math.min(n, 6) }, (_, i) => {
     const right = i % 2 === 1;
     const row = Math.floor(i / 2);
@@ -119,16 +141,27 @@ export function ProtocolBoot({ players, myId, leaving = false }) {
         <${Art} k="battleReady/bg_terrain" class="pboot__terrain" mask=${true} />
         <${Art} k="battleReady/bg_ring" class="pboot__ring" />
         <${Art} k="settle/common_logo" class="pboot__logo" mask=${true} />
-        ${[[117, 393], [117, 732], [1800, 393], [1800, 732]].map(([x, y]) => html`<i key=${`${x}-${y}`} class="pboot__cross"
-          style=${`--x:${x};--y:${y}`}></i>`)}
+        ${[
+          [117, 393],
+          [117, 732],
+          [1800, 393],
+          [1800, 732],
+        ].map(
+          ([x, y]) => html`<i key=${`${x}-${y}`} class="pboot__cross"
+          style=${`--x:${x};--y:${y}`}></i>`,
+        )}
       </div>
       <div class="pboot__ship" aria-hidden="true"><${Art} k="battleReady/rhodes" class="pboot__shipimg" /><${Art} k="battleReady/rhodes" class="pboot__shipimg pboot__shipimg--hot" /></div>
       <svg class="pboot__lines" viewBox="0 0 1920 1080" aria-hidden="true">
-        ${spots.filter((s) => s.from).map((s, i) => html`<g key=${i} style=${`--i:${i}`}>
+        ${spots
+          .filter((s) => s.from)
+          .map(
+            (s, i) => html`<g key=${i} style=${`--i:${i}`}>
           <line x1=${s.from[0]} y1=${s.from[1]} x2=${s.to[0]} y2=${s.to[1]} pathLength="1" />
           <rect x=${s.to[0] - 9} y=${s.to[1] - 9} width="18" height="18" class="pboot__node" />
           <rect x=${s.from[0] - 11} y=${s.from[1] - 11} width="22" height="22" class="pboot__anchor" />
-        </g>`)}
+        </g>`,
+          )}
       </svg>
       ${list.map((p, i) => {
         const s = spots[i];

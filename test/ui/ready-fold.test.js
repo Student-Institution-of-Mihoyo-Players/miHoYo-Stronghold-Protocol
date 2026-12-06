@@ -18,13 +18,17 @@ test('readyShopFold: ready folds, cancelling unfolds — inside one prep round',
   assert.equal(readyShopFold({ round: 6, ready: 1 }, { round: 6, ready: 0 }), 'unfold');
 });
 
-test('readyShopFold: the first state seen, a new round\'s reset and anything outside a prep are no press', () => {
+test("readyShopFold: the first state seen, a new round's reset and anything outside a prep are no press", () => {
   // a reconnect in the middle of a prep (or the prep's start): no state before it
   assert.equal(readyShopFold(null, { round: 6, ready: true }), null);
   assert.equal(readyShopFold(undefined, { round: 6, ready: false }), null);
   // the next round starts not ready (the server resets it): not a 取消准备
   assert.equal(readyShopFold({ round: 6, ready: true }, { round: 7, ready: false }), null);
-  assert.equal(readyShopFold({ round: 6, ready: false }, { round: 7, ready: true }), null, 'a new round never reads as a press either');
+  assert.equal(
+    readyShopFold({ round: 6, ready: false }, { round: 7, ready: true }),
+    null,
+    'a new round never reads as a press either',
+  );
   // leaving the prep (combat, the draft, the observers): the screen passes null
   assert.equal(readyShopFold({ round: 6, ready: true }, null), null);
   assert.equal(readyShopFold(null, null), null);

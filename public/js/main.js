@@ -66,14 +66,31 @@ import { StatsHost, useStatsOpen } from './screens/stats.js';
 import { CoveredVersionVote } from './ui/versionVote.js';
 import { installRehearsal } from './battle/rehearsal.js';
 import { recordResult, installStatsRecorder } from './ui/stats.js';
-import { installLoadoutSync, installOwnershipSync, installDiySync, installSkinsSync, installCardSync, installSettingsViews, loadoutStore } from './ui/loadoutSync.js';
+import {
+  installLoadoutSync,
+  installOwnershipSync,
+  installDiySync,
+  installSkinsSync,
+  installCardSync,
+  installSettingsViews,
+  loadoutStore,
+} from './ui/loadoutSync.js';
 import { startBuildGuard } from './ui/buildGuard.js';
 import { initLang, useLang, tickerText, LangPickerOverlay, needsLangPicker } from './ui/lang.js';
 import { t, N_, translateWire } from '../../shared/i18n.js';
 import { recordError, installTrafficMeter } from './diag.js';
 import { installContent, installContentSet } from './content.js';
 import { cosmetics } from './cosmetics.js';
-import { sanitizeVersions, roomVersion, isDefaultVersion, matchFrameVersion, musicSeason, seasonOf, startupVersion, REGULATION_SEASON } from './versions.js';
+import {
+  sanitizeVersions,
+  roomVersion,
+  isDefaultVersion,
+  matchFrameVersion,
+  musicSeason,
+  seasonOf,
+  startupVersion,
+  REGULATION_SEASON,
+} from './versions.js';
 
 const RESTORE_GRACE_MS = 1500;
 const JOIN_DELAY_MS = 350;
@@ -94,7 +111,9 @@ function clearRoomParam() {
     if (!url.searchParams.has('room')) return;
     url.searchParams.delete('room');
     history.replaceState(history.state, '', url.pathname + (url.search || '') + url.hash);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 // ---- net → store wiring ---------------------------------------------------------------------------
@@ -165,7 +184,8 @@ function backToLobby() {
 }
 
 /** The unofficial plugins a server counts in welcome / /healthz `content.plugins` (absent: none — DESIGN §32 P1a). */
-const pluginCount = (content) => (content && Number.isInteger(content.plugins) && content.plugins > 0 ? content.plugins : 0);
+const pluginCount = (content) =>
+  content && Number.isInteger(content.plugins) && content.plugins > 0 ? content.plugins : 0;
 
 function onWelcome(msg) {
   identity.saveToken(msg.token);
@@ -224,21 +244,37 @@ function onRoomState(msg) {
   }
   const prevRoom = store.get().room;
   // A (new) match starts: forget the previous match's state so stale results never show.
-  if (room.inMatch && !(prevRoom && prevRoom.inMatch && prevRoom.code === room.code)) store.set({ match: emptyMatch() });
+  if (room.inMatch && !(prevRoom && prevRoom.inMatch && prevRoom.code === room.code))
+    store.set({ match: emptyMatch() });
   // The room switched its version (DESIGN §35.23): a result still on screen (a settlement, a spectator's view) names the old
   // version's chess ids, and the server dropped the room's replay — it closes, back to the room.
-  else if (prevRoom && prevRoom.code === room.code && !room.inMatch && roomVersion(prevRoom) !== roomVersion(room) && store.get().match.public) store.set({ match: emptyMatch() });
+  else if (
+    prevRoom &&
+    prevRoom.code === room.code &&
+    !room.inMatch &&
+    roomVersion(prevRoom) !== roomVersion(room) &&
+    store.get().match.public
+  )
+    store.set({ match: emptyMatch() });
   store.set({ room });
-  identity.rememberMatch(room.inMatch && seats.some((seat) => seat?.playerId === myId)
-    ? { name: store.get().me.name, code: room.code || '' } : null);
+  identity.rememberMatch(
+    room.inMatch && seats.some((seat) => seat?.playerId === myId)
+      ? { name: store.get().me.name, code: room.code || '' }
+      : null,
+  );
   if (room.mode === 'coop' && typeof room.code === 'string') rememberRoom(room.code, room.test === true);
   maybeFinishRestore();
 }
 
 const CLOSE_REASON = {
   // 'timeout' = this player was removed after staying disconnected past the lobby grace (server/lobby.js)
-  host_left: N_('创建者已离开，同盟已解散'), timeout: N_('由于长时间断开连接，你已离开同盟'), empty: N_('同盟已解散'),
-  kicked: N_('你已被移出同盟'), ended: N_('模拟已结束'), expired: N_('同盟已过期'), shutdown: N_('服务器维护中，同盟已关闭'),
+  host_left: N_('创建者已离开，同盟已解散'),
+  timeout: N_('由于长时间断开连接，你已离开同盟'),
+  empty: N_('同盟已解散'),
+  kicked: N_('你已被移出同盟'),
+  ended: N_('模拟已结束'),
+  expired: N_('同盟已过期'),
+  shutdown: N_('服务器维护中，同盟已关闭'),
 };
 
 function wireNet() {
@@ -246,8 +282,12 @@ function wireNet() {
     const cur = store.get().connection;
     store.set({
       connection: {
-        status: snap.status, ping: snap.ping, attempt: snap.attempt, retryAt: snap.retryAt,
-        lastError: snap.lastError, everOnline: cur.everOnline || snap.status === 'online',
+        status: snap.status,
+        ping: snap.ping,
+        attempt: snap.attempt,
+        retryAt: snap.retryAt,
+        lastError: snap.lastError,
+        everOnline: cur.everOnline || snap.status === 'online',
       },
     });
   });
@@ -263,10 +303,24 @@ function wireNet() {
   net.on('room.closed', (msg) => {
     backToLobby();
     const known = Object.hasOwn(CLOSE_REASON, String(msg.reason)) ? CLOSE_REASON[msg.reason] : null;
-    toast(known ? t(known) : typeof msg.reason === 'string' && msg.reason.length < 60 ? t('同盟已关闭：{reason}', { reason: msg.reason }) : t('同盟已关闭'), 'warn');
+    toast(
+      known
+        ? t(known)
+        : typeof msg.reason === 'string' && msg.reason.length < 60
+          ? t('同盟已关闭：{reason}', { reason: msg.reason })
+          : t('同盟已关闭'),
+      'warn',
+    );
   });
-  net.on('m.public', (msg) => { matchAt = Date.now(); store.patch('match', { public: payload(msg) }); maybeFinishRestore(); });
-  net.on('m.private', (msg) => { matchAt = Date.now(); store.patch('match', { private: payload(msg) }); });
+  net.on('m.public', (msg) => {
+    matchAt = Date.now();
+    store.patch('match', { public: payload(msg) });
+    maybeFinishRestore();
+  });
+  net.on('m.private', (msg) => {
+    matchAt = Date.now();
+    store.patch('match', { private: payload(msg) });
+  });
   net.on('m.layer', (msg) => {
     const s = store.get();
     if (selectRoute(s) === 'game' && msg.playerId === s.me?.playerId) audio.layerGain(msg.bondId, msg.add);
@@ -283,7 +337,15 @@ function wireNet() {
     // it arrives after the room is gone, also to a freshly loaded page; only a non-default one is written)
     const s = store.get();
     const version = s.room ? roomVersion(s.room) : matchFrameVersion({ result: res, public: s.match.public });
-    if (s.room?.test !== true && s.match.public?.test !== true) recordResult(res, { myId: s.me.playerId, roomMode: s.room?.mode ?? null, vs: s.room?.content?.vs ?? null, content: s.room?.content ?? null, version: isDefaultVersion(version) ? null : version, now: Date.now() });
+    if (s.room?.test !== true && s.match.public?.test !== true)
+      recordResult(res, {
+        myId: s.me.playerId,
+        roomMode: s.room?.mode ?? null,
+        vs: s.room?.content?.vs ?? null,
+        content: s.room?.content ?? null,
+        version: isDefaultVersion(version) ? null : version,
+        now: Date.now(),
+      });
   });
   net.on('m.toast', (msg) => {
     const kind = ['info', 'success', 'warn', 'error'].includes(msg.kind) ? msg.kind : 'info';
@@ -299,10 +361,20 @@ function wireNet() {
     const playerId = typeof msg.playerId === 'string' ? msg.playerId : null;
     // its broadcast priority: the strip plays the highest first (ui/ticker.js enqueueTickerLines)
     const priority = Number.isFinite(msg.priority) ? msg.priority : 0;
-    store.set((s) => ({ ticker: [...s.ticker.slice(-(TICKER_KEEP - 1)), { id: ++seq, text, at: Date.now(), type, playerId, round: s.match?.public?.round ?? null, priority }] }));
+    store.set((s) => ({
+      ticker: [
+        ...s.ticker.slice(-(TICKER_KEEP - 1)),
+        { id: ++seq, text, at: Date.now(), type, playerId, round: s.match?.public?.round ?? null, priority },
+      ],
+    }));
   });
   net.on('m.emote', (msg) => {
-    store.set((s) => ({ emotes: [...s.emotes.slice(-(EMOTE_KEEP - 1)), { seq: ++seq, playerId: msg.playerId, id: msg.id, at: Date.now() }] }));
+    store.set((s) => ({
+      emotes: [
+        ...s.emotes.slice(-(EMOTE_KEEP - 1)),
+        { seq: ++seq, playerId: msg.playerId, id: msg.id, at: Date.now() },
+      ],
+    }));
   });
 
   // Entering (title → lobby) while already online also needs the deep-link join.
@@ -333,8 +405,17 @@ function warmGameData() {
   const go = () => {
     const room = store.get().room;
     if (room?.content?.vanilla === false) return;
-    if (typeof room?.version === 'string') { data.load('assets').then(() => preloadBootArt(), () => {}); return; }
-    data.loadAll(GAME_FILES).then(() => preloadBootArt(), () => {});
+    if (typeof room?.version === 'string') {
+      data.load('assets').then(
+        () => preloadBootArt(),
+        () => {},
+      );
+      return;
+    }
+    data.loadAll(GAME_FILES).then(
+      () => preloadBootArt(),
+      () => {},
+    );
   };
   if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(go, { timeout: 2500 });
   else setTimeout(go, 600);
@@ -355,8 +436,13 @@ function ScreenCrashed({ error, reset }) {
 
 function App() {
   const route = useStore(selectRoute);
-  const combatActive = useStore((s) => selectRoute(s) === 'game' && s.room?.inMatch === true
-    && !s.match?.result && isCombatPhase(s.match?.public?.phase));
+  const combatActive = useStore(
+    (s) =>
+      selectRoute(s) === 'game' &&
+      s.room?.inMatch === true &&
+      !s.match?.result &&
+      isCombatPhase(s.match?.public?.phase),
+  );
   const fullscreenWakeLock = useStore((s) => s.fullscreenWakeLock, Object.is, settingsStore);
   const fullscreenActive = useFullscreen();
   useScreenWakeLock(combatActive || (fullscreenWakeLock && fullscreenActive));
@@ -405,7 +491,10 @@ function installGlobalErrorHandlers() {
     const err = ev.reason;
     // Media autoplay/abort rejections (audio.play() before a user gesture, interrupted loads) are
     // expected browser behaviour, not app errors: log quietly, never toast.
-    if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) { console.warn('[app] ignored rejection', err.name); return; }
+    if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+      console.warn('[app] ignored rejection', err.name);
+      return;
+    }
     console.error('[app] unhandled rejection', err);
     recordError('rejection', err);
     if (err instanceof NetError) toastError(err);
@@ -414,7 +503,11 @@ function installGlobalErrorHandlers() {
   window.addEventListener('error', (ev) => {
     if (!(ev instanceof ErrorEvent)) return; // resource load errors are not script errors
     console.error('[app] uncaught error', ev.error || ev.message);
-    recordError('error', ev.error || ev.message, ev.error ? null : `${ev.filename || '?'}:${ev.lineno || 0}:${ev.colno || 0}`);
+    recordError(
+      'error',
+      ev.error || ev.message,
+      ev.error ? null : `${ev.filename || '?'}:${ev.lineno || 0}:${ev.colno || 0}`,
+    );
   });
 }
 
@@ -427,7 +520,9 @@ async function boot() {
   // Hashed art a player imported. HTTPS or localhost only; a failure here must not stop boot.
   void registerImportedAssetWorker();
   // A page restored from the back/forward cache has a dead socket and a stale token choice: start over.
-  window.addEventListener('pageshow', (ev) => { if (ev.persisted) location.reload(); });
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) location.reload();
+  });
   // Pick this tab's reconnect token (asks other live tabs; ≤150 ms) while fonts load.
   const identityReady = identity.init();
 
@@ -465,8 +560,15 @@ async function boot() {
   net.attachBrowserHooks();
   // Audio: unlock on first gesture, BGM follows the route / match phase (js/audio.js).
   // a cosmetic plugin's sound that will not load falls back like its art (content.js, DESIGN §32 P1a)
-  installAudio({ getManifest: () => data.get('assets'), subscribe: store.subscribe, getState: store.get, selectRoute, seasonOf: musicSeason, settings: settingsStore.get(),
-    onFailed: (url) => cosmetics.fail(url) });
+  installAudio({
+    getManifest: () => data.get('assets'),
+    subscribe: store.subscribe,
+    getState: store.get,
+    selectRoute,
+    seasonOf: musicSeason,
+    settings: settingsStore.get(),
+    onFailed: (url) => cosmetics.fail(url),
+  });
   // …and the music follows the art: the screen's track again when the cosmetic layers change its URLs
   cosmetics.subscribe(() => audio.refreshBgm());
   // 自定义大厅背景与音乐 (ui/lobbyMedia.js): the player's own files of this browser, the music from the title on
@@ -497,10 +599,12 @@ async function boot() {
   // settles once the film has decided: its overlay is up by then, or none comes this page load (the browser tests get
   // past it before their first click: test/e2e/client.mjs passEntryFilm)
   const entryFilm = import('./ui/entryFilm.js')
-    .then((m) => m.playEntryFilm({
-      skip: () => selectRoute(store.get()) === 'game' || needsLangPicker(),
-      regulation: () => seasonOf(startupVersion(store.get())) === REGULATION_SEASON,
-    }))
+    .then((m) =>
+      m.playEntryFilm({
+        skip: () => selectRoute(store.get()) === 'game' || needsLangPicker(),
+        regulation: () => seasonOf(startupVersion(store.get())) === REGULATION_SEASON,
+      }),
+    )
     .catch((err) => console.warn('[app] entry film unavailable', err));
   globalThis.__SP__ = { store, net, data, entryFilm, version: 1 };
   // A page keeps the modules it imported at load time for its whole lifetime, so a deploy cannot reach an open tab
@@ -510,11 +614,15 @@ async function boot() {
   try {
     startBuildGuard({
       inMatch: () => selectRoute(store.get()) === 'game',
-      onStale: ({ waiting }) => { if (waiting) store.patch('ui', { buildStale: true }); },
+      onStale: ({ waiting }) => {
+        if (waiting) store.patch('ui', { buildStale: true });
+      },
       // the same /healthz names how many plugins the server has: the title screen shows it before any hello
       onHealth: (h) => {
-        const n = pluginCount(h.content), notices = h.content?.notices === true;
-        if (n !== store.get().installedPlugins || notices !== store.get().installedNotices) store.set({ installedPlugins: n, installedNotices: notices });
+        const n = pluginCount(h.content),
+          notices = h.content?.notices === true;
+        if (n !== store.get().installedPlugins || notices !== store.get().installedNotices)
+          store.set({ installedPlugins: n, installedNotices: notices });
       },
     });
   } catch (err) {

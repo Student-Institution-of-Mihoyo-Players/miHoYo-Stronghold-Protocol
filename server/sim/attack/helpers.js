@@ -17,15 +17,26 @@ export function damageApplyWay(d) {
 
 /** Legacy tag inference only; explicit requests default to NORMAL independently of descriptive tags. */
 export function damageAttackType(dmg) {
-  return dmg.attackType ?? (dmg.isSplash ? 'SPLASH'
-    : dmg.tags?.some(tag => tag === 'dot' || tag === 'necrosis' || tag === 'apoptosis') ? 'BUFF' : 'NORMAL');
+  return (
+    dmg.attackType ??
+    (dmg.isSplash
+      ? 'SPLASH'
+      : dmg.tags?.some((tag) => tag === 'dot' || tag === 'necrosis' || tag === 'apoptosis')
+        ? 'BUFF'
+        : 'NORMAL')
+  );
 }
 
 /** Native cancellation masks reject a reason after its effect has attempted to cancel. */
 export function ignoresDamageCancellation(dmg, reason) {
-  return !!dmg && (Array.isArray(dmg.ignoreCancelReasons) && dmg.ignoreCancelReasons.includes(reason)
-    || reason === 'dodge' && (dmg.dodgeMode === 'uncancellable' || dmg.dodgeMode === 'ignore'
-      || dmg.dodgeMode == null && dmg.canDodge === false));
+  return (
+    !!dmg &&
+    ((Array.isArray(dmg.ignoreCancelReasons) && dmg.ignoreCancelReasons.includes(reason)) ||
+      (reason === 'dodge' &&
+        (dmg.dodgeMode === 'uncancellable' ||
+          dmg.dodgeMode === 'ignore' ||
+          (dmg.dodgeMode == null && dmg.canDodge === false))))
+  );
 }
 
 /** Skipping a dodge attempt remains distinct from attempting one whose cancellation is rejected. */
@@ -56,7 +67,7 @@ export function makeDamageInfo(d = {}) {
     resIgnoreFlat: d.resIgnoreFlat ?? 0,
     resIgnorePct: d.resIgnorePct ?? 0,
     mul: d.mul ?? 1,
-    canDodge: d.dodgeMode != null ? d.dodgeMode !== 'ignore' : d.canDodge ?? (type !== 'element'),
+    canDodge: d.dodgeMode != null ? d.dodgeMode !== 'ignore' : (d.canDodge ?? type !== 'element'),
     applyWay: damageApplyWay(d),
     attackType: damageAttackType(d),
     isSkill: !!d.isSkill,

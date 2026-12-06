@@ -11,28 +11,37 @@ function frncat(_bb, chess, def) {
   const t0 = talentBb(chess, 0);
   const prob = num(t0.prob);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      kind: 'instant',
-      mods: { atkPct: num(sbb.atk) },
-      attack: {
-        onHit({ battle, unit, target }) {
-          const deb = num(sbb['frncat_s_1[debuff].atk']);
-          const dur = num(sbb['frncat_s_1[debuff].duration']);
-          if (!target?.alive || !deb || !(dur > 0)) return;
-          battle.addBuff(target, {
-            key: 'frncat:s1', duration: dur, mods: { atkPct: deb }, refresh: 'replace', source: unit, tags: ['skill'],
-          });
+    if (id === S1)
+      return {
+        kind: 'instant',
+        mods: { atkPct: num(sbb.atk) },
+        attack: {
+          onHit({ battle, unit, target }) {
+            const deb = num(sbb['frncat_s_1[debuff].atk']);
+            const dur = num(sbb['frncat_s_1[debuff].duration']);
+            if (!target?.alive || !deb || !(dur > 0)) return;
+            battle.addBuff(target, {
+              key: 'frncat:s1',
+              duration: dur,
+              mods: { atkPct: deb },
+              refresh: 'replace',
+              source: unit,
+              tags: ['skill'],
+            });
+          },
         },
-      },
-    };
-    if (id === S2) return {
-      kind: 'duration', duration: posDur(rec),
-      mods: { atkPct: num(sbb.atk), defPct: num(sbb.def) },
-    };
+      };
+    if (id === S2)
+      return {
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { atkPct: num(sbb.atk), defPct: num(sbb.def) },
+      };
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     // 连击: the next attack is two hits. Skills do not set `hits`, so this covers them too.
     trait: prob > 0 ? { hitsFn: (battle) => (battle.rng.chance(prob) ? 2 : 1) } : undefined,
     install(battle, unit) {

@@ -18,36 +18,81 @@ import { hasGeneratedData } from '../../server/sim/simdata.js';
 const REAL = { skip: !hasGeneratedData() };
 
 test('49: a 源石溶剂 carrier on the field drains the 炎佑 60 HP a second, with no ATK bonus', REAL, () => {
-  const ids = ['chess_char_1_03', 'chess_char_2_04', 'chess_char_3_03', 'chess_char_3_04', 'chess_char_4_15', 'chess_char_4_17'];
-  const tiles = [[11, 3], [11, 4], [12, 3], [12, 4], [11, 5], [12, 5]];
+  const ids = [
+    'chess_char_1_03',
+    'chess_char_2_04',
+    'chess_char_3_03',
+    'chess_char_3_04',
+    'chess_char_4_15',
+    'chess_char_4_17',
+  ];
+  const tiles = [
+    [11, 3],
+    [11, 4],
+    [12, 3],
+    [12, 4],
+    [11, 5],
+    [12, 5],
+  ];
   const h = makeBattle({
-    units: ids.map((id, i) => ({ chessId: `${id}_a`, row: tiles[i][0], col: tiles[i][1], items: i === 0 ? ['chess_item_1_05_e_a'] : [] })),
-    bonds: { yanShip: { count: 6, layers: 1, active: true, tier: 2 } }, timeLimit: 30, seed: 1, autoFinish: false,
+    units: ids.map((id, i) => ({
+      chessId: `${id}_a`,
+      row: tiles[i][0],
+      col: tiles[i][1],
+      items: i === 0 ? ['chess_item_1_05_e_a'] : [],
+    })),
+    bonds: { yanShip: { count: 6, layers: 1, active: true, tier: 2 } },
+    timeLimit: 30,
+    seed: 1,
+    autoFinish: false,
   });
   h.step(2);
   const y = h.b.allyUnits.find((u) => u.defId === 'enemy_9012_acloon');
-  const hp0 = y.hp, atk0 = y.s.atk;
+  const hp0 = y.hp,
+    atk0 = y.s.atk;
   h.run(10);
   assert.ok(Math.abs(hp0 - y.hp - 600) < 1e-6, `600 HP in 10 s, got ${hp0 - y.hp}`);
   assert.equal(y.s.atk, atk0, 'no ATK from the item');
 });
 
-test('50: two 空弦 made 阿戈尔 (变形同构体 + 阿戈尔重刃) in a row — the back one devours the front one; any pair does', REAL, () => {
-  const morph = (chessId, col, golden = false) => ({ chessId, row: 10, col, items: golden ? ['chess_item_6_09_e_b', 'chess_item_3_07_e_b'] : ['chess_item_6_09_e_a', 'chess_item_3_07_e_a'] });
-  for (const [label, pair] of [
-    ['two 空弦', [morph('chess_char_3_21_a', 3), morph('chess_char_3_21_a', 4, true)]],
-    ['空弦 + 哈洛德', [morph('chess_char_3_21_a', 3), morph('chess_char_2_05_a', 4, true)]],
-  ]) {
-    const h = makeBattle({
-      units: [...pair, { chessId: 'chess_char_2_07_a', row: 12, col: 8 }, { chessId: 'chess_char_3_09_a', row: 9, col: 9 }],
-      bonds: { egirShip: { count: 3, active: true, tier: 1, layers: 0 } }, timeLimit: 10, seed: 1, autoFinish: false,
+test(
+  '50: two 空弦 made 阿戈尔 (变形同构体 + 阿戈尔重刃) in a row — the back one devours the front one; any pair does',
+  REAL,
+  () => {
+    const morph = (chessId, col, golden = false) => ({
+      chessId,
+      row: 10,
+      col,
+      items: golden ? ['chess_item_6_09_e_b', 'chess_item_3_07_e_b'] : ['chess_item_6_09_e_a', 'chess_item_3_07_e_a'],
     });
-    const marks = [];
-    h.b.on('damaged', (c) => { if (c.dmg?.tags?.includes('bond:egir:devour')) marks.push([c.credit.tileC, c.target.tileC]); }, { priority: -1000 });
-    h.step(2);
-    assert.deepEqual(marks, [[3, 4]], `${label}: the back one (col 3) devours the front one (col 4)`);
-  }
-});
+    for (const [label, pair] of [
+      ['two 空弦', [morph('chess_char_3_21_a', 3), morph('chess_char_3_21_a', 4, true)]],
+      ['空弦 + 哈洛德', [morph('chess_char_3_21_a', 3), morph('chess_char_2_05_a', 4, true)]],
+    ]) {
+      const h = makeBattle({
+        units: [
+          ...pair,
+          { chessId: 'chess_char_2_07_a', row: 12, col: 8 },
+          { chessId: 'chess_char_3_09_a', row: 9, col: 9 },
+        ],
+        bonds: { egirShip: { count: 3, active: true, tier: 1, layers: 0 } },
+        timeLimit: 10,
+        seed: 1,
+        autoFinish: false,
+      });
+      const marks = [];
+      h.b.on(
+        'damaged',
+        (c) => {
+          if (c.dmg?.tags?.includes('bond:egir:devour')) marks.push([c.credit.tileC, c.target.tileC]);
+        },
+        { priority: -1000 },
+      );
+      h.step(2);
+      assert.deepEqual(marks, [[3, 4]], `${label}: the back one (col 3) devours the front one (col 4)`);
+    }
+  },
+);
 
 test('45: 寻呼模块 / 简易通讯机 on 缪尔赛思 below shop level 6 — nothing qualifies (调和, tier ≤ shop level), the item is used up with a toast saying why', () => {
   for (const itemId of ['chess_item_4_01_e_a', 'chess_item_2_06_e_a']) {
@@ -58,11 +103,16 @@ test('45: 寻呼模块 / 简易通讯机 on 缪尔赛思 below shop level 6 — 
       ps.shop.level = level;
       const mly = ps.acquireChess('chess_char_6_11_a', { source: 'test' });
       const item = ps.acquireItem(itemId, { source: 'test' });
-      const owned = () => [...ps.board.values(), ...ps.hand, ...ps.temp].filter((p) => p && p.id === 'chess_char_6_11_a').length;
-      const n0 = owned(), offers0 = ps.offers.length;
+      const owned = () =>
+        [...ps.board.values(), ...ps.hand, ...ps.temp].filter((p) => p && p.id === 'chess_char_6_11_a').length;
+      const n0 = owned(),
+        offers0 = ps.offers.length;
       const warns = [];
       const toast0 = h.m.toast.bind(h.m);
-      h.m.toast = (who, kind, text) => { if (kind === 'warn') warns.push(text?.msgid ?? text); return toast0(who, kind, text); };
+      h.m.toast = (who, kind, text) => {
+        if (kind === 'warn') warns.push(text?.msgid ?? text);
+        return toast0(who, kind, text);
+      };
       assert.deepEqual(h.m.handle('p_0', { t: 'g.equip', itemUid: item.uid, targetUid: mly.uid }), { ok: true });
       assert.equal(ps.find(item.uid), null, `${itemId} @${level}: consumed`);
       const got = owned() - n0 + (ps.offers.length - offers0);

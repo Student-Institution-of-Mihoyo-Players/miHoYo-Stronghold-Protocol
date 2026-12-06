@@ -22,7 +22,14 @@
 // build ignores (v === 2) and an older build on the same origin (a rollback, builds side by side) still reads, so its
 // 干员调配 does not look reset.
 
-import { loadoutOptions, checkLoadout, checkLoadoutOps, resolveLoadout, MODULE_NONE, LOADOUT_LIMITS } from '../../../shared/protocol.js';
+import {
+  loadoutOptions,
+  checkLoadout,
+  checkLoadoutOps,
+  resolveLoadout,
+  MODULE_NONE,
+  LOADOUT_LIMITS,
+} from '../../../shared/protocol.js';
 import { isPotential, isCultivate, POTENTIAL_DEFAULT, CULTIVATE_DEFAULT } from '../../../shared/potential.js';
 import { t, N_ } from '../../../shared/i18n.js';
 
@@ -33,14 +40,42 @@ export const LOADOUT_PREF = 'loadout';
 export const LOADOUT_VERSION = 2;
 
 export const PROF_ORDER = ['PIONEER', 'WARRIOR', 'TANK', 'SNIPER', 'CASTER', 'MEDIC', 'SUPPORT', 'SPECIAL'];
-export const PROF_NAME = Object.freeze({ PIONEER: N_('先锋'), WARRIOR: N_('近卫'), TANK: N_('重装'), SNIPER: N_('狙击'), CASTER: N_('术师'), MEDIC: N_('医疗'), SUPPORT: N_('辅助'), SPECIAL: N_('特种') });
-export const SP_TYPE = Object.freeze({ INCREASE_WITH_TIME: N_('自动回复'), INCREASE_WHEN_ATTACK: N_('攻击回复'), INCREASE_WHEN_TAKEN_DAMAGE: N_('受击回复'), ON_DEPLOY: N_('被动'), 8: N_('被动') });
+export const PROF_NAME = Object.freeze({
+  PIONEER: N_('先锋'),
+  WARRIOR: N_('近卫'),
+  TANK: N_('重装'),
+  SNIPER: N_('狙击'),
+  CASTER: N_('术师'),
+  MEDIC: N_('医疗'),
+  SUPPORT: N_('辅助'),
+  SPECIAL: N_('特种'),
+});
+export const SP_TYPE = Object.freeze({
+  INCREASE_WITH_TIME: N_('自动回复'),
+  INCREASE_WHEN_ATTACK: N_('攻击回复'),
+  INCREASE_WHEN_TAKEN_DAMAGE: N_('受击回复'),
+  ON_DEPLOY: N_('被动'),
+  8: N_('被动'),
+});
 /** Module attribute keys (ModuleRecord.attr / battle_equip attributeBlackboard) → label + unit. */
 export const ATTR_LABEL = Object.freeze({
-  maxHp: [N_('生命上限'), ''], max_hp: [N_('生命上限'), ''], atk: [N_('攻击力'), ''], def: [N_('防御力'), ''], res: [N_('法术抗性'), ''],
-  magic_resistance: [N_('法术抗性'), ''], aspd: [N_('攻击速度'), ''], attack_speed: [N_('攻击速度'), ''], cost: [N_('部署费用'), ''],
-  blockCnt: [N_('阻挡数'), ''], block_cnt: [N_('阻挡数'), ''], respawnTime: [N_('再部署时间'), N_('秒')], respawn_time: [N_('再部署时间'), N_('秒')],
-  baseAttackTime: [N_('攻击间隔'), N_('秒')], base_attack_time: [N_('攻击间隔'), N_('秒')], moveSpeed: [N_('移动速度'), ''], hpRecoveryPerSec: [N_('每秒回复'), ''],
+  maxHp: [N_('生命上限'), ''],
+  max_hp: [N_('生命上限'), ''],
+  atk: [N_('攻击力'), ''],
+  def: [N_('防御力'), ''],
+  res: [N_('法术抗性'), ''],
+  magic_resistance: [N_('法术抗性'), ''],
+  aspd: [N_('攻击速度'), ''],
+  attack_speed: [N_('攻击速度'), ''],
+  cost: [N_('部署费用'), ''],
+  blockCnt: [N_('阻挡数'), ''],
+  block_cnt: [N_('阻挡数'), ''],
+  respawnTime: [N_('再部署时间'), N_('秒')],
+  respawn_time: [N_('再部署时间'), N_('秒')],
+  baseAttackTime: [N_('攻击间隔'), N_('秒')],
+  base_attack_time: [N_('攻击间隔'), N_('秒')],
+  moveSpeed: [N_('移动速度'), ''],
+  hpRecoveryPerSec: [N_('每秒回复'), ''],
 });
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -104,8 +139,12 @@ export function parseStoredByChar(raw) {
  * Serialised form for localStorage (v2: the choices by charId; `ops`: the per-operator 潜能 / 练度, 0.2.2; `entries`: the
  * copy by 第二期下半's chess ids for older builds — omitted when not given; this build never reads it from a v2 store).
  */
-export const toStored = (byChar, ops = {}, entries = undefined) => ({ v: LOADOUT_VERSION, byChar: byChar || {}, ops: ops || {},
-  ...(isObj(entries) ? { entries } : {}) });
+export const toStored = (byChar, ops = {}, entries = undefined) => ({
+  v: LOADOUT_VERSION,
+  byChar: byChar || {},
+  ops: ops || {},
+  ...(isObj(entries) ? { entries } : {}),
+});
 /** The v1 form (by chess id), written only while a v1 store still waits for its migration (ui/loadoutSync.js). */
 export const toStoredV1 = (entries, ops = {}) => ({ v: 1, entries: entries || {}, ops: ops || {} });
 
@@ -118,11 +157,20 @@ export const toStoredV1 = (entries, ops = {}) => ({ v: 1, entries: entries || {}
  * @returns {{ toChar: Map<string, string>, toChess: Map<string, string> }}
  */
 export function charKeyMap(list) {
-  const normal = (Array.isArray(list) ? list : []).filter((c) => c && !c.isGolden && !c.isDiy && typeof c.chessId === 'string'
-    && typeof c.charId === 'string' && c.charId && (!c.baseId || c.baseId === c.chessId));
+  const normal = (Array.isArray(list) ? list : []).filter(
+    (c) =>
+      c &&
+      !c.isGolden &&
+      !c.isDiy &&
+      typeof c.chessId === 'string' &&
+      typeof c.charId === 'string' &&
+      c.charId &&
+      (!c.baseId || c.baseId === c.chessId),
+  );
   const toChar = new Map(normal.map((c) => [c.chessId, c.charId]));
   const toChess = new Map();
-  for (const c of [...normal.filter(isLoadoutSlot), ...normal.filter((x) => !isLoadoutSlot(x))]) if (!toChess.has(c.charId)) toChess.set(c.charId, c.chessId);
+  for (const c of [...normal.filter(isLoadoutSlot), ...normal.filter((x) => !isLoadoutSlot(x))])
+    if (!toChess.has(c.charId)) toChess.set(c.charId, c.chessId);
   return { toChar, toChess };
 }
 
@@ -169,7 +217,11 @@ export function entriesView(byChar, map) {
 export function rebaseByChar(byChar, prev, next, charOf) {
   const out = { ...(byChar || {}) };
   const before = prev || {};
-  for (const id of Object.keys(before)) if (!Object.hasOwn(next || {}, id)) { const c = charOf(id); if (c) delete out[c]; }
+  for (const id of Object.keys(before))
+    if (!Object.hasOwn(next || {}, id)) {
+      const c = charOf(id);
+      if (c) delete out[c];
+    }
   for (const [id, e] of Object.entries(next || {})) {
     if (Object.hasOwn(before, id) && JSON.stringify(before[id]) === JSON.stringify(e)) continue;
     const c = charOf(id);
@@ -235,7 +287,13 @@ export function sanitizeOps(ops, isOperator, changesWithPotential = null) {
     const one = {};
     if (isPotential(e?.potential)) one.potential = e.potential;
     if (isCultivate(e?.cultivate)) one.cultivate = e.cultivate;
-    if (one.potential != null && one.potential !== POTENTIAL_DEFAULT && typeof changesWithPotential === 'function' && changesWithPotential(id) === false) delete one.potential;
+    if (
+      one.potential != null &&
+      one.potential !== POTENTIAL_DEFAULT &&
+      typeof changesWithPotential === 'function' &&
+      changesWithPotential(id) === false
+    )
+      delete one.potential;
     if (!Object.keys(one).length) continue;
     const res = checkLoadoutOps({ [id]: one }, isOperator, changesWithPotential);
     if (res.ok && res.ops[id]) {
@@ -303,22 +361,29 @@ export function parseImport(input) {
     if (raw.length > LOADOUT_IMPORT_MAX_BYTES) return { ok: false, error: t('内容过长，无法导入') };
     const text = raw.trim();
     if (!text) return { ok: false, error: t('没有可导入的内容') };
-    try { raw = JSON.parse(text); } catch { return { ok: false, error: t('无法识别的内容') }; }
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return { ok: false, error: t('无法识别的内容') };
+    }
   }
   if (!isObj(raw)) return { ok: false, error: t('无法识别的格式') };
   const v = isInt(raw.v) ? raw.v : null;
   // a newer envelope may reshuffle fields — refuse instead of silently reading it as something else
-  if (v != null && v > LOADOUT_VERSION) return { ok: false, error: t('这份调配来自更新的版本（v{v}），请先更新游戏', { v }) };
+  if (v != null && v > LOADOUT_VERSION)
+    return { ok: false, error: t('这份调配来自更新的版本（v{v}），请先更新游戏', { v }) };
   const kind = typeof raw.kind === 'string' ? raw.kind : null;
   if (kind && kind !== LOADOUT_EXPORT_KIND) return { ok: false, error: t('这不是干员调配的数据') };
   const ops = isObj(raw.ops) ? parseStoredOps(raw) : null;
   if (v === 2) {
     const byChar = parseStoredByChar(raw);
-    if (!Object.keys(byChar).length && !(ops && Object.keys(ops).length)) return { ok: false, error: t('里面没有有效的调配条目') };
+    if (!Object.keys(byChar).length && !(ops && Object.keys(ops).length))
+      return { ok: false, error: t('里面没有有效的调配条目') };
     return ops ? { ok: true, byChar, ops } : { ok: true, byChar };
   }
   const entries = parseStored(raw);
-  if (!Object.keys(entries).length && !(ops && Object.keys(ops).length)) return { ok: false, error: t('里面没有有效的调配条目') };
+  if (!Object.keys(entries).length && !(ops && Object.keys(ops).length))
+    return { ok: false, error: t('里面没有有效的调配条目') };
   return ops ? { ok: true, entries, ops } : { ok: true, entries };
 }
 
@@ -354,7 +419,17 @@ export function moduleRecord(golden, id) {
     if (m) return m;
   }
   const d = golden.module;
-  return d && d.id === id ? { uniEquipId: d.id, name: d.name, typeName: d.type, isDefault: true, attr: null, traitOverride: null, talentChanges: [] } : null;
+  return d && d.id === id
+    ? {
+        uniEquipId: d.id,
+        name: d.name,
+        typeName: d.type,
+        isDefault: true,
+        attr: null,
+        traitOverride: null,
+        talentChanges: [],
+      }
+    : null;
 }
 
 /**
@@ -401,7 +476,8 @@ export function setChoice(entries, base, golden, patch) {
   const opt = loadoutOptions(base, golden);
   const cur = effectiveChoice(entries, base, golden);
   const skill = patch && patch.skill !== undefined && opt.skills.includes(patch.skill) ? patch.skill : cur.skill;
-  const module = golden && patch && patch.module !== undefined && opt.modules.includes(patch.module) ? patch.module : cur.module;
+  const module =
+    golden && patch && patch.module !== undefined && opt.modules.includes(patch.module) ? patch.module : cur.module;
   const out = { ...(entries || {}) };
   delete out[base.chessId];
   const e = {};
@@ -469,12 +545,18 @@ export function selectedModule(loadout, chess, getChess) {
  * @param {any[]} list data.list('chess')
  */
 /** Whether a chess record is a loadout slot (a visible normal chess — what the server's checkLoadout accepts). */
-export const isLoadoutSlot = (c) => !!c && !c.isGolden && c.visible !== false && !c.isHidden && !c.isDiy && (!c.baseId || c.baseId === c.chessId);
+export const isLoadoutSlot = (c) =>
+  !!c && !c.isGolden && c.visible !== false && !c.isHidden && !c.isDiy && (!c.baseId || c.baseId === c.chessId);
 
 export function rosterOf(list) {
   return (Array.isArray(list) ? list : [])
     .filter(isLoadoutSlot)
-    .sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || (a.shopSortId ?? 0) - (b.shopSortId ?? 0) || String(a.chessId).localeCompare(String(b.chessId)));
+    .sort(
+      (a, b) =>
+        (a.tier ?? 0) - (b.tier ?? 0) ||
+        (a.shopSortId ?? 0) - (b.shopSortId ?? 0) ||
+        String(a.chessId).localeCompare(String(b.chessId)),
+    );
 }
 
 /** A stored potential that the screen does not edit is not a visible change. Omitted `potentialCounts` keeps the old rule. */
@@ -496,19 +578,38 @@ function opsVisibleChange(ops, charId, potentialCounts) {
  * @param {(charId: string) => boolean} [potentialCounts] false hides a potential-only change (no curve)
  */
 
-export function filterRoster(roster, f = {}, entries = {}, getChess = () => null, getBond = () => null, ops = null, potentialCounts = null) {
-  const q = String(f.query || '').trim().toLowerCase();
+export function filterRoster(
+  roster,
+  f = {},
+  entries = {},
+  getChess = () => null,
+  getBond = () => null,
+  ops = null,
+  potentialCounts = null,
+) {
+  const q = String(f.query || '')
+    .trim()
+    .toLowerCase();
   return roster.filter((c) => {
     if (f.tier && c.tier !== f.tier) return false;
     if (f.prof && c.profession !== f.prof) return false;
     if (f.bond && !(Array.isArray(c.bonds) && c.bonds.includes(f.bond))) return false;
     if (f.changedOnly) {
       const golden = c.goldenId ? getChess(c.goldenId) : null;
-      if (!effectiveChoice(entries, c, golden).changed && !opsVisibleChange(ops, c.charId, potentialCounts)) return false;
+      if (!effectiveChoice(entries, c, golden).changed && !opsVisibleChange(ops, c.charId, potentialCounts))
+        return false;
     }
     if (q) {
-      const hay = [c.name, c.appellation, c.subProfessionName, t(PROF_NAME[c.profession]), ...(c.bonds || []).map((b) => getBond(b)?.name)]
-        .filter(Boolean).join(' ').toLowerCase();
+      const hay = [
+        c.name,
+        c.appellation,
+        c.subProfessionName,
+        t(PROF_NAME[c.profession]),
+        ...(c.bonds || []).map((b) => getBond(b)?.name),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -519,11 +620,17 @@ export function filterRoster(roster, f = {}, entries = {}, getChess = () => null
  *  retired / hidden chess is never sent nor applied) — with `ops` (0.2.2), also those whose operator's 潜能 / 练度 differ. */
 export function changedCount(entries, getChess, ops = null, roster = null, potentialCounts = null) {
   const ids = new Set(Object.keys(entries || {}));
-  if (ops && Object.keys(ops).length && Array.isArray(roster)) for (const c of roster) if (opsVisibleChange(ops, c.charId, potentialCounts)) ids.add(c.chessId);
+  if (ops && Object.keys(ops).length && Array.isArray(roster))
+    for (const c of roster) if (opsVisibleChange(ops, c.charId, potentialCounts)) ids.add(c.chessId);
   let n = 0;
   for (const id of ids) {
     const { base, golden } = recordsOf(id, getChess);
-    if (isLoadoutSlot(base) && base.chessId === id && (effectiveChoice(entries, base, golden).changed || opsVisibleChange(ops, base.charId, potentialCounts))) n++;
+    if (
+      isLoadoutSlot(base) &&
+      base.chessId === id &&
+      (effectiveChoice(entries, base, golden).changed || opsVisibleChange(ops, base.charId, potentialCounts))
+    )
+      n++;
   }
   return n;
 }
@@ -576,7 +683,19 @@ export function attrRows(attr) {
     if (typeof v !== 'number' || !Number.isFinite(v) || v === 0) continue;
     const [label, unit] = ATTR_LABEL[k] || [k, ''];
     const n = Math.abs(v) < 10 && !Number.isInteger(v) ? Number(v.toFixed(2)) : Math.round(v);
-    out.push({ key: k, label: t(label), text: `${v > 0 ? '+' : ''}${n}${t(unit)}`, positive: k === 'cost' || k === 'respawnTime' || k === 'respawn_time' || k === 'baseAttackTime' || k === 'base_attack_time' ? v < 0 : v > 0 });
+    out.push({
+      key: k,
+      label: t(label),
+      text: `${v > 0 ? '+' : ''}${n}${t(unit)}`,
+      positive:
+        k === 'cost' ||
+        k === 'respawnTime' ||
+        k === 'respawn_time' ||
+        k === 'baseAttackTime' ||
+        k === 'base_attack_time'
+          ? v < 0
+          : v > 0,
+    });
   }
   return out;
 }
@@ -588,7 +707,13 @@ export function attrRows(attr) {
 export function skillTags(rec) {
   if (!rec) return { sp: '—', spKind: 'time', init: null, cost: null, duration: null, charges: null, passive: false };
   const passive = rec.skillType === 'PASSIVE' || rec.spType === 'ON_DEPLOY' || rec.spType === 8;
-  const spKind = passive ? 'passive' : rec.spType === 'INCREASE_WHEN_ATTACK' ? 'atk' : rec.spType === 'INCREASE_WHEN_TAKEN_DAMAGE' ? 'def' : 'time';
+  const spKind = passive
+    ? 'passive'
+    : rec.spType === 'INCREASE_WHEN_ATTACK'
+      ? 'atk'
+      : rec.spType === 'INCREASE_WHEN_TAKEN_DAMAGE'
+        ? 'def'
+        : 'time';
   let duration = null;
   if (rec.durationType === 'AMMO') duration = t('弹药');
   else if (Number(rec.duration) > 0) duration = t('{n}秒', { n: Number(rec.duration) });
@@ -611,8 +736,24 @@ export function quickSkillTags(rec) {
   // some older records carry it only in the blackboard. Never infer it from a localized description.
   const seconds = Number(rec.duration) > 0 ? Number(rec.duration) : tags.passive ? Number(rec.bb?.duration) : 0;
   const deployment = tags.passive && seconds > 0;
-  const recovery = deployment ? '—' : tags.passive ? t('被动') : tags.spKind === 'atk' ? t('攻回') : tags.spKind === 'def' ? t('受回') : t('自回');
-  const duration = rec.durationType === 'AMMO' ? t('弹药') : seconds > 0 ? `${seconds}s`
-    : tags.passive ? t('常驻') : Number(rec.duration) < 0 ? '∞' : t('瞬发');
+  const recovery = deployment
+    ? '—'
+    : tags.passive
+      ? t('被动')
+      : tags.spKind === 'atk'
+        ? t('攻回')
+        : tags.spKind === 'def'
+          ? t('受回')
+          : t('自回');
+  const duration =
+    rec.durationType === 'AMMO'
+      ? t('弹药')
+      : seconds > 0
+        ? `${seconds}s`
+        : tags.passive
+          ? t('常驻')
+          : Number(rec.duration) < 0
+            ? '∞'
+            : t('瞬发');
   return { ...tags, sp: deployment ? t('部署触发') : tags.sp, recovery, duration };
 }

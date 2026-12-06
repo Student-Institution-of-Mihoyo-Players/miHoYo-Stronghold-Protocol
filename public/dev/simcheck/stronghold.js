@@ -10,10 +10,39 @@
 import { deepHash } from './core.js';
 
 /** The data files the sim reads: public/js/battle/runner.js SIM_DATA_FILES (test/sim/simcheck.test.js keeps them equal). */
-export const SIM_DATA_FILES = Object.freeze(['chess', 'enemies', 'tokens', 'stages', 'waves', 'bonds', 'items', 'garrisons', 'bands', 'effects', 'backups']);
+export const SIM_DATA_FILES = Object.freeze([
+  'chess',
+  'enemies',
+  'tokens',
+  'stages',
+  'waves',
+  'bonds',
+  'items',
+  'garrisons',
+  'bands',
+  'effects',
+  'backups',
+]);
 /** Per unit in the state vector. */
-export const FIELDS = Object.freeze(['alive', 'removed', 'deployed', 'x', 'y', 'hp', 'atkCd', 'sp', 'burn', 'neural', 'necrosis', 'apoptosis', 'erosion',
-  'dmg', 'taken', 'heal', 'blocking']);
+export const FIELDS = Object.freeze([
+  'alive',
+  'removed',
+  'deployed',
+  'x',
+  'y',
+  'hp',
+  'atkCd',
+  'sp',
+  'burn',
+  'neural',
+  'necrosis',
+  'apoptosis',
+  'erosion',
+  'dmg',
+  'taken',
+  'heal',
+  'blocking',
+]);
 // left out of the deep state: references back to definitions and the battle, and buffs.js's process-wide `seq` (it
 // depends on what ran before in the same page or process)
 const DEEP_SKIP = Object.freeze(['def', 'profile', 'kit', 'battle', 'b', 'seq']);
@@ -37,26 +66,57 @@ export function strongholdAdapter({ spec, ds, doc, logger = QUIET }) {
     step(r) {
       const b = r.b;
       if (b.finished) return false;
-      if (r.cap != null && b.time >= r.cap - 1e-9) { b.forceEnd('forced'); return false; }
+      if (r.cap != null && b.time >= r.cap - 1e-9) {
+        b.forceEnd('forced');
+        return false;
+      }
       b.step();
       return true;
     },
     state(r) {
-      const b = r.b, v = [b.time, b.rng.state() >>> 0];
+      const b = r.b,
+        v = [b.time, b.rng.state() >>> 0];
       for (const u of b.units) {
-        const e = u.elem || {}, s = u.stats || {};
-        v.push(u.alive ? 1 : 0, u.removed ? 1 : 0, u.deployed ? 1 : 0, u.x, u.y, u.hp, u.atkCd, u.skill && u.skill.sp != null ? u.skill.sp : -1,
-          e.burn ?? 0, e.neural ?? 0, e.necrosis ?? 0, e.apoptosis ?? 0, e.erosion ?? 0, s.dmg ?? 0, s.taken ?? 0, s.heal ?? 0, (u.blocking || []).length);
+        const e = u.elem || {},
+          s = u.stats || {};
+        v.push(
+          u.alive ? 1 : 0,
+          u.removed ? 1 : 0,
+          u.deployed ? 1 : 0,
+          u.x,
+          u.y,
+          u.hp,
+          u.atkCd,
+          u.skill && u.skill.sp != null ? u.skill.sp : -1,
+          e.burn ?? 0,
+          e.neural ?? 0,
+          e.necrosis ?? 0,
+          e.apoptosis ?? 0,
+          e.erosion ?? 0,
+          s.dmg ?? 0,
+          s.taken ?? 0,
+          s.heal ?? 0,
+          (u.blocking || []).length,
+        );
       }
       return v;
     },
     labels(r) {
       const out = ['time', 'rng'];
-      for (const u of r.b.units) { const name = `${u.side === 'enemy' ? 'enemy' : 'ally'} ${u.defId}#${u.id}`; for (const f of FIELDS) out.push(`${name}.${f}`); }
+      for (const u of r.b.units) {
+        const name = `${u.side === 'enemy' ? 'enemy' : 'ally'} ${u.defId}#${u.id}`;
+        for (const f of FIELDS) out.push(`${name}.${f}`);
+      }
       return out;
     },
-    view(r) { return r.b.snapshot(); },
-    deep(r) { return deepHash(r.b.units, { skip: DEEP_SKIP }); },
-    result(r) { return spec.resultDigest(r.b.result()).hash; },
+    view(r) {
+      return r.b.snapshot();
+    },
+    deep(r) {
+      return deepHash(r.b.units, { skip: DEEP_SKIP });
+    },
+    result(r) {
+      return spec.resultDigest(r.b.result()).hash;
+    },
   };
 }

@@ -1,8 +1,10 @@
 import { html } from './components.js';
 import { t } from '../../../shared/i18n.js';
 
-const label = p => Number.isInteger(p?.current) && p.current >= 0 && Number.isInteger(p.total) && p.total > 0
-  ? `${p.current} / ${p.total}` : '';
+const label = (p) =>
+  Number.isInteger(p?.current) && p.current >= 0 && Number.isInteger(p.total) && p.total > 0
+    ? `${p.current} / ${p.total}`
+    : '';
 
 /** The same read-only progress in the effect badge, tooltip and strategy details. */
 export function strategyProgressModel(effect) {
@@ -19,6 +21,9 @@ export function strategyProgressModel(effect) {
 
 export function StrategyProgress({ effect }) {
   const model = strategyProgressModel(effect);
-  return model ? html`<div class="strategy-progress">${model.lines.map(([name, value]) =>
-    html`<p key=${name}>${name} <strong class="num">${value}</strong></p>`)}</div>` : null;
+  return model
+    ? html`<div class="strategy-progress">${model.lines.map(
+        ([name, value]) => html`<p key=${name}>${name} <strong class="num">${value}</strong></p>`,
+      )}</div>`
+    : null;
 }

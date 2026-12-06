@@ -50,30 +50,51 @@ const MAX_SECONDS = 1200;
 
 /** The boss / hidden specs of a 4-bot co-op match (终极, seed 22, boss_1 then boss_8), every active bond at 999. */
 function captureBossSpecs() {
-  const seats = [0, 1, 2, 3].map((i) => ({ seat: i, playerId: `ai_${i}`, name: `AI${i}`, isBot: true, connected: true }));
-  const h = makeMatch({ mode: 'coop', difficulty: 'ABYSS', seats, seed: 22, captureFrames: false, instant: false, clientCombat: true });
+  const seats = [0, 1, 2, 3].map((i) => ({
+    seat: i,
+    playerId: `ai_${i}`,
+    name: `AI${i}`,
+    isBot: true,
+    connected: true,
+  }));
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'ABYSS',
+    seats,
+    seed: 22,
+    captureFrames: false,
+    instant: false,
+    clientCombat: true,
+  });
   const m = h.m;
   m.bossId = 'boss_1';
   m.hiddenBossId = 'boss_8';
   const specs = [];
   const orig = m._ccField.bind(m);
-  m._ccField = (o) => { const f = orig(o); if (f.kind === 'boss' || f.kind === 'hidden') specs.push(f.spec); return f; };
+  m._ccField = (o) => {
+    const f = orig(o);
+    if (f.kind === 'boss' || f.kind === 'hidden') specs.push(f.spec);
+    return f;
+  };
   m.start();
   let last = '';
-  h.run(() => {
-    const k = `${m.phase}:${m.round}`;
-    if (k !== last) {
-      last = k;
-      if (m.phase === PHASE.PREP && m.round === 1) for (const ps of m.players.values()) ps.lp = 400;
-      if (m.phase === PHASE.PREP && m.round === m.gd.bossRound) {
-        for (const ps of m.alivePlayers()) {
-          for (const id of m.gd.bondIds) if (ps.bonds[id] && ps.bonds[id].active) ps.layers[id] = BOND_LAYER_CAP;
-          ps.recompute();
+  h.run(
+    () => {
+      const k = `${m.phase}:${m.round}`;
+      if (k !== last) {
+        last = k;
+        if (m.phase === PHASE.PREP && m.round === 1) for (const ps of m.players.values()) ps.lp = 400;
+        if (m.phase === PHASE.PREP && m.round === m.gd.bossRound) {
+          for (const ps of m.alivePlayers()) {
+            for (const id of m.gd.bondIds) if (ps.bonds[id] && ps.bonds[id].active) ps.layers[id] = BOND_LAYER_CAP;
+            ps.recompute();
+          }
         }
       }
-    }
-    return h.ended != null || m.phase === PHASE.HIDDEN_CORE;
-  }, { maxSteps: 8e6 });
+      return h.ended != null || m.phase === PHASE.HIDDEN_CORE;
+    },
+    { maxSteps: 8e6 },
+  );
   assert.equal(m.phase, PHASE.HIDDEN_CORE, 'the bots reached the Hidden Core');
   m.dispose();
   return specs;
@@ -88,7 +109,11 @@ function withTearGas(spec) {
   const s = JSON.parse(JSON.stringify(spec));
   for (const p of s.players || []) {
     for (const u of p.units || []) {
-      if (u.kind === 'chess') u.items = [...(u.items || []).filter((id) => !String(id).startsWith('chess_item_5_01_e')).slice(0, 1), TEAR_GAS];
+      if (u.kind === 'chess')
+        u.items = [
+          ...(u.items || []).filter((id) => !String(id).startsWith('chess_item_5_01_e')).slice(0, 1),
+          TEAR_GAS,
+        ];
     }
   }
   return s;
@@ -103,20 +128,35 @@ function withTearGas(spec) {
  * leader put the arts hits of 焰影苇草, 洛洛 and 刺玫 at up to 1.3 M — hundreds per field past 限伤's 300000, whatever
  * the bots drafted (every field of seeds 1–40 at 0.2.0).
  */
-const HEAVY_HITTERS = ['chess_char_6_08_b', 'chess_char_2_10_b', 'chess_char_1_17_b', 'chess_char_1_06_b', 'chess_char_4_20_b'];
+const HEAVY_HITTERS = [
+  'chess_char_6_08_b',
+  'chess_char_2_10_b',
+  'chess_char_1_17_b',
+  'chess_char_1_06_b',
+  'chess_char_4_20_b',
+];
 const HAMMER = 'chess_item_1_01_e_a'; // 维式重锤: 攻击力+15%
 function withHeavyHitters(spec) {
   const s = JSON.parse(JSON.stringify(spec));
   const p = s.players[0];
   const replaced = new Set();
-  p.units = p.units.map((u) => {
-    if (u.kind !== 'chess' || replaced.size >= HEAVY_HITTERS.length) return u;
-    const chessId = HEAVY_HITTERS[replaced.size];
-    replaced.add(u.uid);
-    return { uid: u.uid, kind: 'chess', chessId, row: u.row, col: u.col, dir: u.dir, items: [HAMMER] };
-  }).filter((u) => !(u.kind === 'token' && replaced.has(u.ownerUid)));
+  p.units = p.units
+    .map((u) => {
+      if (u.kind !== 'chess' || replaced.size >= HEAVY_HITTERS.length) return u;
+      const chessId = HEAVY_HITTERS[replaced.size];
+      replaced.add(u.uid);
+      return { uid: u.uid, kind: 'chess', chessId, row: u.row, col: u.col, dir: u.dir, items: [HAMMER] };
+    })
+    .filter((u) => !(u.kind === 'token' && replaced.has(u.ownerUid)));
   const gd = new GameData(DATA, s.modeId);
-  const board = new Map(p.units.filter((u) => u.kind === 'chess').map((u) => [tileKey(u.row, u.col), { kind: 'chess', id: u.chessId, items: (u.items || []).map((id) => ({ id })) }]));
+  const board = new Map(
+    p.units
+      .filter((u) => u.kind === 'chess')
+      .map((u) => [
+        tileKey(u.row, u.col),
+        { kind: 'chess', id: u.chessId, items: (u.items || []).map((id) => ({ id })) },
+      ]),
+  );
   const layers = Object.fromEntries(gd.bondIds.map((id) => [id, BOND_LAYER_CAP]));
   p.bonds = bondSnapshot(computeBonds(gd, { board, hand: [], layers, bondCountBonus: {} }));
   for (const b of Object.values(p.bonds)) if (!b.active) b.layers = 0;
@@ -149,9 +189,18 @@ function runField(S, ds, spec, maxSeconds) {
   const b = S.createBattleFromSpec(spec, ds, { quiet: true, recordEvents: false });
   const fx = {};
   const fx0 = b.fx.bind(b);
-  b.fx = (k, p) => { fx[k] = (fx[k] || 0) + 1; return fx0(k, p); };
+  b.fx = (k, p) => {
+    fx[k] = (fx[k] || 0) + 1;
+    return fx0(k, p);
+  };
   let hpLoss = 0;
-  b.on('damaged', (c) => { if (c.target && c.target.isBoss && c.dmg && c.dmg.tags && c.dmg.tags.includes('hpLoss')) hpLoss++; }, { priority: -1e9 });
+  b.on(
+    'damaged',
+    (c) => {
+      if (c.target && c.target.isBoss && c.dmg && c.dmg.tags && c.dmg.tags.includes('hpLoss')) hpLoss++;
+    },
+    { priority: -1e9 },
+  );
   let maxArcane = 0;
   b.on('tick', () => {
     for (const e of b.enemies) {
@@ -162,7 +211,15 @@ function runField(S, ds, spec, maxSeconds) {
   });
   const r = b.runToEnd(maxSeconds);
   const d = S.resultDigest(r);
-  return { hash: d.hash, json: d.json, reason: r ? r.reason : null, poolHp: b.sharedBoss ? b.sharedBoss.hp : null, fx, hpLoss, maxArcane };
+  return {
+    hash: d.hash,
+    json: d.json,
+    reason: r ? r.reason : null,
+    poolHp: b.sharedBoss ? b.sharedBoss.hp : null,
+    fx,
+    hpLoss,
+    maxArcane,
+  };
 }
 
 describe('Final Assault / Hidden Core fields in the browser sim', { skip }, () => {
@@ -178,56 +235,88 @@ describe('Final Assault / Hidden Core fields in the browser sim', { skip }, () =
     await srv?.close();
   });
 
-  test('real boss specs at 999 layers: Chrome and Node give the same digest, pool and fx; 限伤, drones, 瘫痪 and 奥术 all occur', { timeout: 180000 }, async () => {
-    const specs = captureBossSpecs();
-    assert.deepEqual(specs.map((s) => `${s.kind}:${s.bossId}`).sort(), ['boss:boss_1', 'boss:boss_1', 'hidden:boss_8', 'hidden:boss_8']);
-    // the four as captured, the same four with a 麻痹 source on every field (withTearGas), with 限伤-sized hits
-    // on every field (withHeavyHitters), and with the damage bonds held at 1 layer (withTransferWindow)
-    const runs = [...specs, ...specs.map(withTearGas), ...specs.map(withHeavyHitters), ...specs.map(withTransferWindow)];
-    const ds = new DataSource(DATA, null);
-    const node = runs.map((spec) => runField({ createBattleFromSpec, resultDigest }, ds, spec, MAX_SECONDS));
+  test(
+    'real boss specs at 999 layers: Chrome and Node give the same digest, pool and fx; 限伤, drones, 瘫痪 and 奥术 all occur',
+    { timeout: 180000 },
+    async () => {
+      const specs = captureBossSpecs();
+      assert.deepEqual(specs.map((s) => `${s.kind}:${s.bossId}`).sort(), [
+        'boss:boss_1',
+        'boss:boss_1',
+        'hidden:boss_8',
+        'hidden:boss_8',
+      ]);
+      // the four as captured, the same four with a 麻痹 source on every field (withTearGas), with 限伤-sized hits
+      // on every field (withHeavyHitters), and with the damage bonds held at 1 layer (withTransferWindow)
+      const runs = [
+        ...specs,
+        ...specs.map(withTearGas),
+        ...specs.map(withHeavyHitters),
+        ...specs.map(withTransferWindow),
+      ];
+      const ds = new DataSource(DATA, null);
+      const node = runs.map((spec) => runField({ createBattleFromSpec, resultDigest }, ds, spec, MAX_SECONDS));
 
-    const page = await browser.newPage();
-    const problems = [];
-    page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    // (a failed request is reported by the response handler with its URL; the favicon 404 is not a problem)
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`console: ${m.text()}`); });
-    page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`); });
-    // the test rebuilds runField from its source inside the page (new Function); the site's CSP (0.3.0) allows no eval
-    await page.setBypassCSP(true);
-    await page.goto(`http://127.0.0.1:${srv.port}/sim/spec.js`);
-    const chrome = await page.evaluate(async (all, src, maxSeconds) => {
-      const { loadBrowserSim } = await import('/js/battle/runner.js');
-      const { spec: S, ds } = await loadBrowserSim();
-      const run = new Function(`return (${src})`)();
-      return all.map((spec) => run(S, ds, spec, maxSeconds));
-    }, runs, runField.toString(), MAX_SECONDS);
-    await page.close();
-    assert.deepEqual(problems, []);
+      const page = await browser.newPage();
+      const problems = [];
+      page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+      // (a failed request is reported by the response handler with its URL; the favicon 404 is not a problem)
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`console: ${m.text()}`);
+      });
+      page.on('response', (r) => {
+        if (r.status() >= 400 && !/favicon/.test(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`);
+      });
+      // the test rebuilds runField from its source inside the page (new Function); the site's CSP (0.3.0) allows no eval
+      await page.setBypassCSP(true);
+      await page.goto(`http://127.0.0.1:${srv.port}/sim/spec.js`);
+      const chrome = await page.evaluate(
+        async (all, src, maxSeconds) => {
+          const { loadBrowserSim } = await import('/js/battle/runner.js');
+          const { spec: S, ds } = await loadBrowserSim();
+          const run = new Function(`return (${src})`)();
+          return all.map((spec) => run(S, ds, spec, maxSeconds));
+        },
+        runs,
+        runField.toString(),
+        MAX_SECONDS,
+      );
+      await page.close();
+      assert.deepEqual(problems, []);
 
-    const copies = ['', ' +催泪瓦斯', ' +heavy hitters', ' +transfer window'];
-    runs.forEach((spec, i) => {
-      const at = `${spec.kind} ${spec.fieldId} ${spec.bossId}${copies[Math.floor(i / specs.length)]}`;
-      // the copy with the damage bonds held at 1 layer exists to cost the leader 无来源 HP; it may run to the time limit on a
-      // field (0.3.0's bots: Hidden Core b1 keeps ~5.4 M pool HP after 1200 s) — Chrome and Node must still agree
-      if (i < 3 * specs.length) assert.equal(node[i].reason, 'cleared', `${at}: the 999-layer pair clears the field`);
-      assert.equal(chrome[i].json, node[i].json, `${at}: browser and Node results are identical`);
-      assert.equal(chrome[i].hash, node[i].hash, at);
-      assert.equal(chrome[i].poolHp, node[i].poolHp, `${at}: same local pool`);
-      assert.deepEqual(chrome[i].fx, node[i].fx, `${at}: same fx per kind`);
-      assert.equal(chrome[i].hpLoss, node[i].hpLoss, `${at}: same 无来源 HP losses on the leader`);
-      assert.ok(node[i].maxArcane <= 1, `${at}: one 奥术 instance on the leader at a time (${node[i].maxArcane})`);
-    });
-    const real = node.slice(0, specs.length);
-    const gassed = node.slice(specs.length, 2 * specs.length);
-    const heavy = node.slice(2 * specs.length, 3 * specs.length);
-    const opened = node.slice(3 * specs.length);
-    const sum = (rows, k) => rows.reduce((a, r) => a + (r.fx[k] || 0), 0);
-    assert.ok(sum(heavy, 'hitCap') >= 1, `a 999-layer hit reached 300000 and was cancelled (限伤: ${heavy.map((r) => r.fx.hitCap || 0)} with the heavy hitters, ${sum(real, 'hitCap')} on the bots' own boards)`);
-    assert.ok(sum(gassed, 'palsy') >= 1, `瘫痪 occurred with the 催泪瓦斯 (${gassed.map((r) => r.fx.palsy || 0)})`);
-    assert.ok(opened.every((r) => r.hpLoss >= 1), `holding the damage bonds at 1 layer, every field cost the leader 无来源 HP (drone links / 剑 · 锤 transfers: ${opened.map((r) => r.hpLoss)}; the 999-layer boards: ${real.map((r) => r.hpLoss)})`);
-    // 奥术 on the bots' own boards or on the heavy-hitter copy (洛洛 + 深靛 = 奥术 2): seed 22's bots stopped drafting it
-    // when 0.2.0's last fixes re-drafted the earlier rounds
-    assert.ok([...real, ...heavy].some((r) => r.maxArcane === 1), `the leader carried 奥术 (bots' boards ${real.map((r) => r.maxArcane)}, heavy hitters ${heavy.map((r) => r.maxArcane)})`);
-  });
+      const copies = ['', ' +催泪瓦斯', ' +heavy hitters', ' +transfer window'];
+      runs.forEach((spec, i) => {
+        const at = `${spec.kind} ${spec.fieldId} ${spec.bossId}${copies[Math.floor(i / specs.length)]}`;
+        // the copy with the damage bonds held at 1 layer exists to cost the leader 无来源 HP; it may run to the time limit on a
+        // field (0.3.0's bots: Hidden Core b1 keeps ~5.4 M pool HP after 1200 s) — Chrome and Node must still agree
+        if (i < 3 * specs.length) assert.equal(node[i].reason, 'cleared', `${at}: the 999-layer pair clears the field`);
+        assert.equal(chrome[i].json, node[i].json, `${at}: browser and Node results are identical`);
+        assert.equal(chrome[i].hash, node[i].hash, at);
+        assert.equal(chrome[i].poolHp, node[i].poolHp, `${at}: same local pool`);
+        assert.deepEqual(chrome[i].fx, node[i].fx, `${at}: same fx per kind`);
+        assert.equal(chrome[i].hpLoss, node[i].hpLoss, `${at}: same 无来源 HP losses on the leader`);
+        assert.ok(node[i].maxArcane <= 1, `${at}: one 奥术 instance on the leader at a time (${node[i].maxArcane})`);
+      });
+      const real = node.slice(0, specs.length);
+      const gassed = node.slice(specs.length, 2 * specs.length);
+      const heavy = node.slice(2 * specs.length, 3 * specs.length);
+      const opened = node.slice(3 * specs.length);
+      const sum = (rows, k) => rows.reduce((a, r) => a + (r.fx[k] || 0), 0);
+      assert.ok(
+        sum(heavy, 'hitCap') >= 1,
+        `a 999-layer hit reached 300000 and was cancelled (限伤: ${heavy.map((r) => r.fx.hitCap || 0)} with the heavy hitters, ${sum(real, 'hitCap')} on the bots' own boards)`,
+      );
+      assert.ok(sum(gassed, 'palsy') >= 1, `瘫痪 occurred with the 催泪瓦斯 (${gassed.map((r) => r.fx.palsy || 0)})`);
+      assert.ok(
+        opened.every((r) => r.hpLoss >= 1),
+        `holding the damage bonds at 1 layer, every field cost the leader 无来源 HP (drone links / 剑 · 锤 transfers: ${opened.map((r) => r.hpLoss)}; the 999-layer boards: ${real.map((r) => r.hpLoss)})`,
+      );
+      // 奥术 on the bots' own boards or on the heavy-hitter copy (洛洛 + 深靛 = 奥术 2): seed 22's bots stopped drafting it
+      // when 0.2.0's last fixes re-drafted the earlier rounds
+      assert.ok(
+        [...real, ...heavy].some((r) => r.maxArcane === 1),
+        `the leader carried 奥术 (bots' boards ${real.map((r) => r.maxArcane)}, heavy hitters ${heavy.map((r) => r.maxArcane)})`,
+      );
+    },
+  );
 });

@@ -15,19 +15,43 @@ const BONDS = { raidShip: { count: 2, active: true, tier: 1, layers: 0 } };
  * A field where (10,7) is the only tile a melee member may land on beside the enemy at (10,8): the rest of rows 9–12 is
  * undeployable floor ('f'), its home (12,3) road.
  */
-const ONE_SPOT = { rows: {
-  9: '##Efffffff' + 'S' + 'fffffffS##',
-  10: '##hffffrff' + 'f' + 'ffffffff##',
-  11: '##hfffffff' + 'f' + 'ffffffff##',
-  12: '##hrffffff' + 'S' + 'fffffffS##',
-} };
+const ONE_SPOT = {
+  rows: {
+    9: '##Efffffff' + 'S' + 'fffffffS##',
+    10: '##hffffrff' + 'f' + 'ffffffff##',
+    11: '##hfffffff' + 'f' + 'ffffffff##',
+    12: '##hrffffff' + 'S' + 'fffffffS##',
+  },
+};
 
 /** `foe` at `pos` (with the buff flags `flags`), and optionally a visible `vis` at `visible`. */
-function field({ pos = [10, 8], flags = null, fly = false, visible = null, range = [[0, 0], [0, 1]] } = {}) {
+function field({
+  pos = [10, 8],
+  flags = null,
+  fly = false,
+  visible = null,
+  range = [
+    [0, 0],
+    [0, 1],
+  ],
+} = {}) {
   const h = makeBattle({
-    flat: ONE_SPOT, bonds: BONDS, autoFinish: false, timeLimit: 60, hooks: ['deploy'],
+    flat: ONE_SPOT,
+    bonds: BONDS,
+    autoFinish: false,
+    timeLimit: 60,
+    hooks: ['deploy'],
     defs: {
-      chess: { raider: chessRec({ id: 'raider', profession: 'WARRIOR', position: 'MELEE', bonds: ['raidShip'], rangeGrid: range, skill: { spCost: 10, initSp: 10 } }) },
+      chess: {
+        raider: chessRec({
+          id: 'raider',
+          profession: 'WARRIOR',
+          position: 'MELEE',
+          bonds: ['raidShip'],
+          rangeGrid: range,
+          skill: { spCost: 10, initSp: 10 },
+        }),
+      },
       enemies: {
         foe: enemyRec({ key: 'foe', hp: 1e7, speed: 0, atk: 0, motion: fly ? 'FLY' : 'WALK' }),
         vis: enemyRec({ key: 'vis', hp: 1e7, speed: 0, atk: 0 }),
@@ -36,7 +60,10 @@ function field({ pos = [10, 8], flags = null, fly = false, visible = null, range
     units: [{ chessId: 'raider', row: HOME[0], col: HOME[1], dir: 'RIGHT' }],
     enemies: [{ key: 'foe', pos }, ...(visible ? [{ key: 'vis', pos: visible }] : [])],
     setup(b) {
-      if (flags) b.on('enemySpawn', (c) => { if (/foe$/.test(c.enemy.defId)) b.addBuff(c.enemy, { key: 'test:mark', persist: true, flags }); });
+      if (flags)
+        b.on('enemySpawn', (c) => {
+          if (/foe$/.test(c.enemy.defId)) b.addBuff(c.enemy, { key: 'test:mark', persist: true, flags });
+        });
     },
   });
   return h;

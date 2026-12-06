@@ -92,7 +92,8 @@ export const eliteOrLeader = (e) => !!e && (!!e.isBoss || e.def?.rank === 'ELITE
 const stateOf = (unit) => unit.trait.ebn ?? (unit.trait.ebn = { n: 0, e: 0, q: new Map() });
 
 /** A tile 荒芜回响 may place a 旧日残影 on: inside the field, deployable (全部位) and free (Battle.isReservedTile). */
-const remnantTileOk = (battle, r, c) => battle.grid.inRect(r, c) && battle.grid.canStand(r, c, { ranged: true }) && !battle.isReservedTile(r, c);
+const remnantTileOk = (battle, r, c) =>
+  battle.grid.inRect(r, c) && battle.grid.canStand(r, c, { ranged: true }) && !battle.isReservedTile(r, c);
 
 /** Whether `unit`'s attack range holds one tile 荒芜回响 may use (its cast condition; no rng, unlike remnantTiles). */
 function hasRemnantTile(battle, unit) {
@@ -108,16 +109,24 @@ function hasRemnantTile(battle, unit) {
 function remnantTiles(battle, unit) {
   const tiles = [];
   for (const k of unit.rangeKeys || []) {
-    const r = Math.floor(k / COLS), c = k % COLS;
+    const r = Math.floor(k / COLS),
+      c = k % COLS;
     if (remnantTileOk(battle, r, c)) tiles.push([r, c]);
   }
   if (!tiles.length) return tiles;
   const foes = battle.enemies.filter((e) => canTargetEnemy(unit, e, GROUND));
   sortEnemyTargets(battle, unit, foes, null);
   const rank = new Map();
-  foes.forEach((e, i) => { const k = Math.round(e.y) * COLS + Math.round(e.x); if (!rank.has(k)) rank.set(k, i); });
-  battle.rng.shuffle(tiles);   // the random order of the last group, and of equal distances [ASSUMED]
-  const dist = (r, c) => { let d = Infinity; for (const e of foes) d = Math.min(d, hypot(e.x - c, e.y - r)); return d; };
+  foes.forEach((e, i) => {
+    const k = Math.round(e.y) * COLS + Math.round(e.x);
+    if (!rank.has(k)) rank.set(k, i);
+  });
+  battle.rng.shuffle(tiles); // the random order of the last group, and of equal distances [ASSUMED]
+  const dist = (r, c) => {
+    let d = Infinity;
+    for (const e of foes) d = Math.min(d, hypot(e.x - c, e.y - r));
+    return d;
+  };
   const keyed = tiles.map(([r, c], i) => ({ r, c, i, on: rank.get(r * COLS + c) ?? Infinity, d: dist(r, c) }));
   keyed.sort((a, b) => a.on - b.on || a.d - b.d || a.i - b.i);
   return keyed.map((x) => [x.r, x.c]);
@@ -133,31 +142,73 @@ function remnantKit(owner) {
     trait: { noAttack: true },
     install(battle, t) {
       const bb = t.def?.skill?.bb ?? {};
-      const scale = num(bb.atk_scale, 1), force = num(bb.force, 1);
-      const life = num((t.def?.talents ?? []).find((x) => x && x.bb && x.bb.duration != null)?.bb.duration, REMNANT_LIFE);
-      battle.on('deploy', (ctx) => {
-        if (ctx.unit !== t) return;
-        const seq = t.deploySeq;
-        t.mem.flashback = false;
-        if (life > 0) battle.after(life, () => { if (t.alive && t.deploySeq === seq) battle.retreat(t, { reason: 'expired', permanent: true }); }, { owner: t });
-      }, { owner: t });
-      battle.on('tick', () => {
-        if (!t.alive || t.mem.flashback) return;
-        if (!battle.foesInRadius(t.x, t.y, REMNANT_RADIUS, true).some((e) => !e.isFlying && canTargetEnemy(t, e, GROUND))) return;
-        t.mem.flashback = true;
-        const seq = t.deploySeq;
-        battle.fx('aoe', { x: t.x, y: t.y, radius: REMNANT_RADIUS, id: t.id, dmgType: 'arts', skill: 'ebnhlz:flashback', t: REMNANT_DELAY });
-        battle.after(REMNANT_DELAY, () => {
-          if (!t.alive || t.deploySeq !== seq) return;
-          const atk = owner && owner.s ? owner.s.atk : t.s.atk;
-          for (const e of battle.foesInRadius(t.x, t.y, REMNANT_RADIUS, true)) {
-            if (e.isFlying || !canTargetEnemy(t, e, GROUND)) continue;
-            battle.dealDamage(t, e, { amount: atk * scale, type: 'arts', isSkill: true, tags: ['summon', 'ebnhlz:flashback'] });
-            if (e.alive && battle.push(e, force, { from: t, inward: true }) > 0) battle.fx('pull', { x: e.x, y: e.y, id: e.id, src: t.id });
-          }
-          battle.retreat(t, { reason: 'expired', permanent: true });
-        }, { owner: t });
-      }, { owner: t });
+      const scale = num(bb.atk_scale, 1),
+        force = num(bb.force, 1);
+      const life = num(
+        (t.def?.talents ?? []).find((x) => x && x.bb && x.bb.duration != null)?.bb.duration,
+        REMNANT_LIFE,
+      );
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit !== t) return;
+          const seq = t.deploySeq;
+          t.mem.flashback = false;
+          if (life > 0)
+            battle.after(
+              life,
+              () => {
+                if (t.alive && t.deploySeq === seq) battle.retreat(t, { reason: 'expired', permanent: true });
+              },
+              { owner: t },
+            );
+        },
+        { owner: t },
+      );
+      battle.on(
+        'tick',
+        () => {
+          if (!t.alive || t.mem.flashback) return;
+          if (
+            !battle
+              .foesInRadius(t.x, t.y, REMNANT_RADIUS, true)
+              .some((e) => !e.isFlying && canTargetEnemy(t, e, GROUND))
+          )
+            return;
+          t.mem.flashback = true;
+          const seq = t.deploySeq;
+          battle.fx('aoe', {
+            x: t.x,
+            y: t.y,
+            radius: REMNANT_RADIUS,
+            id: t.id,
+            dmgType: 'arts',
+            skill: 'ebnhlz:flashback',
+            t: REMNANT_DELAY,
+          });
+          battle.after(
+            REMNANT_DELAY,
+            () => {
+              if (!t.alive || t.deploySeq !== seq) return;
+              const atk = owner && owner.s ? owner.s.atk : t.s.atk;
+              for (const e of battle.foesInRadius(t.x, t.y, REMNANT_RADIUS, true)) {
+                if (e.isFlying || !canTargetEnemy(t, e, GROUND)) continue;
+                battle.dealDamage(t, e, {
+                  amount: atk * scale,
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['summon', 'ebnhlz:flashback'],
+                });
+                if (e.alive && battle.push(e, force, { from: t, inward: true }) > 0)
+                  battle.fx('pull', { x: e.x, y: e.y, id: e.id, src: t.id });
+              }
+              battle.retreat(t, { reason: 'expired', permanent: true });
+            },
+            { owner: t },
+          );
+        },
+        { owner: t },
+      );
     },
   };
 }
@@ -167,8 +218,9 @@ export default {
     const tb = traitBb(chess);
     const t0 = talentBb(chess, 0);
     const t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);   // MSC-Y attack_speed, MSC-Δ ep_damage_ratio
-    const b1 = bbOf(chess, S1), b3 = bbOf(chess, S3);
+    const hidden = moduleBb(chess); // MSC-Y attack_speed, MSC-Δ ep_damage_ratio
+    const b1 = bbOf(chess, S1),
+      b3 = bbOf(chess, S3);
     const s1 = skillRec(chess, S1);
     const N = Math.max(1, Math.floor(num(tb.times, 3)));
     const E = Math.max(0, Math.floor(num(t0.times_2, 0)));
@@ -176,8 +228,11 @@ export default {
     const s3Mult = num(b3.talent_scale_multiplier, 1);
     const s1Scale = num(b1['attack@atk_scale'], 1);
     const t2 = {
-      scale: num(t1.atk_scale), cnt: Math.max(0, Math.floor(num(t1.cnt, 0))), radius: num(t1.range_radius, T2_RADIUS),
-      splash: num(t1.atk_scale_2), elem: num(t1.element_atk_scale),
+      scale: num(t1.atk_scale),
+      cnt: Math.max(0, Math.floor(num(t1.cnt, 0))),
+      radius: num(t1.range_radius, T2_RADIUS),
+      splash: num(t1.atk_scale_2),
+      elem: num(t1.element_atk_scale),
     };
     const epRatio = num(hidden.ep_damage_ratio);
 
@@ -187,12 +242,31 @@ export default {
       const others = battle.foesInRadius(t.x, t.y, t2.radius, true).filter((e) => e !== t);
       const atk = unit.s.atk;
       if (others.length <= t2.cnt) {
-        if (t2.scale > 0) battle.dealDamage(unit, t, { amount: atk * t2.scale, type: 'arts', attackId, tags: ['talent', 'ebnhlz:yiyin'] });
+        if (t2.scale > 0)
+          battle.dealDamage(unit, t, {
+            amount: atk * t2.scale,
+            type: 'arts',
+            attackId,
+            tags: ['talent', 'ebnhlz:yiyin'],
+          });
       } else if (t2.splash > 0) {
-        for (const e of others) battle.dealDamage(unit, e, { amount: atk * t2.splash, type: 'arts', isSplash: true, attackId, tags: ['talent', 'ebnhlz:yiyin'] });
+        for (const e of others)
+          battle.dealDamage(unit, e, {
+            amount: atk * t2.splash,
+            type: 'arts',
+            isSplash: true,
+            attackId,
+            tags: ['talent', 'ebnhlz:yiyin'],
+          });
       }
       if (t2.elem > 0 && t.alive && t.findBuff('apoptosisBurst')) {
-        battle.dealDamage(unit, t, { amount: atk * t2.elem, type: 'elemental', element: 'apoptosis', attackId, tags: ['talent', 'ebnhlz:yiyin'] });
+        battle.dealDamage(unit, t, {
+          amount: atk * t2.elem,
+          type: 'elemental',
+          element: 'apoptosis',
+          attackId,
+          tags: ['talent', 'ebnhlz:yiyin'],
+        });
       }
     }
 
@@ -206,29 +280,52 @@ export default {
       if (!rec) return;
       const per = (rec.s1 ? s1Scale : 1) * energyScale * (rec.s3 ? s3Mult : 1);
       for (let i = 0; i < rec.n + rec.e && victim.alive; i++) {
-        battle.dealDamage(unit, victim, { amount: unit.s.atk * per * unit.s.atkScaleMul, type: 'arts', isAttack: true, isSkill: !!hc.isSkill, attackId: hc.attackId, tags: ['ebnhlz:energy'] });
+        battle.dealDamage(unit, victim, {
+          amount: unit.s.atk * per * unit.s.atkScaleMul,
+          type: 'arts',
+          isAttack: true,
+          isSkill: !!hc.isSkill,
+          attackId: hc.attackId,
+          tags: ['ebnhlz:energy'],
+        });
         yiyin(battle, unit, victim, hc.attackId);
       }
     }
 
     return {
       trait: {
-        hitsFn: () => 1,   // the engine's main hit only: the stored energies are this kit's (land)
-        onEachHit(battle, unit, victim, hc) { if (hc.kind === 'main' && victim && victim.side === 'enemy') land(battle, unit, victim, hc); },
+        hitsFn: () => 1, // the engine's main hit only: the stored energies are this kit's (land)
+        onEachHit(battle, unit, victim, hc) {
+          if (hc.kind === 'main' && victim && victim.side === 'enemy') land(battle, unit, victim, hc);
+        },
         // the store (the shared profile calls it at his attack check with no valid target — professions.js installMystic:
         // an attack action, the interval restarts): the trait's energies first, then the elite one; during S3 elite ones
         // only (false = a full store: he idles)
         storeEnergy(battle, unit) {
           const v = stateOf(unit);
-          if (skillOn(unit, S3)) { if (v.n + v.e >= N + E) return false; v.e++; }
-          else if (v.n < N) v.n++;
+          if (skillOn(unit, S3)) {
+            if (v.n + v.e >= N + E) return false;
+            v.e++;
+          } else if (v.n < N) v.n++;
           else if (v.e < E) v.e++;
           else return false;
           return true;
         },
         install(battle, unit) {
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit && !ctx.move) unit.trait.ebn = null; }, { owner: unit });
-          battle.on('death', (ctx) => { if (ctx.unit && ctx.unit.side === 'enemy') stateOf(unit).q.delete(ctx.unit.id); }, { owner: unit });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit === unit && !ctx.move) unit.trait.ebn = null;
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'death',
+            (ctx) => {
+              if (ctx.unit && ctx.unit.side === 'enemy') stateOf(unit).q.delete(ctx.unit.id);
+            },
+            { owner: unit },
+          );
         },
       },
       skills: {
@@ -240,15 +337,19 @@ export default {
         },
         [S2]: {
           kind: 'instant',
-          trigger: 'NEVER',   // the kit's cast (install): full SP and one free placeable tile in his range
+          trigger: 'NEVER', // the kit's cast (install): full SP and one free placeable tile in his range
           onStart({ battle, unit, skill }) {
             const tiles = remnantTiles(battle, unit);
-            if (!tiles.length) { skill.addCharge(1); return; }   // "攻击范围内不存在可部署位时，技能不会被触发"
+            if (!tiles.length) {
+              skill.addCharge(1);
+              return;
+            } // "攻击范围内不存在可部署位时，技能不会被触发"
             const v = stateOf(unit);
             const count = Math.min(v.n + v.e + 1, tiles.length);
             let spend = count - 1;
             const fromE = Math.min(v.e, spend);
-            v.e -= fromE; spend -= fromE;
+            v.e -= fromE;
+            spend -= fromE;
             v.n -= Math.min(v.n, spend);
             for (const [r, c] of tiles.slice(0, count)) {
               const t = battle.spawnToken(unit, REMNANT, r, c, { kit: remnantKit(unit) });
@@ -260,7 +361,11 @@ export default {
           kind: 'duration',
           mods: { aspd: num(b3.attack_speed), atkPct: num(b3.atk) },
           attack: { skipEnemy: (e) => !eliteOrLeader(e) },
-          onStart({ unit }) { const v = stateOf(unit); v.e += v.n; v.n = 0; },
+          onStart({ unit }) {
+            const v = stateOf(unit);
+            v.e += v.n;
+            v.n = 0;
+          },
           onEnd({ unit }) {
             const v = stateOf(unit);
             const keep = Math.min(v.e, E);
@@ -272,46 +377,85 @@ export default {
       install(battle, unit) {
         // S2 荒芜回响: cast at full SP with one free placeable tile in his range, no enemy needed (see the header)
         if (unit.skill?.id === S2) {
-          battle.on('tick', () => {
-            const sk = unit.skill;
-            if (!sk || !sk.ready || sk.active || !up(unit) || !unit.canAct || unit.s.flags.silence) return;
-            if (hasRemnantTile(battle, unit)) sk.activate('SP_FULL');
-          }, { owner: unit });
+          battle.on(
+            'tick',
+            () => {
+              const sk = unit.skill;
+              if (!sk || !sk.ready || sk.active || !up(unit) || !unit.canAct || unit.s.flags.silence) return;
+              if (hasRemnantTile(battle, unit)) sk.activate('SP_FULL');
+            },
+            { owner: unit },
+          );
         }
         // MSC-Y: ASPD while any energy is stored
         const aspd = num(hidden.attack_speed);
-        if (aspd) toggleBuff(battle, unit, 'trait:ebnhlz:stored', () => { const v = stateOf(unit); return v.n + v.e > 0; }, { aspd });
+        if (aspd)
+          toggleBuff(
+            battle,
+            unit,
+            'trait:ebnhlz:stored',
+            () => {
+              const v = stateOf(unit);
+              return v.n + v.e > 0;
+            },
+            { aspd },
+          );
         // MSC-Δ: every arts damage of his (and of his 旧日残影) that removes HP attaches ep_damage_ratio × it of 凋亡损伤
         if (epRatio > 0) {
-          battle.on('damaged', (ctx) => {
-            const s = ctx.source, t = ctx.target;
-            if (!s || ctx.type !== 'arts' || !(ctx.amount > 0) || !t || t.side !== 'enemy' || !hasHp(t)) return;
-            if (s !== unit && !(s.kind === 'token' && s.defId === REMNANT && s.ownerUnit === unit)) return;
-            battle.dealDamage(s, t, { type: 'element', element: 'apoptosis', amount: ctx.amount * epRatio, tags: ['module', 'ebnhlz:decay'] });
-          }, { owner: unit });
+          battle.on(
+            'damaged',
+            (ctx) => {
+              const s = ctx.source,
+                t = ctx.target;
+              if (!s || ctx.type !== 'arts' || !(ctx.amount > 0) || !t || t.side !== 'enemy' || !hasHp(t)) return;
+              if (s !== unit && !(s.kind === 'token' && s.defId === REMNANT && s.ownerUnit === unit)) return;
+              battle.dealDamage(s, t, {
+                type: 'element',
+                element: 'apoptosis',
+                amount: ctx.amount * epRatio,
+                tags: ['module', 'ebnhlz:decay'],
+              });
+            },
+            { owner: unit },
+          );
         }
         // the energies leave with the attack: the normal ones always, the elite ones only at an elite / leader target
-        battle.on('attack', (ctx) => {
-          if (ctx.attacker !== unit || !ctx.targets.length) return;
-          const v = stateOf(unit);
-          ctx.targets.forEach((tg, i) => {
-            if (!tg || tg.side !== 'enemy') return;
-            const rec = { n: 0, e: 0, s1: skillOn(unit, S1), s3: skillOn(unit, S3) };
-            if (i === 0) {
-              rec.n = v.n; v.n = 0;
-              if (eliteOrLeader(tg)) { rec.e = v.e; v.e = 0; }
-              if (rec.n + rec.e > 0) battle.fx('volley', { x: unit.x, y: unit.y, id: unit.id, target: tg.id, n: rec.n + rec.e });
-            }
-            const list = v.q.get(tg.id) ?? [];
-            list.push(rec);
-            v.q.set(tg.id, list);
-          });
-        }, { owner: unit });
+        battle.on(
+          'attack',
+          (ctx) => {
+            if (ctx.attacker !== unit || !ctx.targets.length) return;
+            const v = stateOf(unit);
+            ctx.targets.forEach((tg, i) => {
+              if (!tg || tg.side !== 'enemy') return;
+              const rec = { n: 0, e: 0, s1: skillOn(unit, S1), s3: skillOn(unit, S3) };
+              if (i === 0) {
+                rec.n = v.n;
+                v.n = 0;
+                if (eliteOrLeader(tg)) {
+                  rec.e = v.e;
+                  v.e = 0;
+                }
+                if (rec.n + rec.e > 0)
+                  battle.fx('volley', { x: unit.x, y: unit.y, id: unit.id, target: tg.id, n: rec.n + rec.e });
+              }
+              const list = v.q.get(tg.id) ?? [];
+              list.push(rec);
+              v.q.set(tg.id, list);
+            });
+          },
+          { owner: unit },
+        );
         // 旧日残影 leave with him (PRTS 备注 "黑键离场时，自身自动撤退"; die_to_kill_token)
-        battle.on('death', (ctx) => {
-          if (ctx.unit !== unit) return;
-          for (const t of battle.allyUnits) if (t.alive && t.kind === 'token' && t.defId === REMNANT && t.ownerUnit === unit) battle.retreat(t, { reason: 'expired', permanent: true });
-        }, { owner: unit });
+        battle.on(
+          'death',
+          (ctx) => {
+            if (ctx.unit !== unit) return;
+            for (const t of battle.allyUnits)
+              if (t.alive && t.kind === 'token' && t.defId === REMNANT && t.ownerUnit === unit)
+                battle.retreat(t, { reason: 'expired', permanent: true });
+          },
+          { owner: unit },
+        );
       },
     };
   },

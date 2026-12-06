@@ -60,10 +60,13 @@ describe('make-windows-bundle.mjs: --out 不能指向仓库自己或它的上级
         // Windows 上目录符号链接要管理员权限，junction 不用；其它平台用 dir。
         await fsp.symlink(path.join(base, 'real'), link, process.platform === 'win32' ? 'junction' : 'dir');
       } catch {
-        return;   // 建不出链接的环境（缺权限 / 缺支持）就跳过这一条
+        return; // 建不出链接的环境（缺权限 / 缺支持）就跳过这一条
       }
-      assert.equal(outDirIsUnsafe(path.join(link, 'Stronghold-Protocol'), real), true,
-        '同一个目录，一条路径经过符号链接也要认出来');
+      assert.equal(
+        outDirIsUnsafe(path.join(link, 'Stronghold-Protocol'), real),
+        true,
+        '同一个目录，一条路径经过符号链接也要认出来',
+      );
       assert.equal(outDirIsUnsafe(path.join(link, 'Stronghold-Protocol', 'dist'), real), false, '仓库内部仍然放行');
     } finally {
       await fsp.rm(base, { recursive: true, force: true });
@@ -193,7 +196,9 @@ describe('make-windows-bundle.mjs: 素材整树复制', () => {
       try {
         await fsp.symlink(path.join(src, 'a.png'), path.join(src, 'link.png'));
         linked = true;
-      } catch { /* 没有权限就算了 */ }
+      } catch {
+        /* 没有权限就算了 */
+      }
       if (linked) {
         const dst2 = path.join(base, 'dst2');
         await copyDir(src, dst2);

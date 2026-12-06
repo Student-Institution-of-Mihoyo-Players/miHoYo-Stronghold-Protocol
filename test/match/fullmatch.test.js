@@ -37,7 +37,16 @@ test('server-run fallback (SP_COMBAT=server): solo and co-op matches still run t
 test('degraded data (chess + bands only, no config/waves/stages): a bot match still runs to RESULT without errors', async () => {
   const { DATA } = await import('./harness.js');
   const data = { chess: DATA.chess, bands: DATA.bands, bonds: DATA.bonds };
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 9, data, captureFrames: false, clientCombat: true });
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 1,
+    bots: 1,
+    seed: 9,
+    data,
+    captureFrames: false,
+    clientCombat: true,
+  });
   h.autoHumans();
   h.m.start();
   h.run(() => h.ended != null, { maxSteps: 2e6 });

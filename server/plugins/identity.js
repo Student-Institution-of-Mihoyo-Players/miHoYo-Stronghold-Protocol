@@ -45,17 +45,32 @@ function jsFiles(dir, prefix, deny = new Set()) {
   const out = [];
   const walk = (abs, rel) => {
     let names;
-    try { names = fs.readdirSync(abs); } catch { return; }
+    try {
+      names = fs.readdirSync(abs);
+    } catch {
+      return;
+    }
     for (const name of names.sort()) {
       if (name.startsWith('.')) continue;
       const child = path.join(abs, name);
       let st;
-      try { st = fs.statSync(child); } catch { continue; }
-      if (st.isDirectory()) { walk(child, `${rel}/${name}`); continue; }
+      try {
+        st = fs.statSync(child);
+      } catch {
+        continue;
+      }
+      if (st.isDirectory()) {
+        walk(child, `${rel}/${name}`);
+        continue;
+      }
       if (!st.isFile() || path.extname(name).toLowerCase() !== '.js' || deny.has(name.toLowerCase())) continue;
       if (deny.size) {
         // the on-disk name decides (case-insensitive file systems, Windows 8.3 short names) — static.js does the same
-        try { if (deny.has(path.basename(fs.realpathSync(child)).toLowerCase())) continue; } catch { continue; }
+        try {
+          if (deny.has(path.basename(fs.realpathSync(child)).toLowerCase())) continue;
+        } catch {
+          continue;
+        }
       }
       out.push({ path: `${rel}/${name}`, abs: child });
     }
@@ -81,7 +96,11 @@ export function servedCodeFiles({ simDir, sharedDir }) {
  */
 export function gameplayDataFiles(dataDir) {
   let entries;
-  try { entries = fs.readdirSync(dataDir, { withFileTypes: true }); } catch { return []; }
+  try {
+    entries = fs.readdirSync(dataDir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
   return entries
     .filter((d) => d.isFile() && d.name.toLowerCase().endsWith('.json'))
     .map((d) => ({ name: d.name.slice(0, -'.json'.length), file: d.name, abs: path.join(dataDir, d.name) }))
@@ -102,12 +121,24 @@ export function gameplayDataFiles(dataDir) {
  *   shim: the /data.js stand-in's text; hash: SHA-256 of bytes as hex (default node:crypto)
  * @returns {VanillaContent}
  */
-export function computeVanillaContent({ simDir, sharedDir, dataDir, shim, app = APP_VERSION, hash = nodeSha256, log = noopLog }) {
+export function computeVanillaContent({
+  simDir,
+  sharedDir,
+  dataDir,
+  shim,
+  app = APP_VERSION,
+  hash = nodeSha256,
+  log = noopLog,
+}) {
   if (typeof shim !== 'string') throw new TypeError('computeVanillaContent: shim (the /data.js text) required');
   /** @type {Record<string, string>} */
   const simFiles = {};
   for (const f of servedCodeFiles({ simDir, sharedDir })) {
-    try { simFiles[f.path] = hash(fs.readFileSync(f.abs)); } catch (e) { log.warn(`[content] cannot read ${f.path}: ${e?.code || e?.message || e}`); }
+    try {
+      simFiles[f.path] = hash(fs.readFileSync(f.abs));
+    } catch (e) {
+      log.warn(`[content] cannot read ${f.path}: ${e?.code || e?.message || e}`);
+    }
   }
   simFiles['data.js'] = hash(Buffer.from(shim));
   /** @type {VanillaContent['data']} */
@@ -116,7 +147,9 @@ export function computeVanillaContent({ simDir, sharedDir, dataDir, shim, app = 
     try {
       const buf = fs.readFileSync(f.abs);
       data[f.name] = { file: f.file, sha256: hash(buf), bytes: buf.length };
-    } catch (e) { log.warn(`[content] cannot read data/${f.file}: ${e?.code || e?.message || e}`); }
+    } catch (e) {
+      log.warn(`[content] cannot read data/${f.file}: ${e?.code || e?.message || e}`);
+    }
   }
   const sorted = Object.fromEntries(Object.entries(simFiles).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
   const sim = simHashOf(sorted);
@@ -140,11 +173,23 @@ export function computeVanillaContent({ simDir, sharedDir, dataDir, shim, app = 
  */
 export function contentIndexOf(content, { dataUrl = '/data/', version = null, bounds = null } = {}) {
   const data = {};
-  for (const [name, f] of Object.entries(content.data)) data[name] = { url: `${dataUrl}${encodeURIComponent(f.file)}?v=${f.sha256.slice(0, 8)}`, sha256: f.sha256, bytes: f.bytes };
+  for (const [name, f] of Object.entries(content.data))
+    data[name] = {
+      url: `${dataUrl}${encodeURIComponent(f.file)}?v=${f.sha256.slice(0, 8)}`,
+      sha256: f.sha256,
+      bytes: f.bytes,
+    };
   return {
-    v: CONTENT_HASH_VERSION, cs: content.cs, app: content.app, vanilla: true,
+    v: CONTENT_HASH_VERSION,
+    cs: content.cs,
+    app: content.app,
+    vanilla: true,
     ...(version ? { version } : {}),
-    sim: content.sim, simFiles: { ...content.simFiles }, data, plugins: [], settings: {},
+    sim: content.sim,
+    simFiles: { ...content.simFiles },
+    data,
+    plugins: [],
+    settings: {},
     ...(bounds ? { bounds: { official: { ...bounds } } } : {}),
   };
 }
@@ -165,9 +210,24 @@ export function versionContentOf({ vanilla, dataDir, dataUrl, version, hash = no
     try {
       const buf = fs.readFileSync(f.abs);
       data[f.name] = { file: f.file, sha256: hash(buf), bytes: buf.length };
-    } catch (e) { log.warn(`[versions] cannot read ${version} ${f.file}: ${e?.code || e?.message || e}`); }
+    } catch (e) {
+      log.warn(`[versions] cannot read ${version} ${f.file}: ${e?.code || e?.message || e}`);
+    }
   }
   if (!Object.keys(data).length) return null;
-  const cs = contentHashOf({ app: vanilla.app, sim: vanilla.sim, data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.sha256])) });
-  return { cs, app: vanilla.app, vanilla: true, sim: vanilla.sim, simFiles: { ...vanilla.simFiles }, data, version, dataUrl };
+  const cs = contentHashOf({
+    app: vanilla.app,
+    sim: vanilla.sim,
+    data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.sha256])),
+  });
+  return {
+    cs,
+    app: vanilla.app,
+    vanilla: true,
+    sim: vanilla.sim,
+    simFiles: { ...vanilla.simFiles },
+    data,
+    version,
+    dataUrl,
+  };
 }

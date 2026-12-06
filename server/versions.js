@@ -56,7 +56,14 @@ function modeInfoOf(config) {
   const modes = config?.modes && typeof config.modes === 'object' ? config.modes : {};
   return Object.entries(modes)
     .filter(([, m]) => m && (m.type === 'SINGLE' || m.type === 'MULTI'))
-    .map(([id, m]) => ({ id, type: m.type, difficulty: m.difficulty, name: m.name, code: m.code ?? '', sortId: Number.isFinite(m.sortId) ? m.sortId : 0 }))
+    .map(([id, m]) => ({
+      id,
+      type: m.type,
+      difficulty: m.difficulty,
+      name: m.name,
+      code: m.code ?? '',
+      sortId: Number.isFinite(m.sortId) ? m.sortId : 0,
+    }))
     .sort((a, b) => a.sortId - b.sortId || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
@@ -68,7 +75,14 @@ function modeInfoOf(config) {
  *   enabled / defaultId: versionsFrom's; dataDir: the server's data directory (versions/<slug>/ under it); vanilla: the
  *   server's vanilla content (server/plugins/identity.js); defaultData: the server's data (the default version's)
  */
-export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDir = DATA_DIR, vanilla, defaultData = null, log = noopLog }) {
+export function createVersionSets({
+  enabled,
+  defaultId = DEFAULT_VERSION,
+  dataDir = DATA_DIR,
+  vanilla,
+  defaultData = null,
+  log = noopLog,
+}) {
   /** @type {Map<string, { entry: import('../shared/versions.js').OfficialVersion, dir: string, slug: string,
    *   content: NonNullable<ReturnType<typeof versionContentOf>>, modes: Set<string>, modeInfo: ModeInfo[], data?: any, bounds?: any,
    *   boundsBody?: Buffer, index?: Buffer }>} */
@@ -86,13 +100,17 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       modes = new Set(Object.keys(config?.modes && typeof config.modes === 'object' ? config.modes : {}));
       modeInfo = modeInfoOf(config);
     } catch (e) {
-      log.warn(`[versions] ${id} disabled: cannot read ${path.join(dir, 'config.json')} (${e?.code || e?.message || e})`);
+      log.warn(
+        `[versions] ${id} disabled: cannot read ${path.join(dir, 'config.json')} (${e?.code || e?.message || e})`,
+      );
       continue;
     }
     const content = versionContentOf({ vanilla, dataDir: dir, dataUrl: `/data/versions/${slug}/`, version: id, log });
     const missing = VERSION_DATA_FILES.filter((f) => !content?.data[f]);
     if (!content || missing.length) {
-      log.warn(`[versions] ${id} disabled: ${content ? `${missing.map((f) => `${f}.json`).join(', ')} missing` : 'no data file'} in ${dir}`);
+      log.warn(
+        `[versions] ${id} disabled: ${content ? `${missing.map((f) => `${f}.json`).join(', ')} missing` : 'no data file'} in ${dir}`,
+      );
       continue;
     }
     others.set(id, { entry, dir, slug, content, modes, modeInfo });
@@ -110,7 +128,10 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
   const modesOf = (id, roomMode) => {
     const entry = ids.includes(id) ? versionById(id) : null;
     if (!entry || !entry.roomModes.includes(roomMode)) return [];
-    const info = id === DEFAULT_VERSION ? modeInfoOf((defaultData || getData())?.config) : /** @type {any} */ (others.get(id)).modeInfo;
+    const info =
+      id === DEFAULT_VERSION
+        ? modeInfoOf((defaultData || getData())?.config)
+        : /** @type {any} */ (others.get(id)).modeInfo;
     const type = roomMode === 'solo' ? 'SINGLE' : 'MULTI';
     return info.filter((m) => m.type === type);
   };
@@ -160,10 +181,15 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       if (!boundsOf(id)) return null;
       const body = /** @type {Buffer} */ (v.boundsBody);
       const cs16 = csUrlPart(v.content.cs);
-      v.index = Buffer.from(JSON.stringify(contentIndexOf(/** @type {any} */ (v.content), {
-        dataUrl: v.content.dataUrl, version: id,
-        bounds: { url: `/cs/${cs16}/bounds/official.json`, sha256: nodeSha256(body), bytes: body.length },
-      })));
+      v.index = Buffer.from(
+        JSON.stringify(
+          contentIndexOf(/** @type {any} */ (v.content), {
+            dataUrl: v.content.dataUrl,
+            version: id,
+            bounds: { url: `/cs/${cs16}/bounds/official.json`, sha256: nodeSha256(body), bytes: body.length },
+          }),
+        ),
+      );
     }
     return v.index;
   };
@@ -179,17 +205,24 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
     /** @param {unknown} id */
     entry: (id) => (typeof id === 'string' && ids.includes(id) ? versionById(id) : null),
     /** @param {string} id */
-    csOf: (id) => (id === DEFAULT_VERSION ? (ids.includes(id) ? vanilla.cs : null) : others.get(id)?.content.cs ?? null),
+    csOf: (id) =>
+      id === DEFAULT_VERSION ? (ids.includes(id) ? vanilla.cs : null) : (others.get(id)?.content.cs ?? null),
     /** @param {string} cs */
-    idOfCs: (cs) => (cs === vanilla.cs && ids.includes(DEFAULT_VERSION) ? DEFAULT_VERSION : byCs.get(cs) ?? null),
+    idOfCs: (cs) => (cs === vanilla.cs && ids.includes(DEFAULT_VERSION) ? DEFAULT_VERSION : (byCs.get(cs) ?? null)),
     /** @param {string} id */
     content(id) {
       if (!ids.includes(id)) return null;
       let c = contents.get(id);
       if (!c) {
-        c = id === DEFAULT_VERSION
-          ? Object.freeze({ cs: vanilla.cs, vanilla: true, plugins: Object.freeze([]) })
-          : Object.freeze({ cs: /** @type {any} */ (others.get(id)).content.cs, vanilla: true, version: id, plugins: Object.freeze([]) });
+        c =
+          id === DEFAULT_VERSION
+            ? Object.freeze({ cs: vanilla.cs, vanilla: true, plugins: Object.freeze([]) })
+            : Object.freeze({
+                cs: /** @type {any} */ (others.get(id)).content.cs,
+                vanilla: true,
+                version: id,
+                plugins: Object.freeze([]),
+              });
         contents.set(id, c);
       }
       return c;
@@ -210,7 +243,10 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       const entry = ids.includes(id) ? versionById(id) : null;
       if (!entry || !entry.roomModes.includes(roomMode)) return [];
       // a laddered room mode (规程's solo): the difficulties its modes have — mode_single_funny is 极速模拟 there, not 标准
-      if (laddered(id, roomMode)) { const list = modesOf(id, roomMode); return DIFFICULTIES.filter((d) => list.some((m) => m.difficulty === d)); }
+      if (laddered(id, roomMode)) {
+        const list = modesOf(id, roomMode);
+        return DIFFICULTIES.filter((d) => list.some((m) => m.difficulty === d));
+      }
       const modes = id === DEFAULT_VERSION ? defaultModes() : /** @type {any} */ (others.get(id)).modes;
       return DIFFICULTIES.filter((d) => modes.has(modeIdFor(roomMode, d)));
     },
@@ -237,8 +273,14 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       const shownDef = live.includes(def) ? def : live.includes(DEFAULT_VERSION) ? DEFAULT_VERSION : live[0];
       return live.map((id) => {
         const entry = /** @type {import('../shared/versions.js').OfficialVersion} */ (versionById(id));
-        return { id, cs: id === DEFAULT_VERSION ? vanilla.cs : /** @type {any} */ (others.get(id)).content.cs, family: entry.family,
-          label: entry.label, roomModes: [...entry.roomModes], ...(id === shownDef ? { default: true } : {}) };
+        return {
+          id,
+          cs: id === DEFAULT_VERSION ? vanilla.cs : /** @type {any} */ (others.get(id)).content.cs,
+          family: entry.family,
+          label: entry.label,
+          roomModes: [...entry.roomModes],
+          ...(id === shownDef ? { default: true } : {}),
+        };
       });
     },
     /**
@@ -251,7 +293,10 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       if (!id) return null;
       let body = null;
       if (rel === 'index.json') body = indexOf(id);
-      else if (rel === 'bounds/official.json') { boundsOf(id); body = /** @type {any} */ (others.get(id)).boundsBody; }
+      else if (rel === 'bounds/official.json') {
+        boundsOf(id);
+        body = /** @type {any} */ (others.get(id)).boundsBody;
+      }
       return body ? { body, sha256: nodeSha256(body), type: JSON_TYPE } : null;
     },
     /** The data directories of the enabled non-default versions (absolute). */
@@ -266,9 +311,17 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       if (!id) return null;
       const v = /** @type {any} */ (others.get(id));
       return {
-        cs, name: id,
-        hashInput: { app: v.content.app, sim: v.content.sim, data: Object.fromEntries(Object.entries(v.content.data).map(([k, f]) => [k, /** @type {any} */ (f).sha256])) },
-        plugins: [], scripts: [], offers: [], bounds: boundsOf(id),
+        cs,
+        name: id,
+        hashInput: {
+          app: v.content.app,
+          sim: v.content.sim,
+          data: Object.fromEntries(Object.entries(v.content.data).map(([k, f]) => [k, /** @type {any} */ (f).sha256])),
+        },
+        plugins: [],
+        scripts: [],
+        offers: [],
+        bounds: boundsOf(id),
       };
     },
     /**
@@ -282,7 +335,11 @@ export function createVersionSets({ enabled, defaultId = DEFAULT_VERSION, dataDi
       const v = /** @type {any} */ (others.get(id));
       const out = {};
       for (const [name, f] of Object.entries(v.content.data)) {
-        try { out[name] = fs.readFileSync(path.join(v.dir, /** @type {any} */ (f).file)); } catch (e) { log.warn(`[versions] cannot read ${id} ${/** @type {any} */ (f).file}: ${e?.code || e?.message || e}`); }
+        try {
+          out[name] = fs.readFileSync(path.join(v.dir, /** @type {any} */ (f).file));
+        } catch (e) {
+          log.warn(`[versions] cannot read ${id} ${/** @type {any} */ (f).file}: ${e?.code || e?.message || e}`);
+        }
       }
       return out;
     },

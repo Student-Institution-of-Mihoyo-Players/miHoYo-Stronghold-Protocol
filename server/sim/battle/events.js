@@ -5,7 +5,18 @@
 import { bondTimerView } from '../content/bonds/timers.js';
 import { EVENT_BUFFER_CAP } from '../constants.js';
 import { elementView } from '../attack.js';
-import { unitInfo, snapshotUnits, ammoView, wolfView, negView, moteView, coinView, mysticView, layerView, chargeView } from '../snapshot.js';
+import {
+  unitInfo,
+  snapshotUnits,
+  ammoView,
+  wolfView,
+  negView,
+  moteView,
+  coinView,
+  mysticView,
+  layerView,
+  chargeView,
+} from '../snapshot.js';
 
 export class BattleEvents {
   fx(kind, params = {}) {
@@ -15,8 +26,8 @@ export class BattleEvents {
 
   /** Register a persistent black hole. Its snapshot lifetime is in battle seconds. */
   blackHoleFx(x, y, radius, duration) {
-    const fields = this._blackHoleFields ??= [];
-    const id = this._blackHoleSeq = (this._blackHoleSeq || 0) + 1;
+    const fields = (this._blackHoleFields ??= []);
+    const id = (this._blackHoleSeq = (this._blackHoleSeq || 0) + 1);
     const field = [id, x, y, radius, this.time, this.time + duration];
     fields.push(field);
     this.fx('blackHole', { x, y, radius, dur: duration, persistent: true });
@@ -121,16 +132,25 @@ export class BattleEvents {
     };
     if (this.chimeraAgents?.length) {
       this._chimeraVisualSent ??= new Map();
-      snap.chimeras = this.chimeraAgents.filter((a) => a.ready).map((a) => {
-        // A one-second visual keyframe also lets a late spectator recover without the battle's first snapshot.
-        const lastVisual = this._chimeraVisualSent.get(a.key);
-        const visual = lastVisual == null || this.time - lastVisual >= 1 ? a.visual : null;
-        if (visual) this._chimeraVisualSent.set(a.key, this.time);
-        const next = a.path?.[0];
-        return [a.key, a.ownerId, visual, Math.round(a.x * 100) / 100, Math.round(a.y * 100) / 100,
-          !!next, next ? Math.round((next[1] - a.x) * 100) / 100 : null,
-          next ? Math.round((next[0] - a.y) * 100) / 100 : null];
-      });
+      snap.chimeras = this.chimeraAgents
+        .filter((a) => a.ready)
+        .map((a) => {
+          // A one-second visual keyframe also lets a late spectator recover without the battle's first snapshot.
+          const lastVisual = this._chimeraVisualSent.get(a.key);
+          const visual = lastVisual == null || this.time - lastVisual >= 1 ? a.visual : null;
+          if (visual) this._chimeraVisualSent.set(a.key, this.time);
+          const next = a.path?.[0];
+          return [
+            a.key,
+            a.ownerId,
+            visual,
+            Math.round(a.x * 100) / 100,
+            Math.round(a.y * 100) / 100,
+            !!next,
+            next ? Math.round((next[1] - a.x) * 100) / 100 : null,
+            next ? Math.round((next[0] - a.y) * 100) / 100 : null,
+          ];
+        });
     }
     if (this._blackHoleFields?.length) {
       this._blackHoleFields = this._blackHoleFields.filter((field) => field[5] > this.time);
@@ -140,20 +160,36 @@ export class BattleEvents {
       snap.dps = {};
       for (const p of this.players) snap.dps[p.playerId] = Math.floor(p.dp);
     }
-    if (this.sharedBoss) snap.boss = { hp: Math.max(0, Math.round(this.sharedBoss.hp)), max: Math.round(this.sharedBoss.maxHp) };
+    if (this.sharedBoss)
+      snap.boss = { hp: Math.max(0, Math.round(this.sharedBoss.hp)), max: Math.round(this.sharedBoss.maxHp) };
     const r2 = (v) => Math.round(v * 100) / 100;
     let down = null;
     for (const u of this.allyUnits) {
       if (!this.isDown(u)) continue;
-      (down || (down = [])).push([u.id, r2(u.respawnAt), r2(Math.max(0, u.respawnAt - u.deathAt)), this._downState(u), ...this.restTile(u)]);
+      (down || (down = [])).push([
+        u.id,
+        r2(u.respawnAt),
+        r2(Math.max(0, u.respawnAt - u.deathAt)),
+        this._downState(u),
+        ...this.restTile(u),
+      ]);
     }
     if (down) snap.down = down;
-    let elem = null, ammo = null, wolves = null, neg = null, motes = null, energy = null, stand = null, standCut = null, face = null;
-    let listed = null;   // the ids in snap.units, built for the first enemy with a cut to report
+    let elem = null,
+      ammo = null,
+      wolves = null,
+      neg = null,
+      motes = null,
+      energy = null,
+      stand = null,
+      standCut = null,
+      face = null;
+    let listed = null; // the ids in snap.units, built for the first enemy with a cut to report
     for (const u of this.units) {
       if (u.side === 'enemy' && u.atkStandCutAt >= 0) {
         const cutAt = Math.round(u.atkStandCutAt * 1000) / 1000;
-        if (cutAt <= snap.t && (listed || (listed = new Set(snap.units.map((x) => x[0])))).has(u.id)) (standCut || (standCut = [])).push([u.id, cutAt]);
+        if (cutAt <= snap.t && (listed || (listed = new Set(snap.units.map((x) => x[0])))).has(u.id))
+          (standCut || (standCut = [])).push([u.id, cutAt]);
       }
       if (!u.alive || !u.deployed || u.hidden) continue;
       if (u.mem.publishFacing) (face || (face = [])).push([u.id, u.facing]);
@@ -165,8 +201,15 @@ export class BattleEvents {
       if (timers.length) (snap.bondTimers || (snap.bondTimers = [])).push([u.id, timers]);
       if (u.kind === 'op' && Array.isArray(u.mem.traitStacks)) {
         for (const stack of u.mem.traitStacks) {
-          if (typeof stack?.id !== 'string' || !Number.isSafeInteger(stack.count) || !Number.isSafeInteger(stack.max)
-            || stack.count < 0 || stack.max < 1 || stack.count > stack.max) continue;
+          if (
+            typeof stack?.id !== 'string' ||
+            !Number.isSafeInteger(stack.count) ||
+            !Number.isSafeInteger(stack.max) ||
+            stack.count < 0 ||
+            stack.max < 1 ||
+            stack.count > stack.max
+          )
+            continue;
           (snap.traitStacks ||= []).push([u.id, stack.id, stack.count, stack.max]);
         }
       }
@@ -187,7 +230,7 @@ export class BattleEvents {
       const ly = layerView(u);
       if (ly) (snap.layers || (snap.layers = [])).push([u.id, ly]);
       const ch = chargeView(u);
-    if (motes) snap.motes = motes;
+      if (motes) snap.motes = motes;
       if (ch) (snap.charges || (snap.charges = [])).push([u.id, ch[0], ch[1]]);
     }
     if (elem) snap.elem = elem;
@@ -207,7 +250,10 @@ export class BattleEvents {
    */
   fieldMeta() {
     return {
-      fieldId: this.fieldId, kind: this.kind, rect: { ...this.rect }, stageId: this.stageId,
+      fieldId: this.fieldId,
+      kind: this.kind,
+      rect: { ...this.rect },
+      stageId: this.stageId,
       units: this.units.filter((u) => (u.alive && u.deployed && !u.hidden) || this.isDown(u)).map(unitInfo),
     };
   }

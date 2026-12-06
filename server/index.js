@@ -46,7 +46,17 @@ import path from 'node:path';
 import { getData, loadData } from './data.js';
 import { getBotStrategy, getBotStrategySeats } from './match/botStrategies.js';
 import { noteLlmIgnored, releaseIgnoresExternalAi, validateExternalConfig } from './match/llmGate.js';
-import { ROOT, listenAddress, bindCandidates, serveDirs, makeLogger, parseTrustProxy, assetIndexOptionsFrom, versionsFrom, parseRoomCode } from './http/config.js';
+import {
+  ROOT,
+  listenAddress,
+  bindCandidates,
+  serveDirs,
+  makeLogger,
+  parseTrustProxy,
+  assetIndexOptionsFrom,
+  versionsFrom,
+  parseRoomCode,
+} from './http/config.js';
 import { WS_MAX_PAYLOAD, createSessionStack, attachWebSocket } from './http/websocket.js';
 import { siteCsp } from './http/csp.js';
 import { DATA_SHIM_JS, createStaticHandler } from './http/static.js';
@@ -76,8 +86,21 @@ import { lanUrls, displayHost, isProcessEntry, runMain } from './http/boot.js';
 
 // The public API of this module (tests and tools import it from here); the code lives in ./http/.
 export {
-  ROOT, WS_MAX_PAYLOAD, DATA_SHIM_JS, MIME, COMPRESSIBLE, BUILD_INPUTS, computeBuildTag, buildTag, resetBuildTag,
-  acceptsGzip, pickEncoding, parseRange, createStaticHandler, lanUrls, parseTrustProxy,
+  ROOT,
+  WS_MAX_PAYLOAD,
+  DATA_SHIM_JS,
+  MIME,
+  COMPRESSIBLE,
+  BUILD_INPUTS,
+  computeBuildTag,
+  buildTag,
+  resetBuildTag,
+  acceptsGzip,
+  pickEncoding,
+  parseRange,
+  createStaticHandler,
+  lanUrls,
+  parseTrustProxy,
 };
 
 /**
@@ -122,13 +145,19 @@ export async function startServer(opts = {}) {
     const strategy = getBotStrategy(process.env.SP_BOT_STRATEGY);
     if (strategy.id === 'external') validateExternalConfig();
   } catch (cause) {
-    throw new Error(`Invalid SP_BOT_STRATEGY: ${cause.message}. Unset SP_BOT_STRATEGY to use the original bot (legacy).`, { cause });
+    throw new Error(
+      `Invalid SP_BOT_STRATEGY: ${cause.message}. Unset SP_BOT_STRATEGY to use the original bot (legacy).`,
+      { cause },
+    );
   }
   try {
     const seats = getBotStrategySeats(process.env.SP_BOT_STRATEGY_SEATS);
     if (Object.values(seats).some((s) => s.id === 'external')) validateExternalConfig();
   } catch (cause) {
-    throw new Error(`Invalid SP_BOT_STRATEGY_SEATS: ${cause.message}. Unset SP_BOT_STRATEGY_SEATS to use SP_BOT_STRATEGY for every seat.`, { cause });
+    throw new Error(
+      `Invalid SP_BOT_STRATEGY_SEATS: ${cause.message}. Unset SP_BOT_STRATEGY_SEATS to use SP_BOT_STRATEGY for every seat.`,
+      { cause },
+    );
   }
   const { port, host } = listenAddress(opts);
   const { publicDir, dataDir, sharedDir, packsDir, pluginsDir } = serveDirs(opts);
@@ -139,11 +168,16 @@ export async function startServer(opts = {}) {
   // the vanilla content hash `cs` (DESIGN §32): the bytes of the served sim, shared code and game data, read once now —
   // like the data the matches use and the build tag below
   const content = computeVanillaContent({ simDir, sharedDir, dataDir, shim: DATA_SHIM_JS, log });
-  log.info(`[content] vanilla ${content.cs.slice(0, 16)} (${Object.keys(content.simFiles).length} code files, ${Object.keys(content.data).length} data files)`);
+  log.info(
+    `[content] vanilla ${content.cs.slice(0, 16)} (${Object.keys(content.simFiles).length} code files, ${Object.keys(content.data).length} data files)`,
+  );
   // language packs and plugins (docs/PACKS.md, docs/PLUGINS.md): scanned now — the start log names them — and again
   // whenever their folders change
   const scriptMode = process.env.SP_PLUGIN_SCRIPTS;
-  const packs = createPluginRegistry({ publicDir, dataDir, packsDir, pluginsDir }, { log, scriptHost:host, scriptMode });
+  const packs = createPluginRegistry(
+    { publicDir, dataDir, packsDir, pluginsDir },
+    { log, scriptHost: host, scriptMode },
+  );
   packs.refresh(true);
   // the content hashes of the art (built in the background once listening) and the manifests served with them
   const indexOptions = assetIndexOptionsFrom(opts, publicDir);
@@ -154,23 +188,65 @@ export async function startServer(opts = {}) {
   // the server owner's policy (plugins/config.json), the content sets of the gameplay plugins (served at /cs/<cs16>/…),
   // what a room's plugins make of both, and the match hosts a room with gameplay plugins plays in (DESIGN §32.6)
   const versionCfg = versionsFrom(opts, log);
-  const versions = createVersionSets({ enabled: versionCfg.enabled, defaultId: versionCfg.default, dataDir, vanilla: content, defaultData: data, log });
+  const versions = createVersionSets({
+    enabled: versionCfg.enabled,
+    defaultId: versionCfg.default,
+    dataDir,
+    vanilla: content,
+    defaultData: data,
+    log,
+  });
   const policy = createPluginPolicy({ pluginsDir, log });
-  const contents = createContentSets({ registry: packs, vanillaData: data, versions, log, maxSets: () => policy.get().maxSets });
+  const contents = createContentSets({
+    registry: packs,
+    vanillaData: data,
+    versions,
+    log,
+    maxSets: () => policy.get().maxSets,
+  });
   const roomSets = createRoomSets({ registry: packs, visual, contents, policy });
   // a child process per content set; SP_MATCH_HOST=worker asks for a worker thread instead (match/host/index.js header:
   // an out-of-memory abort in a worker thread ends the whole server)
-  const transport = String(process.env.SP_MATCH_HOST || '').trim().toLowerCase() === 'worker' ? 'worker' : 'process';
-  const hosts = createMatchHosts({ contents, log, options: { transport, maxWorkers: Math.max(1, policy.get().maxSets), ...(opts.matchHost || {}) } });
+  const transport =
+    String(process.env.SP_MATCH_HOST || '')
+      .trim()
+      .toLowerCase() === 'worker'
+      ? 'worker'
+      : 'process';
+  const hosts = createMatchHosts({
+    contents,
+    log,
+    options: { transport, maxWorkers: Math.max(1, policy.get().maxSets), ...(opts.matchHost || {}) },
+  });
   // the official versions (DESIGN §35.23, M1): which ones (the option, else SP_VERSIONS …), their content, and — only
   // when one beyond 第二期下半 is enabled — the match hosts their rooms play in (counted apart from the plugin hosts)
   // (the test options of matchHost apply to both pools, but never the version pool's kind or its own SP_MAX_VERSION_HOSTS)
   const versionHosts = versions.nonDefault.length
-    ? createMatchHosts({ contents: versions, log, options: { transport, ...(opts.matchHost || {}), kind: 'version', maxWorkers: Math.max(1, versionCfg.maxHosts) } })
+    ? createMatchHosts({
+        contents: versions,
+        log,
+        options: {
+          transport,
+          ...(opts.matchHost || {}),
+          kind: 'version',
+          maxWorkers: Math.max(1, versionCfg.maxHosts),
+        },
+      })
     : null;
-  log.info(`[versions] enabled: ${versions.ids.map((id) => `${id} (${t(/** @type {any} */ (versionById(id)).label)}${id === versions.defaultId ? ', default' : ''})`).join(', ')}`);
+  log.info(
+    `[versions] enabled: ${versions.ids.map((id) => `${id} (${t(/** @type {any} */ (versionById(id)).label)}${id === versions.defaultId ? ', default' : ''})`).join(', ')}`,
+  );
   const simPool = createRoomWorkerPool({ data });
-  const { registry, lobby, network } = createSessionStack(opts, { data, log, content, plugins: roomSets, hosts, versions, versionHosts, simPool });
+  const { registry, lobby, network } = createSessionStack(opts, {
+    data,
+    log,
+    content,
+    plugins: roomSets,
+    hosts,
+    versions,
+    versionHosts,
+    simPool,
+  });
   // Main-thread event-loop delay sampling (server/health/eventLoop.js): opt-in with SP_LOOP_SAMPLE=1, no worker pool involved, and a
   // LOCAL log line per window (`[loop] p50=… p95=… p99=… max=… cpu=… mem=… rooms=… humans=… phase=…`) — deliberately not
   // part of /healthz. This is what tells an operator whether a stall is the rehearsal / battle slice or something else.
@@ -185,15 +261,48 @@ export async function startServer(opts = {}) {
         if (room.match?.phase) phases.add(room.match.phase);
         rehearsals += room.match?._rehearsalTasks?.size || 0;
       }
-      return { rooms: s.rooms, matches: s.matches, humans: s.humans, spectators: s.spectators,
-        phase: [...phases].sort().join('+') || 'idle', rehearsals };
+      return {
+        rooms: s.rooms,
+        matches: s.matches,
+        humans: s.humans,
+        spectators: s.spectators,
+        phase: [...phases].sort().join('+') || 'idle',
+        rehearsals,
+      };
     },
   });
-  const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, packs, content, log, assetIndex, views, visual, contents, versions });
+  const serveStatic = createStaticHandler({
+    publicDir,
+    dataDir,
+    sharedDir,
+    simDir,
+    packsDir,
+    pluginsDir,
+    packs,
+    content,
+    log,
+    assetIndex,
+    views,
+    visual,
+    contents,
+    versions,
+  });
   // the plugin studio (DESIGN §32.9): its page and API for this machine and the local network; it watches plugins/ only
   // once it is used (hot reload), and rooms whose host is the author or alone follow a plugin's changes by themselves
-  const studio = opts.studio === false ? null : createStudio({ publicDir, pluginsDir, dataDir, registry: packs, lobby, sessions: registry, log, fetch: opts.fetch });
-  const trustedRuntime = await createTrustedRuntime({registry:packs,log});
+  const studio =
+    opts.studio === false
+      ? null
+      : createStudio({
+          publicDir,
+          pluginsDir,
+          dataDir,
+          registry: packs,
+          lobby,
+          sessions: registry,
+          log,
+          fetch: opts.fetch,
+        });
+  const trustedRuntime = await createTrustedRuntime({ registry: packs, log });
   lobby.trustedRuntime = trustedRuntime;
   const startedAt = Date.now();
   // The tag is per process (see buildTag): read the browser runtime once, here, not on every /healthz.
@@ -201,7 +310,29 @@ export async function startServer(opts = {}) {
   buildTag(ROOT, { servedVersionDirs: versions.servedDirs() });
 
   const traffic = createTrafficCounter();
-  const server = http.createServer(createRequestHandler({ serveStatic, csp: process.env.SP_CSP === 'off' ? null : siteCsp(publicDir), health: { startedAt, network, registry, lobby, content, traffic, assetIndex, views, trusted:trustedRuntime?.health, versions, versionHosts }, log, trustProxy: network.opts.trustProxy, studio, trustedRuntime }));
+  const server = http.createServer(
+    createRequestHandler({
+      serveStatic,
+      csp: process.env.SP_CSP === 'off' ? null : siteCsp(publicDir),
+      health: {
+        startedAt,
+        network,
+        registry,
+        lobby,
+        content,
+        traffic,
+        assetIndex,
+        views,
+        trusted: trustedRuntime?.health,
+        versions,
+        versionHosts,
+      },
+      log,
+      trustProxy: network.opts.trustProxy,
+      studio,
+      trustedRuntime,
+    }),
+  );
   server.on('clientError', answerClientError);
   const wss = attachWebSocket(server, { network, log, traffic });
 
@@ -217,8 +348,14 @@ export async function startServer(opts = {}) {
       const candidate = candidates[i];
       try {
         await new Promise((resolve, reject) => {
-          const onError = (e) => { server.off('listening', onListening); reject(e); };
-          const onListening = () => { server.off('error', onError); resolve(); };
+          const onError = (e) => {
+            server.off('listening', onListening);
+            reject(e);
+          };
+          const onListening = () => {
+            server.off('error', onError);
+            resolve();
+          };
           server.once('error', onError);
           server.once('listening', onListening);
           server.listen(port, candidate);
@@ -269,11 +406,27 @@ export async function startServer(opts = {}) {
   async function close() {
     if (closing) return closing;
     closing = (async () => {
-      try { lobby.shutdown('shutdown'); } catch (e) { log.error('[shutdown] lobby', e); }
-      try { hosts.close(); } catch (e) { log.error('[shutdown] match hosts', e); }
-      try { versionHosts?.close(); } catch (e) { log.error('[shutdown] version hosts', e); }
+      try {
+        lobby.shutdown('shutdown');
+      } catch (e) {
+        log.error('[shutdown] lobby', e);
+      }
+      try {
+        hosts.close();
+      } catch (e) {
+        log.error('[shutdown] match hosts', e);
+      }
+      try {
+        versionHosts?.close();
+      } catch (e) {
+        log.error('[shutdown] version hosts', e);
+      }
       // after the lobby: every room is gone, so no rehearsal can still be waiting on a thread
-      try { await simPool?.close(); } catch (e) { log.error('[shutdown] simulation pool', e); }
+      try {
+        await simPool?.close();
+      } catch (e) {
+        log.error('[shutdown] simulation pool', e);
+      }
       eventLoop?.close();
       network.close();
       assetIndex?.close();
@@ -282,14 +435,43 @@ export async function startServer(opts = {}) {
       await new Promise((resolve) => {
         server.close(() => resolve());
         server.closeIdleConnections?.();
-        setTimeout(() => { server.closeAllConnections?.(); }, 500).unref();
+        setTimeout(() => {
+          server.closeAllConnections?.();
+        }, 500).unref();
       });
-      try { wss.close(); } catch { /* ignore */ }
+      try {
+        wss.close();
+      } catch {
+        /* ignore */
+      }
     })();
     return closing;
   }
 
-  return { port: actualPort, host: boundHost, url, server, wss, lobby, network, registry, packs, content, visual, contents, hosts, versions, versionHosts, traffic, assetIndex, views, studio, eventLoop, simPool, close };
+  return {
+    port: actualPort,
+    host: boundHost,
+    url,
+    server,
+    wss,
+    lobby,
+    network,
+    registry,
+    packs,
+    content,
+    visual,
+    contents,
+    hosts,
+    versions,
+    versionHosts,
+    traffic,
+    assetIndex,
+    views,
+    studio,
+    eventLoop,
+    simPool,
+    close,
+  };
 }
 
 /**

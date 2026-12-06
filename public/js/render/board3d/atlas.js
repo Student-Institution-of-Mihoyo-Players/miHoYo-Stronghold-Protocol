@@ -76,7 +76,8 @@ export function cleanSurface(v) {
   if (!isObj(v) || !SOURCES[v.src] || !Array.isArray(v.rect) || v.rect.length !== 4) return null;
   const [x, y, w, h] = v.rect.map(Number);
   const src = SOURCES[v.src];
-  if (![x, y, w, h].every(Number.isFinite) || w < 4 || h < 4 || x < 0 || y < 0 || x + w > src.w || y + h > src.h) return null;
+  if (![x, y, w, h].every(Number.isFinite) || w < 4 || h < 4 || x < 0 || y < 0 || x + w > src.w || y + h > src.h)
+    return null;
   const rot = [0, 90, 180, 270].includes(v.rot) ? v.rot : 0;
   const out = { src: v.src, rect: [x, y, w, h], rot, flipX: !!v.flipX };
   if (typeof v.tint === 'string' && /^#[0-9a-f]{6}$/i.test(v.tint)) out.tint = v.tint;
@@ -88,7 +89,11 @@ export function resolveUvTable(tiles) {
   const out = {};
   for (const [k, v] of Object.entries(SURFACES)) out[k] = cleanSurface(v);
   const extra = isObj(tiles) && isObj(tiles.board3d) ? tiles.board3d : null;
-  if (extra) for (const [k, v] of Object.entries(extra)) { const c = cleanSurface(v); if (c) out[k] = c; }
+  if (extra)
+    for (const [k, v] of Object.entries(extra)) {
+      const c = cleanSurface(v);
+      if (c) out[k] = c;
+    }
   return out;
 }
 
@@ -104,13 +109,26 @@ export function surfaceUV(surface, sub = null, inset = 2) {
   let [x, y, w, h] = surface.rect;
   if (sub) {
     const [a, b, c, d] = sub;
-    x += w * a; y += h * b; const w2 = w * (c - a), h2 = h * (d - b); w = w2; h = h2;
+    x += w * a;
+    y += h * b;
+    const w2 = w * (c - a),
+      h2 = h * (d - b);
+    w = w2;
+    h = h2;
   }
-  const ix = Math.min(inset, w / 4), iy = Math.min(inset, h / 4);
-  const u0 = (x + ix) / src.w, u1 = (x + w - ix) / src.w;
-  const vTop = 1 - (y + iy) / src.h, vBot = 1 - (y + h - iy) / src.h;
+  const ix = Math.min(inset, w / 4),
+    iy = Math.min(inset, h / 4);
+  const u0 = (x + ix) / src.w,
+    u1 = (x + w - ix) / src.w;
+  const vTop = 1 - (y + iy) / src.h,
+    vBot = 1 - (y + h - iy) / src.h;
   // texture corners in face order BL, BR, TR, TL
-  let c = [[u0, vBot], [u1, vBot], [u1, vTop], [u0, vTop]];
+  let c = [
+    [u0, vBot],
+    [u1, vBot],
+    [u1, vTop],
+    [u0, vTop],
+  ];
   if (surface.flipX) c = [c[1], c[0], c[3], c[2]];
   const turns = ((surface.rot | 0) / 90) & 3;
   // rotating the texture clockwise on the face = the face corner k samples texture corner k − turns

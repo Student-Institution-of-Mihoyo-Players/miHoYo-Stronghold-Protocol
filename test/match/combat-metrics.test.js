@@ -22,8 +22,11 @@ function rig({ tracked = true } = {}) {
       chess: { test_op: chessRec({ id: 'test_op', stats: { atk: 0, maxHp: 1000 }, skill: null }) },
       enemies: { enemy_test: enemyRec({ key: 'enemy_test', hp: 10000, def: 100, res: 50, speed: 0, atk: 0 }) },
     },
-    units: [{ chessId: 'test_op', row: 9, col: 4 }], enemies: [{ key: 'enemy_test', pos: [9, 6] }],
-    content: 'none', autoFinish: false, hooks: [],
+    units: [{ chessId: 'test_op', row: 9, col: 4 }],
+    enemies: [{ key: 'enemy_test', pos: [9, 6] }],
+    content: 'none',
+    autoFinish: false,
+    hooks: [],
   });
   const read = tracked ? trackCombat(h.b) : null;
   h.step();
@@ -82,7 +85,14 @@ test('effective healing: silent/self heals included, overheal and shields exclud
 
 test('summons aggregate to their operator; nested damage is credited once to the correct types', () => {
   const { b, u, e, read } = rig();
-  const token = new Unit({ id: 900, kind: 'token', side: 'ally', ownerId: u.ownerId, ownerUnit: u, defId: 'test_token' });
+  const token = new Unit({
+    id: 900,
+    kind: 'token',
+    side: 'ally',
+    ownerId: u.ownerId,
+    ownerUnit: u,
+    defId: 'test_token',
+  });
   b.dealDamage(token, e, { amount: 40, type: 'true' });
   let reflected = false;
   b.on('damaged', ({ target }) => {
@@ -98,9 +108,11 @@ test('summons aggregate to their operator; nested damage is credited once to the
 });
 
 test('combat observation leaves the simulation result and rendered events identical', () => {
-  const control = rig({ tracked: false }).h, tracked = rig();
+  const control = rig({ tracked: false }).h,
+    tracked = rig();
   for (const h of [control, tracked.h]) {
-    const u = h.unit('test_op'), e = h.enemy('enemy_test');
+    const u = h.unit('test_op'),
+      e = h.enemy('enemy_test');
     h.b.dealDamage(u, e, { amount: 500, type: 'phys' });
     h.b.dealDamage(u, u, { amount: 100, type: 'true' });
     h.b.heal(u, u, 100, { silent: true });
@@ -134,8 +146,11 @@ test('match accumulation merges the same name per owner, sorts damage descending
   assert.equal(totals.rows[0].hps, 20);
   assert.equal(totals.rows[1].dps, 200);
   assert.equal(combineCombat([first, second, other], u.ownerId).rows.length, 1);
-  assert.equal(combineCombat([{ owners: [u.ownerId], seconds: 5, rows: [] }, first, second]).rows[0].dps, 100,
-    'rounds with an empty board still count toward that player’s elapsed battle time');
+  assert.equal(
+    combineCombat([{ owners: [u.ownerId], seconds: 5, rows: [] }, first, second]).rows[0].dps,
+    100,
+    'rounds with an empty board still count toward that player’s elapsed battle time',
+  );
   second.seconds = 0;
   assert.equal(combineCombat([second]).rows[0].dps, 0);
   assert.equal(first.rows[0].damage, 400, 'snapshots are detached from both collector and aggregation');
@@ -146,12 +161,29 @@ test('same-name copies combine damage types, healing and rates in both battle an
   b.dealDamage(u, e, { amount: 500, type: 'phys' });
   b.time = 2;
   const battle = read();
-  const copy = { ...structuredClone(battle.rows[0]), key: 'copy', uid: 2, defId: 'promoted-copy',
-    damage: 100, healing: 60, types: { phys: 0, arts: 100, true: 0, elemental: 0 } };
-  const other = { ...structuredClone(copy), key: 'other-player', ownerId: 'p2', damage: 700,
-    types: { phys: 0, arts: 700, true: 0, elemental: 0 } };
-  const differentName = { ...structuredClone(copy), key: 'different-name', name: '另一位干员', damage: 200,
-    types: { phys: 0, arts: 200, true: 0, elemental: 0 } };
+  const copy = {
+    ...structuredClone(battle.rows[0]),
+    key: 'copy',
+    uid: 2,
+    defId: 'promoted-copy',
+    damage: 100,
+    healing: 60,
+    types: { phys: 0, arts: 100, true: 0, elemental: 0 },
+  };
+  const other = {
+    ...structuredClone(copy),
+    key: 'other-player',
+    ownerId: 'p2',
+    damage: 700,
+    types: { phys: 0, arts: 700, true: 0, elemental: 0 },
+  };
+  const differentName = {
+    ...structuredClone(copy),
+    key: 'different-name',
+    name: '另一位干员',
+    damage: 200,
+    types: { phys: 0, arts: 200, true: 0, elemental: 0 },
+  };
   battle.rows.push(copy, other, differentName);
   battle.owners.push('p2');
   const current = combineCombat([battle], u.ownerId);

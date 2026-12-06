@@ -16,11 +16,11 @@ import { UF } from '../../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const M = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
-const TEXAS = 'char_102_texas';        // 背面没有 Skill clip，正面有（剑雨）
-const TEXAS_ALT = 'char_1028_texas2';  // S1 是攻击三连、S2 / S3 有自己的 Skill clip
-const CHEN = 'char_010_chen';          // 背面有自己的 Skill clip
-const ASHLOK = 'char_431_ashlok';      // 背面只有 Skill_Loop_Up / Skill_Idle_Up
-const EXCU = 'char_279_excu';          // 背面有 Skill_Up_Begin/Loop/End
+const TEXAS = 'char_102_texas'; // 背面没有 Skill clip，正面有（剑雨）
+const TEXAS_ALT = 'char_1028_texas2'; // S1 是攻击三连、S2 / S3 有自己的 Skill clip
+const CHEN = 'char_010_chen'; // 背面有自己的 Skill clip
+const ASHLOK = 'char_431_ashlok'; // 背面只有 Skill_Loop_Up / Skill_Idle_Up
+const EXCU = 'char_279_excu'; // 背面有 Skill_Up_Begin/Loop/End
 
 let fake, UnitView;
 before(async () => {
@@ -30,10 +30,18 @@ before(async () => {
 after(() => fake.restore());
 
 const tick = () => new Promise((r) => setImmediate(r));
-const settle = async () => { await tick(); await tick(); };
+const settle = async () => {
+  await tick();
+  await tick();
+};
 const cam = () => presetCamera('normal', { width: 1280, height: 720 });
 let clockT = 0;
-const frames = (v, n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { clockT += dt; v.update(dt, cam(), clockT); } };
+const frames = (v, n, dt = 1 / 60) => {
+  for (let i = 0; i < n; i++) {
+    clockT += dt;
+    v.update(dt, cam(), clockT);
+  }
+};
 
 function store() {
   const refs = new Map();
@@ -44,14 +52,31 @@ function store() {
     hasBack: (id, skin) => hasBackSpine(M, id, skin),
     spineEntry: (id, o) => spineEntry(M, id, o),
     spine: {
-      acquire: async (e) => { refs.set(e.skel, (refs.get(e.skel) || 0) + 1); return { animations: Object.keys(e.animations || {}).map((name) => ({ name })) }; },
-      release: (e) => { refs.set(e.skel, (refs.get(e.skel) || 0) - 1); },
+      acquire: async (e) => {
+        refs.set(e.skel, (refs.get(e.skel) || 0) + 1);
+        return { animations: Object.keys(e.animations || {}).map((name) => ({ name })) };
+      },
+      release: (e) => {
+        refs.set(e.skel, (refs.get(e.skel) || 0) - 1);
+      },
     },
   };
 }
 
 async function op(id, dir, s = store(), extra = {}) {
-  const v = new UnitView(fakeViewCtx(fake.P, { assets: s, cam }), { id: 5, side: 'ally', kind: 'chess', defId: id, spine: id, tier: 1, x: 5, y: 10, maxHp: 1000, dir, ...extra });
+  const v = new UnitView(fakeViewCtx(fake.P, { assets: s, cam }), {
+    id: 5,
+    side: 'ally',
+    kind: 'chess',
+    defId: id,
+    spine: id,
+    tier: 1,
+    x: 5,
+    y: 10,
+    maxHp: 1000,
+    dir,
+    ...extra,
+  });
   await settle();
   frames(v, 5);
   return v;
@@ -60,7 +85,8 @@ const front = (id) => M.chars[id].spine.front;
 const back = (id) => M.chars[id].spine.back;
 /** sync() 的顺序：先落 flags，再在标志变化时 setSkill。 */
 function cast(v, on) {
-  if (on) v.flags |= UF.SKILL; else v.flags &= ~UF.SKILL;
+  if (on) v.flags |= UF.SKILL;
+  else v.flags &= ~UF.SKILL;
   v.setSkill(on);
 }
 
@@ -100,7 +126,7 @@ describe('开技能转正面', () => {
     cast(v, false);
     assert.equal(v._wantsBack(), false, '标志落下时 clip 还在播');
     assert.ok(v._faceHold > 1, `${v._faceHold}s 还留着`);
-    frames(v, 140);                                      // ≈2.3 s
+    frames(v, 140); // ≈2.3 s
     await settle();
     assert.equal(v._wantsBack(), true);
     assert.equal(v.actor.entry, back(TEXAS), '播完转回背面');
@@ -158,13 +184,16 @@ describe('开技能转正面', () => {
     const s = store();
     let open = true;
     const real = s.spine.acquire;
-    s.spine.acquire = async (e) => { while (!open) await tick(); return real(e); };
+    s.spine.acquire = async (e) => {
+      while (!open) await tick();
+      return real(e);
+    };
     const v = await op(TEXAS, 'UP', s);
     assert.equal(v.actor.entry, back(TEXAS));
     open = false;
-    cast(v, true);                                       // 开技能：请求正面模型（加载卡住）
+    cast(v, true); // 开技能：请求正面模型（加载卡住）
     frames(v, 1);
-    cast(v, false);                                      // SKILL 标志 0.5 s 后落下，模型还没到
+    cast(v, false); // SKILL 标志 0.5 s 后落下，模型还没到
     open = true;
     for (let i = 0; i < 20; i++) await tick();
     assert.equal(v.actor.entry, front(TEXAS), '正面模型到了');
@@ -188,7 +217,6 @@ describe('开技能转正面', () => {
     await settle();
   });
 });
-
 
 test('pausing animation time preserves the front-only skill window', async () => {
   const v = await op(TEXAS, 'UP');

@@ -38,8 +38,20 @@ function operator(id, dsl) {
     as: 'both',
     chess: { tier: 1, bonds: ['deputShip'] },
     forms: {
-      normal: { stats: { maxHp: 2000, atk: 200, def: 50, bat: 1.2, blockCnt: 1 }, rangeGrid: [[0, 0], [0, 1]] },
-      elite: { stats: { maxHp: 3000, atk: 300, def: 80, bat: 1.2, blockCnt: 1 }, rangeGrid: [[0, 0], [0, 1]] },
+      normal: {
+        stats: { maxHp: 2000, atk: 200, def: 50, bat: 1.2, blockCnt: 1 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
+      elite: {
+        stats: { maxHp: 3000, atk: 300, def: 80, bat: 1.2, blockCnt: 1 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
     },
     skills: [{ skillId: `skx_${ns}_caster_1`, name: 'Cast', duration: 10, spCost: 10, initSp: 10, default: true }],
     trait: { desc: 'Ranged arts' },
@@ -61,8 +73,20 @@ function melee(id, dsl) {
     as: 'chess',
     chess: { tier: 1, bonds: ['deputShip'] },
     forms: {
-      normal: { stats: { maxHp: 2000, atk: 100, def: 0, bat: 2, blockCnt: 1 }, rangeGrid: [[0, 0], [0, 1]] },
-      elite: { stats: { maxHp: 2000, atk: 100, def: 0, bat: 2, blockCnt: 1 }, rangeGrid: [[0, 0], [0, 1]] },
+      normal: {
+        stats: { maxHp: 2000, atk: 100, def: 0, bat: 2, blockCnt: 1 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
+      elite: {
+        stats: { maxHp: 2000, atk: 100, def: 0, bat: 2, blockCnt: 1 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
     },
     skills: [{ skillId: `skx_${ns}_keep_1`, name: 'K', duration: 10, spCost: 10, initSp: 0, default: true }],
     trait: { desc: 'Melee' },
@@ -77,12 +101,12 @@ test('Mydei pays HP once to strike his surrounding tiles in either form', (t) =>
   const f = fixture(t);
   for (const id of ['currency-protocol', 'hsr-mydei']) {
     const root = new URL(`../../plugins/${id}/`, import.meta.url);
-    const read = rel => JSON.parse(fs.readFileSync(new URL(rel, root), 'utf8'));
+    const read = (rel) => JSON.parse(fs.readFileSync(new URL(rel, root), 'utf8'));
     const manifest = read('plugin.json');
     delete manifest.assets;
-    manifest.permissions = manifest.permissions.filter(p => p !== 'assets.add');
+    manifest.permissions = manifest.permissions.filter((p) => p !== 'assets.add');
     const files = [...(manifest.operators ?? []), ...(manifest.data ?? []), ...Object.values(manifest.i18n)];
-    f.put(id, manifest, Object.fromEntries(files.map(file => [file, read(file)])));
+    f.put(id, manifest, Object.fromEntries(files.map((file) => [file, read(file)])));
   }
   const set = buildContentSet({ registry: f.registry, ids: ['currency-protocol', 'hsr-mydei'] });
   assert.deepEqual(set.problems, []);
@@ -91,8 +115,14 @@ test('Mydei pays HP once to strike his surrounding tiles in either form', (t) =>
     const row = set.data.chess[chessId];
     assert.equal(row.tier, 2);
     assert.equal(row.stats.blockCnt, 1);
-    assert.deepEqual(row.bonds.map(id => set.data.bonds[id].name), ['奇兽花园', '黄金大饭店', '反击']);
-    assert.deepEqual(row.bonds.map(id => set.data.bonds[id].isCore), [true, true, false]);
+    assert.deepEqual(
+      row.bonds.map((id) => set.data.bonds[id].name),
+      ['奇兽花园', '黄金大饭店', '反击'],
+    );
+    assert.deepEqual(
+      row.bonds.map((id) => set.data.bonds[id].isCore),
+      [true, true, false],
+    );
     const h = makeBattle({ data: new DataSource(set.data), units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }] });
     h.step();
     const unit = h.unit(chessId);
@@ -109,7 +139,7 @@ test('Mydei pays HP once to strike his surrounding tiles in either form', (t) =>
     });
     unit.hp = unit.s.maxHp * 0.6;
     h.runUntil(() => hits.length > 0, 1);
-    const expected = affected.map(e => [e.id, unit.s.maxHp * 0.25]).sort();
+    const expected = affected.map((e) => [e.id, unit.s.maxHp * 0.25]).sort();
     assert.deepEqual(hits.sort(), expected);
     assert.equal(unit.hp, unit.s.maxHp * 0.3);
     assert.equal(far.hp, far.s.maxHp);
@@ -133,12 +163,16 @@ function characterContent(t, id) {
   delete currency.assets;
   currency.permissions = ['data.add'];
   const files = [...currency.data, currency.i18n.en];
-  f.put('currency-protocol', currency, Object.fromEntries(files.map(file => [file, read('../currency-protocol/' + file)])));
+  f.put(
+    'currency-protocol',
+    currency,
+    Object.fromEntries(files.map((file) => [file, read('../currency-protocol/' + file)])),
+  );
   const plugin = read('plugin.json');
   delete plugin.assets;
-  plugin.permissions = plugin.permissions.filter(p => p !== 'assets.add');
+  plugin.permissions = plugin.permissions.filter((p) => p !== 'assets.add');
   const docs = [...plugin.operators, ...(plugin.data ?? []), ...Object.values(plugin.i18n || {})];
-  f.put(id, plugin, Object.fromEntries(docs.map(file => [file, read(file)])));
+  f.put(id, plugin, Object.fromEntries(docs.map((file) => [file, read(file)])));
   const set = buildContentSet({ registry: f.registry, ids: ['currency-protocol', id] });
   assert.deepEqual(set.problems, []);
 
@@ -150,24 +184,25 @@ for (const [id, stem] of [
   ['hsr-evernight-test', 'evernight_test_evernight'],
   ['hsr-hysilens', 'hysilens_one'],
   ['hsr-mydei', 'mydei_one'],
-]) test(`${id} separates Garden layer trait from the info line`, t => {
-  const set = characterContent(t, id);
-  const overlay = JSON.parse(contentSetFiles(set).get('i18n/en.json').body);
-  for (const form of ['a', 'b']) {
-    const chessId = `chess_x_hsr_${stem}_${form}`;
-    const chess = set.data.chess[chessId];
-    const garrison = chess.garrisonIds.map(key => set.data.garrisons[key]).find(g => g?.operatorTrait);
-    assert.ok(garrison);
-    assert.equal(garrison.desc, '<获得时>【奇兽花园】层数+2');
-    assert.equal(garrison.eventTypeDesc, '单次叠加');
-    assert.equal(garrison.eventTypeIcon, 'icon_bond');
-    assert.doesNotMatch(garrison.desc, /攻击|水母|定位|战技/);
-    assert.ok(chess.trait.desc, 'the info line is present');
-    assert.doesNotMatch(chess.trait.desc, /奇兽花园层数/);
-    assert.ok(overlay.files.chess[chessId].trait.desc, 'the info line is translated');
-    assert.doesNotMatch(overlay.files.chess[chessId].trait.desc, /Beast Garden/);
-  }
-});
+])
+  test(`${id} separates Garden layer trait from the info line`, (t) => {
+    const set = characterContent(t, id);
+    const overlay = JSON.parse(contentSetFiles(set).get('i18n/en.json').body);
+    for (const form of ['a', 'b']) {
+      const chessId = `chess_x_hsr_${stem}_${form}`;
+      const chess = set.data.chess[chessId];
+      const garrison = chess.garrisonIds.map((key) => set.data.garrisons[key]).find((g) => g?.operatorTrait);
+      assert.ok(garrison);
+      assert.equal(garrison.desc, '<获得时>【奇兽花园】层数+2');
+      assert.equal(garrison.eventTypeDesc, '单次叠加');
+      assert.equal(garrison.eventTypeIcon, 'icon_bond');
+      assert.doesNotMatch(garrison.desc, /攻击|水母|定位|战技/);
+      assert.ok(chess.trait.desc, 'the info line is present');
+      assert.doesNotMatch(chess.trait.desc, /奇兽花园层数/);
+      assert.ok(overlay.files.chess[chessId].trait.desc, 'the info line is translated');
+      assert.doesNotMatch(overlay.files.chess[chessId].trait.desc, /Beast Garden/);
+    }
+  });
 
 test('both March forms block two and hit a single enemy four tiles straight ahead', (t) => {
   const set = characterContent(t, 'hsr-march-test');
@@ -177,10 +212,22 @@ test('both March forms block two and hit a single enemy four tiles straight ahea
     assert.equal(rec.tier, 1);
     assert.equal(rec.position, 'MELEE');
     assert.equal(rec.stats.blockCnt, 2);
-    assert.deepEqual(rec.bonds.map(id => set.data.bonds[id].name), ['开拓银轨', '追击', '守护']);
-    assert.deepEqual(rec.rangeGrid, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]);
-    const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
-      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }] });
+    assert.deepEqual(
+      rec.bonds.map((id) => set.data.bonds[id].name),
+      ['开拓银轨', '追击', '守护'],
+    );
+    assert.deepEqual(rec.rangeGrid, [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+    ]);
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+    });
     h.step();
     const march = h.unit(chessId);
     const dummy = enemyRec({ key: 'dummy', hp: 10000, def: 0, speed: 0 });
@@ -195,7 +242,7 @@ test('both March forms block two and hit a single enemy four tiles straight ahea
     h.run(3);
     assert.ok(hits.length > 0);
     assert.ok(pair.includes(hits[0]));
-    assert.ok(hits.every(target => target === hits[0]));
+    assert.ok(hits.every((target) => target === hits[0]));
     assert.ok(!hits.includes(side) && !hits.includes(beyond));
     assert.deepEqual(h.b.errors, []);
   }
@@ -203,14 +250,20 @@ test('both March forms block two and hit a single enemy four tiles straight ahea
 
 test('Hysilens has both bonds and reapplies Tide Strings at the end of her performance', (t) => {
   const set = characterContent(t, 'hsr-hysilens');
-  for (const [form, atk] of [['a', 530], ['b', 680]]) {
+  for (const [form, atk] of [
+    ['a', 530],
+    ['b', 680],
+  ]) {
     const chessId = `chess_x_hsr_hysilens_one_${form}`;
     const rec = set.data.chess[chessId];
     assert.equal(rec.position, 'RANGED');
     assert.equal(rec.profession, 'CASTER');
     assert.equal(rec.tier, 2);
     assert.equal(rec.stats.blockCnt, 1);
-    assert.deepEqual(rec.bonds, ['bond_x_currency_protocol_chimera_garden', 'bond_x_currency_protocol_damage_over_time']);
+    assert.deepEqual(rec.bonds, [
+      'bond_x_currency_protocol_chimera_garden',
+      'bond_x_currency_protocol_damage_over_time',
+    ]);
     const h = makeBattle({
       data: new DataSource(set.data),
       units: [{ chessId, row: 10, col: 5 }],
@@ -226,8 +279,12 @@ test('Hysilens has both bonds and reapplies Tide Strings at the end of her perfo
     const pulses = [];
     let castTime = null;
     let endTime = null;
-    h.b.on('skillEnd', () => { endTime = h.b.time; });
-    h.b.on('skillStart', () => { castTime = h.b.time; });
+    h.b.on('skillEnd', () => {
+      endTime = h.b.time;
+    });
+    h.b.on('skillStart', () => {
+      castTime = h.b.time;
+    });
     h.b.on('damaged', ({ source, target, dmg, amount }) => {
       if (source !== unit) return;
       assert.equal(dmg.type, dmg.tags.includes('dot') ? 'phys' : 'arts');
@@ -264,7 +321,11 @@ test('Hysilens has both bonds and reapplies Tide Strings at the end of her perfo
 
 test('a data-plugin DSL operator fights the same battle on the server and in the browser loader', async (t) => {
   const f = fixture(t);
-  f.put('data-demo', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': operator('data-demo', passive) });
+  f.put(
+    'data-demo',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    { 'op.json': operator('data-demo', passive) },
+  );
   const set = buildContentSet({ registry: f.registry, ids: ['data-demo'] });
   assert.deepEqual(set.problems, []);
   assert.equal(Object.hasOwn(set.data, 'dsl'), false, 'a battle spec is on the chess record, not data.dsl');
@@ -291,14 +352,21 @@ test('a data-plugin DSL operator fights the same battle on the server and in the
   fs.mkdirSync(path.join(runtime, 'server'), { recursive: true });
   // as the browser gets /sim/: no Node loader (by file name — cpSync passes paths with the OS separator, `\` on
   // Windows). With it simdata.js → nodeData.js → this data.js shim → simdata.js would deadlock the imports below.
-  fs.cpSync('server/sim', path.join(runtime, 'server/sim'), { recursive: true, filter: (src) => path.basename(src) !== 'nodeData.js' });
+  fs.cpSync('server/sim', path.join(runtime, 'server/sim'), {
+    recursive: true,
+    filter: (src) => path.basename(src) !== 'nodeData.js',
+  });
   assert.equal(fs.existsSync(path.join(runtime, 'server/sim/nodeData.js')), false);
   fs.cpSync('shared', path.join(runtime, 'shared'), { recursive: true });
   fs.writeFileSync(path.join(runtime, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(runtime, 'server/data.js'), DATA_SHIM_JS);
   const table = contentSetFiles(set);
   const base = pathToFileURL(path.join(runtime, 'server/sim')).href + '/';
-  const files = Object.fromEntries([...table].filter(([rel]) => /^data\/[^/]+\.json$/.test(rel)).map(([rel, file]) => [rel.slice(5, -5), JSON.parse(file.body.toString('utf8'))]));
+  const files = Object.fromEntries(
+    [...table]
+      .filter(([rel]) => /^data\/[^/]+\.json$/.test(rel))
+      .map(([rel, file]) => [rel.slice(5, -5), JSON.parse(file.body.toString('utf8'))]),
+  );
   const bounds = JSON.parse(table.get('bounds/official.json').body.toString('utf8'));
   const noFetch = async (url) => assert.fail(`no fetch for a content set (${url})`);
   const loaded = await loadBrowserSim({ base, data: files, cs: set.cs, bounds, fetchFn: noFetch });
@@ -309,7 +377,10 @@ test('a data-plugin DSL operator fights the same battle on the server and in the
   const browser = loaded.spec.createBattleFromSpec(spec, loaded.ds);
   server.start();
   browser.start();
-  for (let i = 0; i < 30; i++) { server.step(); browser.step(); }
+  for (let i = 0; i < 30; i++) {
+    server.step();
+    browser.step();
+  }
   close(browser.allyUnits[0].s.atk, 300);
   close(server.allyUnits[0].s.atk, 300);
   assert.deepEqual(browser.snapshot(), server.snapshot());
@@ -325,11 +396,25 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
     assert.equal(rec.tier, 1);
     assert.equal(rec.position, 'RANGED');
     assert.deepEqual(rec.bonds, ['bond_x_currency_protocol_express_rail', 'bond_x_currency_protocol_area_attack']);
-    assert.deepEqual(rec.rangeGrid, [[0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-1, 1], [-1, 2], [1, 0], [1, 1], [1, 2]]);
+    assert.deepEqual(rec.rangeGrid, [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+    ]);
     assert.deepEqual(rec.talents, []);
     const foe = flying ? 'enemy_1005_yokai' : enemy;
     const h = makeBattle({
-      data: new DataSource(set.data), seed: 1, autoFinish: false, timeLimit: 45,
+      data: new DataSource(set.data),
+      seed: 1,
+      autoFinish: false,
+      timeLimit: 45,
       units: [{ chessId: id, row: 10, col: 5, dir: 'RIGHT' }],
       enemies: [{ key: foe, pos: [10, 7], mods: { hpMul: 100, speedMul: 0 } }],
     });
@@ -344,20 +429,31 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
       if (source === unit && dmg.isAttack) hits.push({ target, amount, splash: dmg.isSplash });
     });
     const casts = h.runUntil(() => unit.skill.activations > 0, 19);
-    assert.ok(casts, JSON.stringify({ skill: unit.skill.id, rule: unit.skill.rule, ready: unit.skill.ready,
-      sp: unit.skill.sp, range: unit.rangeKeys, alive: unit.alive, enemies: h.enemies().map(e => [e.x, e.y]), errors: h.battle.errors }));
-    const main = hits.find(hit => !hit.splash);
-    const secondary = hits.find(hit => hit.splash);
+    assert.ok(
+      casts,
+      JSON.stringify({
+        skill: unit.skill.id,
+        rule: unit.skill.rule,
+        ready: unit.skill.ready,
+        sp: unit.skill.sp,
+        range: unit.rangeKeys,
+        alive: unit.alive,
+        enemies: h.enemies().map((e) => [e.x, e.y]),
+        errors: h.battle.errors,
+      }),
+    );
+    const main = hits.find((hit) => !hit.splash);
+    const secondary = hits.find((hit) => hit.splash);
     assert.ok(main && secondary);
     assert.notEqual(main.target, secondary.target);
     assert.ok([main.target, secondary.target].includes(neighbor));
     close(secondary.amount, main.amount / 2);
-    assert.ok(!hits.some(hit => hit.target === outside));
+    assert.ok(!hits.some((hit) => hit.target === outside));
     assert.ok(unit.skill.active);
     close(unit.skill.duration, 10);
     const [event] = h.eventsOf('fx').filter((e) => e[1] === 'blackHole');
     assert.ok(event);
-    const [,, x, y, extra] = event;
+    const [, , x, y, extra] = event;
     const target = main.target;
     if (flying) {
       assert.equal(target.isFlying, true);
@@ -408,18 +504,34 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
 });
 
 test('damageDealt filters the final damage type and requires settlement against a survivor', (t) => {
-  const f = fixture(t), pluginId = 'damage-probe';
-  const dsl = { dsl: 1, talents: [
-    { when: 'damageDealt', if: { damageType: 'phys' }, do: [{ status: { target: 'target', key: 'stun', duration: 1 } }] },
-    { when: 'damageDealt', if: { damageType: 'arts' }, do: [{ status: { target: 'target', key: 'slow', duration: 1, value: 0.4 } }] },
-  ] };
+  const f = fixture(t),
+    pluginId = 'damage-probe';
+  const dsl = {
+    dsl: 1,
+    talents: [
+      {
+        when: 'damageDealt',
+        if: { damageType: 'phys' },
+        do: [{ status: { target: 'target', key: 'stun', duration: 1 } }],
+      },
+      {
+        when: 'damageDealt',
+        if: { damageType: 'arts' },
+        do: [{ status: { target: 'target', key: 'slow', duration: 1, value: 0.4 } }],
+      },
+    ],
+  };
   f.put(pluginId, { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': operator(pluginId, dsl) });
   const set = buildContentSet({ registry: f.registry, ids: [pluginId] });
   assert.deepEqual(set.problems, []);
-  const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
-    units: [{ chessId: 'chess_x_damage_probe_caster_a', row: 10, col: 3 }] });
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    units: [{ chessId: 'chess_x_damage_probe_caster_a', row: 10, col: 3 }],
+  });
   h.step();
-  const b = h.battle, source = h.unit(1);
+  const b = h.battle,
+    source = h.unit(1);
   const enemy = () => h.spawn('enemy_1007_slime', { pos: [10, 10] });
   const target = enemy();
   const hit = (type, amount, extra = {}) => b.dealDamage({ source, target, type, amount, ...extra });
@@ -446,7 +558,8 @@ test('damageDealt filters the final damage type and requires settlement against 
 test('statusZone clamps computed bounds, composes overlapping slows, and stops at the action budget', () => {
   const h = makeBattle({ autoFinish: false, units: [{ chessId: 'chess_char_1_01_a', row: 10, col: 3 }] });
   h.step();
-  const b = h.battle, unit = h.unit(1);
+  const b = h.battle,
+    unit = h.unit(1);
   const target = h.spawn('enemy_1007_slime', { pos: [10, 10] });
   const outside = h.spawn('enemy_1007_slime', { pos: [10, 14] });
   target.x = unit.x + 7;
@@ -505,7 +618,12 @@ test('a bad DSL spec, a spoofed pluginId, a missing permission and an official c
 
   const official = put(
     { permissions: ['data.patch', 'dsl'], data: ['p.json'] },
-    { 'p.json': { patch: 1, ops: [{ op: 'merge', file: 'chess', id: 'chess_char_1_02_a', value: { dsl: passive, pluginId: 'data-demo' } }] } },
+    {
+      'p.json': {
+        patch: 1,
+        ops: [{ op: 'merge', file: 'chess', id: 'chess_char_1_02_a', value: { dsl: passive, pluginId: 'data-demo' } }],
+      },
+    },
   );
   assert.equal(official.cs, undefined);
   assert.ok(official.problems.some((p) => p.code === 'PLUGIN_DSL_PLUGIN_ID'));
@@ -514,19 +632,41 @@ test('a bad DSL spec, a spoofed pluginId, a missing permission and an official c
   assert.equal(f.registry.plugin('data-demo'), null);
   assert.ok(f.registry.report().skipped.some((p) => p.problems.some((s) => s.includes('PLUGIN_DSL_META'))));
 
-  f.put('data-demo', { permissions: ['dsl'], dsl: ['p.json'] }, {
-    'p.json': { dsl: 1, pluginId: 'other-plug', meta: { key: 'effect:other-plug:income', on: [{ when: 'income', do: [{ funds: { amount: 1, setIncome: true } }] }] } },
-  });
+  f.put(
+    'data-demo',
+    { permissions: ['dsl'], dsl: ['p.json'] },
+    {
+      'p.json': {
+        dsl: 1,
+        pluginId: 'other-plug',
+        meta: {
+          key: 'effect:other-plug:income',
+          on: [{ when: 'income', do: [{ funds: { amount: 1, setIncome: true } }] }],
+        },
+      },
+    },
+  );
   assert.equal(f.registry.plugin('data-demo'), null);
   assert.ok(f.registry.report().skipped.some((p) => p.problems.some((s) => s.includes('PLUGIN_DSL_PLUGIN_ID'))));
 });
 
 test('DSL in two data plugins spends each plugin id budget', (t) => {
   const f = fixture(t);
-  const wide = { dsl: 1, talents: [{ when: 'deploy', do: [{ buff: { target: 'self', key: 'keep', duration: 30, mods: { atkFlat: 50 } } }] }] };
+  const wide = {
+    dsl: 1,
+    talents: [{ when: 'deploy', do: [{ buff: { target: 'self', key: 'keep', duration: 30, mods: { atkFlat: 50 } } }] }],
+  };
   const tiny = { dsl: 1, budget: 2, talents: [{ when: 'every', seconds: 1 / 30, do: [{ dp: { amount: 1 } }] }] };
-  f.put('wideplug', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': melee('wideplug', wide) });
-  f.put('tinyplug', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': melee('tinyplug', tiny) });
+  f.put(
+    'wideplug',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    { 'op.json': melee('wideplug', wide) },
+  );
+  f.put(
+    'tinyplug',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    { 'op.json': melee('tinyplug', tiny) },
+  );
   const set = buildContentSet({ registry: f.registry, ids: ['wideplug', 'tinyplug'] });
   assert.deepEqual(set.problems, [], JSON.stringify(set.problems));
   assert.equal(set.data.chess.chess_x_wideplug_keep_a.pluginId, 'wideplug');
@@ -556,14 +696,20 @@ test('DSL in two data plugins spends each plugin id budget', (t) => {
 
 test('a PLUGIN_DSL_* kit throw ends the battle; any other throw is still the generic kit', () => {
   const id = 'chess_char_1_02_a';
-  const boom = (code) => () => { const e = new Error('kit'); if (code) e.code = code; throw e; };
+  const boom = (code) => () => {
+    const e = new Error('kit');
+    if (code) e.code = code;
+    throw e;
+  };
   const bad = makeBattle({ units: [{ chessId: id, row: 10, col: 5 }], kits: { [id]: boom('PLUGIN_DSL_VERSION') } });
   assert.equal(bad.battle.finished, true);
   assert.equal(bad.battle.started, true);
   assert.equal(bad.battle.reason, 'forced');
   assert.equal(bad.battle.contentFault.layer, 'setupUnitKit');
   assert.equal(bad.battle.contentFault.code, 'PLUGIN_DSL_VERSION');
-  assert.ok(bad.battle.errors.some((e) => e.label === 'content:dsl' && String(e.message).includes('PLUGIN_DSL_VERSION')));
+  assert.ok(
+    bad.battle.errors.some((e) => e.label === 'content:dsl' && String(e.message).includes('PLUGIN_DSL_VERSION')),
+  );
   assert.equal(bad.result().reason, 'forced');
   assert.ok(bad.result().errors > 0);
   bad.step();
@@ -589,16 +735,44 @@ const incomeDoc = (id, key = `effect:${id}:income`, amount = 15) => ({
 
 test('potDown cannot attach dsl or pluginId, and a form DSL write needs the owner and the dsl permission', (t) => {
   const f = fixture(t);
-  f.put('alpha', { permissions: ['data.patch'], data: ['p.json'] }, {
-    'p.json': { patch: 1, ops: [{ op: 'merge', file: 'chess', id: 'chess_char_1_02_a', value: { potDown: { '4': { dsl: { dsl: 2 }, pluginId: 'victim', atk: 1 } } } }] },
-  });
+  f.put(
+    'alpha',
+    { permissions: ['data.patch'], data: ['p.json'] },
+    {
+      'p.json': {
+        patch: 1,
+        ops: [
+          {
+            op: 'merge',
+            file: 'chess',
+            id: 'chess_char_1_02_a',
+            value: { potDown: { 4: { dsl: { dsl: 2 }, pluginId: 'victim', atk: 1 } } },
+          },
+        ],
+      },
+    },
+  );
   const pot = buildContentSet({ registry: f.registry, ids: ['alpha'] });
   assert.equal(pot.cs, undefined);
-  assert.ok(pot.problems.some((p) => p.code === 'PLUGIN_DSL_PLUGIN_ID' && p.plugin === 'alpha' && /potDown cannot write dsl or pluginId/.test(p.message)));
+  assert.ok(
+    pot.problems.some(
+      (p) =>
+        p.code === 'PLUGIN_DSL_PLUGIN_ID' &&
+        p.plugin === 'alpha' &&
+        /potDown cannot write dsl or pluginId/.test(p.message),
+    ),
+  );
 
-  f.put('alpha', { permissions: ['data.patch'], data: ['p.json'] }, {
-    'p.json': { patch: 1, ops: [{ op: 'merge', file: 'chess', id: 'chess_char_1_02_a', value: { potDown: { '4': { 'stats.atk': 1 } } } }] },
-  });
+  f.put(
+    'alpha',
+    { permissions: ['data.patch'], data: ['p.json'] },
+    {
+      'p.json': {
+        patch: 1,
+        ops: [{ op: 'merge', file: 'chess', id: 'chess_char_1_02_a', value: { potDown: { 4: { 'stats.atk': 1 } } } }],
+      },
+    },
+  );
   const stat = buildContentSet({ registry: f.registry, ids: ['alpha'] });
   assert.deepEqual(stat.problems, [], JSON.stringify(stat.problems));
   assert.equal(stat.data.chess.chess_char_1_02_a.potDown['4']['stats.atk'], 1);
@@ -611,30 +785,53 @@ test('potDown cannot attach dsl or pluginId, and a form DSL write needs the owne
   const forms = alone.data.backups.units.char_x_alpha_caster.forms;
   const status = Object.keys(forms)[0];
   assert.equal(forms[status].dsl, undefined);
-  f.put('bravo', { permissions: ['data.patch'], requires: { alpha: '*' }, data: ['p.json'] }, {
-    'p.json': {
-      patch: 1,
-      ops: [{
-        op: 'merge', file: 'backups', path: ['units', 'char_x_alpha_caster', 'forms', status],
-        value: { dsl: { dsl: 1, skill: { kind: 'passive', mods: { atkFlat: 50 } } }, pluginId: 'alpha' },
-      }],
+  f.put(
+    'bravo',
+    { permissions: ['data.patch'], requires: { alpha: '*' }, data: ['p.json'] },
+    {
+      'p.json': {
+        patch: 1,
+        ops: [
+          {
+            op: 'merge',
+            file: 'backups',
+            path: ['units', 'char_x_alpha_caster', 'forms', status],
+            value: { dsl: { dsl: 1, skill: { kind: 'passive', mods: { atkFlat: 50 } } }, pluginId: 'alpha' },
+          },
+        ],
+      },
     },
-  });
+  );
   const form = buildContentSet({ registry: f.registry, ids: ['alpha', 'bravo'] });
   assert.equal(form.cs, undefined);
   assert.ok(form.problems.some((p) => p.code === 'PLUGIN_CONTENT_PERMISSION' && p.plugin === 'bravo'));
-  assert.ok(form.problems.some((p) => p.code === 'PLUGIN_DSL_PLUGIN_ID' && p.plugin === 'bravo' && /only the record owner/.test(p.message)));
+  assert.ok(
+    form.problems.some(
+      (p) => p.code === 'PLUGIN_DSL_PLUGIN_ID' && p.plugin === 'bravo' && /only the record owner/.test(p.message),
+    ),
+  );
 });
 
 test('a data patch cannot rewrite the reserved dsl table', (t) => {
   const f = fixture(t);
-  f.put('alpha', { permissions: ['dsl'], dsl: ['dsl/income.json'] }, { 'dsl/income.json': incomeDoc('alpha', 'effect:alpha:income', 15) });
+  f.put(
+    'alpha',
+    { permissions: ['dsl'], dsl: ['dsl/income.json'] },
+    { 'dsl/income.json': incomeDoc('alpha', 'effect:alpha:income', 15) },
+  );
   const own = buildContentSet({ registry: f.registry, ids: ['alpha'] });
   assert.deepEqual(own.problems, []);
   assert.equal(own.data.dsl.alpha[0].meta.on[0].do[0].funds.amount, 15);
-  f.put('bravo', { permissions: ['data.patch'], data: ['p.json'] }, {
-    'p.json': { patch: 1, ops: [{ op: 'set', file: 'dsl', id: 'alpha', value: [incomeDoc('alpha', 'effect:alpha:income', 99)] }] },
-  });
+  f.put(
+    'bravo',
+    { permissions: ['data.patch'], data: ['p.json'] },
+    {
+      'p.json': {
+        patch: 1,
+        ops: [{ op: 'set', file: 'dsl', id: 'alpha', value: [incomeDoc('alpha', 'effect:alpha:income', 99)] }],
+      },
+    },
+  );
   const stolen = buildContentSet({ registry: f.registry, ids: ['alpha', 'bravo'] });
   assert.equal(stolen.cs, undefined);
   assert.equal(stolen.data, undefined);
@@ -647,10 +844,17 @@ test('another plugin cannot replace a record DSL; the owner can', (t) => {
   const f = fixture(t);
   const first = { dsl: 1, skill: { kind: 'passive', mods: { atkPct: 0.1 } } };
   const next = { dsl: 1, skill: { kind: 'passive', mods: { atkPct: 0.25 } } };
-  f.put('alpha', { permissions: ['data.add', 'data.patch', 'dsl'], data: ['rec.json', 'patch.json'] }, {
-    'rec.json': { records: 1, entries: [operator('alpha', first)] },
-    'patch.json': { patch: 1, ops: [{ op: 'set', file: 'chess', id: 'chess_x_alpha_caster_a', path: ['dsl'], value: next }] },
-  });
+  f.put(
+    'alpha',
+    { permissions: ['data.add', 'data.patch', 'dsl'], data: ['rec.json', 'patch.json'] },
+    {
+      'rec.json': { records: 1, entries: [operator('alpha', first)] },
+      'patch.json': {
+        patch: 1,
+        ops: [{ op: 'set', file: 'chess', id: 'chess_x_alpha_caster_a', path: ['dsl'], value: next }],
+      },
+    },
+  );
   const own = buildContentSet({ registry: f.registry, ids: ['alpha'] });
   assert.deepEqual(own.problems, [], JSON.stringify(own.problems));
   assert.equal(own.data.chess.chess_x_alpha_caster_a.pluginId, 'alpha');
@@ -658,20 +862,34 @@ test('another plugin cannot replace a record DSL; the owner can', (t) => {
 
   f.put('alpha', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': melee('alpha', first) });
   const stolenSpec = { dsl: 1, budget: 2, talents: [{ when: 'every', seconds: 1 / 30, do: [{ dp: { amount: 1 } }] }] };
-  f.put('bravo', { permissions: ['data.patch', 'dsl'], requires: { alpha: '*' }, data: ['p.json'] }, {
-    'p.json': { patch: 1, ops: [{ op: 'set', file: 'chess', id: 'chess_x_alpha_keep_a', path: ['dsl'], value: stolenSpec }] },
-  });
+  f.put(
+    'bravo',
+    { permissions: ['data.patch', 'dsl'], requires: { alpha: '*' }, data: ['p.json'] },
+    {
+      'p.json': {
+        patch: 1,
+        ops: [{ op: 'set', file: 'chess', id: 'chess_x_alpha_keep_a', path: ['dsl'], value: stolenSpec }],
+      },
+    },
+  );
   const stolen = buildContentSet({ registry: f.registry, ids: ['alpha', 'bravo'] });
   assert.equal(stolen.cs, undefined);
   assert.equal(stolen.data, undefined);
   assert.ok(stolen.problems.some((p) => p.code === 'PLUGIN_DSL_PLUGIN_ID' && p.plugin === 'bravo'));
-  assert.equal(stolen.problems.some((p) => p.plugin === 'alpha' && p.code === 'PLUGIN_DSL_PLUGIN_ID'), false);
+  assert.equal(
+    stolen.problems.some((p) => p.plugin === 'alpha' && p.code === 'PLUGIN_DSL_PLUGIN_ID'),
+    false,
+  );
 });
 
 test('DSL literals above the official cap are refused; an in-range product is clamped', (t) => {
   const f = fixture(t);
   const put = (dsl) => {
-    f.put('bounds', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': operator('bounds', dsl) });
+    f.put(
+      'bounds',
+      { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+      { 'op.json': operator('bounds', dsl) },
+    );
     return buildContentSet({ registry: f.registry, ids: ['bounds'] });
   };
   const cases = [
@@ -690,12 +908,20 @@ test('DSL literals above the official cap are refused; an in-range product is cl
     assert.match(hit.message, cap);
   }
 
-  f.put('mulcap', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, {
-    'op.json': operator('mulcap', { dsl: 1, skill: { kind: 'passive', mods: { atkPct: { mul: [100, 100] } } } }),
-  });
-  f.put('mulbig', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, {
-    'op.json': operator('mulbig', { dsl: 1, skill: { kind: 'passive', mods: { atkPct: { mul: [1e9, 1e9] } } } }),
-  });
+  f.put(
+    'mulcap',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    {
+      'op.json': operator('mulcap', { dsl: 1, skill: { kind: 'passive', mods: { atkPct: { mul: [100, 100] } } } }),
+    },
+  );
+  f.put(
+    'mulbig',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    {
+      'op.json': operator('mulbig', { dsl: 1, skill: { kind: 'passive', mods: { atkPct: { mul: [1e9, 1e9] } } } }),
+    },
+  );
   const set = buildContentSet({ registry: f.registry, ids: ['mulcap', 'mulbig'] });
   assert.deepEqual(set.problems, [], JSON.stringify(set.problems));
   const h = makeBattle({
@@ -715,7 +941,11 @@ test('DSL literals above the official cap are refused; an in-range product is cl
 
 test('a one-skill DSL kit binds the default skill for shop, DIY and a stand-in', (t) => {
   const f = fixture(t);
-  f.put('data-demo', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, { 'op.json': operator('data-demo', passive) });
+  f.put(
+    'data-demo',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    { 'op.json': operator('data-demo', passive) },
+  );
   const set = buildContentSet({ registry: f.registry, ids: ['data-demo'] });
   assert.deepEqual(set.problems, [], JSON.stringify(set.problems));
   const h = makeBattle({
@@ -741,7 +971,12 @@ test('a one-skill DSL kit binds the default skill for shop, DIY and a stand-in',
   close(diyElite.s.atk, 450);
 
   const raw = { dsl: passive, pluginId: 'data-demo', skills: [{ skillId: 'skx_data_demo_caster_1' }] };
-  const def = { standInFor: 'char_replaced', charId: 'char_x_data_demo_caster', skill: { id: 'skx_data_demo_caster_1' }, raw };
+  const def = {
+    standInFor: 'char_replaced',
+    charId: 'char_x_data_demo_caster',
+    skill: { id: 'skx_data_demo_caster_1' },
+    raw,
+  };
   const selected = selectSkillSpec(kitOf(def)({}, raw, def), {}, raw, def);
   assert.equal(selected.skillSource, 'skills');
   assert.equal(selected.skill.mods.atkPct, 0.5);
@@ -752,24 +987,40 @@ test('a one-skill DSL kit binds the default skill for shop, DIY and a stand-in',
 
 test('the runtime validator refuses schema-closed fields, including through buildContentSet', (t) => {
   const f = fixture(t);
-  f.put('typo', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, {
-    'op.json': operator('typo', { dsl: 1, skill: { kind: 'passive', modz: { atkPct: 1 } } }),
-  });
+  f.put(
+    'typo',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    {
+      'op.json': operator('typo', { dsl: 1, skill: { kind: 'passive', modz: { atkPct: 1 } } }),
+    },
+  );
   const skill = buildContentSet({ registry: f.registry, ids: ['typo'] });
   assert.equal(skill.cs, undefined);
   assert.ok(skill.problems.some((p) => p.code === 'PLUGIN_DSL_SKILL'));
   assert.equal(f.registry.plugin('typo').status, 'loaded');
 
-  f.put('aim', { permissions: ['data.add', 'dsl'], operators: ['op.json'] }, {
-    'op.json': operator('aim', { dsl: 1, skill: { kind: 'passive', targeting: { rangeGird: [[0, 1]] } } }),
-  });
+  f.put(
+    'aim',
+    { permissions: ['data.add', 'dsl'], operators: ['op.json'] },
+    {
+      'op.json': operator('aim', { dsl: 1, skill: { kind: 'passive', targeting: { rangeGird: [[0, 1]] } } }),
+    },
+  );
   const aim = buildContentSet({ registry: f.registry, ids: ['aim'] });
   assert.equal(aim.cs, undefined);
   assert.ok(aim.problems.some((p) => p.code === 'PLUGIN_DSL_SKILL'));
 
-  f.put('badprep', { permissions: ['dsl'], dsl: ['p.json'] }, {
-    'p.json': { dsl: 1, pluginId: 'badprep', meta: { key: 'effect:badprep:income', on: [{ when: 'income', do: [{ funds: 123 }] }] } },
-  });
+  f.put(
+    'badprep',
+    { permissions: ['dsl'], dsl: ['p.json'] },
+    {
+      'p.json': {
+        dsl: 1,
+        pluginId: 'badprep',
+        meta: { key: 'effect:badprep:income', on: [{ when: 'income', do: [{ funds: 123 }] }] },
+      },
+    },
+  );
   assert.equal(f.registry.plugin('badprep'), null);
   assert.ok(f.registry.report().skipped.some((p) => p.problems.some((s) => String(s).includes('PLUGIN_DSL_ACTION'))));
   const skipped = buildContentSet({ registry: f.registry, ids: ['badprep'] });
@@ -784,7 +1035,10 @@ test('a prep key for another plugin, or an empty meta.on, fails the content set 
     assert.equal(f.registry.plugin(id).status, 'loaded', id);
     const set = buildContentSet({ registry: f.registry, ids: [id] });
     assert.equal(set.cs, undefined, id);
-    assert.ok(set.problems.some((p) => p.code === 'PLUGIN_DSL_META'), JSON.stringify(set.problems));
+    assert.ok(
+      set.problems.some((p) => p.code === 'PLUGIN_DSL_META'),
+      JSON.stringify(set.problems),
+    );
   };
   refuse('badkey', incomeDoc('badkey', 'effect:other:income'));
   refuse('emptykey', { dsl: 1, pluginId: 'emptykey', meta: {} });
@@ -795,7 +1049,11 @@ test('a DSL literal that reaches kit setup is a content fault, not a fight', () 
   const vanilla = getData({ log: { info() {}, warn() {}, error() {}, debug() {} } });
   rememberOfficialBounds(vanilla);
   const id = 'chess_char_1_02_a';
-  const rec = { ...vanilla.chess[id], pluginId: 'victim', dsl: { dsl: 1, skill: { kind: 'passive', mods: { atkPct: 1e9 } } } };
+  const rec = {
+    ...vanilla.chess[id],
+    pluginId: 'victim',
+    dsl: { dsl: 1, skill: { kind: 'passive', mods: { atkPct: 1e9 } } },
+  };
   const bad = makeBattle({
     data: new DataSource({ ...vanilla, chess: { ...vanilla.chess, [id]: rec } }),
     units: [{ chessId: id, row: 10, col: 5 }],
@@ -804,24 +1062,35 @@ test('a DSL literal that reaches kit setup is a content fault, not a fight', () 
   assert.equal(bad.battle.reason, 'forced');
   assert.equal(bad.battle.contentFault.code, 'PLUGIN_DATA_BOUND');
   assert.equal(bad.battle.contentFault.layer, 'setupUnitKit');
-  assert.ok(bad.battle.errors.some((e) => e.label === 'content:dsl' && String(e.message).includes('PLUGIN_DATA_BOUND')));
+  assert.ok(
+    bad.battle.errors.some((e) => e.label === 'content:dsl' && String(e.message).includes('PLUGIN_DATA_BOUND')),
+  );
   assert.equal(bad.result().reason, 'forced');
   assert.ok(bad.result().errors > 0);
 });
 
-test('Cipher banks actual allied HP damage and divides one payout among the Patron and neighbors', t => {
+test('Cipher banks actual allied HP damage and divides one payout among the Patron and neighbors', (t) => {
   const set = characterContent(t, 'hsr-cipher');
   for (const elite of [false, true]) {
     const id = 'chess_x_hsr_cipher_one_' + (elite ? 'b' : 'a');
-    const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
-      units: [{ chessId: id, row: 10, col: 5, dir: 'RIGHT' }] });
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      units: [{ chessId: id, row: 10, col: 5, dir: 'RIGHT' }],
+    });
     h.b.start();
     const unit = h.unit(id);
-    const spawn = (col, hp) => h.spawn('dummy', { pos: [10, col], routeIndex: 0,
-      def: enemyRec({ key: 'dummy', hp, res: 0, def: 0, speed: 0 }) });
-    const main = spawn(7, 50000), neighbor = spawn(8, 10000);
+    const spawn = (col, hp) =>
+      h.spawn('dummy', {
+        pos: [10, col],
+        routeIndex: 0,
+        def: enemyRec({ key: 'dummy', hp, res: 0, def: 0, speed: 0 }),
+      });
+    const main = spawn(7, 50000),
+      neighbor = spawn(8, 10000);
     const hit = (target, amount, type) => h.b.dealDamage({ source: unit, target, type, amount });
-    const multiplier = elite ? 1.15 : 1.1, rate = elite ? 0.12 : 0.10;
+    const multiplier = elite ? 1.15 : 1.1,
+      rate = elite ? 0.12 : 0.1;
     unit.atkCd = 20;
     h.step();
     close(hit(main, 1000, 'arts'), 1000 * multiplier);
@@ -829,18 +1098,20 @@ test('Cipher banks actual allied HP damage and divides one payout among the Patr
     close(hit(neighbor, 1000, 'arts'), 1000);
     const ledger = 1000 * multiplier * rate;
     const payout = [];
-    h.b.on('damageApplied', ctx => { if (ctx.dmg.type === 'true') payout.push(ctx.hpRemoved); });
+    h.b.on('damageApplied', (ctx) => {
+      if (ctx.dmg.type === 'true') payout.push(ctx.hpRemoved);
+    });
     unit.skill.gainSp(18, 'talent');
     h.step();
     assert.equal(unit.skill.activations, 1);
     assert.equal(payout.length, 2);
     close(payout[0], ledger * 0.625);
     close(payout[1], ledger * 0.375);
-    close(neighbor.s.dmgDealtMul, elite ? 0.85 : 0.90);
+    close(neighbor.s.dmgDealtMul, elite ? 0.85 : 0.9);
     // The finishing blow records the HP left. Its credit survives retargeting.
     main.hp = 100;
     close(hit(main, 5000, 'phys'), 100);
-    assert.ok(neighbor.buffs.some(b => b.key.includes('patronMark')));
+    assert.ok(neighbor.buffs.some((b) => b.key.includes('patronMark')));
     unit.skill.gainSp(18, 'talent');
     assert.ok(h.runUntil(() => unit.skill.activations === 2, 3));
     assert.equal(payout.length, 3);
@@ -849,16 +1120,22 @@ test('Cipher banks actual allied HP damage and divides one payout among the Patr
   }
 });
 
-test('Little Ica follows without taking a tile, heals per target, and After Rain preserves current HP', t => {
+test('Little Ica follows without taking a tile, heals per target, and After Rain preserves current HP', (t) => {
   const set = characterContent(t, 'hsr-hyacine');
   for (const elite of [false, true]) {
     const id = 'chess_x_hsr_hyacine_one_' + (elite ? 'b' : 'a');
-    const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
-      units: [{ chessId: id, row: 10, col: 5, dir: 'RIGHT' },
-        { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' }] });
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      units: [
+        { chessId: id, row: 10, col: 5, dir: 'RIGHT' },
+        { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' },
+      ],
+    });
     h.b.start();
-    const unit = h.unit(id), ally = h.unit('chess_char_1_02_a');
-    const ica = h.b.allyUnits.find(a => a.ownerUnit === unit);
+    const unit = h.unit(id),
+      ally = h.unit('chess_char_1_02_a');
+    const ica = h.b.allyUnits.find((a) => a.ownerUnit === unit);
     assert.equal(ica.defId, 'token_x_hsr_hyacine_ica');
     assert.equal(ica.s.blockCnt, 0);
     assert.equal(h.b._occ[10 * COLS + 5], unit);
@@ -868,12 +1145,13 @@ test('Little Ica follows without taking a tile, heals per target, and After Rain
     assert.equal(h.b.relocate(unit, 10, 5), true);
     h.step();
     const foe = h.spawn('dummy', { pos: [10, 9], routeIndex: 0, def: enemyRec({ key: 'dummy', speed: 0, atk: 0 }) });
-    const hit = target => h.b.dealDamage({ source: foe, target, amount: 550, type: 'true' });
+    const hit = (target) => h.b.dealDamage({ source: foe, target, amount: 550, type: 'true' });
     const selfPaid = h.b.dealHPLose({ source: ally, target: ally, amount: 50 });
     close(ally.hp, ally.maxHp - selfPaid);
     h.b.heal({ source: unit, target: ally, amount: selfPaid });
     const rescue = unit.maxHp * (elite ? 0.05 : 0.04);
-    const base = ally.maxHp, speed = ally.s.aspd;
+    const base = ally.maxHp,
+      speed = ally.s.aspd;
     hit(ally);
     close(ally.hp, base - 550 + rescue);
     hit(ally);
@@ -885,7 +1163,7 @@ test('Little Ica follows without taking a tile, heals per target, and After Rain
     unit.skill.gainSp(24, 'talent');
     h.step();
     assert.equal(unit.skill.activations, 1);
-    close(ally.maxHp, base * (elite ? 1.20 : 1.15));
+    close(ally.maxHp, base * (elite ? 1.2 : 1.15));
     close(ally.hp, before + unit.maxHp * (elite ? 0.08 : 0.06));
     h.run(2.1);
     hit(ally);
@@ -900,17 +1178,26 @@ test('Little Ica follows without taking a tile, heals per target, and After Rain
   }
 });
 
-test('Little Ica rescues enemy-credited source-less damage and restores After Rain after redeployment', t => {
+test('Little Ica rescues enemy-credited source-less damage and restores After Rain after redeployment', (t) => {
   const set = characterContent(t, 'hsr-hyacine');
   for (const elite of [false, true]) {
     const id = 'chess_x_hsr_hyacine_one_' + (elite ? 'b' : 'a');
-    const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
-      units: [{ chessId: id, row: 10, col: 5, dir: 'RIGHT' },
-        { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' }] });
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      units: [
+        { chessId: id, row: 10, col: 5, dir: 'RIGHT' },
+        { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' },
+      ],
+    });
     h.b.start();
-    const unit = h.unit(id), ally = h.unit('chess_char_1_02_a');
-    const enemy = h.spawn('dummy', { pos: [10, 9], routeIndex: 0,
-      def: enemyRec({ key: 'dummy', hp: 50000, speed: 0, atk: 0 }) });
+    const unit = h.unit(id),
+      ally = h.unit('chess_char_1_02_a');
+    const enemy = h.spawn('dummy', {
+      pos: [10, 9],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 50000, speed: 0, atk: 0 }),
+    });
     unit.atkCd = 100;
     ally.atkCd = 100;
     h.b.dealHPLose({ source: ally, target: ally, amount: 500 });
@@ -938,13 +1225,13 @@ test('Little Ica rescues enemy-credited source-less damage and restores After Ra
     close(ally.maxHp, cap);
     close(ally.hp, redeployedHp);
     unit.skill.end('test');
-    close(ally.maxHp, cap / (elite ? 1.20 : 1.15));
+    close(ally.maxHp, cap / (elite ? 1.2 : 1.15));
     close(ally.hp, Math.min(redeployedHp, ally.maxHp));
     assert.deepEqual(h.b.errors, []);
   }
 });
 
-test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool takeover without duplicate pool credit', t => {
+test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool takeover without duplicate pool credit', (t) => {
   const set = characterContent(t, 'hsr-cipher');
   const ds = new DataSource({ ...set.data, stages: { ...set.data.stages, flat: flatStage() } });
   const spec = buildBattleSpec({
@@ -957,22 +1244,24 @@ test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool 
     stageId: 'flat',
     bossId: 'boss_1',
     boss: { poolHp: 100000, poolMax: 100000 },
-    players: [{
-      playerId: 'p1',
-      seat: 0,
-      side: 'L',
-      colOffset: 0,
-      units: [{ uid: 11, chessId: 'chess_x_hsr_cipher_one_b', row: 3, col: 5, dir: 'RIGHT' }],
-      bonds: {},
-      playerEffects: [],
-    }],
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 11, chessId: 'chess_x_hsr_cipher_one_b', row: 3, col: 5, dir: 'RIGHT' }],
+        bonds: {},
+        playerEffects: [],
+      },
+    ],
     spawns: [],
     routes: [],
   });
   const playBoss = (sharedBoss, onAfterAcked) => {
     const b = createBattleFromSpec(spec, ds, { sharedBoss, recordEvents: false, quiet: true });
     b.start();
-    const cipher = b.allyUnits.find(u => u.defId === 'chess_x_hsr_cipher_one_b');
+    const cipher = b.allyUnits.find((u) => u.defId === 'chess_x_hsr_cipher_one_b');
     cipher.atkCd = 100;
     const boss = b.spawnEnemy('enemy_1422_lrsldr', {
       tag: 'boss',
@@ -984,9 +1273,11 @@ test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool 
       def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0, atk: 0 }),
     });
     const payouts = [];
-    b.on('damageApplied', ctx => { if (ctx.dmg.type === 'true') payouts.push(ctx.hpRemoved); });
+    b.on('damageApplied', (ctx) => {
+      if (ctx.dmg.type === 'true') payouts.push(ctx.hpRemoved);
+    });
     b.step();
-    assert.ok(boss.buffs.some(buf => buf.key === 'cipher:patronMark'));
+    assert.ok(boss.buffs.some((buf) => buf.key === 'cipher:patronMark'));
     // Shielded hit tests actual HP removed (not nominal damage) inside the acknowledged portion.
     b.addBuff(boss, { key: 'test:barrier', shield: 400, duration: 10 });
     const firstRemoved = b.dealDamage({ source: cipher, target: boss, amount: 1000, type: 'arts' });
@@ -1030,53 +1321,85 @@ test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool 
   close(takeover.b.leaderHits()[0].dmg, uninterrupted.postRemoved + takeover.payouts[0]);
 });
 
-test('Cipher updates Patron live on hit before the next spatial index rebuild', t => {
+test('Cipher updates Patron live on hit before the next spatial index rebuild', (t) => {
   const set = characterContent(t, 'hsr-cipher');
-  const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
-    units: [{ chessId: 'chess_x_hsr_cipher_one_b', row: 10, col: 5, dir: 'RIGHT' }] });
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    units: [{ chessId: 'chess_x_hsr_cipher_one_b', row: 10, col: 5, dir: 'RIGHT' }],
+  });
   h.b.start();
   const unit = h.unit('chess_x_hsr_cipher_one_b');
   unit.atkCd = 100;
-  const low = h.spawn('dummy', { pos: [10, 6], routeIndex: 0,
-    def: enemyRec({ key: 'dummy', hp: 10000, def: 0, res: 0, speed: 0 }) });
+  const low = h.spawn('dummy', {
+    pos: [10, 6],
+    routeIndex: 0,
+    def: enemyRec({ key: 'dummy', hp: 10000, def: 0, res: 0, speed: 0 }),
+  });
   h.step();
-  assert.ok(low.buffs.some(b => b.key === 'cipher:patronMark'));
+  assert.ok(low.buffs.some((b) => b.key === 'cipher:patronMark'));
 
   // Spawn a higher-Max-HP target, a stealthed higher-Max-HP target, and an equal-Max-HP tie without stepping.
-  const stealthed = h.spawn('dummy', { pos: [10, 7], routeIndex: 0,
-    def: enemyRec({ key: 'dummy', hp: 80000, def: 0, res: 0, speed: 0 }) });
+  const stealthed = h.spawn('dummy', {
+    pos: [10, 7],
+    routeIndex: 0,
+    def: enemyRec({ key: 'dummy', hp: 80000, def: 0, res: 0, speed: 0 }),
+  });
   h.b.applyStatus(stealthed, 'stealth', { duration: 10, source: stealthed });
-  const highA = h.spawn('dummy', { pos: [10, 7], routeIndex: 0,
-    def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }) });
-  const highB = h.spawn('dummy', { pos: [10, 6], routeIndex: 0,
-    def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }) });
+  const highA = h.spawn('dummy', {
+    pos: [10, 7],
+    routeIndex: 0,
+    def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }),
+  });
+  const highB = h.spawn('dummy', {
+    pos: [10, 6],
+    routeIndex: 0,
+    def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }),
+  });
   assert.equal(h.b.enemiesInKeys(unit.rangeKeys, unit).includes(highA), false, 'spatial index has not rebuilt yet');
 
   // highB is closer to goal (col 6 vs col 7 in left-moving route); deterministic tie-breaking picks highB.
   const hit = h.b.dealDamage({ source: unit, target: highB, amount: 1000, type: 'arts' });
   close(hit, 1000 * 1.15);
-  assert.equal(low.buffs.some(b => b.key === 'cipher:patronMark'), false);
-  assert.equal(stealthed.buffs.some(b => b.key === 'cipher:patronMark'), false);
-  assert.equal(highA.buffs.some(b => b.key === 'cipher:patronMark'), false);
-  assert.equal(highB.buffs.some(b => b.key === 'cipher:patronMark'), true);
+  assert.equal(
+    low.buffs.some((b) => b.key === 'cipher:patronMark'),
+    false,
+  );
+  assert.equal(
+    stealthed.buffs.some((b) => b.key === 'cipher:patronMark'),
+    false,
+  );
+  assert.equal(
+    highA.buffs.some((b) => b.key === 'cipher:patronMark'),
+    false,
+  );
+  assert.equal(
+    highB.buffs.some((b) => b.key === 'cipher:patronMark'),
+    true,
+  );
 
   const payouts = [];
-  h.b.on('damageApplied', ctx => { if (ctx.dmg.type === 'true') payouts.push(ctx.hpRemoved); });
+  h.b.on('damageApplied', (ctx) => {
+    if (ctx.dmg.type === 'true') payouts.push(ctx.hpRemoved);
+  });
   unit.skill.gainSp(18, 'talent');
   h.step();
   assert.equal(payouts.length, 3);
-  close(payouts[0], (1000 * 1.15 * 0.12) * (0.25 + 0.75 / 3));
+  close(payouts[0], 1000 * 1.15 * 0.12 * (0.25 + 0.75 / 3));
   assert.deepEqual(h.b.errors, []);
 });
 
-test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redeploys cleanly, and After Rain maintains range without Little Ica', t => {
+test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redeploys cleanly, and After Rain maintains range without Little Ica', (t) => {
   const set = characterContent(t, 'hsr-hyacine');
-  const h = makeBattle({ data: new DataSource(set.data), autoFinish: false,
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
     units: [
       { chessId: 'chess_x_hsr_hyacine_one_b', row: 10, col: 5, dir: 'RIGHT' },
       { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' },
       { chessId: 'chess_char_1_01_a', row: 10, col: 9, dir: 'RIGHT' },
-    ] });
+    ],
+  });
   h.b.start();
   const unit = h.unit('chess_x_hsr_hyacine_one_b');
   const allyIn = h.unit('chess_char_1_02_a');
@@ -1084,11 +1407,18 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   unit.atkCd = 100;
   allyIn.atkCd = 100;
   allyOut.atkCd = 100;
-  const ica = h.b.allyUnits.find(a => a.ownerUnit === unit);
-  const foe = h.spawn('dummy', { pos: [10, 9], routeIndex: 0, def: enemyRec({ key: 'dummy', hp: 50000, speed: 0, atk: 0 }) });
+  const ica = h.b.allyUnits.find((a) => a.ownerUnit === unit);
+  const foe = h.spawn('dummy', {
+    pos: [10, 9],
+    routeIndex: 0,
+    def: enemyRec({ key: 'dummy', hp: 50000, speed: 0, atk: 0 }),
+  });
 
   // Independently lethal ignoreSelect damage (Faith Link style), HP loss, and hostile status cannot harm Little Ica.
-  assert.equal(h.b.dealDamage({ source: foe, target: ica, amount: 99999, type: 'phys', ignoreSelect: true, tags: ['faithLink'] }), 0);
+  assert.equal(
+    h.b.dealDamage({ source: foe, target: ica, amount: 99999, type: 'phys', ignoreSelect: true, tags: ['faithLink'] }),
+    0,
+  );
   assert.equal(h.b.dealHPLose({ source: foe, target: ica, amount: 99999, type: 'true' }), 0);
   assert.equal(h.b.applyStatus(ica, 'stun', { duration: 5, source: foe, force: true }), false);
   assert.equal(ica.alive, true);
@@ -1104,7 +1434,7 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   // Start After Rain, then force-retire Little Ica and check aura membership updates when allies leave/enter range.
   unit.skill.gainSp(24, 'talent');
   h.step();
-  close(allyIn.maxHp, baseIn * 1.20);
+  close(allyIn.maxHp, baseIn * 1.2);
   close(allyOut.maxHp, baseOut);
   h.b.retreat(ica, { permanent: true, reason: 'expired' });
   assert.equal(ica.alive, false);
@@ -1112,7 +1442,7 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   assert.equal(h.b.relocate(allyOut, 10, 7), true);
   h.step();
   close(allyIn.maxHp, baseIn);
-  close(allyOut.maxHp, baseOut * 1.20);
+  close(allyOut.maxHp, baseOut * 1.2);
   // Rescues do not fire without Little Ica.
   const hpBeforeHit = allyOut.hp;
   h.b.dealDamage({ source: foe, target: allyOut, amount: 100, type: 'true' });
@@ -1124,7 +1454,7 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   close(allyOut.maxHp, baseOut);
   assert.equal(h.b.redeploy(unit, { free: true }), true);
   h.step();
-  const rebornIca = h.b.allyUnits.find(a => a.ownerUnit === unit && a.alive);
+  const rebornIca = h.b.allyUnits.find((a) => a.ownerUnit === unit && a.alive);
   assert.ok(rebornIca && rebornIca !== ica);
   h.run(2.1);
   const hpBeforeRescue = allyOut.hp;
@@ -1132,36 +1462,45 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   close(allyOut.hp, hpBeforeRescue - 200 + rescue);
   unit.skill.gainSp(24, 'talent');
   h.step();
-  close(allyOut.maxHp, baseOut * 1.20);
+  close(allyOut.maxHp, baseOut * 1.2);
   assert.deepEqual(h.b.errors, []);
 });
 
-test('overlapping Cipher marks and Hyacine After Rain caps take the strongest effect without stacking', t => {
+test('overlapping Cipher marks and Hyacine After Rain caps take the strongest effect without stacking', (t) => {
   const cipherSet = characterContent(t, 'hsr-cipher');
   {
-    const h = makeBattle({ data: new DataSource(cipherSet.data), autoFinish: false,
+    const h = makeBattle({
+      data: new DataSource(cipherSet.data),
+      autoFinish: false,
       units: [
         { chessId: 'chess_x_hsr_cipher_one_a', row: 10, col: 5, dir: 'RIGHT' },
         { chessId: 'chess_x_hsr_cipher_one_b', row: 11, col: 5, dir: 'RIGHT' },
-      ] });
+      ],
+    });
     h.b.start();
     const normal = h.unit('chess_x_hsr_cipher_one_a');
     const elite = h.unit('chess_x_hsr_cipher_one_b');
     normal.atkCd = 100;
     elite.atkCd = 100;
-    const shared = h.spawn('dummy', { pos: [10, 7], routeIndex: 0,
-      def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }) });
+    const shared = h.spawn('dummy', {
+      pos: [10, 7],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }),
+    });
     h.step();
     // Overlapping normal (+10%) + elite (+15%) applies +15%, not multiplicative +26.5%.
     close(shared.s.artsTakenMul, 1.15);
-    assert.equal(shared.buffs.filter(b => b.key === 'cipher:patronMark').length, 1);
+    assert.equal(shared.buffs.filter((b) => b.key === 'cipher:patronMark').length, 1);
     close(h.b.dealDamage({ source: normal, target: shared, amount: 1000, type: 'arts' }), 1150);
 
     // When elite retargets to a higher-HP enemy outside normal's range, shared falls back to normal (+10%).
-    h.spawn('dummy', { pos: [12, 7], routeIndex: 0,
-      def: enemyRec({ key: 'dummy', hp: 90000, def: 0, res: 0, speed: 0 }) });
+    h.spawn('dummy', {
+      pos: [12, 7],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 90000, def: 0, res: 0, speed: 0 }),
+    });
     h.step();
-    close(shared.s.artsTakenMul, 1.10);
+    close(shared.s.artsTakenMul, 1.1);
     close(h.b.dealDamage({ source: normal, target: shared, amount: 1000, type: 'arts' }), 1100);
 
     h.b.kill(normal);
@@ -1170,15 +1509,21 @@ test('overlapping Cipher marks and Hyacine After Rain caps take the strongest ef
   }
 
   {
-    const h = makeBattle({ data: new DataSource(cipherSet.data), autoFinish: false,
+    const h = makeBattle({
+      data: new DataSource(cipherSet.data),
+      autoFinish: false,
       units: [
         { chessId: 'chess_x_hsr_cipher_one_b', row: 10, col: 5, dir: 'RIGHT' },
         { chessId: 'chess_x_hsr_cipher_one_b', row: 11, col: 5, dir: 'RIGHT' },
-      ] });
+      ],
+    });
     h.b.start();
     for (const c of h.b.allyUnits) c.atkCd = 100;
-    const target = h.spawn('dummy', { pos: [10, 7], routeIndex: 0,
-      def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }) });
+    const target = h.spawn('dummy', {
+      pos: [10, 7],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0 }),
+    });
     h.step();
     close(target.s.artsTakenMul, 1.15);
     assert.deepEqual(h.b.errors, []);
@@ -1186,12 +1531,15 @@ test('overlapping Cipher marks and Hyacine After Rain caps take the strongest ef
 
   const hyacineSet = characterContent(t, 'hsr-hyacine');
   {
-    const h = makeBattle({ data: new DataSource(hyacineSet.data), autoFinish: false,
+    const h = makeBattle({
+      data: new DataSource(hyacineSet.data),
+      autoFinish: false,
       units: [
         { chessId: 'chess_x_hsr_hyacine_one_a', row: 10, col: 5, dir: 'RIGHT' },
         { chessId: 'chess_x_hsr_hyacine_one_b', row: 11, col: 5, dir: 'RIGHT' },
         { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' },
-      ] });
+      ],
+    });
     h.b.start();
     const normal = h.unit('chess_x_hsr_hyacine_one_a');
     const elite = h.unit('chess_x_hsr_hyacine_one_b');
@@ -1211,12 +1559,12 @@ test('overlapping Cipher marks and Hyacine After Rain caps take the strongest ef
     elite.skill.gainSp(24, 'talent');
     h.step();
     const burstE = elite.maxHp * 0.08;
-    close(ally.maxHp, base * 1.20);
+    close(ally.maxHp, base * 1.2);
     close(ally.hp, base - 1000 + burstN + burstE);
 
     // Fill HP to cap then drop into the gap between +15% and +20%, then end elite's After Rain.
     h.b.heal({ source: elite, target: ally, amount: base });
-    close(ally.hp, base * 1.20);
+    close(ally.hp, base * 1.2);
     h.b.dealHPLose({ source: ally, target: ally, amount: base * 0.02 });
     close(ally.hp, base * 1.18);
     elite.skill.end('test');
@@ -1230,25 +1578,31 @@ test('overlapping Cipher marks and Hyacine After Rain caps take the strongest ef
   }
 
   {
-    const h = makeBattle({ data: new DataSource(hyacineSet.data), autoFinish: false,
+    const h = makeBattle({
+      data: new DataSource(hyacineSet.data),
+      autoFinish: false,
       units: [
         { chessId: 'chess_x_hsr_hyacine_one_b', row: 10, col: 5, dir: 'RIGHT' },
         { chessId: 'chess_x_hsr_hyacine_one_b', row: 11, col: 5, dir: 'RIGHT' },
         { chessId: 'chess_char_1_02_a', row: 10, col: 6, dir: 'RIGHT' },
-      ] });
+      ],
+    });
     h.b.start();
-    const hyacines = h.b.allyUnits.filter(u => u.defId === 'chess_x_hsr_hyacine_one_b');
+    const hyacines = h.b.allyUnits.filter((u) => u.defId === 'chess_x_hsr_hyacine_one_b');
     const ally = h.unit('chess_char_1_02_a');
     const base = ally.maxHp;
     h.b.dealHPLose({ source: ally, target: ally, amount: 1000 });
-    for (const u of hyacines) { u.atkCd = 100; u.skill.gainSp(24, 'talent'); }
+    for (const u of hyacines) {
+      u.atkCd = 100;
+      u.skill.gainSp(24, 'talent');
+    }
     h.step();
-    close(ally.maxHp, base * 1.20);
+    close(ally.maxHp, base * 1.2);
     assert.deepEqual(h.b.errors, []);
   }
 });
 
-test('Little Ica is skipped by regulation enemy selectors (CrossBomb and strikeCrowd)', t => {
+test('Little Ica is skipped by regulation enemy selectors (CrossBomb and strikeCrowd)', (t) => {
   const reg = getVersionData('act3autochess@V3_1');
   const hyacineSet = characterContent(t, 'hsr-hyacine');
   const mergedData = { ...hyacineSet.data, enemies: { ...hyacineSet.data.enemies, ...reg.enemies } };
@@ -1266,14 +1620,17 @@ test('Little Ica is skipped by regulation enemy selectors (CrossBomb and strikeC
     h.b.start();
     const hyacine = h.unit('chess_x_hsr_hyacine_one_b');
     hyacine.atkCd = 100;
-    const ica = h.b.allyUnits.find(a => a.ownerUnit === hyacine && a.alive);
+    const ica = h.b.allyUnits.find((a) => a.ownerUnit === hyacine && a.alive);
     assert.ok(ica, 'Little Ica spawned');
     const enemy = h.spawn('enemy_1409_bdguad_2', { pos: [10, 6], route: waitAt(10, 6) });
     assert.ok(enemy, 'enemy_1409_bdguad_2 spawned');
     enemy.profile.noAttack = true;
     const dIca = Math.hypot(ica.x - enemy.x, ica.y - enemy.y);
     const dHyacine = Math.hypot(hyacine.x - enemy.x, hyacine.y - enemy.y);
-    assert.ok(dIca < dHyacine, `Little Ica (${dIca.toFixed(3)}) should be closer than Hyacine (${dHyacine.toFixed(3)})`);
+    assert.ok(
+      dIca < dHyacine,
+      `Little Ica (${dIca.toFixed(3)}) should be closer than Hyacine (${dHyacine.toFixed(3)})`,
+    );
     const hpBefore = hyacine.hp;
     h.run(12);
     assert.ok(hyacine.hp < hpBefore, `CrossBomb should damage Hyacine (${hyacine.hp} < ${hpBefore})`);
@@ -1302,7 +1659,7 @@ test('Little Ica is skipped by regulation enemy selectors (CrossBomb and strikeC
   }
 });
 
-test('CreditPool straddling-acked hits return gameplay hpRemoved for dealDamage/dealHPLose while crediting only excess', t => {
+test('CreditPool straddling-acked hits return gameplay hpRemoved for dealDamage/dealHPLose while crediting only excess', (t) => {
   const cipherSet = characterContent(t, 'hsr-cipher');
   const pool = new SharedBossPool(20000);
   const credit = new CreditPool(pool, { acked: 500 });
@@ -1352,7 +1709,7 @@ test('CreditPool straddling-acked hits return gameplay hpRemoved for dealDamage/
   assert.deepEqual(h.b.errors, []);
 });
 
-test('Cipher multiplayer authority handover preserves Patron damage while another field contributes to the shared pool', t => {
+test('Cipher multiplayer authority handover preserves Patron damage while another field contributes to the shared pool', (t) => {
   const cipherSet = characterContent(t, 'hsr-cipher');
   const ds = new DataSource(cipherSet.data);
   const poolMax = 500000;
@@ -1366,19 +1723,22 @@ test('Cipher multiplayer authority handover preserves Patron damage while anothe
     stageId,
     timeLimit: 25,
     boss: { poolMax },
-    players: [{
-      playerId: 'p1',
-      colOffset: 0,
-      units: [{ chessId: 'chess_x_hsr_cipher_one_b', uid: 1, row: 3, col: 4, dir: 'RIGHT' }],
-      bonds: {},
-      playerEffects: [],
-    }],
+    players: [
+      {
+        playerId: 'p1',
+        colOffset: 0,
+        units: [{ chessId: 'chess_x_hsr_cipher_one_b', uid: 1, row: 3, col: 4, dir: 'RIGHT' }],
+        bonds: {},
+        playerEffects: [],
+      },
+    ],
     spawns: [{ at: 0, enemyKey: 'enemy_1422_lrsldr', tag: 'boss', routeIndex: 0 }],
     routes: [bossRoute],
   });
-  const rangedPeer = Object.entries(cipherSet.data.chess)
-    .find(([id, c]) => c && c.position === 'RANGED' && c.profession === 'SNIPER' && !id.startsWith('chess_x_'))?.[0]
-    || 'chess_x_hsr_cipher_one_a';
+  const rangedPeer =
+    Object.entries(cipherSet.data.chess).find(
+      ([id, c]) => c && c.position === 'RANGED' && c.profession === 'SNIPER' && !id.startsWith('chess_x_'),
+    )?.[0] || 'chess_x_hsr_cipher_one_a';
   const specB2 = buildBattleSpec({
     kind: 'boss',
     fieldId: 'b2',
@@ -1387,13 +1747,15 @@ test('Cipher multiplayer authority handover preserves Patron damage while anothe
     stageId,
     timeLimit: 25,
     boss: { poolMax },
-    players: [{
-      playerId: 'p2',
-      colOffset: 0,
-      units: [{ chessId: rangedPeer, uid: 2, row: 3, col: 4, dir: 'RIGHT' }],
-      bonds: {},
-      playerEffects: [],
-    }],
+    players: [
+      {
+        playerId: 'p2',
+        colOffset: 0,
+        units: [{ chessId: rangedPeer, uid: 2, row: 3, col: 4, dir: 'RIGHT' }],
+        bonds: {},
+        playerEffects: [],
+      },
+    ],
     spawns: [{ at: 0, enemyKey: 'enemy_1422_lrsldr', tag: 'boss', routeIndex: 0 }],
     routes: [bossRoute],
   });
@@ -1405,11 +1767,17 @@ test('Cipher multiplayer authority handover preserves Patron damage while anothe
     return b;
   };
   const basePool = new SharedBossPool(poolMax);
-  const baseB1 = runFor(createBattleFromSpec(specB1, ds, { sharedBoss: basePool, recordEvents: false, quiet: true }), 25);
-  const baseB2 = runFor(createBattleFromSpec(specB2, ds, { sharedBoss: basePool, recordEvents: false, quiet: true }), 25);
+  const baseB1 = runFor(
+    createBattleFromSpec(specB1, ds, { sharedBoss: basePool, recordEvents: false, quiet: true }),
+    25,
+  );
+  const baseB2 = runFor(
+    createBattleFromSpec(specB2, ds, { sharedBoss: basePool, recordEvents: false, quiet: true }),
+    25,
+  );
   const baseResB1 = baseB1.result();
   const baseResB2 = baseB2.result();
-  const baseCipher = baseB1.allyUnits.find(u => u.defId === 'chess_x_hsr_cipher_one_b');
+  const baseCipher = baseB1.allyUnits.find((u) => u.defId === 'chess_x_hsr_cipher_one_b');
   assert.ok(baseCipher.skill.activations >= 1, 'Cipher should activate her skill within 25s');
   assert.ok(baseResB1.perPlayer.p1.bossDamage > 0, 'field b1 damaged boss');
   assert.ok(baseResB2.perPlayer.p2.bossDamage > 0, 'field b2 damaged boss');
@@ -1423,11 +1791,21 @@ test('Cipher multiplayer authority handover preserves Patron damage while anothe
   assert.ok(acked > 0 && acked < baseResB1.perPlayer.p1.bossDamage, `partial acked damage (${acked})`);
   serverPool.damage('p1', acked);
 
-  const liveB2 = runFor(createBattleFromSpec(specB2, ds, { sharedBoss: serverPool, recordEvents: false, quiet: true }), 25);
+  const liveB2 = runFor(
+    createBattleFromSpec(specB2, ds, { sharedBoss: serverPool, recordEvents: false, quiet: true }),
+    25,
+  );
 
-  const takeoverB1 = runFor(createBattleFromSpec(specB1, ds, { sharedBoss: new CreditPool(serverPool, { acked }), recordEvents: false, quiet: true }), 25);
+  const takeoverB1 = runFor(
+    createBattleFromSpec(specB1, ds, {
+      sharedBoss: new CreditPool(serverPool, { acked }),
+      recordEvents: false,
+      quiet: true,
+    }),
+    25,
+  );
   const takeoverResB1 = takeoverB1.result();
-  const takeoverCipher = takeoverB1.allyUnits.find(u => u.defId === 'chess_x_hsr_cipher_one_b');
+  const takeoverCipher = takeoverB1.allyUnits.find((u) => u.defId === 'chess_x_hsr_cipher_one_b');
 
   // Gameplay accounting (Cipher's skill activations and total damage including Patron true damage) matches baseline.
   assert.equal(takeoverCipher.skill.activations, baseCipher.skill.activations);

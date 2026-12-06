@@ -67,7 +67,20 @@ export const DATA_FILES = Object.freeze({
   local: 'local-assets.json',
 });
 
-const ID_KEYS = ['id', 'chessId', 'bondId', 'itemId', 'bandId', 'enemyKey', 'enemyId', 'stageId', 'bossId', 'tokenId', 'choiceId', 'key'];
+const ID_KEYS = [
+  'id',
+  'chessId',
+  'bondId',
+  'itemId',
+  'bandId',
+  'enemyKey',
+  'enemyId',
+  'stageId',
+  'bossId',
+  'tokenId',
+  'choiceId',
+  'key',
+];
 const WRAPPER_KEYS = ['list', 'data', 'records', 'entries'];
 
 function idOf(rec) {
@@ -91,7 +104,10 @@ export function buildIndex(name, json) {
   if (src && typeof src === 'object' && !Array.isArray(src)) {
     for (const k of [name, ...WRAPPER_KEYS]) {
       const inner = src[k];
-      if (inner && typeof inner === 'object') { src = inner; break; }
+      if (inner && typeof inner === 'object') {
+        src = inner;
+        break;
+      }
     }
   }
   if (Array.isArray(src)) {
@@ -180,7 +196,11 @@ export function createDataStore(opts = {}) {
 
   const notify = (name) => {
     for (const fn of [...listeners]) {
-      try { fn(name); } catch (err) { console.error('[data] listener failed', err); }
+      try {
+        fn(name);
+      } catch (err) {
+        console.error('[data] listener failed', err);
+      }
     }
   };
 
@@ -193,7 +213,8 @@ export function createDataStore(opts = {}) {
   function readJson(name) {
     const run = async () => {
       const res = await doFetch(urlFor(name), { cache: 'no-cache' });
-      if (!res || !res.ok) throw Object.assign(new Error(`HTTP ${res ? res.status : '???'}`), { status: res ? res.status : null });
+      if (!res || !res.ok)
+        throw Object.assign(new Error(`HTTP ${res ? res.status : '???'}`), { status: res ? res.status : null });
       try {
         return await res.json();
       } catch (err) {
@@ -216,8 +237,14 @@ export function createDataStore(opts = {}) {
       }, timeoutMs);
     });
     const req = run().then(
-      (json) => { finish(); return json; },
-      (err) => { finish(); throw err; },
+      (json) => {
+        finish();
+        return json;
+      },
+      (err) => {
+        finish();
+        throw err;
+      },
     );
     return Promise.race([req, timed]);
   }
@@ -294,17 +321,23 @@ export function createDataStore(opts = {}) {
     const e = entries.get(name);
     if (!e || e.status !== 'ready') return null;
     const versioned = versionFiles();
-    const fileOverlays = chain.flatMap((c) => {
-      const o = overlays.get(c);
-      if (!o || (versioned && !(content && o.contentId === content.id))) return [];
-      return [o.pluginOverlay?.files?.[name], o.files?.[name]];
-    }).filter(Boolean);
+    const fileOverlays = chain
+      .flatMap((c) => {
+        const o = overlays.get(c);
+        if (!o || (versioned && !(content && o.contentId === content.id))) return [];
+        return [o.pluginOverlay?.files?.[name], o.files?.[name]];
+      })
+      .filter(Boolean);
     if (!fileOverlays.length) return null;
     let l = localized.get(name);
     if (!l || l.lang !== locale || l.base !== e.value || l.versioned !== versioned) {
       let value = e.value;
       for (const fo of fileOverlays.reverse()) {
-        try { value = applyFileOverlay(e.value, fo, value).value; } catch (err) { console.warn(`[data] ${name}: overlay not applied`, err); }
+        try {
+          value = applyFileOverlay(e.value, fo, value).value;
+        } catch (err) {
+          console.warn(`[data] ${name}: overlay not applied`, err);
+        }
       }
       l = { lang: locale, base: e.value, versioned, value, index: null };
       localized.set(name, l);
@@ -336,31 +369,46 @@ export function createDataStore(opts = {}) {
     const p = (async () => {
       if (own) {
         let json = null;
-        try { json = await own.overlay(lang); } catch (err) { console.warn(`[data] the content set's ${lang} texts are not applied`, err); }
+        try {
+          json = await own.overlay(lang);
+        } catch (err) {
+          console.warn(`[data] the content set's ${lang} texts are not applied`, err);
+        }
         // tagged with the set's id: another version's files take only their own set's texts (versionFiles)
-        if (json && typeof json === 'object' && json.files) { const tagged = { ...json, contentId: own.id }; overlays.set(lang, tagged); return tagged; }
+        if (json && typeof json === 'object' && json.files) {
+          const tagged = { ...json, contentId: own.id };
+          overlays.set(lang, tagged);
+          return tagged;
+        }
         overlayLoads.delete(key);
         return null;
       }
       for (let attempt = 0; ; attempt++) {
         try {
           const res = await doFetch(url, { cache: 'no-cache' });
-          if (!res || !res.ok) throw Object.assign(new Error(`HTTP ${res ? res.status : '???'}`), { status: res ? res.status : null });
+          if (!res || !res.ok)
+            throw Object.assign(new Error(`HTTP ${res ? res.status : '???'}`), { status: res ? res.status : null });
           const json = await res.json();
-          if (!json || typeof json !== 'object' || !json.files) throw Object.assign(new Error('not an overlay'), { badJson: true });
+          if (!json || typeof json !== 'object' || !json.files)
+            throw Object.assign(new Error('not an overlay'), { badJson: true });
           let pluginOverlay = null;
           if (overlayUrl) {
             try {
               const extra = await doFetch(overlayUrl, { cache: 'no-cache' });
               const value = extra?.ok ? await extra.json() : null;
               if (value?.version === 1 && value.lang === lang && value.files) pluginOverlay = value;
-            } catch { /* [ASSUMED] A missing overlay leaves built-in text available. */ }
+            } catch {
+              /* [ASSUMED] A missing overlay leaves built-in text available. */
+            }
           }
           const result = pluginOverlay ? { ...json, pluginOverlay } : json;
           overlays.set(lang, result);
           return result;
         } catch (err) {
-          if (transientFailure(err) && attempt < retryDelays.length) { await wait(retryDelays[attempt]); continue; }
+          if (transientFailure(err) && attempt < retryDelays.length) {
+            await wait(retryDelays[attempt]);
+            continue;
+          }
           console.warn(`[data] ${url} unavailable (${err?.message || err}); its game texts are not applied`);
           overlayLoads.delete(key); // a later switch may try again
           return null;
@@ -379,8 +427,20 @@ export function createDataStore(opts = {}) {
    */
   function setContent(next) {
     const prev = content;
-    const values = next ? (next.values instanceof Map ? next.values : new Map(Object.entries(next.values || {}))) : null;
-    content = next && values ? { id: String(next.id), values, overlay: typeof next.overlay === 'function' ? next.overlay : null, langs: new Set(next.langs || []) } : null;
+    const values = next
+      ? next.values instanceof Map
+        ? next.values
+        : new Map(Object.entries(next.values || {}))
+      : null;
+    content =
+      next && values
+        ? {
+            id: String(next.id),
+            values,
+            overlay: typeof next.overlay === 'function' ? next.overlay : null,
+            langs: new Set(next.langs || []),
+          }
+        : null;
     if ((prev?.id ?? null) === (content?.id ?? null) && prev?.values === content?.values) return;
     const names = new Set([...(prev ? prev.values.keys() : []), ...(content ? content.values.keys() : [])]);
     for (const name of names) {
@@ -493,16 +553,27 @@ export function createDataStore(opts = {}) {
       lastLocale = { lang, items: chainIn };
       const code = canonicalLang(lang);
       const want = code && code === lang ? code : 'zh';
-      const items = (Array.isArray(chainIn) ? chainIn : [want]).map((c) => (typeof c === 'string' ? { code: c, url: undefined } : c));
+      const items = (Array.isArray(chainIn) ? chainIn : [want]).map((c) =>
+        typeof c === 'string' ? { code: c, url: undefined } : c,
+      );
       const seen = new Set();
-      const asked = want === 'zh' ? [] : items.filter((c) => c && canonicalLang(c.code) === c.code && c.code !== 'zh' && !seen.has(c.code) && seen.add(c.code));
+      const asked =
+        want === 'zh'
+          ? []
+          : items.filter(
+              (c) => c && canonicalLang(c.code) === c.code && c.code !== 'zh' && !seen.has(c.code) && seen.add(c.code),
+            );
       const ask = asked.map((c) => c.code);
       const seq = ++switches;
-      const got = await Promise.all(asked.map((c) => loadOverlay(c.code, typeof c.url === 'string' && c.url ? c.url : undefined, c.overlayUrl)));
+      const got = await Promise.all(
+        asked.map((c) => loadOverlay(c.code, typeof c.url === 'string' && c.url ? c.url : undefined, c.overlayUrl)),
+      );
       if (seq !== switches) return locale; // a later switch is under way
       // each language's overlay from the source in effect now (a content set's, or the server's again — a cached load
       // of either is not set again by loadOverlay)
-      asked.forEach((c, i) => { if (got[i]) overlays.set(c.code, got[i]); });
+      asked.forEach((c, i) => {
+        if (got[i]) overlays.set(c.code, got[i]);
+      });
       const next = ask.filter((_, i) => got[i]);
       if (ask.length && !next.length) return locale;
       // (the same chain from another source — a content set's texts came or went — applies again)
@@ -525,7 +596,8 @@ export function createDataStore(opts = {}) {
       if (locale === 'zh' || typeof zh !== 'string') return zh;
       for (const c of chain) {
         for (const names of [overlays.get(c)?.pluginOverlay?.names, overlays.get(c)?.names]) {
-          if (names && Object.prototype.hasOwnProperty.call(names, zh) && typeof names[zh] === 'string' && names[zh]) return names[zh];
+          if (names && Object.prototype.hasOwnProperty.call(names, zh) && typeof names[zh] === 'string' && names[zh])
+            return names[zh];
         }
       }
       return zh;
@@ -610,7 +682,7 @@ export function nextArtUrl(urls, failed) {
  */
 export function getMode(modeId) {
   const cfg = getConfig();
-  const modes = cfg && typeof cfg === 'object' ? (cfg.modes || cfg.modeDataDict) : null;
+  const modes = cfg && typeof cfg === 'object' ? cfg.modes || cfg.modeDataDict : null;
   if (!modes || typeof modes !== 'object') return null;
   if (Array.isArray(modes)) return modes.find((m) => m && (m.modeId === modeId || m.id === modeId)) || null;
   return modes[modeId] || null;
@@ -626,12 +698,17 @@ export function useData(...names) {
   const key = names.join('|');
   useEffect(() => {
     let alive = true;
-    const unsub = data.subscribe((n) => { if (alive && names.includes(n)) force(); });
+    const unsub = data.subscribe((n) => {
+      if (alive && names.includes(n)) force();
+    });
     for (const n of names) data.load(n);
     // A warm-up can settle between render and this effect's subscription (e.g. a resumed match).
     // Read the statuses again even when those loads already finished and will send no more notifications.
     force();
-    return () => { alive = false; unsub(); };
+    return () => {
+      alive = false;
+      unsub();
+    };
   }, [key]);
   return names.every((n) => {
     const s = data.status(n);

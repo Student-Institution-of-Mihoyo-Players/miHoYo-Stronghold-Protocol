@@ -14,9 +14,14 @@ function leeSpec() {
   const id = Object.keys(bands).find((k) => buffsOf(bands[k]).some((b) => b.key === 'give_coin_in_round'));
   assert.equal(id, 'band_lmlee');
   const rows = buffsOf(bands[id]).filter((b) => b.key === 'give_coin_in_round');
-  assert.deepEqual(rows.map((b) => ({ round: b.p.round, coin: b.p.coin })), [
-    { round: 1, coin: 0 }, { round: 2, coin: 0 }, { round: 3, coin: 15 },
-  ]);
+  assert.deepEqual(
+    rows.map((b) => ({ round: b.p.round, coin: b.p.coin })),
+    [
+      { round: 1, coin: 0 },
+      { round: 2, coin: 0 },
+      { round: 3, coin: 15 },
+    ],
+  );
   const spec = {
     dsl: 1,
     pluginId: 'rewrite-lmlee',
@@ -94,7 +99,11 @@ test('funds, layers and gainItem map onto the ctx helpers', () => {
 
 test('registerDslMeta does not replace an official band or global handler', () => {
   const reg = new MetaRegistry();
-  const official = { onIncome() { return 'official'; } };
+  const official = {
+    onIncome() {
+      return 'official';
+    },
+  };
   reg.register('band:band_lmlee', official);
   reg.register('global:everyone', official);
   const spec = {
@@ -105,13 +114,19 @@ test('registerDslMeta does not replace an official band or global handler', () =
       on: [{ when: 'income', if: { round: -1 }, do: [{ funds: { amount: 1, setIncome: true } }] }],
     },
   };
-  assert.throws(() => registerDslMeta(reg, spec, { pluginId: 'mine' }), (e) => e.code === 'PLUGIN_DSL_META');
+  assert.throws(
+    () => registerDslMeta(reg, spec, { pluginId: 'mine' }),
+    (e) => e.code === 'PLUGIN_DSL_META',
+  );
   assert.equal(reg.get('band:band_lmlee'), official);
   const globalSpec = {
     ...spec,
     meta: { ...spec.meta, key: 'global:everyone' },
   };
-  assert.throws(() => registerDslMeta(reg, globalSpec, { pluginId: 'mine' }), (e) => e.code === 'PLUGIN_DSL_META');
+  assert.throws(
+    () => registerDslMeta(reg, globalSpec, { pluginId: 'mine' }),
+    (e) => e.code === 'PLUGIN_DSL_META',
+  );
   assert.equal(reg.get('global:everyone'), official);
   const other = {
     dsl: 1,
@@ -120,7 +135,10 @@ test('registerDslMeta does not replace an official band or global handler', () =
       on: [{ when: 'income', do: [{ funds: { amount: 9 } }] }],
     },
   };
-  assert.throws(() => registerDslMeta(reg, other, { pluginId: 'mine' }), (e) => e.code === 'PLUGIN_DSL_META');
+  assert.throws(
+    () => registerDslMeta(reg, other, { pluginId: 'mine' }),
+    (e) => e.code === 'PLUGIN_DSL_META',
+  );
   assert.equal(reg.get('effect:officialplug:income'), null);
   assert.equal(reg.get('band:band_lmlee'), official);
 });
@@ -131,31 +149,39 @@ test('prep bondActive reads the ctx, and unit conditions are rejected', () => {
     pluginId: 'bondprep',
     meta: {
       key: 'effect:bondprep:income',
-      on: [{
-        when: 'income',
-        if: { bondActive: { id: 'laterano', tier: 1 } },
-        do: [{ funds: { amount: 9 } }],
-      }],
+      on: [
+        {
+          when: 'income',
+          if: { bondActive: { id: 'laterano', tier: 1 } },
+          do: [{ funds: { amount: 9 } }],
+        },
+      ],
     },
   };
   const checked = validateDsl(spec);
   assert.equal(checked.ok, true, JSON.stringify(checked.problems));
   const handler = compileDslMeta(spec, { pluginId: 'bondprep' });
   const funds = [];
-  handler.onIncome({
-    round: 1,
-    bonds: { laterano: { active: true, tier: 2 } },
-    addFunds: (n) => funds.push(n),
-  }, {});
+  handler.onIncome(
+    {
+      round: 1,
+      bonds: { laterano: { active: true, tier: 2 } },
+      addFunds: (n) => funds.push(n),
+    },
+    {},
+  );
   assert.deepEqual(funds, [9]);
-  handler.onIncome({
-    round: 1,
-    bonds: { laterano: { active: false, tier: 2 } },
-    addFunds: (n) => funds.push(n),
-  }, {});
+  handler.onIncome(
+    {
+      round: 1,
+      bonds: { laterano: { active: false, tier: 2 } },
+      addFunds: (n) => funds.push(n),
+    },
+    {},
+  );
   assert.deepEqual(funds, [9], 'an inactive bond does not call addFunds');
   for (const cond of ['selfHpBelow', 'enemiesInRange', 'skillActive', 'targetHas']) {
-    const value = cond === 'targetHas' ? 'stun' : (cond === 'skillActive' ? true : 1);
+    const value = cond === 'targetHas' ? 'stun' : cond === 'skillActive' ? true : 1;
     const bad = {
       dsl: 1,
       pluginId: 'bondprep',
@@ -164,6 +190,9 @@ test('prep bondActive reads the ctx, and unit conditions are rejected', () => {
     const problems = validateDsl(bad);
     assert.equal(problems.ok, false, cond);
     assert.equal(problems.problems[0].code, 'PLUGIN_DSL_CONDITION', cond);
-    assert.ok(problems.problems.some((p) => p.zh.includes('备战条件不能用这一条')), cond + ' ' + JSON.stringify(problems.problems));
+    assert.ok(
+      problems.problems.some((p) => p.zh.includes('备战条件不能用这一条')),
+      cond + ' ' + JSON.stringify(problems.problems),
+    );
   }
 });

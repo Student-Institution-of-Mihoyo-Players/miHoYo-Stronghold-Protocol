@@ -11,11 +11,25 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA, makeMatch, give, giveItem, legalTileFor } from '../match/harness.js';
-import { placementContext, dropIntent, equipMerges, phaseTotalSeconds, countdownState } from '../../public/js/ui/gameLogic.js';
+import {
+  placementContext,
+  dropIntent,
+  equipMerges,
+  phaseTotalSeconds,
+  countdownState,
+} from '../../public/js/ui/gameLogic.js';
 import { underframeActions, itemDestroyable } from '../../public/js/ui/facing.js';
 import { replaceRequest, replaceIntent } from '../../public/js/ui/equipReplace.js';
 import {
-  overtimeState, bossLevelSeconds, overtimeDrainPerSec, pauseAvailable, pauseIntent, isPaused, frozenNow, remainAt, OVERTIME_WARN_BEFORE,
+  overtimeState,
+  bossLevelSeconds,
+  overtimeDrainPerSec,
+  pauseAvailable,
+  pauseIntent,
+  isPaused,
+  frozenNow,
+  remainAt,
+  OVERTIME_WARN_BEFORE,
 } from '../../public/js/ui/matchStatus.js';
 import { sessionResetNotice, emptyMatch } from '../../public/js/store.js';
 import { confirmDialog, alertDialog, closeAllDialogs } from '../../public/js/ui/components.js';
@@ -27,15 +41,33 @@ const getItem = (id) => DATA.items[id] || null;
 const getToken = (id) => DATA.tokens[id] || null;
 const STAGE = DATA.stages.act2autochess_m01;
 const ctxOf = (priv) => placementContext({ priv, stage: STAGE, editable: true, getChess, getToken, getItem });
-const EQUIP = Object.values(DATA.items).filter((i) => i.itemType === 'EQUIP' && !i.isGolden && !String(i.kind || '').startsWith('consume_on_equip'))
-  .map((i) => i.id).sort();
+const EQUIP = Object.values(DATA.items)
+  .filter((i) => i.itemType === 'EQUIP' && !i.isGolden && !String(i.kind || '').startsWith('consume_on_equip'))
+  .map((i) => i.id)
+  .sort();
 
 describe('1. equip-replace dialog', () => {
   const RANGED = 'chess_char_1_01_a';
   const [A, B, C] = EQUIP;
   const priv = {
-    alive: true, ready: false, funds: 10, deployCap: 8, deployCount: 1,
-    board: [{ uid: 1, kind: 'chess', id: RANGED, row: 9, col: 3, items: [{ uid: 11, id: A }, { uid: 12, id: B }] }],
+    alive: true,
+    ready: false,
+    funds: 10,
+    deployCap: 8,
+    deployCount: 1,
+    board: [
+      {
+        uid: 1,
+        kind: 'chess',
+        id: RANGED,
+        row: 9,
+        col: 3,
+        items: [
+          { uid: 11, id: A },
+          { uid: 12, id: B },
+        ],
+      },
+    ],
     hand: [{ uid: 3, kind: 'item', id: C }, ...new Array(GEO.HAND_SIZE - 1).fill(null)],
     temp: new Array(GEO.TEMP_SIZE).fill(null),
     shop: { slots: [] },
@@ -50,7 +82,13 @@ describe('1. equip-replace dialog', () => {
     assert.equal(req.targetUid, 1);
     assert.equal(req.targetName, getChess(RANGED).name);
     assert.deepEqual(req.item, { uid: 3, id: C, name: getItem(C).name });
-    assert.deepEqual(req.options.map((o) => [o.uid, o.id, o.name]), [[11, A, getItem(A).name], [12, B, getItem(B).name]]);
+    assert.deepEqual(
+      req.options.map((o) => [o.uid, o.id, o.name]),
+      [
+        [11, A, getItem(A).name],
+        [12, B, getItem(B).name],
+      ],
+    );
   });
 
   test('the picked item travels as replaceUid and the frame passes the protocol validator', () => {
@@ -76,7 +114,9 @@ describe('1. equip-replace dialog', () => {
 
   test('a consume-on-equip item on a full operator opens the dialog too — all 24, 博士投影 included — except a 博士投影 on an elite (GitHub #263)', () => {
     // PRTS 卫戍协议/帮助 "达到上限强行佩戴会改为替换装备": the pick is destroyed, then the item resolves (a free slot is left)
-    const consumables = Object.values(DATA.items).filter((x) => x.itemType === 'EQUIP' && String(x.kind).startsWith('consume_on_equip'));
+    const consumables = Object.values(DATA.items).filter(
+      (x) => x.itemType === 'EQUIP' && String(x.kind).startsWith('consume_on_equip'),
+    );
     assert.equal(consumables.length, 24, '12 consume-on-equip items × normal / golden');
     const holo = ['chess_item_5_06_e_a', 'chess_item_5_06_e_b'];
     for (const it of consumables) {
@@ -84,15 +124,47 @@ describe('1. equip-replace dialog', () => {
       const cx = ctxOf({ ...priv, hand });
       const intent = dropIntent(cx, 3, { area: 'board', row: 9, col: 3 });
       assert.equal(intent.confirmReplace, true, it.id);
-      assert.deepEqual(replaceRequest(cx, intent, getChess, getItem).options.map((o) => o.uid), [11, 12], it.id);
+      assert.deepEqual(
+        replaceRequest(cx, intent, getChess, getItem).options.map((o) => o.uid),
+        [11, 12],
+        it.id,
+      );
       const one = ctxOf({ ...priv, board: [{ ...priv.board[0], items: [{ uid: 11, id: A }] }], hand });
-      assert.equal(dropIntent(one, 3, { area: 'board', row: 9, col: 3 }).confirmReplace, false, `${it.id}: a free slot`);
+      assert.equal(
+        dropIntent(one, 3, { area: 'board', row: 9, col: 3 }).confirmReplace,
+        false,
+        `${it.id}: a free slot`,
+      );
       // an elite: the server refuses a 博士投影 (nothing would be replaced), every other consumable still replaces
-      const elite = ctxOf({ ...priv, board: [{ ...priv.board[0], id: getChess(RANGED).goldenId, golden: true }], hand });
-      assert.equal(dropIntent(elite, 3, { area: 'board', row: 9, col: 3 }).confirmReplace, !holo.includes(it.id), `${it.id} on an elite`);
+      const elite = ctxOf({
+        ...priv,
+        board: [{ ...priv.board[0], id: getChess(RANGED).goldenId, golden: true }],
+        hand,
+      });
+      assert.equal(
+        dropIntent(elite, 3, { area: 'board', row: 9, col: 3 }).confirmReplace,
+        !holo.includes(it.id),
+        `${it.id} on an elite`,
+      );
     }
     // an operator in the hand (equippable since 下半) with two items: the same dialog
-    const benchFull = ctxOf({ ...priv, board: [], hand: [{ uid: 3, kind: 'item', id: holo[0] }, { uid: 1, kind: 'chess', id: RANGED, items: [{ uid: 11, id: A }, { uid: 12, id: B }] }, ...priv.hand.slice(2)] });
+    const benchFull = ctxOf({
+      ...priv,
+      board: [],
+      hand: [
+        { uid: 3, kind: 'item', id: holo[0] },
+        {
+          uid: 1,
+          kind: 'chess',
+          id: RANGED,
+          items: [
+            { uid: 11, id: A },
+            { uid: 12, id: B },
+          ],
+        },
+        ...priv.hand.slice(2),
+      ],
+    });
     assert.equal(dropIntent(benchFull, 3, { area: 'hand', idx: 1 }).confirmReplace, true);
   });
 
@@ -127,7 +199,10 @@ describe('1. equip-replace dialog', () => {
     const intent = dropIntent(cx, c.uid, tile);
     assert.equal(intent.confirmReplace, true, 'the client asks');
     const req = replaceRequest(cx, intent, getChess, getItem);
-    assert.deepEqual(req.options.map((o) => o.uid), [a.uid, b.uid]);
+    assert.deepEqual(
+      req.options.map((o) => o.uid),
+      [a.uid, b.uid],
+    );
     // refused: not one of the target's items (the item itself)
     const bad = replaceIntent(intent, c.uid);
     assert.ok(m.handle('p_0', { t: bad.t, ...bad.fields }).error, 'a replaceUid that is not equipped is refused');
@@ -158,7 +233,8 @@ describe('1. equip-replace dialog', () => {
     const unit = give(m, ps, chessId, 'board', at);
     const tile = { area: 'board', row: at[0], col: at[1] };
     const [a, b, c] = [giveItem(m, ps, A), giveItem(m, ps, B), giveItem(m, ps, C)];
-    for (const it of [a, b]) assert.equal(m.handle('p_0', { t: 'g.equip', itemUid: it.uid, targetUid: unit.uid }).error, undefined);
+    for (const it of [a, b])
+      assert.equal(m.handle('p_0', { t: 'g.equip', itemUid: it.uid, targetUid: unit.uid }).error, undefined);
     /** Drop `it` on the operator, pick `pick` in the dialog and send the intent; the operator's items after. */
     const dropAndPick = (it, pick) => {
       h.flushAll();
@@ -168,7 +244,10 @@ describe('1. equip-replace dialog', () => {
       const r = replaceIntent(intent, pick.uid);
       assert.equal(m.handle('p_0', { t: r.t, ...r.fields }).error, undefined);
       h.flushAll();
-      return h.lastTo('p_0', 'm.private').board.find((p) => p.uid === unit.uid).items.map((x) => x.uid);
+      return h
+        .lastTo('p_0', 'm.private')
+        .board.find((p) => p.uid === unit.uid)
+        .items.map((x) => x.uid);
     };
     // 博士投影 (normal) takes the slot of the NEWER item the player picked — it used to push the oldest out unasked
     const holo = giveItem(m, ps, 'chess_item_5_06_e_a');
@@ -188,7 +267,13 @@ describe('1. equip-replace dialog', () => {
 
 describe('2. boss-round countdown and the overtime (DOT) warning', () => {
   const T0 = 1_000_000;
-  const fa = { phase: PHASE.FINAL_ASSAULT, round: 14, modeId: 'mode_multi_hard', deadline: T0 + 120_000, overtimeAt: T0 + 150_000 };
+  const fa = {
+    phase: PHASE.FINAL_ASSAULT,
+    round: 14,
+    modeId: 'mode_multi_hard',
+    deadline: T0 + 120_000,
+    overtimeAt: T0 + 150_000,
+  };
 
   test("the countdown total is the level's maxPlayTime (120 s) in 最终攻势 and 隐秘核心", () => {
     assert.equal(bossLevelSeconds(fa, DATA.config), 120);
@@ -207,7 +292,11 @@ describe('2. boss-round countdown and the overtime (DOT) warning', () => {
     assert.equal(overtimeState(fa, T0 + 10_000), null);
     assert.equal(overtimeState(fa, T0 + 150_000 - (OVERTIME_WARN_BEFORE + 1) * 1000), null);
     assert.deepEqual(overtimeState(fa, T0 + 121_000), { state: 'pending', secs: 29 });
-    assert.deepEqual(overtimeState({ ...fa, deadline: 0 }, T0 + 125_000), { state: 'pending', secs: 25 }, 'no level countdown: 30 s before');
+    assert.deepEqual(
+      overtimeState({ ...fa, deadline: 0 }, T0 + 125_000),
+      { state: 'pending', secs: 25 },
+      'no level countdown: 30 s before',
+    );
     assert.deepEqual(overtimeState(fa, T0 + 150_000), { state: 'drain', secs: 0, lost: 0, perSec: 1 });
     // server gamedata.js bossOvertimeDue: 1 LP per whole real second past overtimeAt
     assert.deepEqual(overtimeState(fa, T0 + 157_400), { state: 'drain', secs: 7, lost: 7, perSec: 1 });
@@ -228,9 +317,18 @@ describe('2. boss-round countdown and the overtime (DOT) warning', () => {
 describe('3. server session reset', () => {
   const base = { me: { playerId: 'p_old' }, room: null, match: emptyMatch() };
   test('a new playerId while a match / room was on screen says why the screen went back to the lobby', () => {
-    assert.equal(sessionResetNotice({ ...base, match: { ...emptyMatch(), public: { phase: 'PREP' } } }, 'p_new'), '服务器会话已重置，上一局模拟已结束');
-    assert.equal(sessionResetNotice({ ...base, room: { code: 'ABCD', inMatch: true } }, 'p_new'), '服务器会话已重置，上一局模拟已结束');
-    assert.equal(sessionResetNotice({ ...base, room: { code: 'ABCD', inMatch: false } }, 'p_new'), '服务器会话已重置，已返回大厅');
+    assert.equal(
+      sessionResetNotice({ ...base, match: { ...emptyMatch(), public: { phase: 'PREP' } } }, 'p_new'),
+      '服务器会话已重置，上一局模拟已结束',
+    );
+    assert.equal(
+      sessionResetNotice({ ...base, room: { code: 'ABCD', inMatch: true } }, 'p_new'),
+      '服务器会话已重置，上一局模拟已结束',
+    );
+    assert.equal(
+      sessionResetNotice({ ...base, room: { code: 'ABCD', inMatch: false } }, 'p_new'),
+      '服务器会话已重置，已返回大厅',
+    );
   });
   test('nothing to say: first welcome, resumed session, lobby / title only', () => {
     assert.equal(sessionResetNotice({ ...base, me: { playerId: null }, room: { code: 'X' } }, 'p_new'), null);
@@ -251,14 +349,24 @@ describe('3. server session reset', () => {
 describe('4. solo pause', () => {
   const pub = (phase, extra = {}) => ({ phase, ...extra });
   test('offered in solo battles only (hidden in co-op, in prep and for an eliminated player)', () => {
-    for (const ph of [PHASE.COMBAT, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE]) assert.equal(pauseAvailable(pub(ph), { solo: true }), true, ph);
-    for (const ph of [PHASE.PREP, PHASE.SP_DRAFT, PHASE.SETTLE, PHASE.RESULT, PHASE.INFO_CHECK]) assert.equal(pauseAvailable(pub(ph), { solo: true }), false, ph);
+    for (const ph of [PHASE.COMBAT, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE])
+      assert.equal(pauseAvailable(pub(ph), { solo: true }), true, ph);
+    for (const ph of [PHASE.PREP, PHASE.SP_DRAFT, PHASE.SETTLE, PHASE.RESULT, PHASE.INFO_CHECK])
+      assert.equal(pauseAvailable(pub(ph), { solo: true }), false, ph);
     assert.equal(pauseAvailable(pub(PHASE.COMBAT), { solo: false }), false, 'co-op');
     assert.equal(pauseAvailable(pub(PHASE.UNITE), { solo: false }), false);
     assert.equal(pauseAvailable(pub(PHASE.COMBAT), { solo: true, alive: false }), false);
     assert.equal(pauseAvailable(null, { solo: true }), false);
-    assert.equal(pauseAvailable(pub(PHASE.COMBAT), { solo: true, done: true }), false, 'the own battle is over: nothing to pause');
-    assert.equal(pauseAvailable(pub(PHASE.COMBAT, { paused: true }), { solo: true, done: true }), true, 'paused: still resumable');
+    assert.equal(
+      pauseAvailable(pub(PHASE.COMBAT), { solo: true, done: true }),
+      false,
+      'the own battle is over: nothing to pause',
+    );
+    assert.equal(
+      pauseAvailable(pub(PHASE.COMBAT, { paused: true }), { solo: true, done: true }),
+      true,
+      'paused: still resumable',
+    );
   });
   test('g.pause {on} and the paused flag', () => {
     assert.deepEqual(pauseIntent(1), { t: 'g.pause', fields: { on: true } });

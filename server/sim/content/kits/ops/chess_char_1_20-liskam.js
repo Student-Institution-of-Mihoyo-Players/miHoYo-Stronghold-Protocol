@@ -2,7 +2,17 @@
 // Conventions of the tier-1 kits: ../shared/tier1.js; kit contract and rules: ../README.md.
 
 import {
-  num, talentBb, talentGrid, moduleOn, up, hurtSpDamage, giveSp, onDamagedOn, alliesInGridOf, statBuff, installReveal,
+  num,
+  talentBb,
+  talentGrid,
+  moduleOn,
+  up,
+  hurtSpDamage,
+  giveSp,
+  onDamagedOn,
+  alliesInGridOf,
+  statBuff,
+  installReveal,
   skillBbOf,
 } from '../shared/tier1.js';
 
@@ -29,9 +39,16 @@ export default {
     return {
       skills: {
         [S1]: {
-          kind: 'duration', duration: num(b1.duration, 8), mods: { defPct: num(b1.def) }, trigger: 'SP_FULL',
+          kind: 'duration',
+          duration: num(b1.duration, 8),
+          mods: { defPct: num(b1.def) },
+          trigger: 'SP_FULL',
           onStart({ battle, unit, skill }) {
-            battle.addBuff(unit, { key: blockKey, duration: skill.duration + 0.05, tags: ['skill'], visible: true,
+            battle.addBuff(unit, {
+              key: blockKey,
+              duration: skill.duration + 0.05,
+              tags: ['skill'],
+              visible: true,
               injury(c) {
                 if (!c.block()) return;
                 battle.removeBuff(unit, c.buff);
@@ -40,7 +57,9 @@ export default {
             });
             battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, blockKey); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, blockKey);
+          },
         },
       },
       install(battle, unit) {
@@ -48,33 +67,49 @@ export default {
       },
       skill: {
         trigger: 'DEFAULT',
-        kind: 'duration', mods: { atkPct: num(bb.atk), batPct: Math.max(0, num(bb.base_attack_time)) },
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk), batPct: Math.max(0, num(bb.base_attack_time)) },
         targeting: { maxTargets: Math.max(1, Math.floor(num(bb['attack@max_target'], 1))) },
         attack: {
           dmgType: 'arts',
           onHit({ battle, unit, target }) {
-            if (target && target.alive && battle.rng.chance(num(bb['attack@buff_prob']))) battle.applyStatus(target, 'stun', { duration: num(bb['attack@stun']), source: unit });
+            if (target && target.alive && battle.rng.chance(num(bb['attack@buff_prob'])))
+              battle.applyStatus(target, 'stun', { duration: num(bb['attack@stun']), source: unit });
           },
         },
         onEnd({ battle, unit, reason }) {
-          if (reason !== 'death' && unit.alive && num(bb.stun) > 0) battle.applyStatus(unit, 'stun', { duration: num(bb.stun), source: unit });
+          if (reason !== 'death' && unit.alive && num(bb.stun) > 0)
+            battle.applyStatus(unit, 'stun', { duration: num(bb.stun), source: unit });
         },
       },
-      talents: [{ install(battle, unit) {
-        const sp = num(t.sp);
-        if (sp > 0) {
-          // PRTS 备注 "仅伤害量不为0且能够触发受击回复的伤害才能触发此天赋": any such damage, not only an enemy attack
-          // (a zone tick, the 源石溶剂 drain — player report D1 audit)
-          onDamagedOn(battle, unit, (ctx) => {
-            if (!hurtSpDamage(ctx) || !up(unit)) return;
-            giveSp(unit, sp);
-            const mates = alliesInGridOf(battle, unit, grid ?? [[1, 0], [0, -1], [0, 1], [-1, 0]]).filter((a) => a !== unit && a.skill && !a.skill.noSkill);
-            const m = battle.rng.pick(mates);
-            if (m) giveSp(m, sp);
-          });
-        }
-        statBuff(battle, unit, 'talent:liskam', { resFlat: num(talentBb(chess, 1).magic_resistance) });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const sp = num(t.sp);
+            if (sp > 0) {
+              // PRTS 备注 "仅伤害量不为0且能够触发受击回复的伤害才能触发此天赋": any such damage, not only an enemy attack
+              // (a zone tick, the 源石溶剂 drain — player report D1 audit)
+              onDamagedOn(battle, unit, (ctx) => {
+                if (!hurtSpDamage(ctx) || !up(unit)) return;
+                giveSp(unit, sp);
+                const mates = alliesInGridOf(
+                  battle,
+                  unit,
+                  grid ?? [
+                    [1, 0],
+                    [0, -1],
+                    [0, 1],
+                    [-1, 0],
+                  ],
+                ).filter((a) => a !== unit && a.skill && !a.skill.noSkill);
+                const m = battle.rng.pick(mates);
+                if (m) giveSp(m, sp);
+              });
+            }
+            statBuff(battle, unit, 'talent:liskam', { resFlat: num(talentBb(chess, 1).magic_resistance) });
+          },
+        },
+      ],
     };
   },
 };

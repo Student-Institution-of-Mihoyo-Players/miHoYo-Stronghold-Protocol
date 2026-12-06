@@ -9,13 +9,42 @@ import { makeBattle } from '../helpers/battleHarness.js';
 import { hasGeneratedData } from '../../server/sim/simdata.js';
 
 const REAL = { skip: !hasGeneratedData() };
-const YAN = ['chess_char_1_03', 'chess_char_2_04', 'chess_char_3_03', 'chess_char_3_04', 'chess_char_4_15', 'chess_char_4_17', 'chess_char_5_03', 'chess_char_5_12', 'chess_char_6_03'];
-const TILES = [[9, 3], [9, 4], [10, 3], [10, 4], [11, 3], [11, 4], [9, 5], [11, 5], [10, 5]];
+const YAN = [
+  'chess_char_1_03',
+  'chess_char_2_04',
+  'chess_char_3_03',
+  'chess_char_3_04',
+  'chess_char_4_15',
+  'chess_char_4_17',
+  'chess_char_5_03',
+  'chess_char_5_12',
+  'chess_char_6_03',
+];
+const TILES = [
+  [9, 3],
+  [9, 4],
+  [10, 3],
+  [10, 4],
+  [11, 3],
+  [11, 4],
+  [9, 5],
+  [11, 5],
+  [10, 5],
+];
 
 function tokensAt(stageId, n, elite = false) {
   const h = makeBattle({
-    stageId, units: YAN.slice(0, n).map((id, i) => ({ chessId: `${id}_${elite && i < 2 ? 'b' : 'a'}`, row: TILES[i][0], col: TILES[i][1] })),
-    bonds: { yanShip: { count: n, layers: 1, active: true, tier: n >= 9 ? 3 : 2 } }, bandId: 'band_amedic', timeLimit: 10, seed: 1, autoFinish: false,
+    stageId,
+    units: YAN.slice(0, n).map((id, i) => ({
+      chessId: `${id}_${elite && i < 2 ? 'b' : 'a'}`,
+      row: TILES[i][0],
+      col: TILES[i][1],
+    })),
+    bonds: { yanShip: { count: n, layers: 1, active: true, tier: n >= 9 ? 3 : 2 } },
+    bandId: 'band_amedic',
+    timeLimit: 10,
+    seed: 1,
+    autoFinish: false,
   });
   h.step(3);
   const toks = h.b.allyUnits.filter((u) => u.kind === 'token' && u.alive);
@@ -25,7 +54,7 @@ function tokensAt(stageId, n, elite = false) {
   };
 }
 
-test('战场#08 涨潮控制: the 炎佑 and 外勤医疗\'s medic both stand, the medic on its own slot', REAL, () => {
+test("战场#08 涨潮控制: the 炎佑 and 外勤医疗's medic both stand, the medic on its own slot", REAL, () => {
   const t = tokensAt('act2autochess_m04', 6);
   assert.equal(t.yan.length, 1);
   assert.ok(t.medic, 'the medic stands (the parent: none — the 炎佑 sat on (10, 2))');

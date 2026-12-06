@@ -9,29 +9,15 @@
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "content",
-  "scope": [
-    "room"
-  ],
-  "permissions": [
-    "data.add",
-    "dsl",
-    "assets.add"
-  ],
-  "operators": [
-    "operators/hsr_welt.json"
-  ],
+  "scope": ["room"],
+  "permissions": ["data.add", "dsl", "assets.add"],
+  "operators": ["operators/hsr_welt.json"],
   "id": "hsr-welt",
   "description": {
     "zh": "输出、辅助、控制。以范围减速削弱敌人，以远程溅射造成伤害。",
     "en": "Damage, support and control. Debuffs enemies with an area slow and deals ranged splash damage."
   },
-  "versions": [
-    "act2autochess",
-    "act2autochess@V2_1",
-    "act1autochess",
-    "act1autochess@V1_1",
-    "act3autochess@V3_1"
-  ],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "assets": {
     "chars": {
       "char_x_hsr_welt_caster": {
@@ -42,9 +28,7 @@
           "front": {
             "skel": "assets/spine/welt/welt.skel",
             "atlas": "assets/spine/welt/welt.atlas",
-            "textures": [
-              "assets/spine/welt/welt.png"
-            ]
+            "textures": ["assets/spine/welt/welt.png"]
           }
         }
       }
@@ -52,30 +36,17 @@
     "audio": {
       "voice": {
         "char_x_hsr_welt_caster": {
-          "select": [
-            "voice/VO_ZH_Welt_Turn_Begins_01.ogg"
-          ],
-          "place": [
-            "voice/VO_ZH_Welt_Return_to_Battle_01.ogg"
-          ],
-          "start": [
-            "voice/VO_ZH_Welt_Battle_Begins_-_Danger_Alert_01.ogg"
-          ],
-          "attack": [
-            "voice/VO_ZH_Welt_Basic_ATK_01.ogg",
-            "voice/VO_ZH_Welt_Basic_ATK_02.ogg"
-          ],
+          "select": ["voice/VO_ZH_Welt_Turn_Begins_01.ogg"],
+          "place": ["voice/VO_ZH_Welt_Return_to_Battle_01.ogg"],
+          "start": ["voice/VO_ZH_Welt_Battle_Begins_-_Danger_Alert_01.ogg"],
+          "attack": ["voice/VO_ZH_Welt_Basic_ATK_01.ogg", "voice/VO_ZH_Welt_Basic_ATK_02.ogg"],
           "skill1": [
             "voice/VO_ZH_Welt_Ultimate_-_Unleash_01.ogg",
             "voice/VO_ZH_Welt_Ultimate_-_Unleash_01_2x.ogg",
             "voice/VO_ZH_Welt_Ultimate_-_Activate_01.ogg"
           ],
-          "resultThree": [
-            "voice/VO_ZH_Welt_Battle_Won_01.ogg"
-          ],
-          "resultFour": [
-            "voice/VO_ZH_Welt_Battle_Won_01.ogg"
-          ],
+          "resultThree": ["voice/VO_ZH_Welt_Battle_Won_01.ogg"],
+          "resultFour": ["voice/VO_ZH_Welt_Battle_Won_01.ogg"],
           "die": "voice/downed.mp3"
         }
       }

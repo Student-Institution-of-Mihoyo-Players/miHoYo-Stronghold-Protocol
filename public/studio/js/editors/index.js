@@ -31,7 +31,28 @@ import skins from './skins.js';
  */
 
 /** @type {Record<string, StudioEditor>} */
-export const EDITORS = Object.freeze({ art, spine, voice, audio, numbers, operator, dsl, meta, mode, ui, script, bond, item, trait, offers, rules, theme, notices, fx, skins });
+export const EDITORS = Object.freeze({
+  art,
+  spine,
+  voice,
+  audio,
+  numbers,
+  operator,
+  dsl,
+  meta,
+  mode,
+  ui,
+  script,
+  bond,
+  item,
+  trait,
+  offers,
+  rules,
+  theme,
+  notices,
+  fx,
+  skins,
+});
 
 /** The editor of a template (a generic one for a template the page does not know). @param {string} id */
 export function editorOf(id) {

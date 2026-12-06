@@ -43,16 +43,32 @@ export const bountyDrafts = {
   // is kept in both (下半 does the same). 腐败骑士 b_5, “遗弃者” b_7 and 锏 b_15 never appeared.
   bossGroups: [
     // 鼠王. The three drafts together are exactly these 9 cards.
-    { cards: ['5_1', 'b_10', 'b_11', 'b_13', 'b_3', 'b_9', 'b_1', 'b_14', 'b_23'].map(EE), hits: [2, 2, 2, 2, 3, 2, 2, 2, 1], seen: [2, 8, 10] },
+    {
+      cards: ['5_1', 'b_10', 'b_11', 'b_13', 'b_3', 'b_9', 'b_1', 'b_14', 'b_23'].map(EE),
+      hits: [2, 2, 2, 2, 3, 2, 2, 2, 1],
+      seen: [2, 8, 10],
+    },
     // 扎罗 + 迷路的巨像. Each draft leaves out a different one of the 7. No W and no 碎骨: a shared base is not invented.
     { cards: ['5_1', 'b_13', 'b_16', 'b_18', 'b_2', 'b_9', 'b_3'].map(EE), hits: [2, 2, 2, 2, 2, 1, 1], seen: [4, 7] },
     // “墓碑” + “巨大的丑东西” + 凋零骑士. 8 cards across 4 drafts.
-    { cards: ['5_1', 'b_1', 'b_13', 'b_17', 'b_20', 'b_6', 'b_10', 'b_3'].map(EE), hits: [2, 4, 4, 3, 4, 2, 3, 2], seen: [5, 11, 12, 13] },
+    {
+      cards: ['5_1', 'b_1', 'b_13', 'b_17', 'b_20', 'b_6', 'b_10', 'b_3'].map(EE),
+      hits: [2, 4, 4, 3, 4, 2, 3, 2],
+      seen: [5, 11, 12, 13],
+    },
     // 喷气人 + 纠缠藤蔓 + 泥岩 + “庞贝” + 澪. Matches 3, 14 and 15 share these bosses and the union is exactly 9.
-    { cards: ['5_1', 'b_19', 'b_13', 'b_10', 'b_3', 'b_4', 'b_24', 'b_8', 'b_12'].map(EE), hits: [2, 2, 2, 3, 2, 2, 2, 2, 1], seen: [3, 14, 15] },
+    {
+      cards: ['5_1', 'b_19', 'b_13', 'b_10', 'b_3', 'b_4', 'b_24', 'b_8', 'b_12'].map(EE),
+      hits: [2, 2, 2, 3, 2, 2, 2, 2, 1],
+      seen: [3, 14, 15],
+    },
     // [ASSUMED] “复仇者” + “邪魔的利刃” together with match 9. The two drafts share 4 of 6 cards, and 6 groups
     // then match the 6 bossInitial events. Leaving them apart would be 7 groups for 6 events.
-    { cards: ['5_1', 'b_19', 'b_2', 'b_21', 'b_22', 'b_3', 'b_1', 'b_10'].map(EE), hits: [2, 2, 2, 1, 1, 2, 1, 1], seen: [1, 9] },
+    {
+      cards: ['5_1', 'b_19', 'b_2', 'b_21', 'b_22', 'b_3', 'b_1', 'b_10'].map(EE),
+      hits: [2, 2, 2, 1, 1, 2, 1, 1],
+      seen: [1, 9],
+    },
     // [ASSUMED] match 6, the 6 cards on the screen. It is not a subset of the 鼠王 or 扎罗 group, and no second
     // draft revealed a 7th, so W is not invented onto it.
     { cards: ['5_1', 'b_1', 'b_13', 'b_2', 'b_3', 'b_9'].map(EE), hits: [1, 1, 1, 1, 1, 1], seen: [6] },
@@ -65,11 +81,29 @@ export const bountyDrafts = {
   // Two tier-III cards in one list, and two of series 13, are what the screens showed. 下半's "at most one
   // giant" does not hold here and is not applied to these groups.
   hunterGroups: [
-    { cards: ['11_8', '12_7', '14_7', '15_7', '16_1', '16_12', '16_13'].map(EE), hits: [2, 2, 2, 3, 3, 3, 3], seen: [1, 3, 4] },
-    { cards: ['10_8', '11_7', '13_7', '13_8', '14_7', '16_7', '16_9'].map(EE), hits: [2, 2, 1, 2, 2, 1, 2], seen: [2, 11] },
-    { cards: ['10_8', '11_7', '12_7', '14_7', '16_6', '16_12'].map(EE), hits: [2, 2, 2, 2, 2, 2], seen: [5, 7], open: 1 },
+    {
+      cards: ['11_8', '12_7', '14_7', '15_7', '16_1', '16_12', '16_13'].map(EE),
+      hits: [2, 2, 2, 3, 3, 3, 3],
+      seen: [1, 3, 4],
+    },
+    {
+      cards: ['10_8', '11_7', '13_7', '13_8', '14_7', '16_7', '16_9'].map(EE),
+      hits: [2, 2, 1, 2, 2, 1, 2],
+      seen: [2, 11],
+    },
+    {
+      cards: ['10_8', '11_7', '12_7', '14_7', '16_6', '16_12'].map(EE),
+      hits: [2, 2, 2, 2, 2, 2],
+      seen: [5, 7],
+      open: 1,
+    },
     { cards: ['10_7', '11_8', '13_7', '15_7', '16_2', '16_13'].map(EE), hits: [1, 1, 1, 1, 1, 1], seen: [8], open: 1 },
-    { cards: ['11_7', '12_7', '15_7', '16_4', '16_10', '16_11'].map(EE), hits: [1, 1, 1, 1, 1, 1], seen: [10], open: 1 },
+    {
+      cards: ['11_7', '12_7', '15_7', '16_4', '16_10', '16_11'].map(EE),
+      hits: [1, 1, 1, 1, 1, 1],
+      seen: [10],
+      open: 1,
+    },
   ],
   // [ASSUMED] the open card uses 下半's hunterFill. The build adds every tier-III hunter card as `giants`
   // (聆风猎手 enemyeffect_16_13 is tier III) and every tier I / II hunter card as `cards`.
@@ -114,8 +148,19 @@ export const shopDraft = {
   ],
   coin: '盟约之币',
   seen: {
-    驮兽储蓄罐: 4, 变形同构体: 3, 人事部文档: 3, 不退者力场: 2, 瓶装烈性反应: 2, M3茧甲: 2,
-    博士投影: 1, 寻呼模块: 1, 拟态物质: 1, 汲取者之心: 1, 动能单手弩: 1, 人事部记录: 1, 盟约之币: 2,
+    驮兽储蓄罐: 4,
+    变形同构体: 3,
+    人事部文档: 3,
+    不退者力场: 2,
+    瓶装烈性反应: 2,
+    M3茧甲: 2,
+    博士投影: 1,
+    寻呼模块: 1,
+    拟态物质: 1,
+    汲取者之心: 1,
+    动能单手弩: 1,
+    人事部记录: 1,
+    盟约之币: 2,
   },
   matches: [9, 12, 14, 15],
   assumed: [
@@ -135,8 +180,17 @@ export const tacticDraft = {
   rounds: [11],
   kinds: ['ally'],
   seen: {
-    列装: 2, 卡西米尔驰援: 1, 阿戈尔驰援: 1, 升华: 1, 财富: 1, 整备: 1, 歌蕾蒂娅的盟誓: 1,
-    艾雅法拉的盟誓: 1, 乌萨斯驰援: 1, 赫拉格的盟誓: 1, 伊比利亚驰援: 1,
+    列装: 2,
+    卡西米尔驰援: 1,
+    阿戈尔驰援: 1,
+    升华: 1,
+    财富: 1,
+    整备: 1,
+    歌蕾蒂娅的盟誓: 1,
+    艾雅法拉的盟誓: 1,
+    乌萨斯驰援: 1,
+    赫拉格的盟誓: 1,
+    伊比利亚驰援: 1,
   },
   matches: [6, 13],
   assumed: [

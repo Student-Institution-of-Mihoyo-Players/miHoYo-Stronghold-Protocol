@@ -18,8 +18,21 @@ export default {
         onStart({ battle, unit }) {
           const list = enemiesOn(battle, unit, unit.rangeKeys, n, unit.profile);
           for (const e of list) {
-            battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale, 1) * flyMul(unit, e), type: 'phys', isSkill: true, tags: ['skill', 'burst'] });
-            if (e.alive) battle.addBuff(e, { key: 'skill:shotst_shred', duration: num(bb.duration, 5), refresh: 'extend', mods: { defPct: num(bb.def) }, source: unit, visible: true });
+            battle.dealDamage(unit, e, {
+              amount: unit.s.atk * num(bb.atk_scale, 1) * flyMul(unit, e),
+              type: 'phys',
+              isSkill: true,
+              tags: ['skill', 'burst'],
+            });
+            if (e.alive)
+              battle.addBuff(e, {
+                key: 'skill:shotst_shred',
+                duration: num(bb.duration, 5),
+                refresh: 'extend',
+                mods: { defPct: num(bb.def) },
+                source: unit,
+                visible: true,
+              });
           }
           if (list.length) fx(battle, 'volley', unit, { targets: list.map((e) => e.id), skill: 'shotst_2' });
         },
@@ -31,7 +44,15 @@ export default {
           attack: {
             atkScale: num(s.bb.atk_scale, 1),
             onHit({ battle, unit, target }) {
-              if (target && target.alive && target.side === 'enemy') battle.addBuff(target, { key: 'skill:shotst_shred', duration: num(s.bb.duration, 5), refresh: 'extend', mods: { defPct: num(s.bb.def) }, source: unit, visible: true });
+              if (target && target.alive && target.side === 'enemy')
+                battle.addBuff(target, {
+                  key: 'skill:shotst_shred',
+                  duration: num(s.bb.duration, 5),
+                  refresh: 'extend',
+                  mods: { defPct: num(s.bb.def) },
+                  source: unit,
+                  visible: true,
+                });
             },
           },
         }),

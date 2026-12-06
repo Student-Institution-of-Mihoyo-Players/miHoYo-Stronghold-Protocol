@@ -42,7 +42,20 @@
 import { boundedCount } from '../../../../../shared/plugins/limits.js';
 import { bbCap } from '../../../../../shared/plugins/officialBounds.js';
 import { textCount } from '../../../../../shared/plugins/textNumber.js';
-import { num, talentBb, moduleBb, traitBb, skillRec, statBuff, toggleBuff, onHitBy, enemiesInGrid, cheb, up, giveSp } from '../shared/tier1.js';
+import {
+  num,
+  talentBb,
+  moduleBb,
+  traitBb,
+  skillRec,
+  statBuff,
+  toggleBuff,
+  onHitBy,
+  enemiesInGrid,
+  cheb,
+  up,
+  giveSp,
+} from '../shared/tier1.js';
 import { canTargetEnemy } from '../../../targeting.js';
 import { isHpLoss, cancelDamage } from '../../../attack.js';
 import { hypot } from '../../../detmath.js';
@@ -56,7 +69,19 @@ const BOUNCE_SPEED = 6;
 /** PRTS 恶魇 备注: "以1.0的速度再向前运动0.5s" (the time is the blackboard's move_ahead_time). */
 const DASH_SPEED = 1;
 /** "周围8格": her tile and the eight around it. */
-const AROUND = Object.freeze([[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1]].map(Object.freeze));
+const AROUND = Object.freeze(
+  [
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [1, -1],
+    [1, 0],
+    [1, 1],
+  ].map(Object.freeze),
+);
 /** 婀娜虚影's battle-wide `hit` handler runs before the enemy content's own riders (200), as Raidian's 诱引. */
 const MISS_PRIORITY = 300;
 const LOOT_KEY = 'talent:narant:loot';
@@ -77,11 +102,22 @@ function shortenGrid(grid, n) {
 // ---- T1 偷取: the losses of the enemies, one battle-wide table (同类属性取最高 over several thieves) ----------------------
 /** battle → Map(enemy → Map(thief id → { a, d })). */
 const STOLEN = new WeakMap();
-const stolenOf = (battle) => { let m = STOLEN.get(battle); if (!m) STOLEN.set(battle, (m = new Map())); return m; };
+const stolenOf = (battle) => {
+  let m = STOLEN.get(battle);
+  if (!m) STOLEN.set(battle, (m = new Map()));
+  return m;
+};
 function applyLoss(battle, e, per) {
-  let a = 0, d = 0;
-  for (const v of per.values()) { a = Math.max(a, v.a); d = Math.max(d, v.d); }
-  if (!(a > 0) && !(d > 0)) { battle.removeBuff(e, STOLEN_KEY); return; }
+  let a = 0,
+    d = 0;
+  for (const v of per.values()) {
+    a = Math.max(a, v.a);
+    d = Math.max(d, v.d);
+  }
+  if (!(a > 0) && !(d > 0)) {
+    battle.removeBuff(e, STOLEN_KEY);
+    return;
+  }
   battle.addBuff(e, { key: STOLEN_KEY, mods: { atkFlat: -a, defFlat: -d }, tags: ['steal'] });
 }
 
@@ -97,7 +133,8 @@ function missCut(st, e, type) {
   return Math.min(1, cut);
 }
 function missHit(battle, st, ctx) {
-  const e = ctx.source, d = ctx.dmg;
+  const e = ctx.source,
+    d = ctx.dmg;
   if (!e || e.side !== 'enemy' || !d || !d.isAttack || d.cancel || (d.type !== 'phys' && d.type !== 'arts')) return;
   // one roll per attack: every damage instance of it shares the first instance's result
   const prev = d.attackId ? st.last.get(e) : null;
@@ -127,32 +164,57 @@ function installMiss(battle, unit, phys, arts) {
 
 export default {
   char_4138_narant: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
     const hidden = moduleBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const cnt = Math.max(1, Math.floor(boundedCount(num(b3.cnt, 3), bbCap('cnt'), 3)));
 
     /** S1: the boomerang bounces from (ctx.x, ctx.y) — at most attack@times jumps — then flies back. */
     const bounce = (ctx) => {
       const { battle, unit } = ctx;
       const hit = new Set(ctx.target ? [ctx.target] : []);
-      let on = ctx.target, x = ctx.x, y = ctx.y, left = count(b1['attack@times'], 3);
+      let on = ctx.target,
+        x = ctx.x,
+        y = ctx.y,
+        left = count(b1['attack@times'], 3);
       const next = () => {
-        if (left <= 0 || !ctx.home()) { ctx.comeBack(x, y); return; }
-        const cands = battle.foesInRadius(x, y, BOUNCE_RADIUS).filter((e) => e !== on && canTargetEnemy(unit, e, ctx.profile));
-        if (!cands.length) { ctx.comeBack(x, y); return; }
+        if (left <= 0 || !ctx.home()) {
+          ctx.comeBack(x, y);
+          return;
+        }
+        const cands = battle
+          .foesInRadius(x, y, BOUNCE_RADIUS)
+          .filter((e) => e !== on && canTargetEnemy(unit, e, ctx.profile));
+        if (!cands.length) {
+          ctx.comeBack(x, y);
+          return;
+        }
         const d2 = (e) => (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y);
         cands.sort((a, b) => (hit.has(a) ? 1 : 0) - (hit.has(b) ? 1 : 0) || d2(a) - d2(b) || a.spawnSeq - b.spawnSeq);
         const tgt = cands[0];
         left--;
-        battle.addProjectile({ from: { x, y }, target: tgt, speed: BOUNCE_SPEED, visual: 'boomerang', source: unit, hitDead: true,
+        battle.addProjectile({
+          from: { x, y },
+          target: tgt,
+          speed: BOUNCE_SPEED,
+          visual: 'boomerang',
+          source: unit,
+          hitDead: true,
           onHit: (c) => {
-            x = c.x; y = c.y;
+            x = c.x;
+            y = c.y;
             on = c.target;
-            if (c.target) { hit.add(c.target); ctx.hit(c.target, c.x, c.y); }
+            if (c.target) {
+              hit.add(c.target);
+              ctx.hit(c.target, c.x, c.y);
+            }
             next();
-          } });
+          },
+        });
         battle.fx('bounce', { x, y, id: unit.id, target: tgt.id });
       };
       next();
@@ -161,34 +223,68 @@ export default {
     /** S2: the boomerang dashes on, then hits every enemy it passes on its way back (once each). */
     const dash = (ctx) => {
       const { battle, unit } = ctx;
-      let dx = ctx.x - unit.x, dy = ctx.y - unit.y;
+      let dx = ctx.x - unit.x,
+        dy = ctx.y - unit.y;
       const len = hypot(dx, dy);
-      if (len > 1e-9) { dx /= len; dy /= len; } else { const [fr, fc] = unit.fwd; dx = fc; dy = fr; }
+      if (len > 1e-9) {
+        dx /= len;
+        dy /= len;
+      } else {
+        const [fr, fc] = unit.fwd;
+        dx = fc;
+        dy = fr;
+      }
       const ahead = DASH_SPEED * Math.max(0, num(b2['attack@move_ahead_time'], 0.5));
-      battle.addProjectile({ from: { x: ctx.x, y: ctx.y }, to: { x: ctx.x + dx * ahead, y: ctx.y + dy * ahead }, speed: DASH_SPEED, visual: 'boomerang', source: unit, hitDead: true,
+      battle.addProjectile({
+        from: { x: ctx.x, y: ctx.y },
+        to: { x: ctx.x + dx * ahead, y: ctx.y + dy * ahead },
+        speed: DASH_SPEED,
+        visual: 'boomerang',
+        source: unit,
+        hitDead: true,
         onHit: (c) => {
           const back = ctx.comeBack(c.x, c.y);
           if (!back) return;
-          const r = num(b2['attack@projectile_range'], 1), scale = num(b2['attack@atk_scale_comeback'], 1);
+          const r = num(b2['attack@projectile_range'], 1),
+            scale = num(b2['attack@atk_scale_comeback'], 1);
           const passed = new Set();
-          const h = battle.on('tick', () => {
-            for (const e of battle.foesInRadius(back.x, back.y, r)) {
-              if (passed.has(e) || !canTargetEnemy(unit, e, ctx.profile)) continue;
-              passed.add(e);
-              battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'phys', isAttack: true, isSkill: true, attackId: ctx.attackId, tags: ['skill', 'narant:comeback'] });
-            }
-            if ((back.x === back.tx && back.y === back.ty) || !ctx.home()) battle.off(h);
-          }, { owner: unit });
-        } });
+          const h = battle.on(
+            'tick',
+            () => {
+              for (const e of battle.foesInRadius(back.x, back.y, r)) {
+                if (passed.has(e) || !canTargetEnemy(unit, e, ctx.profile)) continue;
+                passed.add(e);
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * scale,
+                  type: 'phys',
+                  isAttack: true,
+                  isSkill: true,
+                  attackId: ctx.attackId,
+                  tags: ['skill', 'narant:comeback'],
+                });
+              }
+              if ((back.x === back.tx && back.y === back.ty) || !ctx.home()) battle.off(h);
+            },
+            { owner: unit },
+          );
+        },
+      });
     };
 
     /** S3: the recall blast on at most attack@aoe.max_target enemies around her. */
     const blast = (battle, unit) => {
       if (!up(unit)) return;
-      const n = count(b3['attack@aoe.max_target'], 3), scale = num(b3.atk_scale_aoe, 1), slug = num(b3.sluggish);
+      const n = count(b3['attack@aoe.max_target'], 3),
+        scale = num(b3.atk_scale_aoe, 1),
+        slug = num(b3.sluggish);
       battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1, id: unit.id, skill: 'narant:sunswallower' });
       for (const e of enemiesInGrid(battle, unit, AROUND, { n, canHitFly: true })) {
-        battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'phys', isSkill: true, tags: ['skill', 'narant:blast'] });
+        battle.dealDamage(unit, e, {
+          amount: unit.s.atk * scale,
+          type: 'phys',
+          isSkill: true,
+          tags: ['skill', 'narant:blast'],
+        });
         if (e.alive && slug > 0) battle.applyStatus(e, 'sluggish', { duration: slug, source: unit });
       }
     };
@@ -197,84 +293,154 @@ export default {
       skills: {
         [S1]: {
           kind: 'toggle',
-          targeting: { rangeGrid: shortenGrid(chess.rangeGrid ?? [[0, 1]], Math.max(0, -Math.round(num(b1.ability_range_forward_extend, -1)))) },
+          targeting: {
+            rangeGrid: shortenGrid(
+              chess.rangeGrid ?? [[0, 1]],
+              Math.max(0, -Math.round(num(b1.ability_range_forward_extend, -1))),
+            ),
+          },
           attack: { atkScale: num(b1['attack@atk_scale'], 1), boomerangOnward: bounce },
         },
         [S2]: {
           kind: 'duration',
-          attack: { atkScale: num(b2['attack@atk_scale'], 1), onHitStatus: { key: 'sluggish', duration: num(b2['attack@sluggish'], 1) }, boomerangOnward: dash },
+          attack: {
+            atkScale: num(b2['attack@atk_scale'], 1),
+            onHitStatus: { key: 'sluggish', duration: num(b2['attack@sluggish'], 1) },
+            boomerangOnward: dash,
+          },
         },
         [S3]: { kind: 'duration', attack: { atkScale: num(b3['attack@atk_scale'], 1), hits: cnt } },
       },
       talents: [
-        { install(battle, unit) { // “我见，我得”: each landing attack hit steals ATK / DEF (LPS-X stage 2+: twice within one tile)
-          const sa = num(t0['attack@steal_atk']), sd = num(t0['attack@steal_def']);
-          if (!(sa > 0) && !(sd > 0)) return;
-          const capA = num(t0['attack@steal_atk_max'], Infinity), capD = num(t0['attack@steal_def_max'], Infinity);
-          const nearTimes = Math.max(1, Math.floor(textCount(String(talentRec(chess, 0)?.desc ?? ''), /偷取触发(\d+)次/, 1, 'steal')));
-          const losses = stolenOf(battle);
-          const victims = new Set();
-          const reset = () => { unit.mem.narantLoot = { a: 0, d: 0 }; };
-          reset();
-          battle.on('deploy', (c) => { if (c.unit === unit) reset(); }, { owner: unit });
-          battle.on('damageBeforeApply', (c) => {
-            const e = c.target;
-            if (c.source !== unit || !c.dmg?.isAttack || !e || !e.alive || e.side !== 'enemy' || !up(unit)) return;
-            const times = nearTimes > 1 && cheb(unit, e) <= 1 ? nearTimes : 1;
-            const me = unit.mem.narantLoot;
-            let per = losses.get(e);
-            if (!per) losses.set(e, (per = new Map()));
-            const loss = per.get(unit.id) ?? { a: 0, d: 0 };
-            for (let i = 0; i < times; i++) { // loop-cap: textCount steal
-              me.a = Math.min(capA, me.a + sa); me.d = Math.min(capD, me.d + sd);
-              loss.a = Math.min(capA, loss.a + sa); loss.d = Math.min(capD, loss.d + sd);
-            }
-            per.set(unit.id, loss);
-            victims.add(e);
-            battle.addBuff(unit, { key: LOOT_KEY, mods: { atkFlat: me.a, defFlat: me.d }, tags: ['talent'] });
-            if (e.alive) applyLoss(battle, e, per);
-          }, { owner: unit });
-          // 在场时: off the field she keeps nothing (her buff goes with the removal) and the enemies get back what she took
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            for (const e of victims) {
-              const per = losses.get(e);
-              if (!per || !per.delete(unit.id)) continue;
-              if (e.alive) applyLoss(battle, e, per);
-            }
-            victims.clear();
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 婀娜虚影: dodge; enemies within one tile miss; LPS-Y stage 3: ATK + while unhurt
-          const p = num(t1.prob);
-          statBuff(battle, unit, 'talent:narant:dodge', { dodgePhys: p, dodgeArts: p });
-          installMiss(battle, unit, Math.abs(num(t1.damage_hitrate_physical)), Math.abs(num(t1.damage_hitrate_magical)));
-          const atk = num(hidden.atk), iv = num(hidden.interval);
-          if (!(atk > 0) || !(iv > 0)) return;
-          unit.mem.narantHurt = -Infinity;
-          battle.on('damaged', (c) => { if (c.target === unit && c.amount > 0 && !isHpLoss(c.dmg)) unit.mem.narantHurt = battle.time; }, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.narantHurt = -Infinity; }, { owner: unit });
-          toggleBuff(battle, unit, 'talent:narant:calm', () => battle.time - unit.mem.narantHurt >= iv - 1e-9, { atkPct: atk });
-        } },
+        {
+          install(battle, unit) {
+            // “我见，我得”: each landing attack hit steals ATK / DEF (LPS-X stage 2+: twice within one tile)
+            const sa = num(t0['attack@steal_atk']),
+              sd = num(t0['attack@steal_def']);
+            if (!(sa > 0) && !(sd > 0)) return;
+            const capA = num(t0['attack@steal_atk_max'], Infinity),
+              capD = num(t0['attack@steal_def_max'], Infinity);
+            const nearTimes = Math.max(
+              1,
+              Math.floor(textCount(String(talentRec(chess, 0)?.desc ?? ''), /偷取触发(\d+)次/, 1, 'steal')),
+            );
+            const losses = stolenOf(battle);
+            const victims = new Set();
+            const reset = () => {
+              unit.mem.narantLoot = { a: 0, d: 0 };
+            };
+            reset();
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) reset();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damageBeforeApply',
+              (c) => {
+                const e = c.target;
+                if (c.source !== unit || !c.dmg?.isAttack || !e || !e.alive || e.side !== 'enemy' || !up(unit)) return;
+                const times = nearTimes > 1 && cheb(unit, e) <= 1 ? nearTimes : 1;
+                const me = unit.mem.narantLoot;
+                let per = losses.get(e);
+                if (!per) losses.set(e, (per = new Map()));
+                const loss = per.get(unit.id) ?? { a: 0, d: 0 };
+                for (let i = 0; i < times; i++) {
+                  // loop-cap: textCount steal
+                  me.a = Math.min(capA, me.a + sa);
+                  me.d = Math.min(capD, me.d + sd);
+                  loss.a = Math.min(capA, loss.a + sa);
+                  loss.d = Math.min(capD, loss.d + sd);
+                }
+                per.set(unit.id, loss);
+                victims.add(e);
+                battle.addBuff(unit, { key: LOOT_KEY, mods: { atkFlat: me.a, defFlat: me.d }, tags: ['talent'] });
+                if (e.alive) applyLoss(battle, e, per);
+              },
+              { owner: unit },
+            );
+            // 在场时: off the field she keeps nothing (her buff goes with the removal) and the enemies get back what she took
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const e of victims) {
+                  const per = losses.get(e);
+                  if (!per || !per.delete(unit.id)) continue;
+                  if (e.alive) applyLoss(battle, e, per);
+                }
+                victims.clear();
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 婀娜虚影: dodge; enemies within one tile miss; LPS-Y stage 3: ATK + while unhurt
+            const p = num(t1.prob);
+            statBuff(battle, unit, 'talent:narant:dodge', { dodgePhys: p, dodgeArts: p });
+            installMiss(
+              battle,
+              unit,
+              Math.abs(num(t1.damage_hitrate_physical)),
+              Math.abs(num(t1.damage_hitrate_magical)),
+            );
+            const atk = num(hidden.atk),
+              iv = num(hidden.interval);
+            if (!(atk > 0) || !(iv > 0)) return;
+            unit.mem.narantHurt = -Infinity;
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.target === unit && c.amount > 0 && !isHpLoss(c.dmg)) unit.mem.narantHurt = battle.time;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) unit.mem.narantHurt = -Infinity;
+              },
+              { owner: unit },
+            );
+            toggleBuff(battle, unit, 'talent:narant:calm', () => battle.time - unit.mem.narantHurt >= iv - 1e-9, {
+              atkPct: atk,
+            });
+          },
+        },
       ],
       install(battle, unit) {
         // LPS-X: ×atk_scale on attack hits within one tile
         const near = num(tb.atk_scale, 1);
-        if (near !== 1) onHitBy(battle, unit, ({ target, dmg }) => { if (dmg.isAttack && cheb(unit, target) <= 1) dmg.amount *= near; });
+        if (near !== 1)
+          onHitBy(battle, unit, ({ target, dmg }) => {
+            if (dmg.isAttack && cheb(unit, target) <= 1) dmg.amount *= near;
+          });
         // LPS-Y: sp SP every come_back_cnt boomerangs caught; S3: the recall blast
-        const every = Math.floor(num(tb.come_back_cnt)), sp = num(tb.sp);
+        const every = Math.floor(num(tb.come_back_cnt)),
+          sp = num(tb.sp);
         const s3 = unit.skill?.id === S3;
         if (!(every > 0 && sp > 0) && !s3) return;
         unit.mem.narantCaught = 0;
-        battle.on('boomerangCaught', (c) => {
-          if (c.unit !== unit) return;
-          const flightS3 = s3 && c.isSkill;
-          if (every > 0 && sp > 0) {
-            unit.mem.narantCaught += flightS3 ? cnt : 1;
-            while (unit.mem.narantCaught >= every) { unit.mem.narantCaught -= every; giveSp(unit, sp, 'module'); } // loop-cap: integer come_back_cnt; cnt capped by bbCap
-          }
-          if (flightS3) blast(battle, unit);
-        }, { owner: unit });
+        battle.on(
+          'boomerangCaught',
+          (c) => {
+            if (c.unit !== unit) return;
+            const flightS3 = s3 && c.isSkill;
+            if (every > 0 && sp > 0) {
+              unit.mem.narantCaught += flightS3 ? cnt : 1;
+              while (unit.mem.narantCaught >= every) {
+                unit.mem.narantCaught -= every;
+                giveSp(unit, sp, 'module');
+              } // loop-cap: integer come_back_cnt; cnt capped by bbCap
+            }
+            if (flightS3) blast(battle, unit);
+          },
+          { owner: unit },
+        );
       },
     };
   },

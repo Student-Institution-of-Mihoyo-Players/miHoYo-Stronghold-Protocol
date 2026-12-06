@@ -32,25 +32,78 @@ function stubRenderer() {
     shadowMap: { enabled: true, needsUpdate: false },
     capabilities: { getMaxAnisotropy: () => 8 },
     info: { render: { calls: 7, triangles: 1234 }, memory: { textures: 3, geometries: 5 } },
-    setClearColor() {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() {},
+    setClearColor() {},
+    setPixelRatio() {},
+    setSize() {},
+    render() {},
+    dispose() {},
   };
 }
 
 // the official background plane as exported by tools/local-extract (mesh/s_background_common/pPlane1.obj)
-const PLANE_OBJ = ['g pPlane1', 'v -50 0 50', 'v -50 0 -50', 'v 50 0 -50', 'v 50 0 50', 'vt 0 0', 'vt 0 1', 'vt 1 1', 'vt 1 0',
-  'vn -0 1 0', 'vn -0 1 0', 'vn -0 1 0', 'vn -0 1 0', 'g pPlane1_0', 'f 3/3/3 2/2/2 1/1/1', 'f 4/4/4 3/3/3 1/1/1'].join('\n');
+const PLANE_OBJ = [
+  'g pPlane1',
+  'v -50 0 50',
+  'v -50 0 -50',
+  'v 50 0 -50',
+  'v 50 0 50',
+  'vt 0 0',
+  'vt 0 1',
+  'vt 1 1',
+  'vt 1 0',
+  'vn -0 1 0',
+  'vn -0 1 0',
+  'vn -0 1 0',
+  'vn -0 1 0',
+  'g pPlane1_0',
+  'f 3/3/3 2/2/2 1/1/1',
+  'f 4/4/4 3/3/3 1/1/1',
+].join('\n');
 
 function fakePack() {
   const img = { width: 4, height: 4 };
-  const cube = parseObj(['v -50 -50 -50', 'v 50 -50 -50', 'v 50 50 -50', 'v -50 50 -50', 'vt 0 0', 'vt 1 0', 'vt 1 1', 'vt 0 1', 'vn 0 0 -1', 'f 1/1/1 2/2/1 3/3/1 4/4/1'].join('\n'));
+  const cube = parseObj(
+    [
+      'v -50 -50 -50',
+      'v 50 -50 -50',
+      'v 50 50 -50',
+      'v -50 50 -50',
+      'vt 0 0',
+      'vt 1 0',
+      'vt 1 1',
+      'vt 0 1',
+      'vn 0 0 -1',
+      'f 1/1/1 2/2/1 3/3/1 4/4/1',
+    ].join('\n'),
+  );
   return {
-    key: 'test', images: { D: img, N: img, R: img, E: img, common: img, gate: img, BG: img, wind: img },
-    meshes: { crate: null, blower: cube, bgPlane: parseObj(PLANE_OBJ), gate: { startDown: { mesh: cube }, startUp: { mesh: cube }, startBack: { mesh: cube }, endDown: { mesh: cube }, endUp: { mesh: cube } } },
-    tiles: null, uv: resolveUvTable(null), materials: {},
+    key: 'test',
+    images: { D: img, N: img, R: img, E: img, common: img, gate: img, BG: img, wind: img },
+    meshes: {
+      crate: null,
+      blower: cube,
+      bgPlane: parseObj(PLANE_OBJ),
+      gate: {
+        startDown: { mesh: cube },
+        startUp: { mesh: cube },
+        startBack: { mesh: cube },
+        endDown: { mesh: cube },
+        endUp: { mesh: cube },
+      },
+    },
+    tiles: null,
+    uv: resolveUvTable(null),
+    materials: {},
   };
 }
 
-const inScene = (board, obj) => { let found = false; board.scene.traverse((o) => { if (o === obj) found = true; }); return found; };
+const inScene = (board, obj) => {
+  let found = false;
+  board.scene.traverse((o) => {
+    if (o === obj) found = true;
+  });
+  return found;
+};
 
 describe('BoardScene lifecycle', () => {
   test('battle device meshes survive the area / stage rebuilds of a camera flight (prep → Final Assault)', () => {
@@ -61,7 +114,9 @@ describe('BoardScene lifecycle', () => {
     h.update(null, { x: 5, y: 4, z: 0, size: 0.9, height: 0.675, alpha: 1 });
     const mesh = board.dynamic.children.at(-1);
     let disposed = 0;
-    mesh.geometry.addEventListener('dispose', () => { disposed++; });
+    mesh.geometry.addEventListener('dispose', () => {
+      disposed++;
+    });
     // the flight: union of both areas, then the boss field only; a stage swap for good measure
     assert.equal(board.setArea(unionAreas(areaFor('prep'), areaFor('boss'))), true);
     assert.equal(board.setArea(AREAS.boss), true);
@@ -82,13 +137,29 @@ describe('BoardScene lifecycle', () => {
   test('every BufferGeometry created is disposed again (stage / area rebuilds, crates, devices, destroy)', () => {
     const live = new Set();
     class CountingGeometry extends THREE.BufferGeometry {
-      constructor() { super(); live.add(this); this.addEventListener('dispose', () => live.delete(this)); }
+      constructor() {
+        super();
+        live.add(this);
+        this.addEventListener('dispose', () => live.delete(this));
+      }
     }
     const T = { ...THREE, BufferGeometry: CountingGeometry };
     const board = new BoardScene(T, fakePack(), { renderer: stubRenderer() });
-    const meshCount = () => { let n = 0; board.scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
+    const meshCount = () => {
+      let n = 0;
+      board.scene.traverse((o) => {
+        if (o.isMesh) n++;
+      });
+      return n;
+    };
     const devices = [];
-    for (const id of ['act2autochess_m01', 'act1autochess_m01', 'act2autochess_m04', 'act1autochess_m03', 'act2autochess_m01']) {
+    for (const id of [
+      'act2autochess_m01',
+      'act1autochess_m01',
+      'act2autochess_m04',
+      'act1autochess_m03',
+      'act2autochess_m01',
+    ]) {
       board.setStage(stages[id]);
       for (const area of [AREAS.boss, AREAS.unite, AREAS.normal]) board.setArea(area);
       board.setBattleRect({ r0: 9, r1: 12, c0: 0, c1: 10 });
@@ -109,7 +180,10 @@ describe('BoardScene lifecycle', () => {
     g.computeBoundingBox();
     const bb = g.boundingBox;
     const B = LIGHTING.bg;
-    assert.ok(bb.max.x - bb.min.x >= B.size * B.tiles - 1e-3 && bb.max.y - bb.min.y >= B.size * B.tiles - 1e-3, 'extended plane');
+    assert.ok(
+      bb.max.x - bb.min.x >= B.size * B.tiles - 1e-3 && bb.max.y - bb.min.y >= B.size * B.tiles - 1e-3,
+      'extended plane',
+    );
     assert.ok(Math.abs(bb.max.z - B.z) < 1e-6 && Math.abs(bb.min.z - B.z) < 1e-6, 'flat at the official depth');
     const uv = g.getAttribute('uv').array;
     assert.ok(Math.min(...uv) <= -0.99 && Math.max(...uv) >= 1.99, 'texel density kept: UVs span the mirrored copies');
@@ -117,14 +191,41 @@ describe('BoardScene lifecycle', () => {
     assert.equal(board.tex.BG.wrapT, THREE.MirroredRepeatWrapping);
     assert.equal(LIGHTING.clear, LIGHTING.fog.color, 'the void beyond the fogged plane has the fog colour');
     // every screen corner of every preset hits the plane, or lies beyond the fog (fully fogged → no edge)
-    const cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, half = (bb.max.x - bb.min.x) / 2;
+    const cx = (bb.min.x + bb.max.x) / 2,
+      cy = (bb.min.y + bb.max.y) / 2,
+      half = (bb.max.x - bb.min.x) / 2;
     const bad = [];
-    for (const [W, H] of [[1920, 1080], [2560, 1080], [3440, 1440], [1024, 768], [900, 1600], [800, 800], [390, 844], [1280, 720]]) {
-      for (const [kind, o] of [['prep', {}], ['prep', { shop: false }], ['normal', {}], ['unite', {}], ['unite', { half: true, side: 'R' }],
-        ['boss', {}], ['boss', { half: true, side: 'L' }], ['bossPrep', { side: 'R' }], ['bossPrep', {}], ['pen', {}]]) {
+    for (const [W, H] of [
+      [1920, 1080],
+      [2560, 1080],
+      [3440, 1440],
+      [1024, 768],
+      [900, 1600],
+      [800, 800],
+      [390, 844],
+      [1280, 720],
+    ]) {
+      for (const [kind, o] of [
+        ['prep', {}],
+        ['prep', { shop: false }],
+        ['normal', {}],
+        ['unite', {}],
+        ['unite', { half: true, side: 'R' }],
+        ['boss', {}],
+        ['boss', { half: true, side: 'L' }],
+        ['bossPrep', { side: 'R' }],
+        ['bossPrep', {}],
+        ['pen', {}],
+      ]) {
         const cam = presetCamera(kind, { width: W, height: H }, o);
         const P = cam.position();
-        for (const [sx, sy] of [[0, 0], [W, 0], [0, H], [W, H], [W / 2, 0]]) {
+        for (const [sx, sy] of [
+          [0, 0],
+          [W, 0],
+          [0, H],
+          [W, H],
+          [W / 2, 0],
+        ]) {
           const p = cam.unproject(sx, sy, B.z);
           const inside = !!p && Math.abs(p.x - cx) <= half && Math.abs(p.y - cy) <= half;
           const far = !!p && Math.hypot(p.x - P.x, p.y - P.y, B.z - P.z) >= LIGHTING.fog.far;
@@ -153,7 +254,11 @@ describe('BoardScene lifecycle', () => {
   });
 
   test('extendPlane grows a plane about its centre with UVs scaled about the texture centre', () => {
-    const src = { position: new Float32Array([0, 0, -8, 2, 0, -8, 2, 2, -8]), uv: new Float32Array([0, 0, 1, 0, 1, 1]), index: new Uint16Array([0, 1, 2]) };
+    const src = {
+      position: new Float32Array([0, 0, -8, 2, 0, -8, 2, 2, -8]),
+      uv: new Float32Array([0, 0, 1, 0, 1, 1]),
+      index: new Uint16Array([0, 1, 2]),
+    };
     const out = extendPlane(src, 1, 1, 3);
     assert.deepEqual([...out.position], [-2, -2, -8, 4, -2, -8, 4, 4, -8]);
     assert.deepEqual([...out.uv], [-1, -1, 2, -1, 2, 2]);
@@ -180,7 +285,21 @@ describe('render/app.js glue', () => {
     board.setStage(stages.act1autochess_m01);
     let current = board;
     const pixiBoxes = [];
-    const pixi = () => { const b = { mesh: { parent: null }, destroyed: false, updates: 0, update() { this.updates++; }, destroy() { this.destroyed = true; } }; pixiBoxes.push(b); return b; };
+    const pixi = () => {
+      const b = {
+        mesh: { parent: null },
+        destroyed: false,
+        updates: 0,
+        update() {
+          this.updates++;
+        },
+        destroy() {
+          this.destroyed = true;
+        },
+      };
+      pixiBoxes.push(b);
+      return b;
+    };
     const box = switchableBox({ board: () => current, pixi });
     const B = { x: 5, y: 10, z: 0, size: 0.9, height: 0.675, alpha: 1 };
     assert.equal(box.mesh, null, 'nothing before the first update');
@@ -209,11 +328,13 @@ describe('render/app.js glue', () => {
 
   test('fitted Final Assault prep camera (portrait) frames the right half for the right-hand player', () => {
     const vp = { width: 900, height: 1600 };
-    const L = presetCamera('bossPrep', vp, { side: 'L' }), R = presetCamera('bossPrep', vp, { side: 'R' });
+    const L = presetCamera('bossPrep', vp, { side: 'L' }),
+      R = presetCamera('bossPrep', vp, { side: 'R' });
     assert.ok(L.tx < 10 && R.tx > 10, `L ${L.tx} R ${R.tx}`);
     assert.ok(Math.abs(L.tx + R.tx - 20) < 1e-6, 'mirrored about col 10');
     // landscape keeps the official left / right boss prepare params
-    const oL = presetCamera('bossPrep', { width: 1920, height: 1080 }, { side: 'L' }), oR = presetCamera('bossPrep', { width: 1920, height: 1080 }, { side: 'R' });
+    const oL = presetCamera('bossPrep', { width: 1920, height: 1080 }, { side: 'L' }),
+      oR = presetCamera('bossPrep', { width: 1920, height: 1080 }, { side: 'R' });
     assert.ok(oL.tx < 10 && oR.tx > 10);
   });
 });
@@ -221,10 +342,18 @@ describe('render/app.js glue', () => {
 describe('asset pack gate', () => {
   test('boardArtListed: three.js is fetched only when the manifest lists the board atlas', async () => {
     const store = (groups, fail = false) => ({
-      local: async () => { if (fail) throw new Error('offline'); return { groups }; },
+      local: async () => {
+        if (fail) throw new Error('offline');
+        return { groups };
+      },
       localUrl: (g, n) => groups?.[g]?.[n]?.path || null,
     });
-    assert.equal(await boardArtListed(store({ 'map/autochess': { TX_autochessi_D: { path: '/assets/local/map/autochess/TX_autochessi_D.png' } } })), true);
+    assert.equal(
+      await boardArtListed(
+        store({ 'map/autochess': { TX_autochessi_D: { path: '/assets/local/map/autochess/TX_autochessi_D.png' } } }),
+      ),
+      true,
+    );
     assert.equal(await boardArtListed(store({ 'map/autochess': {} })), false);
     assert.equal(await boardArtListed(store(null)), false);
     assert.equal(await boardArtListed(store({}, true)), false);

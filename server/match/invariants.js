@@ -38,7 +38,9 @@ const PHASES = new Set(Object.values(PHASE));
  */
 export function collectViolations(m, { limit = 25 } = {}) {
   const out = [];
-  const fail = (msg) => { if (out.length < limit) out.push(msg); };
+  const fail = (msg) => {
+    if (out.length < limit) out.push(msg);
+  };
   const gd = m.gd;
   const held = new Map();
   const uids = new Set();
@@ -51,7 +53,8 @@ export function collectViolations(m, { limit = 25 } = {}) {
 
   if (!PHASES.has(m.phase)) fail(`unknown phase ${m.phase}`);
   if (m.teamLp != null && !(Number.isFinite(m.teamLp) && m.teamLp >= 0)) fail(`teamLp ${m.teamLp}`);
-  if (m.bossPool && !(m.bossPool.hp >= 0 && m.bossPool.hp <= m.bossPool.maxHp)) fail(`boss pool ${m.bossPool.hp}/${m.bossPool.maxHp}`);
+  if (m.bossPool && !(m.bossPool.hp >= 0 && m.bossPool.hp <= m.bossPool.maxHp))
+    fail(`boss pool ${m.bossPool.hp}/${m.bossPool.maxHp}`);
 
   for (const ps of m.players.values()) {
     const id = ps.playerId;
@@ -61,35 +64,50 @@ export function collectViolations(m, { limit = 25 } = {}) {
     if (!Number.isInteger(ps.funds) || ps.funds < 0) fail(`${id}: funds ${ps.funds}`);
     if (!Number.isInteger(ps.pendingFunds) || ps.pendingFunds < 0) fail(`${id}: pendingFunds ${ps.pendingFunds}`);
     if (!Number.isFinite(ps.lp)) fail(`${id}: lp ${ps.lp}`);
-    if (ps.alive && m.phase !== PHASE.SETTLE && ps.lp <= 0 && m.teamLp == null && m.round > 0 && ps.bandId) fail(`${id}: alive with lp ${ps.lp}`);
+    if (ps.alive && m.phase !== PHASE.SETTLE && ps.lp <= 0 && m.teamLp == null && m.round > 0 && ps.bandId)
+      fail(`${id}: alive with lp ${ps.lp}`);
     if (ps.hand.length !== gd.benchSize) fail(`${id}: hand has ${ps.hand.length} slots`);
     if (ps.temp.length < gd.tempSize) fail(`${id}: temp has fewer than ${gd.tempSize} visible slots`);
-    if (ps.temp.length > gd.tempSize && (ps.equipHand ? ps.temp.slice(gd.tempSize) : ps.temp).some((x) => x == null)) fail(`${id}: overflow queue has an unfilled slot`);
+    if (ps.temp.length > gd.tempSize && (ps.equipHand ? ps.temp.slice(gd.tempSize) : ps.temp).some((x) => x == null))
+      fail(`${id}: overflow queue has an unfilled slot`);
     // 临时整备区 = overflow only (PRTS 卫戍协议/帮助 §手牌区 "常规手牌区出现空位时自动移入", GitHub #82)
     if (ps.equipHand) {
       if (ps.hand.some((p) => p?.kind === 'item')) fail(`${id}: equipment in the character hand`);
-      if (ps.temp.slice(0, gd.tempSize).some((p) => p && (p.kind !== 'item' || ps._tempDue.has(p.uid)))) fail(`${id}: invalid equipment row`);
-      if (ps.tempPieces().some((p) => ps.handSlot(p.kind) >= 0)) fail(`${id}: a stash piece waits while its row has space`);
-    } else if (ps.temp.some(Boolean) && ps.hand.some((x) => x == null)) fail(`${id}: a temp piece waits while a hand slot is free`);
+      if (ps.temp.slice(0, gd.tempSize).some((p) => p && (p.kind !== 'item' || ps._tempDue.has(p.uid))))
+        fail(`${id}: invalid equipment row`);
+      if (ps.tempPieces().some((p) => ps.handSlot(p.kind) >= 0))
+        fail(`${id}: a stash piece waits while its row has space`);
+    } else if (ps.temp.some(Boolean) && ps.hand.some((x) => x == null))
+      fail(`${id}: a temp piece waits while a hand slot is free`);
     if (!(ps.shop.level >= 1 && ps.shop.level <= gd.maxShopLevel)) fail(`${id}: shop level ${ps.shop.level}`);
     if (!(ps.shop.upgradePrice >= 0)) fail(`${id}: upgradePrice ${ps.shop.upgradePrice}`);
-    if (!Number.isInteger(ps.shop.freeRefreshes) || ps.shop.freeRefreshes < 0) fail(`${id}: freeRefreshes ${ps.shop.freeRefreshes}`);
+    if (!Number.isInteger(ps.shop.freeRefreshes) || ps.shop.freeRefreshes < 0)
+      fail(`${id}: freeRefreshes ${ps.shop.freeRefreshes}`);
     // the official per-bond layer cap (shared/constants.js): no writer may pass it
     for (const [b, v] of Object.entries(ps.layers || {})) {
-      if (!(Number.isFinite(v) && v >= 0 && (!(BOND_LAYER_CAP > 0) || v <= BOND_LAYER_CAP))) fail(`${id}: ${b} layers ${v}`);
+      if (!(Number.isFinite(v) && v >= 0 && (!(BOND_LAYER_CAP > 0) || v <= BOND_LAYER_CAP)))
+        fail(`${id}: ${b} layers ${v}`);
     }
 
     if (!ps.alive) {
       if (ps.board.size) fail(`${id}: eliminated but keeps ${ps.board.size} board pieces`);
       if (ps.hand.some(Boolean) || ps.temp.some(Boolean)) fail(`${id}: eliminated but keeps hand/temp pieces`);
-      if (ps.shop.slots.length || ps.offers.length || ps.bounties.length) fail(`${id}: eliminated but keeps shop/offers/bounties`);
+      if (ps.shop.slots.length || ps.offers.length || ps.bounties.length)
+        fail(`${id}: eliminated but keeps shop/offers/bounties`);
       if (ps.funds || ps.pendingFunds) fail(`${id}: eliminated with funds ${ps.funds}+${ps.pendingFunds}`);
     }
     // 教鞭's personal choice (Match.offerBountyChoice): resolved before the prep ends — by its owner, the deadline or the bot
     const pc = ps.personalChoice;
     if (pc) {
-      if (!ps.alive || ps.ready || m.phase !== PHASE.PREP || pc.round !== m.round) fail(`${id}: a personal choice outside its own prep (${m.phase} R${m.round}, offered in R${pc.round})`);
-      if (!Array.isArray(pc.cards) || !pc.cards.length || pc.cards.length > 3 || new Set(pc.cards.map((c) => c && c.effectId)).size !== pc.cards.length) fail(`${id}: personal choice of ${pc.cards && pc.cards.length} cards`);
+      if (!ps.alive || ps.ready || m.phase !== PHASE.PREP || pc.round !== m.round)
+        fail(`${id}: a personal choice outside its own prep (${m.phase} R${m.round}, offered in R${pc.round})`);
+      if (
+        !Array.isArray(pc.cards) ||
+        !pc.cards.length ||
+        pc.cards.length > 3 ||
+        new Set(pc.cards.map((c) => c && c.effectId)).size !== pc.cards.length
+      )
+        fail(`${id}: personal choice of ${pc.cards && pc.cards.length} cards`);
     }
 
     // pieces
@@ -99,16 +117,27 @@ export function collectViolations(m, { limit = 25 } = {}) {
     const itemCounts = new Map();
     // A copy gained as the previous prep ended (PlayerState.acquireItem deferMerge) waits until the next prep.
     // It does not count toward "merges are immediate" until that prep's checkItemMerges consumes it.
-    const countItem = (it) => { if (it.deferMerge) return; itemCounts.set(it.id, (itemCounts.get(it.id) || 0) + 1); };
+    const countItem = (it) => {
+      if (it.deferMerge) return;
+      itemCounts.set(it.id, (itemCounts.get(it.id) || 0) + 1);
+    };
     for (const p of all) {
       note(ps, p);
       if (p.kind === 'chess') {
         const rec = pgd.chess(p.id);
-        if (!rec) { fail(`${id}: unknown chess ${p.id}`); continue; }
+        if (!rec) {
+          fail(`${id}: unknown chess ${p.id}`);
+          continue;
+        }
         if (rec.isDiy && !rec.diyFor) fail(`${id}: owns ${p.id}, a 自选 slot it has not filled`);
         const slots = morphSlotPolicy(ruleOption(m.rules, 'morphPairing'), (it) => !!pgd.item(it?.id)?.canGiveBond);
-        if (!Array.isArray(p.items) || slots.slotsUsed(p.items) > slots.slotCap(pgd.equipSlots(p.id))) fail(`${id}: ${p.id} carries ${p.items && p.items.length} items`);
-        if (ruleOption(m.rules, 'morphPairing') === 'plus' && (p.items || []).filter((it) => pgd.item(it?.id)?.canGiveBond).length > 1) fail(`${id}: ${p.id} carries multiple morphs`);
+        if (!Array.isArray(p.items) || slots.slotsUsed(p.items) > slots.slotCap(pgd.equipSlots(p.id)))
+          fail(`${id}: ${p.id} carries ${p.items && p.items.length} items`);
+        if (
+          ruleOption(m.rules, 'morphPairing') === 'plus' &&
+          (p.items || []).filter((it) => pgd.item(it?.id)?.canGiveBond).length > 1
+        )
+          fail(`${id}: ${p.id} carries multiple morphs`);
         for (const it of p.items || []) {
           note(ps, it);
           if (it.kind !== 'item' || !gd.item(it.id)) fail(`${id}: ${p.id} carries a bad item ${it.kind}:${it.id}`);
@@ -116,7 +145,8 @@ export function collectViolations(m, { limit = 25 } = {}) {
           countItem(it);
         }
         const maxCopies = rec.isGolden ? gd.goldenCopies : 1;
-        if (!Number.isInteger(p.poolCopies) || p.poolCopies < 0 || p.poolCopies > maxCopies) fail(`${id}: ${p.id} holds ${p.poolCopies} copies`);
+        if (!Number.isInteger(p.poolCopies) || p.poolCopies < 0 || p.poolCopies > maxCopies)
+          fail(`${id}: ${p.id} holds ${p.poolCopies} copies`);
         const base = gd.baseIdOf(p.id);
         const tally = rec.isDiy ? diyHeld : held;
         tally.set(base, (tally.get(base) || 0) + (p.poolCopies || 0));
@@ -139,8 +169,12 @@ export function collectViolations(m, { limit = 25 } = {}) {
     const dmap = typeof m.deployMapFor === 'function' ? m.deployMapFor(ps) : ps.deployMap();
     for (const [k, p] of ps.board) {
       const [r, c] = parseKey(k);
-      if (!(r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1)) fail(`${id}: piece outside the board at ${k}`);
-      if (p.kind === 'item') { fail(`${id}: item ${p.id} stands on the board`); continue; }
+      if (!(r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1))
+        fail(`${id}: piece outside the board at ${k}`);
+      if (p.kind === 'item') {
+        fail(`${id}: item ${p.id} stands on the board`);
+        continue;
+      }
       const rec = p.kind === 'token' ? pgd.token(p.id) : pgd.chess(p.id);
       const cls = p.kind === 'chess' ? placeClass(ps, rec) : positionClass(rec);
       if (rec && !canPlace(dmap, cls, r, c)) fail(`${id}: ${p.id} on an illegal tile ${k}`);
@@ -155,7 +189,11 @@ export function collectViolations(m, { limit = 25 } = {}) {
     if (deployed > ps.deployCap) fail(`${id}: ${deployed} chess deployed > cap ${ps.deployCap}`);
     // merges are immediate
     const copies = new Map();
-    for (const p of all) if (p.kind === 'chess' && pgd.chess(p.id) && !gd.isGolden(p.id)) { const b = gd.baseIdOf(p.id); copies.set(b, (copies.get(b) || 0) + 1); }
+    for (const p of all)
+      if (p.kind === 'chess' && pgd.chess(p.id) && !gd.isGolden(p.id)) {
+        const b = gd.baseIdOf(p.id);
+        copies.set(b, (copies.get(b) || 0) + 1);
+      }
     for (const [b, n] of copies) {
       const need = gd.mergeCount(b);
       if (need > 1 && gd.goldenIdOf(b) && n >= need) fail(`${id}: owns ${n} normal copies of ${b} (merges at ${need})`);
@@ -165,7 +203,8 @@ export function collectViolations(m, { limit = 25 } = {}) {
       if (!rec || rec.isGolden || rec.itemType !== 'EQUIP' || !rec.mergeable) continue;
       const need = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : gd.itemMergeCount;
       const gid = rec.upgradeChessId || rec.goldenId;
-      if (need > 1 && need < 100 && gid && gd.item(gid) && n >= need) fail(`${id}: owns ${n} copies of item ${itemId} (merges at ${need})`);
+      if (need > 1 && need < 100 && gid && gd.item(gid) && n >= need)
+        fail(`${id}: owns ${n} copies of item ${itemId} (merges at ${need})`);
     }
     // bonds are up to date
     try {
@@ -177,30 +216,39 @@ export function collectViolations(m, { limit = 25 } = {}) {
     // shop
     if (ps.alive) {
       const layout = ps.shop.layout;
-      if (layout && ps.shop.slots.length !== layout.chess + layout.item) fail(`${id}: ${ps.shop.slots.length} shop slots for layout ${layout.chess}+${layout.item}`);
+      if (layout && ps.shop.slots.length !== layout.chess + layout.item)
+        fail(`${id}: ${ps.shop.slots.length} shop slots for layout ${layout.chess}+${layout.item}`);
       ps.shop.slots.forEach((s, i) => {
         if (!s) return;
-        if (s.kind === 'chess' ? !gd.chess(s.id) : !gd.item(s.id)) fail(`${id}: shop slot ${i} unknown ${s.kind} ${s.id}`);
+        if (s.kind === 'chess' ? !gd.chess(s.id) : !gd.item(s.id))
+          fail(`${id}: shop slot ${i} unknown ${s.kind} ${s.id}`);
         if (!Number.isInteger(s.basePrice) || s.basePrice < 0) fail(`${id}: shop slot ${i} basePrice ${s.basePrice}`);
         if (s.kind === 'chess' && banned.has(gd.baseIdOf(s.id))) fail(`${id}: banned chess ${s.id} in the shop`);
-        if (s.kind === 'chess' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id)))) fail(`${id}: 自选 slot ${s.id} in the shop without its stock`);
+        if (s.kind === 'chess' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id))))
+          fail(`${id}: 自选 slot ${s.id} in the shop without its stock`);
       });
       for (const o of ps.offers) {
         for (const s of o.slots || []) {
           if (s.kind === 'item' ? !gd.item(s.id) : !gd.chess(s.id)) fail(`${id}: bad reward slot ${s.kind} ${s.id}`);
-          if (s.kind !== 'item' && banned.has(gd.baseIdOf(s.id)) && o.source === 'merge') fail(`${id}: banned chess ${s.id} offered as a merge reward`);
-          if (s.kind !== 'item' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id)))) fail(`${id}: 自选 slot ${s.id} offered without its stock`);
+          if (s.kind !== 'item' && banned.has(gd.baseIdOf(s.id)) && o.source === 'merge')
+            fail(`${id}: banned chess ${s.id} offered as a merge reward`);
+          if (s.kind !== 'item' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id))))
+            fail(`${id}: 自选 slot ${s.id} offered without its stock`);
         }
-        if (!o.slots || !o.slots.length || o.slots.length > 6) fail(`${id}: reward offer with ${o.slots && o.slots.length} slots`);
+        if (!o.slots || !o.slots.length || o.slots.length > 6)
+          fail(`${id}: reward offer with ${o.slots && o.slots.length} slots`);
       }
     }
     // 自选 stock accounting (player/diy.js): left + held == cap per slotted slot; a slot without stock holds nothing
     for (const [base, e] of ps.diyStock ? ps.diyStock.entries : []) {
-      if (!(Number.isInteger(e.left) && e.left <= e.cap)) fail(`${id}: 自选 stock ${base}: balance ${e.left} cap ${e.cap}`);
+      if (!(Number.isInteger(e.left) && e.left <= e.cap))
+        fail(`${id}: 自选 stock ${base}: balance ${e.left} cap ${e.cap}`);
       const h = diyHeld.get(base) || 0;
       if (e.left + h !== e.cap) fail(`${id}: 自选 stock ${base}: left ${e.left} + held ${h} != cap ${e.cap}`);
     }
-    for (const [base, n] of diyHeld) if (!(ps.diyStock && ps.diyStock.has(base)) && n !== 0) fail(`${id}: 自选 slot ${base} without stock holds ${n} copies`);
+    for (const [base, n] of diyHeld)
+      if (!(ps.diyStock && ps.diyStock.has(base)) && n !== 0)
+        fail(`${id}: 自选 slot ${base} without stock holds ${n} copies`);
   }
 
   // shared pool accounting
@@ -230,9 +278,13 @@ export function collectViolations(m, { limit = 25 } = {}) {
   // combat fields
   if (m.phase === PHASE.COMBAT) {
     // one field per alive player (+ the force-ended field of a player who quit during this combat)
-    const alive = m.order.filter((p) => p.alive || (p.left && m.fields.some((f) => f.fieldId === `n:${p.playerId}`))).map((p) => `n:${p.playerId}`).sort();
+    const alive = m.order
+      .filter((p) => p.alive || (p.left && m.fields.some((f) => f.fieldId === `n:${p.playerId}`)))
+      .map((p) => `n:${p.playerId}`)
+      .sort();
     const ids = m.fields.map((f) => f.fieldId).sort();
-    if (JSON.stringify(alive) !== JSON.stringify(ids)) fail(`combat fields ${ids.join(',')} != alive ${alive.join(',')}`);
+    if (JSON.stringify(alive) !== JSON.stringify(ids))
+      fail(`combat fields ${ids.join(',')} != alive ${alive.join(',')}`);
   }
   return out;
 }

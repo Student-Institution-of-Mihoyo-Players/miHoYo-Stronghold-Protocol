@@ -80,7 +80,8 @@ export class RehearsalScore {
     // §37.37: the layers the battle gained (its 特质 and bonds, `layerGains`) break a leak and leader-damage tie
     const gain = Object.values(pp.layerGains || {}).reduce((s, n) => s + (Number(n) || 0), 0);
     if (bossField(battle) && this.leaks < Infinity && (boss > 0 || this.boss > 0)) {
-      const value = boss * Math.max(0, 1 - leaks / FA_LEAK_SECONDS), best = this.boss * Math.max(0, 1 - this.leaks / FA_LEAK_SECONDS);
+      const value = boss * Math.max(0, 1 - leaks / FA_LEAK_SECONDS),
+        best = this.boss * Math.max(0, 1 - this.leaks / FA_LEAK_SECONDS);
       if (Math.abs(value - best) > 1e-6) {
         if (value < best) return false;
         this.score = score;
@@ -91,10 +92,11 @@ export class RehearsalScore {
         return true;
       }
     }
-    const better = leaks < this.leaks
-      || (leaks === this.leaks && boss > this.boss)
-      || (leaks === this.leaks && boss === this.boss && gain > this.gain)
-      || (leaks === this.leaks && boss === this.boss && gain === this.gain && score > this.score);
+    const better =
+      leaks < this.leaks ||
+      (leaks === this.leaks && boss > this.boss) ||
+      (leaks === this.leaks && boss === this.boss && gain > this.gain) ||
+      (leaks === this.leaks && boss === this.boss && gain === this.gain && score > this.score);
     if (!better) return false;
     this.score = score;
     this.leaks = leaks;
@@ -129,8 +131,8 @@ export class RehearsalRun {
   constructor(candidates, playerId, cap, { onError = null, stage = 0, tickBudget = 0 } = {}) {
     this.candidates = candidates;
     this.cap = cap;
-    if (!Number.isInteger(stage) || stage < 0 || stage > 8
-      || !Number.isSafeInteger(tickBudget) || tickBudget < 0) throw new RangeError('Invalid rehearsal limits');
+    if (!Number.isInteger(stage) || stage < 0 || stage > 8 || !Number.isSafeInteger(tickBudget) || tickBudget < 0)
+      throw new RangeError('Invalid rehearsal limits');
     this.stage = stage;
     this.tickBudget = tickBudget;
     this.totalTicks = 0;
@@ -162,13 +164,25 @@ export class RehearsalRun {
     // candidate that never ticks (it was already finished, it could not be built, its construction threw) cannot run
     // the whole candidate list past the caller's budget either
     let worked = false;
-    const note = () => { n++; this.totalTicks++; if (control) control.note(1); this.spent = n; };
-    while (this.index < this.candidates.length) { // loop-cap: the candidate list
+    const note = () => {
+      n++;
+      this.totalTicks++;
+      if (control) control.note(1);
+      this.spent = n;
+    };
+    while (this.index < this.candidates.length) {
+      // loop-cap: the candidate list
       // a candidate that ended mid-slice (finished, cap, or beaten at a 64-tick check that skipped the budget test):
       // check the budget before building and stepping the next one
-      if (outOfBudget && worked && outOfBudget()) { this.spent = n; return false; }
-      if (!this.current && ((this.stage && this.index >= this.stage && this.zeroComplete)
-        || (this.tickBudget && this.totalTicks >= this.tickBudget))) {
+      if (outOfBudget && worked && outOfBudget()) {
+        this.spent = n;
+        return false;
+      }
+      if (
+        !this.current &&
+        ((this.stage && this.index >= this.stage && this.zeroComplete) ||
+          (this.tickBudget && this.totalTicks >= this.tickBudget))
+      ) {
         this.stopReason = this.zeroComplete && this.index >= this.stage ? 'zero' : 'budget';
         this.candidates.fill(null, this.index);
         this.spent = n;
@@ -185,12 +199,19 @@ export class RehearsalRun {
         const battle = this.current;
         if (battle) {
           let beaten = false;
-          while (this.ticks < this.cap && !battle.finished && (!this.tickBudget || this.totalTicks < this.tickBudget)) { // loop-cap: the tick cap
+          while (this.ticks < this.cap && !battle.finished && (!this.tickBudget || this.totalTicks < this.tickBudget)) {
+            // loop-cap: the tick cap
             battle.step();
             this.ticks++;
             note();
-            if ((this.ticks & 63) === 0 && !this.score.alive(battle)) { beaten = true; break; }
-            if (outOfBudget && (n & 3) === 0 && outOfBudget()) { this.spent = n; return false; }
+            if ((this.ticks & 63) === 0 && !this.score.alive(battle)) {
+              beaten = true;
+              break;
+            }
+            if (outOfBudget && (n & 3) === 0 && outOfBudget()) {
+              this.spent = n;
+              return false;
+            }
           }
           if (!beaten) {
             const complete = battle.finished;
@@ -200,8 +221,13 @@ export class RehearsalRun {
             if (!this.stage || (complete && !result?.errors)) this.score.note(battle, this.index);
             if (complete) {
               this.completed++;
-              if (result?.reason === 'cleared' && !result.synthetic && !result.errors
-                && result.perPlayer?.[this.score.playerId] && rehearsalLeaks(battle, this.score.playerId) === 0) {
+              if (
+                result?.reason === 'cleared' &&
+                !result.synthetic &&
+                !result.errors &&
+                result.perPlayer?.[this.score.playerId] &&
+                rehearsalLeaks(battle, this.score.playerId) === 0
+              ) {
                 this.zeroComplete = true;
               }
             }

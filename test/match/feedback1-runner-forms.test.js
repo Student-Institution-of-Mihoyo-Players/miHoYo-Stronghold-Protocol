@@ -33,10 +33,26 @@ function fakeNet() {
   const handlers = new Map();
   const n = {
     sent: [],
-    on(t, fn) { if (!handlers.has(t)) handlers.set(t, new Set()); handlers.get(t).add(fn); return () => handlers.get(t).delete(fn); },
-    emit(t, msg) { for (const fn of handlers.get(t) || []) fn({ t, ...msg }); },
-    send(t, fields) { const msg = { ...fields, t }; assert.equal(validateC2S(msg), null, `invalid ${t}`); n.sent.push(msg); return true; },
-    request(t, fields) { const msg = { ...fields, t, rid: 1 }; assert.equal(validateC2S(msg), null, `invalid ${t}`); n.sent.push(msg); return Promise.resolve({ t: 'ok' }); },
+    on(t, fn) {
+      if (!handlers.has(t)) handlers.set(t, new Set());
+      handlers.get(t).add(fn);
+      return () => handlers.get(t).delete(fn);
+    },
+    emit(t, msg) {
+      for (const fn of handlers.get(t) || []) fn({ t, ...msg });
+    },
+    send(t, fields) {
+      const msg = { ...fields, t };
+      assert.equal(validateC2S(msg), null, `invalid ${t}`);
+      n.sent.push(msg);
+      return true;
+    },
+    request(t, fields) {
+      const msg = { ...fields, t, rid: 1 };
+      assert.equal(validateC2S(msg), null, `invalid ${t}`);
+      n.sent.push(msg);
+      return Promise.resolve({ t: 'ok' });
+    },
   };
   return n;
 }
@@ -46,15 +62,28 @@ function rig({ hidden = false } = {}) {
   const frames = [];
   const intervals = [];
   const docListeners = [];
-  const doc = { hidden, addEventListener(type, fn) { if (type === 'visibilitychange') docListeners.push(fn); } };
+  const doc = {
+    hidden,
+    addEventListener(type, fn) {
+      if (type === 'visibilitychange') docListeners.push(fn);
+    },
+  };
   const net = fakeNet();
   const store = createStore(initialState);
   const runner = createBattleRunner({
-    net, store, doc,
+    net,
+    store,
+    doc,
     now: () => t,
-    raf: (fn) => { frames.push(fn); return frames.length; },
+    raf: (fn) => {
+      frames.push(fn);
+      return frames.length;
+    },
     caf: () => {},
-    setInterval: (fn) => { intervals.push(fn); return intervals.length; },
+    setInterval: (fn) => {
+      intervals.push(fn);
+      return intervals.length;
+    },
     clearInterval: () => {},
     loadSim: async () => ({ spec: specMod, ds: DS }),
     logger: { error() {}, warn() {}, info() {}, debug() {} },
@@ -62,32 +91,73 @@ function rig({ hidden = false } = {}) {
   const feed = { evs: [], fields: [], snaps: 0 };
   runner.on('ev', (e) => feed.evs.push(e));
   runner.on('field', (f) => feed.fields.push(f));
-  runner.on('snap', () => { feed.snaps++; });
+  runner.on('snap', () => {
+    feed.snaps++;
+  });
   return {
-    runner, net, doc, feed,
+    runner,
+    net,
+    doc,
+    feed,
     /** advance the clock by `ms` in animation frames of `step` ms (pump intervals while hidden) */
     advance(ms, step = 1000 / 60) {
       const end = t + ms;
       while (t < end) {
         t = Math.min(end, t + step);
-        if (doc.hidden) { for (const fn of intervals) fn(); continue; }
+        if (doc.hidden) {
+          for (const fn of intervals) fn();
+          continue;
+        }
         const q = frames.splice(0);
         for (const fn of q) fn(t);
       }
     },
-    show() { doc.hidden = false; for (const fn of docListeners) fn(); },
-    async settle() { for (let i = 0; i < 50; i++) { await new Promise((res) => setImmediate(res)); const q = frames.splice(0); for (const fn of q) fn(t); } },
+    show() {
+      doc.hidden = false;
+      for (const fn of docListeners) fn();
+    },
+    async settle() {
+      for (let i = 0; i < 50; i++) {
+        await new Promise((res) => setImmediate(res));
+        const q = frames.splice(0);
+        for (const fn of q) fn(t);
+      }
+    },
   };
 }
 
 /** 战场#01: 百炼嘉维尔 blocks the lower lane on (9,8); one 转译基底·α walks it (9,10) → (9,2) — blocked, it turns 幽灵. */
 const start = (authoritative = false) => ({
-  battleId: 'fb1.runner', fieldId: 'n:P1', kind: 'normal', speed: 2, elapsed: 0, authoritative, watch: !authoritative,
+  battleId: 'fb1.runner',
+  fieldId: 'n:P1',
+  kind: 'normal',
+  speed: 2,
+  elapsed: 0,
+  authoritative,
+  watch: !authoritative,
   spec: specMod.buildBattleSpec({
-    battleId: 'fb1.runner', fieldId: 'n:P1', kind: 'normal', seed: 5, modeId: 'mode_multi_hard', round: 3, stageId: 'act2autochess_m01', timeLimit: 400,
-    players: [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId: 'chess_char_4_23_b', row: 9, col: 8, dir: 'RIGHT' }], bonds: {}, playerEffects: [] }],
+    battleId: 'fb1.runner',
+    fieldId: 'n:P1',
+    kind: 'normal',
+    seed: 5,
+    modeId: 'mode_multi_hard',
+    round: 3,
+    stageId: 'act2autochess_m01',
+    timeLimit: 400,
+    players: [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 1, kind: 'chess', chessId: 'chess_char_4_23_b', row: 9, col: 8, dir: 'RIGHT' }],
+        bonds: {},
+        playerEffects: [],
+      },
+    ],
     spawns: [{ time: 0, enemyKey: TR, routeIndex: 0, count: 1, mods: { hpMul: 1, atkMul: 0.01 } }],
-    routes: [{ motion: 'WALK', start: [9, 10], end: [9, 2], checkpoints: [] }], flags: {},
+    routes: [{ motion: 'WALK', start: [9, 10], end: [9, 2], checkpoints: [] }],
+    flags: {},
   }),
 });
 
@@ -95,19 +165,28 @@ const all = (feed) => feed.evs.flatMap((x) => x.ev);
 const formsOf = (list, id) => list.filter((x) => fxForm(x) !== undefined && x[4].id === id).map(fxForm);
 const trOf = (e) => e.battle.units.find((u) => u.defId === TR);
 
-test('fxForm / keepsState: a setForm fx (any fx kind with a `form`) is state; a barrier \'phase\', hit sparks and damage numbers are not', () => {
-  assert.equal(fxForm(['fx', 'phase', 1, 2, { id: 3, kind: 'translator_youling', form: 'translator_youling', dur: 2 }]), 'translator_youling');
+test("fxForm / keepsState: a setForm fx (any fx kind with a `form`) is state; a barrier 'phase', hit sparks and damage numbers are not", () => {
+  assert.equal(
+    fxForm(['fx', 'phase', 1, 2, { id: 3, kind: 'translator_youling', form: 'translator_youling', dur: 2 }]),
+    'translator_youling',
+  );
   assert.equal(fxForm(['fx', 'ember', 1, 2, { id: 3, hits: 5, dur: 11, form: 'husk' }]), 'husk');
   assert.equal(fxForm(['fx', 'revive', 1, 2, { id: 3, form: null }]), null, 'null = back to the base clip set');
-  assert.equal(fxForm(['fx', 'phase', 1, 2, { id: 3, kind: 'artsBarrier', value: 300 }]), undefined, 'a barrier phase is no form');
+  assert.equal(
+    fxForm(['fx', 'phase', 1, 2, { id: 3, kind: 'artsBarrier', value: 300 }]),
+    undefined,
+    'a barrier phase is no form',
+  );
   assert.equal(fxForm(['fx', 'ember', 1, 2, { form: 'husk' }]), undefined, 'no unit');
   assert.equal(fxForm(['dmg', 3, 100]), undefined);
   assert.ok(keepsState(['fx', 'revive', 1, 2, { id: 3, form: 'revived' }]));
   assert.ok(keepsState(['spawn', { id: 3 }]) && keepsState(['die', 3, 'killed']));
-  assert.ok(!keepsState(['fx', 'explode', 1, 2, { r: 1 }]) && !keepsState(['atk', 1, 3]) && !keepsState(['dmg', 3, 100]));
+  assert.ok(
+    !keepsState(['fx', 'explode', 1, 2, { r: 1 }]) && !keepsState(['atk', 1, 3]) && !keepsState(['dmg', 3, 100]),
+  );
 });
 
-test('the smooth feed carries 转译基底·α\'s form fx (blocked ⇒ 幽灵)', async () => {
+test("the smooth feed carries 转译基底·α's form fx (blocked ⇒ 幽灵)", async () => {
   const r = rig();
   r.net.emit('b.start', start());
   await r.settle();
@@ -131,12 +210,19 @@ test('janky frames (0.7 s each: every frame a catch-up) keep the form fx — hit
   assert.equal(tr?.form, 'translator_youling');
   assert.ok(r.runner.stats().catchups > 5, `catch-up frames (${r.runner.stats().catchups})`);
   const list = all(r.feed);
-  assert.deepEqual(formsOf(list, tr.id), ['translator_youling'], 'the view learns the 幽灵 form (it used to keep the A model)');
+  assert.deepEqual(
+    formsOf(list, tr.id),
+    ['translator_youling'],
+    'the view learns the 幽灵 form (it used to keep the A model)',
+  );
   assert.ok(!list.some((x) => x[0] === 'atk' || x[0] === 'dmg'), 'catch-up frames still drop the decoration');
   const spawnAt = list.findIndex((x) => x[0] === 'spawn' && x[1].id === tr.id);
   const formAt = list.findIndex((x) => fxForm(x) !== undefined && x[4].id === tr.id);
   const dieAt = list.findIndex((x) => x[0] === 'die' && x[1] === tr.id);
-  assert.ok(spawnAt >= 0 && formAt > spawnAt && (dieAt < 0 || dieAt > formAt), `in order: spawn ${spawnAt}, form ${formAt}, die ${dieAt}`);
+  assert.ok(
+    spawnAt >= 0 && formAt > spawnAt && (dieAt < 0 || dieAt > formAt),
+    `in order: spawn ${spawnAt}, form ${formAt}, die ${dieAt}`,
+  );
   r.runner.dispose();
 });
 
@@ -154,23 +240,41 @@ test('a hidden tab across the change: nothing rendered meanwhile, the first fram
   assert.ok(e.held.length > 0 && e.held.every(keepsState), 'the battle on screen holds its state-bearing events');
   r.show();
   r.advance(1000 / 60);
-  const first = all(r.feed);   // nothing was rendered while hidden: the first frame back
-  assert.ok(first.some((x) => x[0] === 'spawn' && x[1].id === tr.id), 'the translator\'s spawn (it used to come back as an unknown view)');
+  const first = all(r.feed); // nothing was rendered while hidden: the first frame back
+  assert.ok(
+    first.some((x) => x[0] === 'spawn' && x[1].id === tr.id),
+    "the translator's spawn (it used to come back as an unknown view)",
+  );
   assert.deepEqual(formsOf(first, tr.id), ['translator_youling'], 'and its form');
   // each held tuple keeps the game time it was drained at (batches of EV_SLICE ticks), not the first frame's
   const spawnMsg = r.feed.evs.find((m) => m.ev.some((x) => x[0] === 'spawn' && x[1].id === tr.id));
   const formMsg = r.feed.evs.find((m) => formsOf(m.ev, tr.id).length);
   const frameGt = r.feed.evs[r.feed.evs.length - 1].gt;
-  assert.ok(spawnMsg.gt < formMsg.gt && formMsg.gt < frameGt - 1.5, `stamps: spawn ${spawnMsg.gt}, form ${formMsg.gt}, frame ${frameGt}`);
-  assert.ok(r.feed.evs.every((m, i) => i === 0 || m.gt >= r.feed.evs[i - 1].gt), 'in game-time order');
+  assert.ok(
+    spawnMsg.gt < formMsg.gt && formMsg.gt < frameGt - 1.5,
+    `stamps: spawn ${spawnMsg.gt}, form ${formMsg.gt}, frame ${frameGt}`,
+  );
+  assert.ok(
+    r.feed.evs.every((m, i) => i === 0 || m.gt >= r.feed.evs[i - 1].gt),
+    'in game-time order',
+  );
   assert.equal(e.held.length, 0);
   assert.equal(r.feed.fields.length, 1, 'no re-entry needed');
   r.runner.dispose();
 });
 
-test('compactHeld: a long hidden fight\'s status / skill toggles shrink to the last per unit, everything else stays in order', () => {
-  const list = [['spawn', { id: 1 }], ['status', 1, 'stun', 1], ['skill', 2, 1], ['status', 1, 'stun', 0], ['fx', 'phase', 0, 0, { id: 1, form: 'husk' }],
-    ['status', 1, 'cold', 1], ['skill', 2, 0], ['die', 1, 'killed'], ['status', 1, 'stun', 1]];
+test("compactHeld: a long hidden fight's status / skill toggles shrink to the last per unit, everything else stays in order", () => {
+  const list = [
+    ['spawn', { id: 1 }],
+    ['status', 1, 'stun', 1],
+    ['skill', 2, 1],
+    ['status', 1, 'stun', 0],
+    ['fx', 'phase', 0, 0, { id: 1, form: 'husk' }],
+    ['status', 1, 'cold', 1],
+    ['skill', 2, 0],
+    ['die', 1, 'killed'],
+    ['status', 1, 'stun', 1],
+  ];
   assert.deepEqual(compactHeld(list), [list[0], list[4], list[5], list[6], list[7], list[8]]);
 });
 
@@ -188,7 +292,11 @@ test('a hidden-tab backlog of status toggles beyond HELD_MAX is compacted: no re
   r.advance(1000 / 60);
   assert.equal(r.feed.fields.length, 1, 'no re-entry');
   const first = all(r.feed);
-  assert.deepEqual(first.filter((x) => x[0] === 'status' && x[2] === 'stun'), [['status', tr.id, 'stun', 1]], 'the last toggle only');
+  assert.deepEqual(
+    first.filter((x) => x[0] === 'status' && x[2] === 'stun'),
+    [['status', tr.id, 'stun', 1]],
+    'the last toggle only',
+  );
   assert.deepEqual(formsOf(first, tr.id), ['translator_youling'], 'the form fx kept');
   r.runner.dispose();
 });
@@ -205,8 +313,14 @@ test('the own battle ends while the tab is hidden: showing it delivers the backl
   r.show();
   const list = all(r.feed);
   const tr = trOf(e) || { id: list.find((x) => x[0] === 'spawn' && x[1].defId === TR)?.[1].id };
-  assert.ok(list.some((x) => x[0] === 'spawn' && x[1].id === tr.id), 'the spawn');
-  assert.ok(list.some((x) => (x[0] === 'die' && x[1] === tr.id) || (x[0] === 'leak' && x[1] === tr.id)), 'and its end');
+  assert.ok(
+    list.some((x) => x[0] === 'spawn' && x[1].id === tr.id),
+    'the spawn',
+  );
+  assert.ok(
+    list.some((x) => (x[0] === 'die' && x[1] === tr.id) || (x[0] === 'leak' && x[1] === tr.id)),
+    'and its end',
+  );
   assert.ok(r.feed.snaps > snaps, 'a last snapshot');
   assert.equal(e.held.length, 0);
   r.runner.dispose();
@@ -220,7 +334,12 @@ test('a hidden-tab backlog still beyond HELD_MAX after compaction: the first fra
   for (let i = 0; i < 12 && trOf(e)?.form == null; i++) r.advance(1000, 250);
   const tr = trOf(e);
   assert.ok(tr?.form, 'changing');
-  e.held.push(...Array.from({ length: HELD_MAX }, (_, i) => ['spawn', { id: 100000 + i }]), ['status', tr.id, 'stun', 1]);
+  e.held.push(...Array.from({ length: HELD_MAX }, (_, i) => ['spawn', { id: 100000 + i }]), [
+    'status',
+    tr.id,
+    'stun',
+    1,
+  ]);
   r.advance(500, 250);
   assert.ok(e.stale && e.held.length === 0, 'overflow: dropped, marked stale');
   r.show();
@@ -230,14 +349,20 @@ test('a hidden-tab backlog still beyond HELD_MAX after compaction: the first fra
   assert.equal(meta.units.find((u) => u.id === tr.id)?.form, 'translator_youling', 'the field meta carries the form');
   assert.equal(e.stale, false);
   r.advance(1000 / 60);
-  assert.ok(!r.feed.evs.some((x) => x.ev.some((y) => y[0] === 'status' && y[2] === 'stun')), 'the dropped backlog never arrives');
+  assert.ok(
+    !r.feed.evs.some((x) => x.ev.some((y) => y[0] === 'status' && y[2] === 'stun')),
+    'the dropped backlog never arrives',
+  );
   r.runner.dispose();
 });
 
 test('screens/game.js buffers the form fx with the state-bearing events it replays when a field is entered late', () => {
   const src = readFileSync(path.join(ROOT, 'public/js/screens/game.js'), 'utf8');
   const early = readFileSync(path.join(ROOT, 'public/js/screens/game/early.js'), 'utf8');
-  assert.match(early, /const keepEarly = \(e\) => Array\.isArray\(e\) && \(STATE_EV\.has\(e\[0\]\) \|\| fxForm\(e\) !== undefined\);/);
+  assert.match(
+    early,
+    /const keepEarly = \(e\) => Array\.isArray\(e\) && \(STATE_EV\.has\(e\[0\]\) \|\| fxForm\(e\) !== undefined\);/,
+  );
   assert.match(src, /for \(const e of msg\.ev\) if \(keepEarly\(e\)\) buf\.push\(e\);/);
   // a new m.field for the field on screen buffers its frames until the enter effect re-enters it (enterBattle resets)
   assert.match(src, /if \(msg\.fieldId === lastFieldRef\.current\) \{?\s*reentryRef\.current = msg\.fieldId;/);
@@ -256,9 +381,9 @@ test('entering a field late: the view replays every buffered state event, the so
   assert.match(src, /audio\.handleBattleEvents\(audioEarly\(early\)\);/, 'the sound gets audioEarly of it');
   assert.ok(!/audio\.handleBattleEvents\(early\)/.test(src), 'never the whole list');
   const stream = [
-    ['atk', 1, 2, 'none'],                 // stale cosmetics: dropped by keepEarly
+    ['atk', 1, 2, 'none'], // stale cosmetics: dropped by keepEarly
     ['dmg', 2, 40, 'phys'],
-    ['skill', 1, 1],                       // a deploy-tick cast, ahead of its unit's spawn
+    ['skill', 1, 1], // a deploy-tick cast, ahead of its unit's spawn
     ['spawn', { id: 1, side: 'ally', kind: 'op', spine: 'char_a', skillIndex: 2 }],
     ['spawn', { id: 2, side: 'enemy', kind: 'enemy', spine: 'enemy_x' }],
     ['deploy', 1],
@@ -267,17 +392,39 @@ test('entering a field late: the view replays every buffered state event, the so
     ['die', 2, 'killed'],
   ];
   const early = stream.filter(keepEarly);
-  assert.deepEqual(early.map((e) => e[0]), ['skill', 'spawn', 'spawn', 'deploy', 'skill', 'fx', 'die'], 'the pre-entry buffer keeps every state-bearing kind');
-  assert.deepEqual(audioEarly(early).map((e) => e[0]), ['spawn', 'spawn'], 'the sound is told who is on the field, nothing else');
+  assert.deepEqual(
+    early.map((e) => e[0]),
+    ['skill', 'spawn', 'spawn', 'deploy', 'skill', 'fx', 'die'],
+    'the pre-entry buffer keeps every state-bearing kind',
+  );
+  assert.deepEqual(
+    audioEarly(early).map((e) => e[0]),
+    ['spawn', 'spawn'],
+    'the sound is told who is on the field, nothing else',
+  );
   assert.deepEqual(audioEarly(null), [], 'no buffer, nothing');
   // through a real AudioManager: the replay makes no sound at all (no old death, deploy line or cast) but tracks the units,
   // so the first live cast after entering sounds
-  const vm = { audio: { sfx: { ui: {}, battle: {}, units: { char_a: { skill: '/s/a_skill.mp3', born: '/s/a_born.mp3' }, enemy_x: { die: '/s/x_die.mp3' } } }, voice: {} } };
+  const vm = {
+    audio: {
+      sfx: {
+        ui: {},
+        battle: {},
+        units: { char_a: { skill: '/s/a_skill.mp3', born: '/s/a_born.mp3' }, enemy_x: { die: '/s/x_die.mp3' } },
+      },
+      voice: {},
+    },
+  };
   const a = new AudioManager({ win: null, getManifest: () => vm });
   a.ctx = {};
   const played = [];
-  a._play = (url) => { played.push(url); };
-  a.voice = () => { played.push('voice'); return true; };
+  a._play = (url) => {
+    played.push(url);
+  };
+  a.voice = () => {
+    played.push('voice');
+    return true;
+  };
   a.setFieldUnits([]);
   a.handleBattleEvents(audioEarly(early));
   assert.deepEqual(played, [], 'the replay is silent');
@@ -288,7 +435,9 @@ test('entering a field late: the view replays every buffered state event, the so
   const b = new AudioManager({ win: null, getManifest: () => vm });
   b.ctx = {};
   const heard = [];
-  b._play = (url) => { heard.push(url); };
+  b._play = (url) => {
+    heard.push(url);
+  };
   b.voice = () => true;
   b.setFieldUnits([]);
   b.handleBattleEvents(early);
@@ -304,7 +453,7 @@ function viewRig({ hidden = false } = {}) {
   const r = rig({ hidden });
   const interp = new SnapshotBuffer({ delay: 0.034, rate: 2 });
   const handled = [];
-  const late = new Map();   // like render/app.js processEvents: state events handed out > 1.5 game s late → how late
+  const late = new Map(); // like render/app.js processEvents: state events handed out > 1.5 game s late → how late
   let clock = 0;
   r.runner.on('field', () => interp.reset());
   r.runner.on('snap', (x) => interp.push(x, clock));
@@ -356,7 +505,11 @@ test('runner → render engine: a watched replica hidden 20 s across the change 
   const id = all(r.feed).find((x) => x[0] === 'spawn' && x[1].defId === TR)?.[1].id;
   assert.ok(id != null, 'the translator was announced');
   assert.ok(r.runner.stats().catchups > 0, 'caught up on return');
-  assert.deepEqual(formsOf(r.handled, id), ['translator_youling'], `the view learnt the form (sim: ${trOf(e)?.form ?? 'gone'})`);
+  assert.deepEqual(
+    formsOf(r.handled, id),
+    ['translator_youling'],
+    `the view learnt the form (sim: ${trOf(e)?.form ?? 'gone'})`,
+  );
   r.runner.dispose();
 });
 
@@ -364,7 +517,10 @@ test('runner → render engine: a watched replica hidden 20 s across the change 
 // so the render engine saw a form fx as on time and replayed its 2 s change clip seconds after the change (a 转译基底·α
 // walking along in A_Die_C). Each batch now keeps its own game time (EV_SLICE ticks): the fx is handed out as late as it
 // is, and render/app.js skips a change clip that would already have ended.
-const formLate = (r, id) => { const x = r.handled.find((ev) => fxForm(ev) !== undefined && ev[4].id === id); return x ? r.late.get(x) ?? 0 : null; };
+const formLate = (r, id) => {
+  const x = r.handled.find((ev) => fxForm(ev) !== undefined && ev[4].id === id);
+  return x ? (r.late.get(x) ?? 0) : null;
+};
 
 test('runner → render engine: the own battle hidden 20 s across the change — the form fx comes out as late as it is (the 2 s change clip is not replayed)', async () => {
   const r = viewRig();
@@ -372,7 +528,9 @@ test('runner → render engine: the own battle hidden 20 s across the change —
   await r.settle();
   const e = r.runner._entries.get('fb1.runner');
   let changedAt = null;
-  e.battle.on('tick', () => { if (changedAt == null && trOf(e)?.form != null) changedAt = e.battle.time; });
+  e.battle.on('tick', () => {
+    if (changedAt == null && trOf(e)?.form != null) changedAt = e.battle.time;
+  });
   r.advance(300);
   r.doc.hidden = true;
   r.advance(20000, 250);
@@ -382,9 +540,15 @@ test('runner → render engine: the own battle hidden 20 s across the change —
   const tr = trOf(e);
   const id = tr?.id ?? all(r.feed).find((x) => x[0] === 'spawn' && x[1].defId === TR)?.[1].id;
   const formMsg = r.feed.evs.find((m) => formsOf(m.ev, id).length);
-  assert.ok(formMsg && formMsg.gt >= changedAt - 1e-9 && formMsg.gt <= changedAt + EV_SLICE / 30 + 1e-9, `stamped at the change (${formMsg?.gt} vs ${changedAt})`);
+  assert.ok(
+    formMsg && formMsg.gt >= changedAt - 1e-9 && formMsg.gt <= changedAt + EV_SLICE / 30 + 1e-9,
+    `stamped at the change (${formMsg?.gt} vs ${changedAt})`,
+  );
   const late = formLate(r, id);
-  assert.ok(late != null && late > 10, `handed out ${late?.toFixed(1)} game s late — render/app.js skips the change clip`);
+  assert.ok(
+    late != null && late > 10,
+    `handed out ${late?.toFixed(1)} game s late — render/app.js skips the change clip`,
+  );
   r.runner.dispose();
 });
 
@@ -403,6 +567,9 @@ test('runner → render engine: catch-up frames of 8 game s (a replica shown 20 
   const sameFrame = r.feed.evs.filter((m) => m.gt > formMsg.gt);
   assert.ok(sameFrame.length && sameFrame[0].gt - formMsg.gt < 8, 'later batches of the catch-up carry later stamps');
   const late = formLate(r, id);
-  assert.ok(late != null && late > 2, `the fx is handed out ${late?.toFixed(1)} game s late (was 0: the frame's stamp)`);
+  assert.ok(
+    late != null && late > 2,
+    `the fx is handed out ${late?.toFixed(1)} game s late (was 0: the frame's stamp)`,
+  );
   r.runner.dispose();
 });

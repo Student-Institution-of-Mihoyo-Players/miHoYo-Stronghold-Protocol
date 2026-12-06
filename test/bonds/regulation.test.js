@@ -57,7 +57,9 @@ function bond(count, layers = 0, tier = null) {
 }
 function piece(id, bonds, o = {}) {
   const rec = chessRec({
-    id, bonds, golden: !!o.golden,
+    id,
+    bonds,
+    golden: !!o.golden,
     position: o.position,
     profession: o.profession ?? 'WARRIOR',
     skill: o.skill === undefined ? { spCost: 100, duration: 10, skillType: 'MANUAL', initSp: 0 } : o.skill,
@@ -65,7 +67,9 @@ function piece(id, bonds, o = {}) {
     stats: { atk: 500, def: o.def ?? 0, maxHp: o.hp ?? 2000, bat: o.bat ?? 100, res: 0, ...(o.stats || {}) },
   });
   return {
-    rec, bench: !!o.bench, ownerId: o.ownerId ?? 'p1',
+    rec,
+    bench: !!o.bench,
+    ownerId: o.ownerId ?? 'p1',
     place: { chessId: id, row: o.row ?? 10, col: o.col ?? 4, items: o.items, uid: o.uid },
   };
 }
@@ -83,7 +87,9 @@ function fight(t, spec) {
     bondsTable = { ...base.bonds, [id]: { ...base.bonds[id], effectId: spec.effectId } };
   }
   const data = {
-    ...base, bonds: bondsTable, chess,
+    ...base,
+    bonds: bondsTable,
+    chess,
     enemies: {
       ...base.enemies,
       reg_tank: enemyRec({ key: 'reg_tank', hp: 1e7, def: 0, res: 0, atk: 0, speed: 0 }),
@@ -91,11 +97,16 @@ function fight(t, spec) {
   };
   setGameData(data);
   t.after(() => setGameData(null));
-  const players = spec.players ?? [{
-    playerId: 'p1', seat: 0, side: 'L', colOffset: 0,
-    bonds: spec.bonds,
-    contentInfo: spec.contentInfo,
-  }];
+  const players = spec.players ?? [
+    {
+      playerId: 'p1',
+      seat: 0,
+      side: 'L',
+      colOffset: 0,
+      bonds: spec.bonds,
+      contentInfo: spec.contentInfo,
+    },
+  ];
   const unitsByOwner = new Map(players.map((p) => [p.playerId, []]));
   let nextUid = 1;
   for (const p of pieces) {
@@ -136,8 +147,14 @@ function living(h, id) {
   return h.b.allyUnits.filter((u) => u.alive && !u.removed && (u.defId === id || u.def?.baseId === id));
 }
 function lethaniaSummons(h, ownerId = null) {
-  return h.b.allyUnits.filter((u) => u.alive && !u.removed && u.kind === 'token'
-    && (u.defId === NOTE || u.defId === CHORUS) && (!ownerId || u.ownerId === ownerId));
+  return h.b.allyUnits.filter(
+    (u) =>
+      u.alive &&
+      !u.removed &&
+      u.kind === 'token' &&
+      (u.defId === NOTE || u.defId === CHORUS) &&
+      (!ownerId || u.ownerId === ownerId),
+  );
 }
 function assertLethaniaRuntime(h) {
   assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
@@ -150,7 +167,8 @@ function assertLethaniaRuntime(h) {
     } else if (u.side === 'ally' && u.alive && u.deployed && !u.hidden) {
       assert.equal(h.b.unitAt(u.tileR, u.tileC), u, `${u.defId} keeps its ordinary deployment occupancy`);
     }
-    if (u.side === 'enemy' && u.blockedBy) assert.ok(u.blockedBy.blocking.includes(u), `${u.defId} block link is consistent`);
+    if (u.side === 'enemy' && u.blockedBy)
+      assert.ok(u.blockedBy.blocking.includes(u), `${u.defId} block link is consistent`);
   }
 }
 
@@ -158,15 +176,25 @@ function addonHandlers() {
   const handlers = {};
   registerAddonMeta({
     global() {},
-    bond(id, h) { handlers[id] = h; },
-    get(id) { return handlers[id] ?? null; },
+    bond(id, h) {
+      handlers[id] = h;
+    },
+    get(id) {
+      return handlers[id] ?? null;
+    },
   });
   return handlers;
 }
 
 describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
   test('five reused ids dispatch by effectId; 拉特兰 is not in the season', () => {
-    assert.deepEqual([...EFFECT_KEYED_BONDS].sort(), ['kazimierzShip', 'kjeragShip', 'sargonShip', 'siracusaShip', 'yanShip']);
+    assert.deepEqual([...EFFECT_KEYED_BONDS].sort(), [
+      'kazimierzShip',
+      'kjeragShip',
+      'sargonShip',
+      'siracusaShip',
+      'yanShip',
+    ]);
     assert.equal(v3().bonds.lateranoShip, undefined);
     assert.equal(Object.keys(v3().bonds).length, 26);
   });
@@ -193,11 +221,25 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
   test('contentInfo.handPieces lists chess only, with bonds and position', () => {
     const handlers = {};
-    registerSupportMeta({ global(id, h) { handlers[id] = h; }, bond() {} });
+    registerSupportMeta({
+      global(id, h) {
+        handlers[id] = h;
+      },
+      bond() {},
+    });
     const input = {};
     const ctx = {
-      hand: () => [{ kind: 'chess', id: 'a', uid: 1 }, { kind: 'item', id: 'x' }, { kind: 'chess', id: 'b', uid: 2 }],
-      roundStats: () => ({}), teammates: () => [], bandId: () => null, shopLevel: () => 1, funds: () => 0, round: 1,
+      hand: () => [
+        { kind: 'chess', id: 'a', uid: 1 },
+        { kind: 'item', id: 'x' },
+        { kind: 'chess', id: 'b', uid: 2 },
+      ],
+      roundStats: () => ({}),
+      teammates: () => [],
+      bandId: () => null,
+      shopLevel: () => 1,
+      funds: () => 0,
+      round: 1,
       chessRecord: (id) => ({ position: id === 'a' ? 'melee' : 'RANGED', bonds: [] }),
       pieceBonds: (uid) => (uid === 1 ? ['kazimierzShip'] : ['egirShip']),
     };
@@ -220,9 +262,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
         data: data ?? v3(),
         layers: () => layers,
         counter: (k) => counters[k] || 0,
-        setCounter: (k, v) => { counters[k] = v; },
+        setCounter: (k, v) => {
+          counters[k] = v;
+        },
         rollItem: () => 'ice_item',
-        grantItem: (id) => { granted.push(id); return true; },
+        grantItem: (id) => {
+          granted.push(id);
+          return true;
+        },
         toast: (m) => toasts.push(m),
       });
       return { n, granted, counters, toasts };
@@ -250,7 +297,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.equal(enemy.ep_break_recover_speed_base, 0.4);
     const low = fight(t, {
       bonds: { yanShip: bond(3, 0, 1) },
-      pieces: [piece('reg_yan', ['yanShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_yan', ['yanShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     low.step();
     const m = low.unit('reg_yan');
@@ -262,7 +316,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const h = fight(t, {
       bonds: { yanShip: bond(6, 0) },
-      pieces: [piece('reg_yan6', ['yanShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_yan6', ['yanShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     h.step();
     assert.equal(yanyou(h), 0);
@@ -281,7 +342,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
   test('炎 swapped back to bondeffect_yan spawns 炎佑 at 6', (t) => {
     const h = fight(t, {
-      bondId: 'yanShip', effectId: 'bondeffect_yan',
+      bondId: 'yanShip',
+      effectId: 'bondeffect_yan',
       bonds: { yanShip: bond(6, 0) },
       pieces: [piece('reg_yan_old', ['yanShip'])],
     });
@@ -296,7 +358,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.equal(main.base_time, 5);
     const slow = fight(t, {
       bonds: { sargonShip: bond(6, 0) },
-      pieces: [piece('reg_sar', ['sargonShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_sar', ['sargonShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     slow.step();
     const e = tank(slow, [9, 4]);
@@ -315,7 +384,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const mag = fight(t, {
       bonds: { sargonShip: bond(6, 0) },
-      pieces: [piece('reg_sar_m', ['sargonShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_sar_m', ['sargonShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     const em = tank(mag, [9, 4]);
     mag.step(); // the opening swing lands on the first tick; bat 100 holds the next one
@@ -325,7 +401,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const mag2 = fight(t, {
       bonds: { sargonShip: bond(6, 0) },
-      pieces: [piece('reg_sar_2', ['sargonShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_sar_2', ['sargonShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     const e2 = tank(mag2, [9, 4]);
     mag2.step();
@@ -339,9 +422,17 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
   test('萨尔贡 swapped to bondeffect_sargon keeps the 盟约 ASPD buff and no tile slow', (t) => {
     const old = effectParams('bondeffect_sargon', 'act1autochess_bond_eff_sargon');
     const h = fight(t, {
-      bondId: 'sargonShip', effectId: 'bondeffect_sargon',
+      bondId: 'sargonShip',
+      effectId: 'bondeffect_sargon',
       bonds: { sargonShip: bond(6, 0) },
-      pieces: [piece('reg_sar_old', ['sargonShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_sar_old', ['sargonShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     h.step();
     const e = tank(h, [9, 4]);
@@ -361,7 +452,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       bonds: { kjeragShip: bond(6, 0) },
       timeLimit: 40,
-      pieces: [piece('reg_kj', ['kjeragShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_kj', ['kjeragShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     h.step();
     const g = h.b.allyUnits.find((u) => u.defId === GIANT && u.alive);
@@ -389,7 +487,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const storm = effectParams('bondeffect_kjerag', 'act1autochess_bond_eff_kjerag');
     assert.equal(storm['bond_eff_kjerag[storm].interval'], 25);
     const h = fight(t, {
-      bondId: 'kjeragShip', effectId: 'bondeffect_kjerag',
+      bondId: 'kjeragShip',
+      effectId: 'bondeffect_kjerag',
       bonds: { kjeragShip: bond(6, 0) },
       timeLimit: 40,
       pieces: [piece('reg_kj_old', ['kjeragShip'])],
@@ -432,7 +531,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const b = tank(h, [9, 9]);
     h.b.applyStatus(a, 'stun', { duration: 5, source: null });
     h.b.applyStatus(a, 'cold', { duration: 5, source: null });
-    const ha = a.hp, hb = b.hp;
+    const ha = a.hp,
+      hb = b.hp;
     h.run(1.1);
     close(ha - a.hp, 800, 'pulse hits the afflicted enemy');
     close(hb - b.hp, 800, 'pulse hits a neighbour inside 1.1');
@@ -442,7 +542,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
       const s = fight(t, {
         seed,
         bonds: { siracusaShip: bond(6, 0) },
-        pieces: [piece('reg_sir_r', ['siracusaShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+        pieces: [
+          piece('reg_sir_r', ['siracusaShip'], {
+            rangeGrid: [
+              [0, 0],
+              [-1, 0],
+            ],
+          }),
+        ],
       });
       s.step();
       const m = s.unit('reg_sir_r');
@@ -455,7 +562,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
   test('叙拉古 swapped to bondeffect_siracusa deploys in stealth and has no abnormal pulse', (t) => {
     const h = fight(t, {
-      bondId: 'siracusaShip', effectId: 'bondeffect_siracusa',
+      bondId: 'siracusaShip',
+      effectId: 'bondeffect_siracusa',
       bonds: { siracusaShip: bond(6, 0) },
       pieces: [piece('reg_sir_old', ['siracusaShip'])],
     });
@@ -477,7 +585,15 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const bench = piece('reg_kz_bench', ['kazimierzShip'], { bench: true });
     const h = fight(t, {
       bonds: { kazimierzShip: bond(6, 0) },
-      pieces: [piece('reg_kz', ['kazimierzShip'], { rangeGrid: [[0, 0], [-1, 0]] }), bench],
+      pieces: [
+        piece('reg_kz', ['kazimierzShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+        bench,
+      ],
       contentInfo: { handPieces: [{ slot: 3, id: 'reg_kz_bench', bonds: ['kazimierzShip'], position: 'MELEE' }] },
     });
     h.step();
@@ -514,7 +630,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
   test('卡西米尔 swapped to bondeffect_kazimierz has no bench switch', (t) => {
     const bench = piece('reg_kz_old_b', ['kazimierzShip'], { bench: true });
     const h = fight(t, {
-      bondId: 'kazimierzShip', effectId: 'bondeffect_kazimierz',
+      bondId: 'kazimierzShip',
+      effectId: 'bondeffect_kazimierz',
       bonds: { kazimierzShip: bond(6, 0) },
       pieces: [piece('reg_kz_old', ['kazimierzShip']), bench],
       contentInfo: { handPieces: [{ slot: 1, id: 'reg_kz_old_b', bonds: ['kazimierzShip'], position: 'MELEE' }] },
@@ -536,7 +653,15 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.ok(hasBattleEffect(item), 'a battle-effect equip');
     const h = fight(t, {
       bonds: { victoriaShip: bond(6, 0) },
-      pieces: [piece('reg_vic', ['victoriaShip'], { items: [item.id], rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_vic', ['victoriaShip'], {
+          items: [item.id],
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     h.step();
     const u = h.unit('reg_vic');
@@ -547,7 +672,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     close(hp - e.hp, 125, 'victoria dealt');
 
     const h2 = fight(t, {
-      bondId: 'victoriaShip', effectId: 'bondeffect_victoria_2',
+      bondId: 'victoriaShip',
+      effectId: 'bondeffect_victoria_2',
       bonds: { victoriaShip: bond(6, 0) },
       pieces: [
         piece('reg_vic2', ['victoriaShip'], { items: [item.id] }),
@@ -562,7 +688,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     h2.b.dealDamage({ source: a, target: e2, amount: 100, type: 'phys' });
     close(hp2 - e2.hp, 125, 'victoria_2 dealt');
     assert.ok(a.skill.activate('test', { free: true }));
-    assert.ok(itemGrants(h2.b, h2.unit('reg_vic_n')).some((g) => g.lent), 'shared equip');
+    assert.ok(
+      itemGrants(h2.b, h2.unit('reg_vic_n')).some((g) => g.lent),
+      'shared equip',
+    );
   });
 
   test('阿戈尔 redeploys at 6 and stays down at 5; 阿戈尔_2 switches from the bench instead', (t) => {
@@ -587,7 +716,8 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const bench = piece('reg_eg_b', ['egirShip'], { bench: true, position: 'RANGED', profession: 'SNIPER' });
     const h2 = fight(t, {
-      bondId: 'egirShip', effectId: 'bondeffect_egir_2',
+      bondId: 'egirShip',
+      effectId: 'bondeffect_egir_2',
       bonds: { egirShip: bond(6, 0) },
       pieces: [piece('reg_eg2', ['egirShip']), bench],
       contentInfo: { handPieces: [{ slot: 1, id: 'reg_eg_b', bonds: ['egirShip'], position: 'RANGED' }] },
@@ -635,7 +765,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     h6.step();
     const m = h6.unit('reg_ur6');
     const e = tank(h6, [9, 8]);
-    h6.b.on('tick', () => { m.blocking = [e]; });
+    h6.b.on('tick', () => {
+      m.blocking = [e];
+    });
     const before = e.hp;
     h6.run(1.1);
     close(before - e.hp, 0.5 * m.s.atk, 'block arts');
@@ -719,9 +851,20 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.ok(note, 'a non-Lethania damage source still triggers the enemy-death summon');
     assert.equal(note.defId, NOTE, 'three members summon a note, never a chorus');
     assert.equal(note.ownerId, 'p1', 'the bond owner owns the summon');
-    assert.deepEqual([note.x, note.y], [Math.round(e.x), Math.round(e.y)], 'the note spawns at the killed enemy\'s tile center');
-    const spawn = h.eventsOf('spawn').map(([, info]) => info).find((info) => info.defId === NOTE);
-    assert.deepEqual([spawn.x, spawn.y], [Math.round(e.x), Math.round(e.y)], 'the first-frame spawn event reports the death tile center');
+    assert.deepEqual(
+      [note.x, note.y],
+      [Math.round(e.x), Math.round(e.y)],
+      "the note spawns at the killed enemy's tile center",
+    );
+    const spawn = h
+      .eventsOf('spawn')
+      .map(([, info]) => info)
+      .find((info) => info.defId === NOTE);
+    assert.deepEqual(
+      [spawn.x, spawn.y],
+      [Math.round(e.x), Math.round(e.y)],
+      'the first-frame spawn event reports the death tile center',
+    );
     close(note.s.maxHp, 2350, 'note hp');
     h.run(1.1);
     close(note.hp, 2350 - 235, 'note bleed');
@@ -773,7 +916,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       stage,
       bonds: { lethaniaShip: bond(3, 0) },
-      pieces: [piece('reg_le_exact_road_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } })],
+      pieces: [
+        piece('reg_le_exact_road_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } }),
+      ],
     });
     h.step();
     const e = tank(h, [10.23, 9.27]);
@@ -782,7 +927,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const [note] = lethaniaSummons(h);
     assert.ok(note, 'enemy death on the floor road creates a note');
     assert.deepEqual([note.x, note.y], deathCenter, 'the summoned note uses the road tile center');
-    const spawn = h.eventsOf('spawn').map(([, info]) => info).find((info) => info.defId === NOTE);
+    const spawn = h
+      .eventsOf('spawn')
+      .map(([, info]) => info)
+      .find((info) => info.defId === NOTE);
     assert.ok(spawn, 'the summon emits its first spawn event');
     close(spawn.x, deathCenter[0], 'spawn event tile-center x');
     close(spawn.y, deathCenter[1], 'spawn event tile-center y');
@@ -807,7 +955,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const notes = lethaniaSummons(h, 'p1');
     assert.equal(notes.length, 2, 'both deaths create a live token over the operator tile');
     assert.ok(notes.every((note) => note.defId === NOTE));
-    assert.ok(notes.every((note) => note.x === 5 && note.y === 12), 'both notes use the exact death tile center');
+    assert.ok(
+      notes.every((note) => note.x === 5 && note.y === 12),
+      'both notes use the exact death tile center',
+    );
     assert.equal(h.b.unitAt(12, 5), occupant, 'the mobile tokens do not claim or replace deployment occupancy');
     h.b.dealDamage({ source: null, target: notes[0], amount: 1e9, type: 'true' });
     assert.equal(notes[0].alive, false);
@@ -820,7 +971,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       stage,
       bonds: { lethaniaShip: bond(3, 0) },
-      pieces: [piece('reg_le_birth_priority_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } })],
+      pieces: [
+        piece('reg_le_birth_priority_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } }),
+      ],
     });
     h.step();
     const local = tank(h, [12, 8.2]);
@@ -833,13 +986,21 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.ok(note);
     note.profile.priority = 'farthest';
     assert.deepEqual([note.x, note.y], [8, 12], 'a note spawns at the death tile center');
-    assert.deepEqual(acquireTargets(h.b, note, note.profile), [local],
-      'the initial local mode excludes the farther global candidate even under farthest priority');
+    assert.deepEqual(
+      acquireTargets(h.b, note, note.profile),
+      [local],
+      'the initial local mode excludes the farther global candidate even under farthest priority',
+    );
 
     const hits = [];
-    h.b.on('hit', (c) => { if (c.source === note && (c.target === local || c.target === global)) hits.push(c.target); });
+    h.b.on('hit', (c) => {
+      if (c.source === note && (c.target === local || c.target === global)) hits.push(c.target);
+    });
     const attacked = h.runUntil(() => hits.length > 0, 3);
-    assert.ok(attacked, `note attacks a candidate; position=${JSON.stringify([note.x, note.y])}, errors=${JSON.stringify(h.b.errors)}`);
+    assert.ok(
+      attacked,
+      `note attacks a candidate; position=${JSON.stringify([note.x, note.y])}, errors=${JSON.stringify(h.b.errors)}`,
+    );
     assert.equal(hits[0], local, 'the local birth-tile enemy wins over the farther global target');
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
   });
@@ -868,23 +1029,46 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     note.profile.priority = 'farthest';
     assert.deepEqual([note.x, note.y], [8, 12]);
     assert.equal(available.blockedBy, note, 'the note takes the nearest legal unblocked target on its birth tile');
-    assert.equal(alreadyBlocked.blockedBy, blocker, 'the note does not steal the target already blocked by an operator');
+    assert.equal(
+      alreadyBlocked.blockedBy,
+      blocker,
+      'the note does not steal the target already blocked by an operator',
+    );
     assert.equal(note.blocking.length, 1, 'the note has no free block capacity after its birth allocation');
 
     const hits = [];
-    h.b.on('hit', (c) => { if (c.source === note && [available, alreadyBlocked, global].includes(c.target)) hits.push(c.target); });
-    assert.deepEqual(acquireTargets(h.b, note, note.profile), [available], 'the allocated local target is the first local attack');
-    assert.ok(h.runUntil(() => hits.length >= 1, 3), 'the note hits its allocated birth-tile target');
+    h.b.on('hit', (c) => {
+      if (c.source === note && [available, alreadyBlocked, global].includes(c.target)) hits.push(c.target);
+    });
+    assert.deepEqual(
+      acquireTargets(h.b, note, note.profile),
+      [available],
+      'the allocated local target is the first local attack',
+    );
+    assert.ok(
+      h.runUntil(() => hits.length >= 1, 3),
+      'the note hits its allocated birth-tile target',
+    );
     assert.equal(hits[0], available);
 
     available.s.flags.untargetable = true;
-    assert.equal(note.blocking.length, 1, 'an unselectable held target still fills the note\'s block capacity');
-    assert.deepEqual(acquireTargets(h.b, note, note.profile), [alreadyBlocked],
-      'with no available block slot, the remaining valid birth-tile target stays selectable');
-    assert.ok(h.runUntil(() => hits.length >= 2, 3), 'the note still attacks a birth-tile target blocked by an operator');
+    assert.equal(note.blocking.length, 1, "an unselectable held target still fills the note's block capacity");
+    assert.deepEqual(
+      acquireTargets(h.b, note, note.profile),
+      [alreadyBlocked],
+      'with no available block slot, the remaining valid birth-tile target stays selectable',
+    );
+    assert.ok(
+      h.runUntil(() => hits.length >= 2, 3),
+      'the note still attacks a birth-tile target blocked by an operator',
+    );
     assert.equal(hits[1], alreadyBlocked, 'the note attacks the local target without taking its block link');
     assert.equal(alreadyBlocked.blockedBy, blocker);
-    assert.equal(hits.includes(global), false, 'the higher-priority global target remains unselected while local candidates exist');
+    assert.equal(
+      hits.includes(global),
+      false,
+      'the higher-priority global target remains unselected while local candidates exist',
+    );
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
     assertLethaniaRuntime(h);
   });
@@ -894,7 +1078,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       stage,
       bonds: { lethaniaShip: bond(3, 0) },
-      pieces: [piece('reg_le_birth_exit_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } })],
+      pieces: [
+        piece('reg_le_birth_exit_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } }),
+      ],
     });
     h.step();
     const local = tank(h, [12, 8.2]);
@@ -906,22 +1092,44 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.ok(note);
     note.profile.priority = 'farthest';
     const hits = [];
-    h.b.on('hit', (c) => { if (c.source === note && [local, global].includes(c.target)) hits.push(c.target); });
-    assert.deepEqual(acquireTargets(h.b, note, note.profile), [local], 'the local set is active at the note\'s birth');
-    assert.ok(h.runUntil(() => hits.length >= 1, 3), 'the note attacks its birth-tile target first');
+    h.b.on('hit', (c) => {
+      if (c.source === note && [local, global].includes(c.target)) hits.push(c.target);
+    });
+    assert.deepEqual(acquireTargets(h.b, note, note.profile), [local], "the local set is active at the note's birth");
+    assert.ok(
+      h.runUntil(() => hits.length >= 1, 3),
+      'the note attacks its birth-tile target first',
+    );
     assert.equal(hits[0], local);
 
-    assert.equal(h.b.displace(local, { x: 1, y: 0 }, 1.2), 1.2, 'the local target is moved outside the note\'s attack radius');
+    assert.equal(
+      h.b.displace(local, { x: 1, y: 0 }, 1.2),
+      1.2,
+      "the local target is moved outside the note's attack radius",
+    );
     assert.ok(Math.hypot(local.x - note.x, local.y - note.y) > note.profile.attackRangeRadius + 0.1);
-    assert.deepEqual(acquireTargets(h.b, note, note.profile), [global], 'after the birth-tile set empties, normal global selection resumes');
-    assert.ok(h.runUntil(() => hits.length >= 2, 3), 'the note attacks the global candidate after local range is empty');
+    assert.deepEqual(
+      acquireTargets(h.b, note, note.profile),
+      [global],
+      'after the birth-tile set empties, normal global selection resumes',
+    );
+    assert.ok(
+      h.runUntil(() => hits.length >= 2, 3),
+      'the note attacks the global candidate after local range is empty',
+    );
     assert.equal(hits[1], global);
 
     const lateLocal = tank(h, [12, 8.2]);
     lateLocal.s.flags.unblockable = true;
-    assert.deepEqual(acquireTargets(h.b, note, note.profile), [global],
-      'a new local enemy after exit does not reactivate birth-tile priority');
-    assert.ok(h.runUntil(() => hits.length >= 3, 3), 'the note continues attacking the global target after a late local spawn');
+    assert.deepEqual(
+      acquireTargets(h.b, note, note.profile),
+      [global],
+      'a new local enemy after exit does not reactivate birth-tile priority',
+    );
+    assert.ok(
+      h.runUntil(() => hits.length >= 3, 3),
+      'the note continues attacking the global target after a late local spawn',
+    );
     assert.equal(hits[2], global);
     assert.equal(hits.includes(lateLocal), false);
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
@@ -933,7 +1141,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const noteBattle = fight(t, {
       stage,
       bonds: { lethaniaShip: bond(3, 0) },
-      pieces: [piece('reg_le_birth_radius_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } })],
+      pieces: [
+        piece('reg_le_birth_radius_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } }),
+      ],
     });
     noteBattle.step();
     const corner = tank(noteBattle, [12.49, 8.49]);
@@ -946,10 +1156,15 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     note.profile.priority = 'farthest';
     assert.deepEqual([note.x, note.y], [8, 12]);
     assert.ok(Math.hypot(corner.x - note.x, corner.y - note.y) > note.profile.attackRangeRadius + 0.1);
-    assert.deepEqual(acquireTargets(noteBattle.b, note, note.profile), [global],
-      'no valid birth-tile candidate means ordinary global selection applies');
+    assert.deepEqual(
+      acquireTargets(noteBattle.b, note, note.profile),
+      [global],
+      'no valid birth-tile candidate means ordinary global selection applies',
+    );
     const noteHits = [];
-    noteBattle.b.on('hit', (c) => { if (c.source === note && [corner, global].includes(c.target)) noteHits.push(c.target); });
+    noteBattle.b.on('hit', (c) => {
+      if (c.source === note && [corner, global].includes(c.target)) noteHits.push(c.target);
+    });
     assert.ok(noteBattle.runUntil(() => noteHits.length > 0, 3));
     assert.equal(noteHits[0], global, 'the out-of-radius same-tile enemy is not forced as a target');
     assert.equal(corner.blockedBy, null);
@@ -958,7 +1173,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const chorusBattle = fight(t, {
       stage,
       bonds: { lethaniaShip: bond(6, 700) },
-      pieces: [piece('reg_le_birth_chorus_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } })],
+      pieces: [
+        piece('reg_le_birth_chorus_member', ['lethaniaShip'], { row: 12, col: 4, skill: null, stats: { atk: 0 } }),
+      ],
     });
     chorusBattle.step();
     const chorusLocal = tank(chorusBattle, [12, 8.2]);
@@ -972,10 +1189,15 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.equal(chorus.defId, CHORUS, 'the controlled six-member roll creates a chorus');
     chorus.profile.priority = 'farthest';
     assert.deepEqual([chorus.x, chorus.y], [8, 12]);
-    assert.deepEqual(acquireTargets(chorusBattle.b, chorus, chorus.profile), [chorusGlobal],
-      'chorus uses global priority even when an attackable enemy occupies its birth tile');
+    assert.deepEqual(
+      acquireTargets(chorusBattle.b, chorus, chorus.profile),
+      [chorusGlobal],
+      'chorus uses global priority even when an attackable enemy occupies its birth tile',
+    );
     const chorusHits = [];
-    chorusBattle.b.on('hit', (c) => { if (c.source === chorus && [chorusLocal, chorusGlobal].includes(c.target)) chorusHits.push(c.target); });
+    chorusBattle.b.on('hit', (c) => {
+      if (c.source === chorus && [chorusLocal, chorusGlobal].includes(c.target)) chorusHits.push(c.target);
+    });
     assert.ok(chorusBattle.runUntil(() => chorusHits.length > 0, 3));
     assert.equal(chorusHits[0], chorusGlobal, 'chorus hits the higher-priority global candidate');
     assert.equal(chorusBattle.b.errorCount, 0, JSON.stringify(chorusBattle.b.errors));
@@ -1005,40 +1227,81 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const target = tank(h, [12, 5.35]);
     h.b._checkBlock(target);
     assert.equal(target.blockedBy, blocker, 'the operator owns the enemy block link before either summon engages');
-    const hits = new Map([[note, []], [chorus, []]]);
-    h.b.on('hit', (c) => { if (hits.has(c.source) && c.target === target) hits.get(c.source).push(c.dmg.type); });
+    const hits = new Map([
+      [note, []],
+      [chorus, []],
+    ]);
+    h.b.on('hit', (c) => {
+      if (hits.has(c.source) && c.target === target) hits.get(c.source).push(c.dmg.type);
+    });
     const attacked = h.runUntil(() => [...hits.values()].every((types) => types.length > 0), 9);
-    assert.ok(attacked, `both summons must hit through the occupied lane: ${JSON.stringify({
-      note: { pos: [note.x, note.y], tile: [note.tileR, note.tileC], blocking: note.blocking.length,
-        atkCd: note.atkCd, lastAttackAt: note.lastAttackAt, profile: note.profile?.attack, noAttack: note.profile?.noAttack },
-      chorus: { pos: [chorus.x, chorus.y], tile: [chorus.tileR, chorus.tileC], blocking: chorus.blocking.length,
-        atkCd: chorus.atkCd, lastAttackAt: chorus.lastAttackAt, profile: chorus.profile?.attack, noAttack: chorus.profile?.noAttack },
-      target: { pos: [target.x, target.y], blockedBy: target.blockedBy?.defId },
-      time: h.b.time, errors: h.b.errors,
-    })}`);
+    assert.ok(
+      attacked,
+      `both summons must hit through the occupied lane: ${JSON.stringify({
+        note: {
+          pos: [note.x, note.y],
+          tile: [note.tileR, note.tileC],
+          blocking: note.blocking.length,
+          atkCd: note.atkCd,
+          lastAttackAt: note.lastAttackAt,
+          profile: note.profile?.attack,
+          noAttack: note.profile?.noAttack,
+        },
+        chorus: {
+          pos: [chorus.x, chorus.y],
+          tile: [chorus.tileR, chorus.tileC],
+          blocking: chorus.blocking.length,
+          atkCd: chorus.atkCd,
+          lastAttackAt: chorus.lastAttackAt,
+          profile: chorus.profile?.attack,
+          noAttack: chorus.profile?.noAttack,
+        },
+        target: { pos: [target.x, target.y], blockedBy: target.blockedBy?.defId },
+        time: h.b.time,
+        errors: h.b.errors,
+      })}`,
+    );
     assert.ok(hits.get(note).includes('arts'), `note hit types: ${hits.get(note).join(', ')}`);
     assert.ok(hits.get(chorus).includes('arts'), `chorus hit types: ${hits.get(chorus).join(', ')}`);
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
   });
 
   test('莱塔尼亚: both summon kinds spawn at death tile centers on every active normal regulation stage', (t) => {
-    const stages = Object.values(v3().stages).filter((stage) => stage.active
-      && stage.modes?.includes('mode_multi_normal') && /^act3autochess_m\d+$/.test(stage.id)).sort((a, b) => a.id.localeCompare(b.id));
-    assert.ok(stages.length >= 8, `active normal regulation stages found: ${stages.map((stage) => stage.id).join(', ')}`);
+    const stages = Object.values(v3().stages)
+      .filter(
+        (stage) => stage.active && stage.modes?.includes('mode_multi_normal') && /^act3autochess_m\d+$/.test(stage.id),
+      )
+      .sort((a, b) => a.id.localeCompare(b.id));
+    assert.ok(
+      stages.length >= 8,
+      `active normal regulation stages found: ${stages.map((stage) => stage.id).join(', ')}`,
+    );
     for (const stage of stages) {
       let road = null;
-      for (let r = 9; r <= 12 && !road; r++) for (let c = 2; c <= 10; c++) {
-        const tile = stage.tiles[stage.rows[r]?.[c]];
-        if (tile?.tileKey === 'tile_floor' && tile.groundPassable && tile.buildable === 'NONE') { road = [r, c]; break; }
-      }
+      for (let r = 9; r <= 12 && !road; r++)
+        for (let c = 2; c <= 10; c++) {
+          const tile = stage.tiles[stage.rows[r]?.[c]];
+          if (tile?.tileKey === 'tile_floor' && tile.groundPassable && tile.buildable === 'NONE') {
+            road = [r, c];
+            break;
+          }
+        }
       assert.ok(road, `${stage.id} has a non-deployable ground floor in the normal battle area`);
-      const ownerPos = stage.deployTiles?.normal?.melee?.find(([r, c]) => r >= 9 && r <= 12 && c >= 2 && c <= 10
-        && !(r === road[0] && c === road[1]));
+      const ownerPos = stage.deployTiles?.normal?.melee?.find(
+        ([r, c]) => r >= 9 && r <= 12 && c >= 2 && c <= 10 && !(r === road[0] && c === road[1]),
+      );
       assert.ok(ownerPos, `${stage.id} has a normal deploy tile for the bond member`);
       const h = fight(t, {
         stage,
         bonds: { lethaniaShip: bond(6, 0) },
-        pieces: [piece(`reg_le_stage_${stage.id}`, ['lethaniaShip'], { row: ownerPos[0], col: ownerPos[1], skill: null, stats: { atk: 0 } })],
+        pieces: [
+          piece(`reg_le_stage_${stage.id}`, ['lethaniaShip'], {
+            row: ownerPos[0],
+            col: ownerPos[1],
+            skill: null,
+            stats: { atk: 0 },
+          }),
+        ],
       });
       h.step();
       const deathPos = [road[1] + 0.23, road[0] + 0.27];
@@ -1046,11 +1309,24 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
       h.b.rng = () => rolls.shift() ?? 0.99;
       for (let i = 0; i < 2; i++) h.b.kill(tank(h, [deathPos[1], deathPos[0]]), null);
       const summons = lethaniaSummons(h, 'p1');
-      assert.deepEqual(summons.map((u) => u.defId).sort(), [NOTE, CHORUS].sort(), `${stage.id}: one note and one chorus`);
-      assert.ok(summons.every((u) => u.x === road[1] && u.y === road[0]), `${stage.id}: both units spawn at the death tile center`);
-      const spawns = h.eventsOf('spawn').map(([, info]) => info).filter((info) => info.defId === NOTE || info.defId === CHORUS);
+      assert.deepEqual(
+        summons.map((u) => u.defId).sort(),
+        [NOTE, CHORUS].sort(),
+        `${stage.id}: one note and one chorus`,
+      );
+      assert.ok(
+        summons.every((u) => u.x === road[1] && u.y === road[0]),
+        `${stage.id}: both units spawn at the death tile center`,
+      );
+      const spawns = h
+        .eventsOf('spawn')
+        .map(([, info]) => info)
+        .filter((info) => info.defId === NOTE || info.defId === CHORUS);
       assert.equal(spawns.length, 2, `${stage.id}: both summons publish first-frame spawn events`);
-      assert.ok(spawns.every((info) => info.x === road[1] && info.y === road[0]), `${stage.id}: spawn events report the death tile center`);
+      assert.ok(
+        spawns.every((info) => info.x === road[1] && info.y === road[0]),
+        `${stage.id}: spawn events report the death tile center`,
+      );
       assert.equal(h.b.unitAt(ownerPos[0], ownerPos[1]), h.unit(`reg_le_stage_${stage.id}`));
       assertLethaniaRuntime(h);
     }
@@ -1076,14 +1352,22 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
       h.b.kill(tank(h, [deathPos[1], deathPos[0]]), null);
       const summons = lethaniaSummons(h, 'p1');
       assert.equal(summons.length, Math.min(i, 20), `alive token cap after death ${i}`);
-      assert.ok(summons.every((u) => u.defId === NOTE), 'controlled rolls create notes');
-      assert.ok(summons.every((u) => u.x === 5 && u.y === 12), 'every summon stacks at the death tile center');
+      assert.ok(
+        summons.every((u) => u.defId === NOTE),
+        'controlled rolls create notes',
+      );
+      assert.ok(
+        summons.every((u) => u.x === 5 && u.y === 12),
+        'every summon stacks at the death tile center',
+      );
       assert.equal(h.b.unitAt(12, 5), occupant, 'overlapping summons never reserve the operator tile');
     }
     const targets = [];
     for (let i = 0; i < 24; i++) targets.push(tank(h, [[12, 11, 10][i % 3], [8.2, 8.35, 8.5, 8.65][i % 4]]));
     const sources = new Set();
-    h.b.on('hit', (c) => { if (c.source?.defId === NOTE && targets.includes(c.target) && c.dmg.type === 'arts') sources.add(c.source.id); });
+    h.b.on('hit', (c) => {
+      if (c.source?.defId === NOTE && targets.includes(c.target) && c.dmg.type === 'arts') sources.add(c.source.id);
+    });
     h.run(9);
     const summons = lethaniaSummons(h, 'p1');
     assert.equal(summons.length, 20, 'all twenty remain alive during the sustained run');
@@ -1098,7 +1382,12 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const stage = v3().stages.act3autochess_m01;
     const officialPath = stage.groundPaths['12,10->9,2'];
     assert.ok(officialPath.length > 1, 'the fixture has a real stage route for contrasting the gate location');
-    const route = { motion: 'WALK', start: officialPath[0], end: officialPath[officialPath.length - 1], checkpoints: [] };
+    const route = {
+      motion: 'WALK',
+      start: officialPath[0],
+      end: officialPath[officialPath.length - 1],
+      checkpoints: [],
+    };
     const noteDeath = [8.27, 11.23];
     const chorusDeath = [7.23, 12.27];
     const h = fight(t, {
@@ -1124,8 +1413,16 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const spawnInfos = h.eventsOf('spawn').map(([, info]) => info);
     const noteEvent = spawnInfos.find((info) => info.defId === NOTE);
     const chorusEvent = spawnInfos.find((info) => info.defId === CHORUS);
-    assert.deepEqual([noteEvent.x, noteEvent.y], noteDeathCenter, 'note first-frame spawn event reports its death tile center');
-    assert.deepEqual([chorusEvent.x, chorusEvent.y], chorusDeathCenter, 'chorus first-frame spawn event reports its death tile center');
+    assert.deepEqual(
+      [noteEvent.x, noteEvent.y],
+      noteDeathCenter,
+      'note first-frame spawn event reports its death tile center',
+    );
+    assert.deepEqual(
+      [chorusEvent.x, chorusEvent.y],
+      chorusDeathCenter,
+      'chorus first-frame spawn event reports its death tile center',
+    );
 
     h.b.applyStatus(note, 'stun', { duration: 20, source: null, force: true });
     h.b.addBuff(chorus, { key: 'test:lethaniaEmptyNoMove', duration: 20, flags: { noMove: true } });
@@ -1133,45 +1430,91 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.equal(h.enemies().length, 0, 'the last live enemy is dead before the empty-field tick');
     const noteCenter = [note.tileC, note.tileR];
     const chorusCenter = [chorus.tileC, chorus.tileR];
-    assert.notDeepEqual(noteCenter, chorusCenter, 'the two tokens occupy different tiles at the empty-field transition');
+    assert.notDeepEqual(
+      noteCenter,
+      chorusCenter,
+      'the two tokens occupy different tiles at the empty-field transition',
+    );
     assert.ok(!h.b.grid.specialTiles('start').some(([r, c]) => r === noteCenter[1] && c === noteCenter[0]));
     assert.ok(!h.b.grid.specialTiles('start').some(([r, c]) => r === chorusCenter[1] && c === chorusCenter[0]));
-    const frozen = [[note.x, note.y], [chorus.x, chorus.y]];
+    const frozen = [
+      [note.x, note.y],
+      [chorus.x, chorus.y],
+    ];
     h.step();
-    assert.deepEqual([note.x, note.y], frozen[0], 'stun does not let note move while the empty-field destination is captured');
-    assert.deepEqual([chorus.x, chorus.y], frozen[1], 'noMove does not let chorus move while the empty-field destination is captured');
+    assert.deepEqual(
+      [note.x, note.y],
+      frozen[0],
+      'stun does not let note move while the empty-field destination is captured',
+    );
+    assert.deepEqual(
+      [chorus.x, chorus.y],
+      frozen[1],
+      'noMove does not let chorus move while the empty-field destination is captured',
+    );
 
     h.b.removeStatus(note, 'stun');
     h.b.removeBuff(chorus, 'test:lethaniaEmptyNoMove');
     h.run(3);
     const distanceTo = (u, rc) => Math.hypot(u.x - rc[0], u.y - rc[1]);
-    assert.ok(distanceTo(note, noteCenter) < 0.05,
-      `note returns to its own tile center ${JSON.stringify(noteCenter)}; actual=${JSON.stringify([note.x, note.y])}`);
-    assert.ok(distanceTo(chorus, chorusCenter) < 0.05,
-      `chorus returns to its own tile center ${JSON.stringify(chorusCenter)}; actual=${JSON.stringify([chorus.x, chorus.y])}`);
-    assert.notDeepEqual([note.x, note.y], [chorus.x, chorus.y], 'each unit holds a different center instead of one shared point');
-    const held = [[note.x, note.y], [chorus.x, chorus.y]];
+    assert.ok(
+      distanceTo(note, noteCenter) < 0.05,
+      `note returns to its own tile center ${JSON.stringify(noteCenter)}; actual=${JSON.stringify([note.x, note.y])}`,
+    );
+    assert.ok(
+      distanceTo(chorus, chorusCenter) < 0.05,
+      `chorus returns to its own tile center ${JSON.stringify(chorusCenter)}; actual=${JSON.stringify([chorus.x, chorus.y])}`,
+    );
+    assert.notDeepEqual(
+      [note.x, note.y],
+      [chorus.x, chorus.y],
+      'each unit holds a different center instead of one shared point',
+    );
+    const held = [
+      [note.x, note.y],
+      [chorus.x, chorus.y],
+    ];
     h.run(0.5);
     assert.deepEqual([note.x, note.y], held[0], 'note remains at its stored center in the empty field');
     assert.deepEqual([chorus.x, chorus.y], held[1], 'chorus remains at its stored center in the empty field');
 
-    const hits = new Map([[note, 0], [chorus, 0]]);
+    const hits = new Map([
+      [note, 0],
+      [chorus, 0],
+    ]);
     const target = tank(h, [12.2, 8.2]);
-    h.b.on('hit', (c) => { if (hits.has(c.source) && c.target === target && c.dmg.type === 'arts') hits.set(c.source, hits.get(c.source) + 1); });
+    h.b.on('hit', (c) => {
+      if (hits.has(c.source) && c.target === target && c.dmg.type === 'arts')
+        hits.set(c.source, hits.get(c.source) + 1);
+    });
     const engaged = h.runUntil(() => [...hits.values()].every((n) => n > 0), 5);
-    assert.ok(engaged, `both summons retarget and hit the new enemy; pos=${JSON.stringify([[note.x, note.y], [chorus.x, chorus.y]])}, time=${h.b.time}`);
+    assert.ok(
+      engaged,
+      `both summons retarget and hit the new enemy; pos=${JSON.stringify([
+        [note.x, note.y],
+        [chorus.x, chorus.y],
+      ])}, time=${h.b.time}`,
+    );
 
     const previousNoteCenter = [...noteCenter];
     h.b.kill(target, null);
     assert.equal(h.enemies().length, 0, 'killing the new target starts another empty-field interval');
     const nextNoteCenter = [note.tileC, note.tileR];
     const nextChorusCenter = [chorus.tileC, chorus.tileR];
-    assert.notDeepEqual(nextNoteCenter, previousNoteCenter, 'note captures the tile it reached during the new enemy engagement');
+    assert.notDeepEqual(
+      nextNoteCenter,
+      previousNoteCenter,
+      'note captures the tile it reached during the new enemy engagement',
+    );
     h.run(2);
-    assert.ok(distanceTo(note, nextNoteCenter) < 0.05,
-      `after the second empty transition note returns to ${JSON.stringify(nextNoteCenter)}; actual=${JSON.stringify([note.x, note.y])}`);
-    assert.ok(distanceTo(chorus, nextChorusCenter) < 0.05,
-      `after the second empty transition chorus returns to ${JSON.stringify(nextChorusCenter)}; actual=${JSON.stringify([chorus.x, chorus.y])}`);
+    assert.ok(
+      distanceTo(note, nextNoteCenter) < 0.05,
+      `after the second empty transition note returns to ${JSON.stringify(nextNoteCenter)}; actual=${JSON.stringify([note.x, note.y])}`,
+    );
+    assert.ok(
+      distanceTo(chorus, nextChorusCenter) < 0.05,
+      `after the second empty transition chorus returns to ${JSON.stringify(nextChorusCenter)}; actual=${JSON.stringify([chorus.x, chorus.y])}`,
+    );
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
     assertLethaniaRuntime(h);
   });
@@ -1192,11 +1535,31 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
         const summons = lethaniaSummons(h, 'p1');
         assert.equal(summons.length, Math.min(i, cap), `${count}-member cap after kill ${i}`);
         assert.ok(summons.every((u) => u.ownerId === 'p1'));
-        if (count === 6) assert.ok(summons.every((u) => u.defId === expectedId), '700 layers guarantee a chorus');
-        else assert.ok(summons.every((u) => u.defId === expectedId), 'three members summon notes');
+        if (count === 6)
+          assert.ok(
+            summons.every((u) => u.defId === expectedId),
+            '700 layers guarantee a chorus',
+          );
+        else
+          assert.ok(
+            summons.every((u) => u.defId === expectedId),
+            'three members summon notes',
+          );
       }
       if (count === 6) {
-        for (const pos of [[9, 8], [10, 9], [11, 8], [12, 9], [9, 10], [11, 10], [12, 7], [9, 7], [10, 11], [11, 11]]) tank(h, pos);
+        for (const pos of [
+          [9, 8],
+          [10, 9],
+          [11, 8],
+          [12, 9],
+          [9, 10],
+          [11, 10],
+          [12, 7],
+          [9, 7],
+          [10, 11],
+          [11, 11],
+        ])
+          tank(h, pos);
         h.run(4);
       }
       assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
@@ -1220,7 +1583,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const target = tank(h, [10.23, 6.23]);
     const hits = [];
-    h.b.on('hit', (c) => { if (c.source === note && c.target === target) hits.push(c.dmg.type); });
+    h.b.on('hit', (c) => {
+      if (c.source === note && c.target === target) hits.push(c.dmg.type);
+    });
     const start = [note.x, note.y];
     h.b.applyStatus(note, 'stun', { duration: 2, source: null, force: true });
     h.run(0.8);
@@ -1234,14 +1599,28 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const initialDistance = Math.abs(target.x - note.x) + Math.abs(target.y - note.y);
     h.run(2.5);
     const movingDistance = Math.abs(target.x - note.x) + Math.abs(target.y - note.y);
-    assert.ok(movingDistance < initialDistance - 0.5, `note advanced over multiple ticks (${initialDistance} → ${movingDistance})`);
+    assert.ok(
+      movingDistance < initialDistance - 0.5,
+      `note advanced over multiple ticks (${initialDistance} → ${movingDistance})`,
+    );
     const attacked = h.runUntil(() => hits.length > 0, 15);
-    assert.ok(attacked, `note reaches and attacks the stationary target: ${JSON.stringify({
-      note: { pos: [note.x, note.y], tile: [note.tileR, note.tileC], blocking: note.blocking.length,
-        atkCd: note.atkCd, lastAttackAt: note.lastAttackAt, profile: note.profile?.attack, noAttack: note.profile?.noAttack },
-      target: { pos: [target.x, target.y], blockedBy: target.blockedBy?.defId },
-      time: h.b.time, errors: h.b.errors,
-    })}`);
+    assert.ok(
+      attacked,
+      `note reaches and attacks the stationary target: ${JSON.stringify({
+        note: {
+          pos: [note.x, note.y],
+          tile: [note.tileR, note.tileC],
+          blocking: note.blocking.length,
+          atkCd: note.atkCd,
+          lastAttackAt: note.lastAttackAt,
+          profile: note.profile?.attack,
+          noAttack: note.profile?.noAttack,
+        },
+        target: { pos: [target.x, target.y], blockedBy: target.blockedBy?.defId },
+        time: h.b.time,
+        errors: h.b.errors,
+      })}`,
+    );
     assert.ok(hits.includes('arts'), `actual note hit types: ${hits.join(', ')}`);
     const stopped = [note.x, note.y];
     h.run(0.6);
@@ -1272,15 +1651,26 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const target = tank(h, [10.29, 4.6]);
     const hits = [];
-    h.b.on('hit', (c) => { if (c.source === chorus && c.target === target) hits.push(c.dmg.type); });
+    h.b.on('hit', (c) => {
+      if (c.source === chorus && c.target === target) hits.push(c.dmg.type);
+    });
     const initialDistance = Math.abs(target.x - chorus.x) + Math.abs(target.y - chorus.y);
     h.run(2.5);
     const movingDistance = Math.abs(target.x - chorus.x) + Math.abs(target.y - chorus.y);
-    assert.ok(movingDistance < initialDistance - 0.4, `chorus advanced over multiple ticks (${initialDistance} → ${movingDistance})`);
-    assert.ok(h.runUntil(() => hits.length > 0, 20), 'chorus reaches its ranged attack radius and fires');
+    assert.ok(
+      movingDistance < initialDistance - 0.4,
+      `chorus advanced over multiple ticks (${initialDistance} → ${movingDistance})`,
+    );
+    assert.ok(
+      h.runUntil(() => hits.length > 0, 20),
+      'chorus reaches its ranged attack radius and fires',
+    );
     assert.ok(hits.includes('arts'), `actual chorus hit types: ${hits.join(', ')}`);
     assert.equal(target.blockedBy, null, 'ranged chorus does not block');
-    assert.ok(Math.hypot(target.x - chorus.x, target.y - chorus.y) <= 2.5, 'chorus stops within its real 2.4-tile attack radius');
+    assert.ok(
+      Math.hypot(target.x - chorus.x, target.y - chorus.y) <= 2.5,
+      'chorus stops within its real 2.4-tile attack radius',
+    );
     const stopped = [chorus.x, chorus.y];
     h.run(0.6);
     assert.deepEqual([chorus.x, chorus.y], stopped, 'chorus stays in range instead of walking into the target');
@@ -1308,7 +1698,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.notEqual(note.tileR, 10, 'the note leaves the direct row to route around the terrain crate');
     assert.notDeepEqual([note.tileR, note.tileC], [10, 7], 'does not enter the crate tile');
     assert.notDeepEqual([note.tileR, note.tileC], [10, 6], 'position at this crate-route checkpoint');
-    assert.ok(Math.abs(first.x - note.x) + Math.abs(first.y - note.y) < 5, 'advances toward the target via the crate detour');
+    assert.ok(
+      Math.abs(first.x - note.x) + Math.abs(first.y - note.y) < 5,
+      'advances toward the target via the crate detour',
+    );
 
     const second = tank(h, [12.27, 15.31]);
     h.b.kill(first, null);
@@ -1316,7 +1709,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const beforeRetarget = Math.abs(second.x - note.x) + Math.abs(second.y - note.y);
     h.run(2.5);
     const afterRetarget = Math.abs(second.x - note.x) + Math.abs(second.y - note.y);
-    assert.ok(afterRetarget < beforeRetarget - 0.4, `moves toward the remaining enemy (${beforeRetarget} → ${afterRetarget})`);
+    assert.ok(
+      afterRetarget < beforeRetarget - 0.4,
+      `moves toward the remaining enemy (${beforeRetarget} → ${afterRetarget})`,
+    );
     assert.notDeepEqual([note.tileR, note.tileC], [10, 6]);
     assert.notDeepEqual([note.tileR, note.tileC], [10, 7]);
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
@@ -1331,8 +1727,20 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       bonds: { docShip: bond(2, 0, 1) },
       pieces: [
-        piece('reg_doc_a', ['docShip'], { col: 4, rangeGrid: [[0, 0], [0, 1]] }),
-        piece('reg_doc_b', ['docShip'], { col: 5, rangeGrid: [[0, 0], [0, -1]] }),
+        piece('reg_doc_a', ['docShip'], {
+          col: 4,
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+          ],
+        }),
+        piece('reg_doc_b', ['docShip'], {
+          col: 5,
+          rangeGrid: [
+            [0, 0],
+            [0, -1],
+          ],
+        }),
       ],
     });
     h.step();
@@ -1347,8 +1755,20 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h3 = fight(t, {
       bonds: { docShip: bond(3, 0, 2) },
       pieces: [
-        piece('reg_doc_p', ['docShip'], { col: 4, rangeGrid: [[0, 0], [0, 1]] }),
-        piece('reg_doc_q', ['docShip'], { col: 5, rangeGrid: [[0, 0], [0, -1]] }),
+        piece('reg_doc_p', ['docShip'], {
+          col: 4,
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+          ],
+        }),
+        piece('reg_doc_q', ['docShip'], {
+          col: 5,
+          rangeGrid: [
+            [0, 0],
+            [0, -1],
+          ],
+        }),
       ],
     });
     h3.step();
@@ -1364,7 +1784,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
   test('奥术 rider arts, RES floor at 3, stealth stripped in range', (t) => {
     const one = fight(t, {
       bonds: { arcaneShip: bond(1, 0, 1) },
-      pieces: [piece('reg_ar1', ['arcaneShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_ar1', ['arcaneShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     one.step();
     const m = one.unit('reg_ar1');
@@ -1377,7 +1804,14 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const h = fight(t, {
       bonds: { arcaneShip: bond(3, 0, 2) },
-      pieces: [piece('reg_ar3', ['arcaneShip'], { rangeGrid: [[0, 0], [-1, 0]] })],
+      pieces: [
+        piece('reg_ar3', ['arcaneShip'], {
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
+      ],
     });
     h.step();
     const u = h.unit('reg_ar3');
@@ -1427,7 +1861,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const sw = fight(t, {
       bonds: { swiftShip: bond(1, 300, 1) },
       pieces: [
-        piece('reg_sw', ['swiftShip'], { col: 4, skill: { spCost: 100, duration: 10, skillType: 'MANUAL', initSp: 0 } }),
+        piece('reg_sw', ['swiftShip'], {
+          col: 4,
+          skill: { spCost: 100, duration: 10, skillType: 'MANUAL', initSp: 0 },
+        }),
         piece('reg_sw_x', [], { col: 6, skill: { spCost: 100, duration: 10, skillType: 'MANUAL', initSp: 0 } }),
       ],
     });
@@ -1444,7 +1881,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const sk = fight(t, {
       bonds: { skillfulShip: bond(1, 0, 1) },
-      pieces: [piece('reg_sk', ['skillfulShip'], { col: 4, skill: null }), piece('reg_sk_n', [], { col: 5, skill: null })],
+      pieces: [
+        piece('reg_sk', ['skillfulShip'], { col: 4, skill: null }),
+        piece('reg_sk_n', [], { col: 5, skill: null }),
+      ],
     });
     sk.step();
     close(sk.unit('reg_sk_n').s.aspd, 110, 'skillful neighbour');
@@ -1480,7 +1920,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
       bonds: () => bonds,
       addLayers: (id, n) => added.push([id, n]),
     });
-    assert.deepEqual(added.sort(), [['deputShip', 4], ['preciShip', 4]]);
+    assert.deepEqual(added.sort(), [
+      ['deputShip', 4],
+      ['preciShip', 4],
+    ]);
 
     const visi = (layers) => {
       const counters = {};
@@ -1492,9 +1935,15 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
         bondActive: () => true,
         layers: () => layers,
         counter: (k) => counters[k] || 0,
-        setCounter: (k, v) => { counters[k] = v; },
-        addFunds: (n) => { funds += n; },
-        addPendingFunds: (n) => { funds += n; },
+        setCounter: (k, v) => {
+          counters[k] = v;
+        },
+        addFunds: (n) => {
+          funds += n;
+        },
+        addPendingFunds: (n) => {
+          funds += n;
+        },
         toast: (m) => toasts.push(m),
         phase: 'SHOP',
         round: 1,
@@ -1517,14 +1966,19 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.ok(at150.toasts.includes('【远见】远见干员购买价格再次永久降低'));
 
     const refresh = (layers) => {
-      const slots = [{ kind: 'chess', sold: false, id: 'old' }, { kind: 'chess', sold: true, id: 'gone' }];
+      const slots = [
+        { kind: 'chess', sold: false, id: 'old' },
+        { kind: 'chess', sold: true, id: 'gone' },
+      ];
       const ctx = {
         data: v3(),
         bondActive: () => true,
         layers: () => layers,
         shopLevel: () => 3,
         shopSlots: () => slots,
-        setShopSlot: (i, s) => { slots[i] = s; },
+        setShopSlot: (i, s) => {
+          slots[i] = s;
+        },
         rollChess: ({ tier }) => `rolled-${tier}`,
         grantFreeRefresh: () => 0,
         rng: () => 1,
@@ -1544,10 +1998,13 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       bonds: { raidShip: bond(1, 0, 1) },
       spawns: [{ key: 'reg_tank', pos: [9, 8], time: 0 }],
-      pieces: [piece('reg_raid', ['raidShip'], {
-        row: 12, col: 3,
-        skill: { spCost: 10, duration: 10, skillType: 'MANUAL', initSp: 10 },
-      })],
+      pieces: [
+        piece('reg_raid', ['raidShip'], {
+          row: 12,
+          col: 3,
+          skill: { spCost: 10, duration: 10, skillType: 'MANUAL', initSp: 10 },
+        }),
+      ],
     });
     h.run(0.6);
     const u = h.unit('reg_raid');
@@ -1584,7 +2041,13 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     const h = fight(t, {
       bonds: { emptyShip: bond(1, 0, 1) },
       pieces: [
-        piece('reg_em', ['emptyShip'], { col: 4, rangeGrid: [[0, 0], [-1, 0]] }),
+        piece('reg_em', ['emptyShip'], {
+          col: 4,
+          rangeGrid: [
+            [0, 0],
+            [-1, 0],
+          ],
+        }),
         piece('reg_em_g', ['emptyShip'], { col: 6, golden: true, skill: null }),
       ],
     });
@@ -1611,7 +2074,9 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
 
     const so = fight(t, {
       bonds: { soloShip: bond(1, 0, 1) },
-      pieces: [piece('reg_solo', ['soloShip'], { skill: { spCost: 100, duration: 10, initSp: 0, skillType: 'MANUAL' } })],
+      pieces: [
+        piece('reg_solo', ['soloShip'], { skill: { spCost: 100, duration: 10, initSp: 0, skillType: 'MANUAL' } }),
+      ],
     });
     so.step();
     const s = so.unit('reg_solo');
@@ -1634,7 +2099,10 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
   test('投资人 and 调和 have no battle installer and a battle with them still runs', (t) => {
     const h = fight(t, {
       bonds: { investShip: bond(1, 0, 1), maniShip: bond(1, 0, 1) },
-      pieces: [piece('reg_inv', ['investShip'], { col: 4, skill: null }), piece('reg_mani', ['maniShip'], { col: 6, skill: null })],
+      pieces: [
+        piece('reg_inv', ['investShip'], { col: 4, skill: null }),
+        piece('reg_mani', ['maniShip'], { col: 6, skill: null }),
+      ],
     });
     h.step();
     assert.equal(h.unit('reg_inv').alive, true);

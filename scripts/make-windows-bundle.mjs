@@ -121,7 +121,7 @@ function canonical(p) {
       break;
     } catch {
       const parent = path.dirname(head);
-      if (parent === head) break;                 // 到根都还不存在：只能按字面量比
+      if (parent === head) break; // 到根都还不存在：只能按字面量比
       tail.unshift(path.basename(head));
       head = parent;
     }
@@ -144,7 +144,7 @@ export function outDirIsUnsafe(out, root = ROOT) {
   const r = canonical(root);
   const o = canonical(out);
   if (o === r) return true;
-  const rel = path.relative(o, r);          // 从 out 看 root 的相对位置
+  const rel = path.relative(o, r); // 从 out 看 root 的相对位置
   return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 }
 
@@ -165,12 +165,14 @@ export function forceDeleteVerdict(dir) {
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
   } catch (e) {
-    return e?.code === 'ENOENT' ? 'missing' : 'refuse';   // 读不出来（权限 / 不是目录）就别删
+    return e?.code === 'ENOENT' ? 'missing' : 'refuse'; // 读不出来（权限 / 不是目录）就别删
   }
   if (entries.length === 0) return 'empty';
   const app = entries.find((e) => e.name === 'app');
-  const looksLikeBundle = BUNDLE_MARKERS.every((n) => entries.some((e) => e.name === n))
-    && !!app && (app.isDirectory() || app.isSymbolicLink());
+  const looksLikeBundle =
+    BUNDLE_MARKERS.every((n) => entries.some((e) => e.name === n)) &&
+    !!app &&
+    (app.isDirectory() || app.isSymbolicLink());
   return looksLikeBundle ? 'bundle' : 'refuse';
 }
 
@@ -190,7 +192,8 @@ function trackedFiles() {
 
 /** 按相对路径清单逐个复制（自动建目录）；源文件不存在就跳过（例如素材还没下载）。 */
 export async function copyFiles(relPaths, dst, root = ROOT) {
-  let files = 0; let bytes = 0;
+  let files = 0;
+  let bytes = 0;
   for (const rel of relPaths) {
     const from = path.join(root, rel);
     const to = path.join(dst, rel);
@@ -198,13 +201,16 @@ export async function copyFiles(relPaths, dst, root = ROOT) {
     try {
       // eslint-disable-next-line no-await-in-loop
       st = await fsp.stat(from);
-    } catch { continue; }
+    } catch {
+      continue;
+    }
     if (!st.isFile()) continue;
     // eslint-disable-next-line no-await-in-loop
     await fsp.mkdir(path.dirname(to), { recursive: true });
     // eslint-disable-next-line no-await-in-loop
     await fsp.copyFile(from, to);
-    files++; bytes += st.size;
+    files++;
+    bytes += st.size;
   }
   return { files, bytes };
 }
@@ -215,7 +221,8 @@ export async function copyFiles(relPaths, dst, root = ROOT) {
  * 点开头的条目一律不要：`public/assets` 里可能躺着打包机器自己的 `.DS_Store`，它既不属于项目也不该发出去。
  */
 export async function copyDir(src, dst) {
-  let files = 0; let bytes = 0;
+  let files = 0;
+  let bytes = 0;
   const walk = async (d, out) => {
     await fsp.mkdir(out, { recursive: true });
     const entries = await fsp.readdir(d, { withFileTypes: true });
@@ -236,7 +243,9 @@ export async function copyDir(src, dst) {
       try {
         // eslint-disable-next-line no-await-in-loop
         bytes += (await fsp.stat(to)).size;
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
   };
   await walk(src, dst);
@@ -244,14 +253,26 @@ export async function copyDir(src, dst) {
 }
 
 async function dirSize(dir) {
-  let bytes = 0; let files = 0;
+  let bytes = 0;
+  let files = 0;
   const walk = async (d) => {
     let entries;
-    try { entries = await fsp.readdir(d, { withFileTypes: true }); } catch { return; }
+    try {
+      entries = await fsp.readdir(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
     for (const e of entries) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) await walk(p);
-      else if (e.isFile()) { files++; try { bytes += (await fsp.stat(p)).size; } catch { /* ignore */ } }
+      else if (e.isFile()) {
+        files++;
+        try {
+          bytes += (await fsp.stat(p)).size;
+        } catch {
+          /* ignore */
+        }
+      }
     }
   };
   await walk(dir);
@@ -312,14 +333,24 @@ function extractZip(zipPath, dir) {
     ['tar', ['-xf', zipPath, '-C', dir]],
     ['unzip', ['-q', zipPath, '-d', dir]],
   ];
-  if (IS_WIN) attempts.push(['powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath ${psSingleQuote(zipPath)} -DestinationPath ${psSingleQuote(dir)} -Force`]]);
+  if (IS_WIN)
+    attempts.push([
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        `Expand-Archive -LiteralPath ${psSingleQuote(zipPath)} -DestinationPath ${psSingleQuote(dir)} -Force`,
+      ],
+    ]);
   let last = '';
   for (const [cmd, args] of attempts) {
     const r = spawnSync(cmd, args, { stdio: 'ignore' });
     if (!r.error && r.status === 0) return cmd;
     last = `${cmd}: ${r.error ? r.error.message : `退出码 ${r.status}`}`;
   }
-  throw new Error(`解压 ${path.basename(zipPath)} 失败（需要 tar / unzip，Windows 上也可以是 Expand-Archive）：${last}`);
+  throw new Error(
+    `解压 ${path.basename(zipPath)} 失败（需要 tar / unzip，Windows 上也可以是 Expand-Archive）：${last}`,
+  );
 }
 
 /**
@@ -331,7 +362,10 @@ async function ensureNodeZip(version, wantHash) {
   const zipPath = path.join(NODE_CACHE_DIR, zipName);
 
   if (fs.existsSync(zipPath)) {
-    const h = crypto.createHash('sha256').update(await fsp.readFile(zipPath)).digest('hex');
+    const h = crypto
+      .createHash('sha256')
+      .update(await fsp.readFile(zipPath))
+      .digest('hex');
     if (h === wantHash) return zipPath;
     console.log(`  · ${path.relative(ROOT, zipPath)} 校验失败，重新下载`);
   }
@@ -359,7 +393,7 @@ async function ensureNodeZip(version, wantHash) {
  */
 async function extractPortableNode(bundleNodeDir, version, zipPath) {
   const zipName = `node-${version}-win-x64.zip`;
-  const rootName = zipName.replace(/\.zip$/, '');   // win-x64 zip 的固定布局：<zip 名>/node.exe
+  const rootName = zipName.replace(/\.zip$/, ''); // win-x64 zip 的固定布局：<zip 名>/node.exe
   const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-node-'));
   try {
     const tool = extractZip(zipPath, tmp);
@@ -459,7 +493,10 @@ ${tree}
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  if (o.help) { console.log(HELP); return 0; }
+  if (o.help) {
+    console.log(HELP);
+    return 0;
+  }
   const out = path.resolve(o.out || path.join(path.dirname(ROOT), 'Stronghold-Protocol-Windows'));
   const appDir = path.join(out, 'app');
   const nodeDir = path.join(out, 'node');
@@ -469,13 +506,17 @@ async function main() {
   let nodeHash = NODE_PIN.sha256;
   if (o.nodeSpec) {
     if (!/^v?\d+\.\d+\.\d+$/.test(o.nodeSpec)) {
-      console.error(`✖ --node-version 要写成 v22.23.3 这样的具体版本，收到的是 ${o.nodeSpec}（latest-22.x 这类浮动版本不行，那样两次打包内容会不一样）。`);
+      console.error(
+        `✖ --node-version 要写成 v22.23.3 这样的具体版本，收到的是 ${o.nodeSpec}（latest-22.x 这类浮动版本不行，那样两次打包内容会不一样）。`,
+      );
       return 1;
     }
     nodeVersion = o.nodeSpec.startsWith('v') ? o.nodeSpec : `v${o.nodeSpec}`;
     if (nodeVersion !== NODE_PIN.version) {
       if (!/^[0-9a-f]{64}$/.test(o.sha256)) {
-        console.error(`✖ --node-version ${nodeVersion} 与仓库里钉死的 ${NODE_PIN.version} 不同，必须同时给 --sha256 <64 位十六进制>（取自官方 SHASUMS256.txt）。`);
+        console.error(
+          `✖ --node-version ${nodeVersion} 与仓库里钉死的 ${NODE_PIN.version} 不同，必须同时给 --sha256 <64 位十六进制>（取自官方 SHASUMS256.txt）。`,
+        );
         return 1;
       }
       nodeHash = o.sha256;
@@ -486,7 +527,9 @@ async function main() {
 
   // --out 指到仓库本身 / 上级目录时直接拒绝；--force 另外只肯删「空目录」或「上一次打的包」。
   if (outDirIsUnsafe(out)) {
-    console.error(`✖ --out 指向仓库本身或它的上级目录：${out}\n  加 --force 会把仓库删掉，请换一个仓库之外的目录（例如 D:\\Game\\Stronghold-Protocol-Windows）。`);
+    console.error(
+      `✖ --out 指向仓库本身或它的上级目录：${out}\n  加 --force 会把仓库删掉，请换一个仓库之外的目录（例如 D:\\Game\\Stronghold-Protocol-Windows）。`,
+    );
     return 1;
   }
   const verdict = forceDeleteVerdict(out);
@@ -496,8 +539,10 @@ async function main() {
       return 1;
     }
     if (verdict === 'refuse') {
-      console.error(`✖ ${out} 已存在，但它既不是空目录，也不像上一次打的便携包（包根要有 README-开箱即用.md 和 app\\）。`
-        + '\n  为免误删，这里不会动它：请自己确认后删掉，或换一个 --out（例如 D:\\Game\\Stronghold-Protocol-Windows）。');
+      console.error(
+        `✖ ${out} 已存在，但它既不是空目录，也不像上一次打的便携包（包根要有 README-开箱即用.md 和 app\\）。` +
+          '\n  为免误删，这里不会动它：请自己确认后删掉，或换一个 --out（例如 D:\\Game\\Stronghold-Protocol-Windows）。',
+      );
       return 1;
     }
   }
@@ -511,7 +556,9 @@ async function main() {
   // 1) 游戏代码：只收 git 跟踪的文件
   const all = trackedFiles();
   const wanted = all.filter((rel) => !SKIP_TRACKED.some((p) => rel === p || rel.startsWith(p)));
-  console.log(`  · 复制游戏本体（git 跟踪的 ${wanted.length} 个文件，略过 ${all.length - wanted.length} 个 test/ 文件）…`);
+  console.log(
+    `  · 复制游戏本体（git 跟踪的 ${wanted.length} 个文件，略过 ${all.length - wanted.length} 个 test/ 文件）…`,
+  );
   const copied = await copyFiles(wanted, appDir);
   console.log(`    完成：${copied.files} 个文件 / ${MB(copied.bytes)}`);
   await setupMarch7(appDir, { archive: march7Archive });
@@ -524,11 +571,13 @@ async function main() {
     }
   }
   console.log(`  · 复制素材与前端库（${ASSET_DIRS.join('、')}）…`);
-  let assetFiles = 0; let assetBytes = 0;
+  let assetFiles = 0;
+  let assetBytes = 0;
   for (const d of ASSET_DIRS) {
     // eslint-disable-next-line no-await-in-loop
     const s = await copyDir(path.join(ROOT, d), path.join(appDir, d));
-    assetFiles += s.files; assetBytes += s.bytes;
+    assetFiles += s.files;
+    assetBytes += s.bytes;
   }
   console.log(`    完成：${assetFiles} 个文件 / ${MB(assetBytes)}`);
 
@@ -539,8 +588,10 @@ async function main() {
     await fsp.copyFile(localManifest, path.join(appDir, LOCAL_ASSET_MANIFEST));
     console.log(`    带上 ${LOCAL_ASSET_MANIFEST}（3D 棋盘贴图的清单，贴图本体在 public/assets/local）`);
   } else if (fs.existsSync(localTextures)) {
-    console.log(`    ! 有 public/assets/local 但没有 ${LOCAL_ASSET_MANIFEST}：贴图进了包也用不上，`
-      + '先跑 node tools/setup.mjs --local 生成清单（或删掉该目录）');
+    console.log(
+      `    ! 有 public/assets/local 但没有 ${LOCAL_ASSET_MANIFEST}：贴图进了包也用不上，` +
+        '先跑 node tools/setup.mjs --local 生成清单（或删掉该目录）',
+    );
   }
   // 2c) 官方战斗特效的清单（本机提取过才有）：特效文件随 public/assets/local/fx 进包，靠这份 JSON 才会被采用。
   const fxManifest = path.join(ROOT, LOCAL_FX_MANIFEST);
@@ -574,9 +625,21 @@ async function main() {
     await fsp.copyFile(src, path.join(out, f));
   }
 
-  await fsp.writeFile(path.join(out, '启动游戏.bat'), bat('"%NODE%" "%HERE%app\\scripts\\launch.mjs" --no-setup %*'), 'latin1');
-  await fsp.writeFile(path.join(out, '启动游戏-插件沙箱.bat'), bat('"%NODE%" "%HERE%app\\scripts\\launch.mjs" --no-setup --scripts sandbox %*'), 'latin1');
-  await fsp.writeFile(path.join(out, 'README-开箱即用.md'), bundleReadme({ version: nodeVersion, withNode: !!o.node }), 'utf8');
+  await fsp.writeFile(
+    path.join(out, '启动游戏.bat'),
+    bat('"%NODE%" "%HERE%app\\scripts\\launch.mjs" --no-setup %*'),
+    'latin1',
+  );
+  await fsp.writeFile(
+    path.join(out, '启动游戏-插件沙箱.bat'),
+    bat('"%NODE%" "%HERE%app\\scripts\\launch.mjs" --no-setup --scripts sandbox %*'),
+    'latin1',
+  );
+  await fsp.writeFile(
+    path.join(out, 'README-开箱即用.md'),
+    bundleReadme({ version: nodeVersion, withNode: !!o.node }),
+    'utf8',
+  );
 
   const total = await dirSize(out);
   console.log(`\n✔ 便携包已生成：${out}\n  ${total.files} 个文件 / ${MB(total.bytes)}`);
@@ -590,7 +653,18 @@ async function main() {
 function isMain() {
   try {
     return !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
-if (isMain()) main().then((code) => { process.exitCode = code ?? 0; }, (e) => { console.error(e?.stack || e); process.exitCode = 1; });
+if (isMain())
+  main().then(
+    (code) => {
+      process.exitCode = code ?? 0;
+    },
+    (e) => {
+      console.error(e?.stack || e);
+      process.exitCode = 1;
+    },
+  );

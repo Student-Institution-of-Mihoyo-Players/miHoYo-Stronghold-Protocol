@@ -44,8 +44,13 @@ function entryName(cd, p, flags, nameLen, extraLen) {
     for (let q = p + 46 + nameLen, end = q + extraLen; q + 4 <= end;) {
       const id = cd.readUInt16LE(q);
       const len = cd.readUInt16LE(q + 2);
-      if (id === 0x7075 && len >= 5 && cd[q + 4] === 1 && q + 4 + len <= end
-        && (typeof zlib.crc32 !== 'function' || (zlib.crc32(raw) >>> 0) === cd.readUInt32LE(q + 5))) {
+      if (
+        id === 0x7075 &&
+        len >= 5 &&
+        cd[q + 4] === 1 &&
+        q + 4 + len <= end &&
+        (typeof zlib.crc32 !== 'function' || zlib.crc32(raw) >>> 0 === cd.readUInt32LE(q + 5))
+      ) {
         return cd.toString('utf8', q + 9, q + 4 + len);
       }
       q += 4 + len;
@@ -66,7 +71,11 @@ export function readZip(zipPath, onFile) {
     const tailLen = Math.min(size, 22 + 65535);
     const tail = readAt(fd, size - tailLen, tailLen);
     let e = -1;
-    for (let i = tailLen - 22; i >= 0; i--) if (tail.readUInt32LE(i) === SIG.eocd) { e = i; break; }
+    for (let i = tailLen - 22; i >= 0; i--)
+      if (tail.readUInt32LE(i) === SIG.eocd) {
+        e = i;
+        break;
+      }
     if (e < 0) throw new Error('not a zip file (no end of central directory)');
     let count = tail.readUInt16LE(e + 10);
     let cdSize = tail.readUInt32LE(e + 12);
@@ -104,9 +113,18 @@ export function readZip(zipPath, onFile) {
           const len = cd.readUInt16LE(q + 2);
           if (id === 1) {
             let r = q + 4;
-            if (rawSize === U32) { rawSize = Number(cd.readBigUInt64LE(r)); r += 8; }
-            if (packedSize === U32) { packedSize = Number(cd.readBigUInt64LE(r)); r += 8; }
-            if (offset === U32) { offset = Number(cd.readBigUInt64LE(r)); r += 8; }
+            if (rawSize === U32) {
+              rawSize = Number(cd.readBigUInt64LE(r));
+              r += 8;
+            }
+            if (packedSize === U32) {
+              packedSize = Number(cd.readBigUInt64LE(r));
+              r += 8;
+            }
+            if (offset === U32) {
+              offset = Number(cd.readBigUInt64LE(r));
+              r += 8;
+            }
             break;
           }
           q += 4 + len;
@@ -114,7 +132,8 @@ export function readZip(zipPath, onFile) {
       }
       p += 46 + nameLen + extraLen + commentLen;
       if (name.endsWith('/')) continue;
-      if ((madeBy >> 8) === 3 && ((external >>> 16) & 0o170000) === 0o120000) throw new Error(`${name}: a symbolic link (release zips have none)`);
+      if (madeBy >> 8 === 3 && ((external >>> 16) & 0o170000) === 0o120000)
+        throw new Error(`${name}: a symbolic link (release zips have none)`);
       if (flags & 1) throw new Error(`${name}: encrypted`);
       const local = readAt(fd, offset, 30);
       if (local.readUInt32LE(0) !== SIG.local) throw new Error(`${name}: damaged local header`);
@@ -122,10 +141,15 @@ export function readZip(zipPath, onFile) {
       let data;
       if (method === 0) data = packed;
       else if (method === 8) {
-        try { data = zlib.inflateRawSync(packed); } catch (err) { throw new Error(`${name}: ${err.message}`, { cause: err }); }
+        try {
+          data = zlib.inflateRawSync(packed);
+        } catch (err) {
+          throw new Error(`${name}: ${err.message}`, { cause: err });
+        }
       } else throw new Error(`${name}: compression method ${method} (only stored and deflated entries)`);
       if (data.length !== rawSize) throw new Error(`${name}: ${data.length} bytes, the directory says ${rawSize}`);
-      if (typeof zlib.crc32 === 'function' && (zlib.crc32(data) >>> 0) !== crc) throw new Error(`${name}: CRC mismatch (a damaged zip)`);
+      if (typeof zlib.crc32 === 'function' && zlib.crc32(data) >>> 0 !== crc)
+        throw new Error(`${name}: CRC mismatch (a damaged zip)`);
       onFile(name, data);
     }
   } finally {
@@ -156,7 +180,11 @@ function walk(dir, rel = '', out = []) {
   for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
     const child = rel ? `${rel}/${e.name}` : e.name;
     let st;
-    try { st = fs.statSync(path.join(dir, child)); } catch { continue; }
+    try {
+      st = fs.statSync(path.join(dir, child));
+    } catch {
+      continue;
+    }
     if (st.isDirectory()) walk(dir, child, out);
     else if (st.isFile()) out.push(child);
   }
@@ -174,19 +202,31 @@ function walk(dir, rel = '', out = []) {
 export function readBase(source, { folder = 'Stronghold-Protocol', skip = () => false } = {}) {
   const abs = path.resolve(source);
   let st;
-  try { st = fs.statSync(abs); } catch { throw new Error(`base ${source}: not found`); }
+  try {
+    st = fs.statSync(abs);
+  } catch {
+    throw new Error(`base ${source}: not found`);
+  }
   const files = new Map();
   let pkg = null;
   let update = false;
   const add = (rel, d, read) => {
-    if (rel === 'package.json') { try { pkg = JSON.parse(read().toString('utf8')); } catch { pkg = {}; } }
+    if (rel === 'package.json') {
+      try {
+        pkg = JSON.parse(read().toString('utf8'));
+      } catch {
+        pkg = {};
+      }
+    }
     if (rel === UPDATE_FILE) update = true;
     if (!skip(rel)) files.set(rel, d);
   };
   if (st.isDirectory()) {
     let root = abs;
-    if (!fs.existsSync(path.join(root, 'package.json')) && fs.existsSync(path.join(root, folder, 'package.json'))) root = path.join(root, folder);
-    if (!fs.existsSync(path.join(root, 'package.json'))) throw new Error(`base ${source}: no package.json (pass a release's full zip or the folder it was extracted to)`);
+    if (!fs.existsSync(path.join(root, 'package.json')) && fs.existsSync(path.join(root, folder, 'package.json')))
+      root = path.join(root, folder);
+    if (!fs.existsSync(path.join(root, 'package.json')))
+      throw new Error(`base ${source}: no package.json (pass a release's full zip or the folder it was extracted to)`);
     for (const rel of walk(root)) {
       const p = path.join(root, ...rel.split('/'));
       const d = digestFile(p);
@@ -206,7 +246,8 @@ export function readBase(source, { folder = 'Stronghold-Protocol', skip = () => 
     if (!pkg) throw new Error(`base ${source}: no ${folder}/package.json (not a release zip)`);
   }
   const version = pkg?.version;
-  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) throw new Error(`base ${source}: package.json names no version`);
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version))
+    throw new Error(`base ${source}: package.json names no version`);
   let art = 0;
   for (const rel of files.keys()) if (rel.startsWith('public/assets/')) art++;
   return { source: abs, version, files, art, update };
@@ -227,7 +268,13 @@ export function diffBases(next, bases, { removable = () => true } = {}) {
     const n = { version: b.version, added: 0, changed: 0, unchanged: 0, removed: 0 };
     for (const [rel, d] of next) {
       const o = b.files.get(rel);
-      if (!o) { n.added++; ship.add(rel); } else if (o.size !== d.size || o.sha256 !== d.sha256) { n.changed++; ship.add(rel); } else n.unchanged++;
+      if (!o) {
+        n.added++;
+        ship.add(rel);
+      } else if (o.size !== d.size || o.sha256 !== d.sha256) {
+        n.changed++;
+        ship.add(rel);
+      } else n.unchanged++;
     }
     for (const rel of b.files.keys()) if (!next.has(rel)) n.removed++;
     perBase.push(n);
@@ -239,8 +286,14 @@ export function diffBases(next, bases, { removable = () => true } = {}) {
   for (const b of bases) {
     for (const [rel, d] of b.files) {
       if (next.has(rel)) continue;
-      if (lower.has(rel.toLowerCase())) { caseOnly.add(rel); continue; }
-      if (!removable(rel)) { left.add(rel); continue; }
+      if (lower.has(rel.toLowerCase())) {
+        caseOnly.add(rel);
+        continue;
+      }
+      if (!removable(rel)) {
+        left.add(rel);
+        continue;
+      }
       if (!removed.has(rel)) removed.set(rel, new Set());
       removed.get(rel).add(d.sha256);
     }
@@ -275,6 +328,8 @@ export function updateText({ app, from, files, removed }) {
   let bytes = 0;
   for (const d of files.values()) bytes += d.size;
   const gone = removed.map((r) => `{"path":${JSON.stringify(r.path)},"sha256":${JSON.stringify(r.sha256)}}`);
-  return `{"format":${UPDATE_FORMAT},"app":${JSON.stringify(app)},"from":${JSON.stringify(from)},"count":${files.size},"bytes":${bytes},`
-    + `\n"removed":[${block(gone)}],\n"files":${filesJson(files)}}\n`;
+  return (
+    `{"format":${UPDATE_FORMAT},"app":${JSON.stringify(app)},"from":${JSON.stringify(from)},"count":${files.size},"bytes":${bytes},` +
+    `\n"removed":[${block(gone)}],\n"files":${filesJson(files)}}\n`
+  );
 }

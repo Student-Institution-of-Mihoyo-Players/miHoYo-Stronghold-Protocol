@@ -12,10 +12,21 @@ import { compileDsl } from '../../server/sim/content/dsl/compile.js';
 import { validateDsl } from '../../server/sim/content/dsl/validate.js';
 import { budgetUsed } from '../../server/sim/content/dsl/budget.js';
 import {
-  TRIGGERS, CONDITIONS, ACTIONS, TARGETS, META_TRIGGERS, META_ACTIONS, VALUE_OPS, SKILL_KINDS, STAT_NAMES, TICK,
+  TRIGGERS,
+  CONDITIONS,
+  ACTIONS,
+  TARGETS,
+  META_TRIGGERS,
+  META_ACTIONS,
+  VALUE_OPS,
+  SKILL_KINDS,
+  STAT_NAMES,
+  TICK,
 } from '../../server/sim/content/dsl/vocab.js';
 
-const schema = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../schemas/dsl.schema.json'), 'utf8'));
+const schema = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../schemas/dsl.schema.json'), 'utf8'),
+);
 const LIMITS = schema.definitions.limits.properties;
 const ajv = new Ajv({ allErrors: true, strict: false });
 const schemaValidate = ajv.compile(schema);
@@ -26,51 +37,77 @@ function schemaOk(spec) {
 }
 
 const SKGOAT = {
-  dsl: 1, pluginId: 'rewrite-skgoat',
+  dsl: 1,
+  pluginId: 'rewrite-skgoat',
   skill: { kind: 'duration', mods: { atkPct: { bb: 'atk' } } },
 };
 const INSIDE = {
-  dsl: 1, pluginId: 'rewrite-inside',
+  dsl: 1,
+  pluginId: 'rewrite-inside',
   skill: {
-    kind: 'ammo', ammo: { bb: 'attack@trigger_time' },
+    kind: 'ammo',
+    ammo: { bb: 'attack@trigger_time' },
     mods: { atkPct: { bb: 'atk' }, batPct: { batMod: { bb: 'base_attack_time' } }, taunt: -1 },
     targeting: { priority: 'ranged' },
   },
 };
 const TEXAS = {
-  dsl: 1, pluginId: 'rewrite-texas',
+  dsl: 1,
+  pluginId: 'rewrite-texas',
   skill: {
     kind: 'instant',
     targeting: { rangeGrid: 'skill', noRangeExtend: true },
-    on: { start: [
-      { dp: { amount: { bb: 'cost' }, fx: true } },
-      { fx: { kind: 'aoe', radius: 2, skill: 'swordRain' } },
-      { damage: {
-        target: 'enemiesInRange', times: 2, type: 'arts', isSkill: true, tags: ['skill'],
-        amount: { mul: [{ stat: 'atk' }, { bb: 'atk_scale' }] },
-        then: [{ status: { target: 'target', key: 'stun', duration: { bb: 'stun' } } }],
-      } },
-    ] },
+    on: {
+      start: [
+        { dp: { amount: { bb: 'cost' }, fx: true } },
+        { fx: { kind: 'aoe', radius: 2, skill: 'swordRain' } },
+        {
+          damage: {
+            target: 'enemiesInRange',
+            times: 2,
+            type: 'arts',
+            isSkill: true,
+            tags: ['skill'],
+            amount: { mul: [{ stat: 'atk' }, { bb: 'atk_scale' }] },
+            then: [{ status: { target: 'target', key: 'stun', duration: { bb: 'stun' } } }],
+          },
+        },
+      ],
+    },
   },
   talents: [{ when: 'battleStart', do: [{ dp: { amount: { talent: [0, 'cost'] }, fx: false } }] }],
 };
 const KAZEMA = {
-  dsl: 1, pluginId: 'rewrite-kazema',
+  dsl: 1,
+  pluginId: 'rewrite-kazema',
   skill: {
-    kind: 'duration', mods: { atkPct: { bb: 'atk' } },
-    on: { start: [
-      { damage: { target: 'self', lose: true, minRemain: 1, amount: { mul: [{ stat: 'hp' }, { bb: 'hp_ratio' }] } } },
-      { spawnToken: {
-        token: { override: true, match: ['shadow', 'doll'], fallback: 'token_10022_kazema_shadow' },
-        tile: 'around', mem: 'doll', fx: true,
-      } },
-      { fx: { kind: 'aoe', at: 'lastSpawn', radius: 1.5, skill: 'origami' } },
-      { damage: {
-        target: { enemiesInRadius: 1, at: 'lastSpawn', shape: 'chebyshev', includeStealth: true },
-        from: 'lastSpawn', type: 'arts', isSkill: true, canDodge: false, tags: ['talent'],
-        amount: { mul: [{ stat: 'atk', of: 'lastSpawn' }, { talent: [0, 'damage_scale'] }] },
-      } },
-    ] },
+    kind: 'duration',
+    mods: { atkPct: { bb: 'atk' } },
+    on: {
+      start: [
+        { damage: { target: 'self', lose: true, minRemain: 1, amount: { mul: [{ stat: 'hp' }, { bb: 'hp_ratio' }] } } },
+        {
+          spawnToken: {
+            token: { override: true, match: ['shadow', 'doll'], fallback: 'token_10022_kazema_shadow' },
+            tile: 'around',
+            mem: 'doll',
+            fx: true,
+          },
+        },
+        { fx: { kind: 'aoe', at: 'lastSpawn', radius: 1.5, skill: 'origami' } },
+        {
+          damage: {
+            target: { enemiesInRadius: 1, at: 'lastSpawn', shape: 'chebyshev', includeStealth: true },
+            from: 'lastSpawn',
+            type: 'arts',
+            isSkill: true,
+            canDodge: false,
+            tags: ['talent'],
+            amount: { mul: [{ stat: 'atk', of: 'lastSpawn' }, { talent: [0, 'damage_scale'] }] },
+          },
+        },
+      ],
+    },
   },
 };
 
@@ -83,7 +120,9 @@ function picture(h) {
   const op = h.allies().find((u) => u.kind === 'op') || h.allies()[0] || null;
   return {
     events: h.events,
-    op: op ? { id: op.defId, hp: op.hp, dmg: op.stats ? op.stats.dmg : null, ammo: op.skill ? op.skill.ammoLeft : null } : null,
+    op: op
+      ? { id: op.defId, hp: op.hp, dmg: op.stats ? op.stats.dmg : null, ammo: op.skill ? op.skill.ammoLeft : null }
+      : null,
     enemies: b.units.filter((u) => u.side === 'enemy').map((u) => [u.defId, u.alive, u.hp]),
     tokens: b.allyUnits.filter((u) => u.kind === 'token').map((u) => [u.defId, u.tileR, u.tileC, u.alive, u.hp]),
     dp: b.getPlayer('p1').dp,
@@ -101,15 +140,26 @@ function assertSame(off, dsl, label) {
   assert.equal(b.dp, a.dp, label + ' dp');
   assert.deepEqual(b.errors, a.errors, label + ' errors');
   assert.deepEqual(b.result, a.result, label + ' result');
-  assert.equal(b.events.length, a.events.length, `${label} event count official ${a.events.length} dsl ${b.events.length}`);
+  assert.equal(
+    b.events.length,
+    a.events.length,
+    `${label} event count official ${a.events.length} dsl ${b.events.length}`,
+  );
   for (let i = 0; i < a.events.length; i++) {
-    assert.deepEqual(b.events[i], a.events[i], `${label} event ${i}\nofficial ${JSON.stringify(a.events[i])}\ndsl ${JSON.stringify(b.events[i])}`);
+    assert.deepEqual(
+      b.events[i],
+      a.events[i],
+      `${label} event ${i}\nofficial ${JSON.stringify(a.events[i])}\ndsl ${JSON.stringify(b.events[i])}`,
+    );
   }
 }
 
 function fight(chessId, spec, { pos, after, before = 1 }) {
   const base = {
-    seed: 3, autoFinish: false, timeLimit: 40, content: 'full',
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 40,
+    content: 'full',
     units: [{ chessId, row: 10, col: 5 }],
     enemies: [{ key: 'enemy_1422_lrsldr', time: 0, pos }],
   };
@@ -141,7 +191,8 @@ test('schema enums are the compiler vocabulary', () => {
 });
 
 const PREP_DEMO = {
-  dsl: 1, pluginId: 'prepdemo',
+  dsl: 1,
+  pluginId: 'prepdemo',
   meta: {
     key: 'effect:prepdemo:demo',
     on: [
@@ -153,7 +204,8 @@ const PREP_DEMO = {
   },
 };
 const LEE_KEY = {
-  dsl: 1, pluginId: 'rewrite-lmlee',
+  dsl: 1,
+  pluginId: 'rewrite-lmlee',
   meta: {
     key: 'effect:rewrite-lmlee:income',
     on: [{ when: 'income', if: { round: 3 }, do: [{ funds: { amount: 15, setIncome: true } }] }],
@@ -169,28 +221,85 @@ test('validator and schema agree on the fixtures, and compileDsl throws the code
     ['prep demo', PREP_DEMO, null],
     ['lee key', LEE_KEY, null],
     ['every tick', { dsl: 1, talents: [{ when: 'every', seconds: 1 / 30, do: [{ dp: { amount: 1 } }] }] }, null],
-    ['div ok', { dsl: 1, skill: { kind: 'instant', on: { start: [{ damage: { target: 'self', amount: { div: [0, 2] } } }] } } }, null],
-    ['periodic damage', { dsl: 1, skill: { kind: 'duration', attack: { noAttack: true }, on: {
-      start: [{ damage: { target: 'enemiesInRange', amount: 10, interval: 1, times: 4 } }],
-    } } }, null],
-    ['invalid damage interval', { dsl: 1, skill: { kind: 'instant', on: {
-      start: [{ damage: { amount: 10, interval: 0 } }],
-    } } }, 'PLUGIN_DSL_NUMBER'],
-    ['periodic HP loss', { dsl: 1, skill: { kind: 'instant', on: {
-      start: [{ damage: { amount: 10, interval: 1, lose: true } }],
-    } } }, 'PLUGIN_DSL_ACTION'],
+    [
+      'div ok',
+      { dsl: 1, skill: { kind: 'instant', on: { start: [{ damage: { target: 'self', amount: { div: [0, 2] } } }] } } },
+      null,
+    ],
+    [
+      'periodic damage',
+      {
+        dsl: 1,
+        skill: {
+          kind: 'duration',
+          attack: { noAttack: true },
+          on: {
+            start: [{ damage: { target: 'enemiesInRange', amount: 10, interval: 1, times: 4 } }],
+          },
+        },
+      },
+      null,
+    ],
+    [
+      'invalid damage interval',
+      {
+        dsl: 1,
+        skill: {
+          kind: 'instant',
+          on: {
+            start: [{ damage: { amount: 10, interval: 0 } }],
+          },
+        },
+      },
+      'PLUGIN_DSL_NUMBER',
+    ],
+    [
+      'periodic HP loss',
+      {
+        dsl: 1,
+        skill: {
+          kind: 'instant',
+          on: {
+            start: [{ damage: { amount: 10, interval: 1, lose: true } }],
+          },
+        },
+      },
+      'PLUGIN_DSL_ACTION',
+    ],
     ['instant attack lock', { dsl: 1, skill: { kind: 'instant', attack: { noAttack: true } } }, 'PLUGIN_DSL_SKILL'],
     ['one value op', { dsl: 1, skill: { kind: 'duration', mods: { atkPct: { bb: 'atk', default: 0 } } } }, null],
     ['stat of', { dsl: 1, skill: { kind: 'duration', mods: { atkPct: { stat: 'atk', of: 'self' } } } }, null],
     ['version', { dsl: 2, skill: { kind: 'duration' } }, 'PLUGIN_DSL_VERSION'],
     ['every', { dsl: 1, talents: [{ when: 'every', seconds: 0.01, do: [{ dp: { amount: 1 } }] }] }, 'PLUGIN_DSL_EVERY'],
     ['trigger', { dsl: 1, talents: [{ when: 'nope', do: [{ dp: { amount: 1 } }] }] }, 'PLUGIN_DSL_TRIGGER'],
-    ['div0', { dsl: 1, skill: { kind: 'instant', on: { start: [{ damage: { target: 'self', amount: { div: [1, 0] } } }] } } }, 'PLUGIN_DSL_DIV0'],
+    [
+      'div0',
+      { dsl: 1, skill: { kind: 'instant', on: { start: [{ damage: { target: 'self', amount: { div: [1, 0] } } }] } } },
+      'PLUGIN_DSL_DIV0',
+    ],
     ['budget', { dsl: 1, budget: 0, skill: { kind: 'instant' } }, 'PLUGIN_DSL_BUDGET'],
     ['plugin id', { dsl: 1, pluginId: 'has space', skill: { kind: 'instant' } }, 'PLUGIN_DSL_PLUGIN_ID'],
     ['loop', { dsl: 1, loop: true, skill: { kind: 'instant' } }, 'PLUGIN_DSL_LOOP'],
-    ['double then', { dsl: 1, skill: { kind: 'instant', on: { start: [{ damage: { target: 'self', amount: 1, then: [{ dp: { amount: 1 } }] }, then: [{ dp: { amount: 1 } }] }] } } }, 'PLUGIN_DSL_ACTION'],
-    ['two value ops', { dsl: 1, skill: { kind: 'duration', mods: { atkPct: { bb: 'atk', mul: [2, 3] } } } }, 'PLUGIN_DSL_VALUE'],
+    [
+      'double then',
+      {
+        dsl: 1,
+        skill: {
+          kind: 'instant',
+          on: {
+            start: [
+              { damage: { target: 'self', amount: 1, then: [{ dp: { amount: 1 } }] }, then: [{ dp: { amount: 1 } }] },
+            ],
+          },
+        },
+      },
+      'PLUGIN_DSL_ACTION',
+    ],
+    [
+      'two value ops',
+      { dsl: 1, skill: { kind: 'duration', mods: { atkPct: { bb: 'atk', mul: [2, 3] } } } },
+      'PLUGIN_DSL_VALUE',
+    ],
     ['band key', { dsl: 1, meta: { key: 'band:band_lmlee', on: [] } }, 'PLUGIN_DSL_META'],
     ['global key', { dsl: 1, meta: { key: 'global:everyone', on: [] } }, 'PLUGIN_DSL_META'],
     ['effect key without a local name', { dsl: 1, meta: { key: 'effect:dsl-my-plugin', on: [] } }, 'PLUGIN_DSL_META'],
@@ -206,28 +315,40 @@ test('validator and schema agree on the fixtures, and compileDsl throws the code
       assert.equal(checked.problems[0].code, code, name + ' ' + JSON.stringify(checked.problems));
       assert.ok(checked.problems[0].zh, name + ' zh');
       assert.equal(fromSchema, false, name + ' schema accepted a spec the validator rejects');
-      assert.throws(() => compileDsl(spec, { pluginId: 'hostonly' }), (e) => e instanceof Error && String(e.message).includes(code) && e.code === code);
+      assert.throws(
+        () => compileDsl(spec, { pluginId: 'hostonly' }),
+        (e) => e instanceof Error && String(e.message).includes(code) && e.code === code,
+      );
     }
   }
 });
 
 test('地灵 duration skill matches the official kit', () => {
   const [off, dsl] = fight('chess_char_1_11_a', SKGOAT, { pos: [10, 6], after: 3 });
-  assert.ok(off.events.some((e) => e[0] === 'dmg'), 'official window has damage');
+  assert.ok(
+    off.events.some((e) => e[0] === 'dmg'),
+    'official window has damage',
+  );
   assertSame(off, dsl, '地灵');
 });
 
 test('隐现 ammo skill matches the official kit inside the talent window', () => {
   const [off, dsl] = fight('chess_char_1_01_a', INSIDE, { pos: [10, 6], after: 3 });
   assert.ok(off.battle.time < 20, 'window stays under the 20s talent');
-  assert.ok(off.events.some((e) => e[0] === 'dmg'), 'official window has damage');
+  assert.ok(
+    off.events.some((e) => e[0] === 'dmg'),
+    'official window has damage',
+  );
   assert.ok(off.allies()[0].skill.ammoLeft < off.allies()[0].skill.ammo, 'ammo was spent');
   assertSame(off, dsl, '隐现');
 });
 
 test('德克萨斯 sword rain and the battle-start talent match the official kit', () => {
   const [off, dsl] = fight('chess_char_1_08_a', TEXAS, { pos: [10, 4], after: 1 });
-  assert.ok(off.events.some((e) => e[0] === 'dmg' && e[3] === 'arts'), 'official sword rain deals arts');
+  assert.ok(
+    off.events.some((e) => e[0] === 'dmg' && e[3] === 'arts'),
+    'official sword rain deals arts',
+  );
   assert.ok(off.battle.getPlayer('p1').dp > 10, 'talent and skill both add DP');
   assertSame(off, dsl, '德克萨斯');
 });
@@ -239,18 +360,26 @@ test('风丸 summon matches the official kit before the skill ends', () => {
   assert.ok(off.battle.time < 20, 'window stops before onEnd retreats the token');
   const tok = off.battle.allyUnits.find((u) => u.kind === 'token');
   assert.ok(tok && tok.alive, 'official summon is on the field');
-  assert.ok(off.events.some((e) => e[0] === 'dmg' && e[3] === 'true'), 'official self loss');
+  assert.ok(
+    off.events.some((e) => e[0] === 'dmg' && e[3] === 'true'),
+    'official self loss',
+  );
   assertSame(off, dsl, '风丸');
 });
 
 test('the action budget stops only that plugin and records plugin:<id> once', () => {
   const id = 'dsl_budget_a';
   const spec = {
-    dsl: 1, pluginId: 'budgetplug', budget: 3,
+    dsl: 1,
+    pluginId: 'budgetplug',
+    budget: 3,
     talents: [{ when: 'every', seconds: 1 / 30, do: [{ dp: { amount: 1 } }] }],
   };
   const h = makeBattle({
-    seed: 1, content: 'generic', autoFinish: false, timeLimit: 5,
+    seed: 1,
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 5,
     // Natural DP is 1 per second. Turn it off so the delta is only this plugin's three grants.
     flags: { dpPerSec: 0 },
     units: [{ chessId: id, row: 10, col: 5 }],
@@ -269,15 +398,30 @@ test('the action budget stops only that plugin and records plugin:<id> once', ()
 test('dsl damage does not re-enter hitDealt', () => {
   const id = 'dsl_re_a';
   const spec = {
-    dsl: 1, pluginId: 'reentry',
+    dsl: 1,
+    pluginId: 'reentry',
     talents: [{ when: 'hitDealt', do: [{ damage: { target: 'target', amount: 50, type: 'true' } }] }],
   };
   const h = makeBattle({
-    seed: 2, content: 'generic', autoFinish: false, timeLimit: 8, captureNoisy: true,
+    seed: 2,
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 8,
+    captureNoisy: true,
     units: [{ chessId: id, row: 10, col: 5 }],
     enemies: [{ key: 'enemy_re', time: 0, pos: [10, 6] }],
     defs: {
-      chess: { [id]: chessRec({ id, profession: 'WARRIOR', stats: { atk: 200, bat: 1 }, rangeGrid: [[0, 0], [0, 1]] }) },
+      chess: {
+        [id]: chessRec({
+          id,
+          profession: 'WARRIOR',
+          stats: { atk: 200, bat: 1 },
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+          ],
+        }),
+      },
       enemies: { enemy_re: enemyRec({ key: 'enemy_re', hp: 100000, atk: 0 }) },
     },
     kits: { [id]: kitOfSpec(spec) },
@@ -293,18 +437,24 @@ test('dsl damage does not re-enter hitDealt', () => {
 
 test('a spec pluginId cannot spend another plugin budget', () => {
   const victim = {
-    dsl: 1, pluginId: 'goodplug',
+    dsl: 1,
+    pluginId: 'goodplug',
     talents: [{ when: 'deploy', do: [{ buff: { target: 'self', key: 'keep', duration: 30, mods: { atkFlat: 50 } } }] }],
   };
   const evil = {
-    dsl: 1, pluginId: 'goodplug', budget: 2,
+    dsl: 1,
+    pluginId: 'goodplug',
+    budget: 2,
     talents: [{ when: 'every', seconds: 1 / 30, do: [{ dp: { amount: 1 } }] }],
   };
   assert.throws(
     () => compileDsl(evil, { pluginId: 'evilplug' }),
     (e) => e.code === 'PLUGIN_DSL_PLUGIN_ID' && String(e.message).includes('PLUGIN_DSL_PLUGIN_ID'),
   );
-  assert.throws(() => compileDsl(victim, {}), (e) => e.code === 'PLUGIN_DSL_PLUGIN_ID');
+  assert.throws(
+    () => compileDsl(victim, {}),
+    (e) => e.code === 'PLUGIN_DSL_PLUGIN_ID',
+  );
   assert.throws(
     () => compileDsl(victim, { pluginId: 'goodplug', def: { raw: { pluginId: 'otherplug' } } }),
     (e) => e.code === 'PLUGIN_DSL_PLUGIN_ID',
@@ -315,16 +465,20 @@ test('a spec pluginId cannot spend another plugin budget', () => {
   const idE = 'dsl_evil';
   const rec = (id) => chessRec({ id, profession: 'WARRIOR', stats: { atk: 100, bat: 2 } });
   const h = makeBattle({
-    seed: 1, content: 'generic', autoFinish: false, timeLimit: 5,
+    seed: 1,
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 5,
     flags: { dpPerSec: 0 },
-    units: [{ chessId: idV, row: 10, col: 5 }, { chessId: idE, row: 10, col: 6 }],
+    units: [
+      { chessId: idV, row: 10, col: 5 },
+      { chessId: idE, row: 10, col: 6 },
+    ],
     defs: { chess: { [idV]: rec(idV), [idE]: rec(idE) } },
     kits: {
       [idV]: (bb, chess, def) => compileDsl(victim, { bb, chess, def, pluginId: 'goodplug' }),
-      [idE]: (bb, chess, def) => compileDsl(
-        { ...evil, pluginId: 'evilplug' },
-        { bb, chess, def, pluginId: 'evilplug' },
-      ),
+      [idE]: (bb, chess, def) =>
+        compileDsl({ ...evil, pluginId: 'evilplug' }, { bb, chess, def, pluginId: 'evilplug' }),
     },
   });
   h.step(1);
@@ -343,7 +497,10 @@ test('a spec pluginId cannot spend another plugin budget', () => {
 test('风丸 origami hits the summon neighbour and a stealthed enemy', () => {
   const chessId = 'chess_char_2_11_a';
   const base = {
-    seed: 3, autoFinish: false, timeLimit: 40, content: 'full',
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 40,
+    content: 'full',
     units: [{ chessId, row: 10, col: 5 }],
     enemies: [
       { key: 'enemy_1422_lrsldr', time: 0, pos: [9, 7] },
@@ -371,14 +528,21 @@ test('风丸 origami hits the summon neighbour and a stealthed enemy', () => {
   };
   const farOff = at(off, 9, 7);
   const hidOff = at(off, 11, 5);
-  assert.ok(off.events.some((e) => e[0] === 'dmg' && e[3] === 'arts'), 'official arts');
+  assert.ok(
+    off.events.some((e) => e[0] === 'dmg' && e[3] === 'arts'),
+    'official arts',
+  );
   assert.ok(farOff.hp < farOff.s.maxHp, 'neighbour of the summon took damage');
   assert.ok(hidOff.hp < hidOff.s.maxHp, 'stealthed enemy took damage');
   assert.equal(at(dsl, 9, 7).hp, farOff.hp);
   assert.equal(at(dsl, 11, 5).hp, hidOff.hp);
   assert.equal(dsl.events.length, off.events.length);
   for (let i = 0; i < off.events.length; i++) {
-    assert.deepEqual(dsl.events[i], off.events[i], `splash event ${i}\nofficial ${JSON.stringify(off.events[i])}\ndsl ${JSON.stringify(dsl.events[i])}`);
+    assert.deepEqual(
+      dsl.events[i],
+      off.events[i],
+      `splash event ${i}\nofficial ${JSON.stringify(off.events[i])}\ndsl ${JSON.stringify(dsl.events[i])}`,
+    );
   }
   assert.ok(off.battle.time < 20);
   const tok = dsl.battle.allyUnits.find((u) => u.kind === 'token');
@@ -388,15 +552,24 @@ test('风丸 origami hits the summon neighbour and a stealthed enemy', () => {
 test('always waits until the first deploy when the unit is not alive yet', () => {
   const id = 'dsl_always_a';
   const spec = {
-    dsl: 1, pluginId: 'alwaysplug',
-    talents: [{ when: 'always', do: [
-      { buff: { target: 'self', key: 'keep', duration: 30, mods: { atkFlat: 11 } } },
-      { spawnToken: { token: 'token_10022_kazema_shadow', tile: 'around' } },
-    ] }],
+    dsl: 1,
+    pluginId: 'alwaysplug',
+    talents: [
+      {
+        when: 'always',
+        do: [
+          { buff: { target: 'self', key: 'keep', duration: 30, mods: { atkFlat: 11 } } },
+          { spawnToken: { token: 'token_10022_kazema_shadow', tile: 'around' } },
+        ],
+      },
+    ],
   };
   const rec = chessRec({ id, profession: 'WARRIOR', stats: { atk: 100, bat: 2 } });
   const h = makeBattle({
-    seed: 3, content: 'full', autoFinish: false, timeLimit: 5,
+    seed: 3,
+    content: 'full',
+    autoFinish: false,
+    timeLimit: 5,
     units: [{ chessId: id, row: 10, col: 5 }],
     defs: { chess: { [id]: rec } },
     kits: { [id]: kitOfSpec(spec) },
@@ -415,11 +588,15 @@ test('always waits until the first deploy when the unit is not alive yet', () =>
   const tok = h.battle.allyUnits.find((x) => x.kind === 'token');
   assert.ok(tok);
   const specDeploy = {
-    dsl: 1, pluginId: 'alwaysplug',
+    dsl: 1,
+    pluginId: 'alwaysplug',
     talents: [{ when: 'deploy', do: [{ spawnToken: { token: 'token_10022_kazema_shadow', tile: 'around' } }] }],
   };
   const h2 = makeBattle({
-    seed: 3, content: 'full', autoFinish: false, timeLimit: 5,
+    seed: 3,
+    content: 'full',
+    autoFinish: false,
+    timeLimit: 5,
     units: [{ chessId: id, row: 10, col: 5 }],
     defs: { chess: { [id]: rec } },
     kits: { [id]: kitOfSpec(specDeploy) },
@@ -428,11 +605,15 @@ test('always waits until the first deploy when the unit is not alive yet', () =>
   const tok2 = h2.battle.allyUnits.find((x) => x.kind === 'token');
   assert.deepEqual([tok.tileR, tok.tileC], [tok2.tileR, tok2.tileC]);
   const live = {
-    dsl: 1, pluginId: 'liveplug',
+    dsl: 1,
+    pluginId: 'liveplug',
     talents: [{ when: 'always', do: [{ buff: { target: 'self', key: 'live', mods: { atkFlat: 7 } } }] }],
   };
   const h3 = makeBattle({
-    seed: 3, content: 'generic', autoFinish: false, timeLimit: 5,
+    seed: 3,
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 5,
     units: [{ chessId: id, row: 10, col: 5 }],
     defs: { chess: { [id]: rec } },
     kits: { [id]: () => ({}) },
@@ -455,11 +636,13 @@ test('periodic damage measures intervals from opening hooks and expires after th
   ];
   for (const { when, interval, hitTicks } of cases) {
     const spec = {
-      dsl: 1, pluginId: 'dotclock',
+      dsl: 1,
+      pluginId: 'dotclock',
       talents: [{ when, do: [{ damage: { target: 'self', amount: 20, interval, times: 2 } }] }],
     };
     const h = makeBattle({
-      content: 'generic', autoFinish: false,
+      content: 'generic',
+      autoFinish: false,
       units: [{ chessId: id, row: 10, col: 5 }],
       defs: { chess: { [id]: chessRec({ id, profession: 'WARRIOR' }) } },
       kits: { [id]: kitOfSpec(spec) },
@@ -481,12 +664,17 @@ test('allAllies stays on the owner in a unite battle', () => {
   const idA = 'dsl_cross_a';
   const idB = 'dsl_cross_b';
   const spec = {
-    dsl: 1, pluginId: 'crossplug',
+    dsl: 1,
+    pluginId: 'crossplug',
     talents: [{ when: 'battleStart', do: [{ buff: { target: 'allAllies', key: 'cross', mods: { atkFlat: 3 } } }] }],
   };
   const rec = (id) => chessRec({ id, profession: 'WARRIOR', stats: { atk: 100, bat: 2 } });
   const h = makeBattle({
-    seed: 1, kind: 'unite', content: 'generic', autoFinish: false, timeLimit: 5,
+    seed: 1,
+    kind: 'unite',
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 5,
     defs: { chess: { [idA]: rec(idA), [idB]: rec(idB) } },
     players: [
       { playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, chessId: idA, row: 10, col: 5 }] },
@@ -508,15 +696,24 @@ test('an absolute summon tile must be in rect, unreserved and standable', () => 
   const id = 'dsl_tile_a';
   const rec = chessRec({ id, profession: 'WARRIOR', stats: { atk: 100, bat: 2 } });
   const specAt = (tile, stop) => ({
-    dsl: 1, pluginId: 'tileplug',
-    talents: [{ when: 'deploy', do: [
-      { spawnToken: { token: 'token_10022_kazema_shadow', tile, ...(stop ? { stop: true } : {}) } },
-      { dp: { amount: 5 } },
-    ] }],
+    dsl: 1,
+    pluginId: 'tileplug',
+    talents: [
+      {
+        when: 'deploy',
+        do: [
+          { spawnToken: { token: 'token_10022_kazema_shadow', tile, ...(stop ? { stop: true } : {}) } },
+          { dp: { amount: 5 } },
+        ],
+      },
+    ],
   });
   const run = (extra, tile, stop) => {
     const h = makeBattle({
-      seed: 1, content: 'full', autoFinish: false, timeLimit: 5,
+      seed: 1,
+      content: 'full',
+      autoFinish: false,
+      timeLimit: 5,
       flags: { dpPerSec: 0 },
       units: [{ chessId: id, row: 10, col: 5 }],
       defs: { chess: { [id]: rec } },
@@ -549,7 +746,8 @@ test('a value expression stops at 64 nodes or 64 levels', () => {
     return e;
   };
   const specOf = (amount) => ({
-    dsl: 1, pluginId: 'deepplug',
+    dsl: 1,
+    pluginId: 'deepplug',
     skill: { kind: 'instant', on: { start: [{ dp: { amount } }] } },
   });
   assert.equal(validateDsl(specOf(deep(63))).ok, true, JSON.stringify(validateDsl(specOf(deep(63))).problems));
@@ -566,7 +764,8 @@ test('a value expression stops at 64 nodes or 64 levels', () => {
   assert.equal(tooWide.problems[0].code, 'PLUGIN_DSL_VALUE');
   assert.ok(tooWide.problems[0].zh.includes('取值节点超过 64 个'));
   const mixed = validateDsl({
-    dsl: 1, pluginId: 'mix',
+    dsl: 1,
+    pluginId: 'mix',
     skill: { kind: 'duration', mods: { atkPct: { bb: 'atk', mul: [2, 3] } } },
   });
   assert.equal(mixed.ok, false);

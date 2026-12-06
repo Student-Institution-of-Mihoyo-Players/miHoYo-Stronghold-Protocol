@@ -28,7 +28,8 @@ import { errorWords, plainPath, readOverlayOf, skeletonClipData } from '../plugi
 export const STUDIO_FILES = '/studio/api/plugins/';
 
 /** The studio URL of a plugin file: /studio/api/plugins/<id>/f/<hash8>/<path>, every segment URL-encoded. */
-export const studioFileUrl = (id, hash8, rel) => `${STUDIO_FILES}${id}/f/${hash8}/${String(rel).split('/').map(encodeURIComponent).join('/')}`;
+export const studioFileUrl = (id, hash8, rel) =>
+  `${STUDIO_FILES}${id}/f/${hash8}/${String(rel).split('/').map(encodeURIComponent).join('/')}`;
 
 /**
  * The preview composer of one server (it keeps file hashes and parsed clip data between calls).
@@ -48,42 +49,84 @@ export function createPreviews({ vanilla }) {
     const list = issueList();
     let raw;
     // never through a link put in the folder (plainPath): what the page gets is the plugin's own
-    try { raw = JSON.parse(fs.readFileSync(plainPath(dir, PLUGIN_MANIFEST), 'utf8')); } catch (e) {
+    try {
+      raw = JSON.parse(fs.readFileSync(plainPath(dir, PLUGIN_MANIFEST), 'utf8'));
+    } catch (e) {
       if (e?.code === 'ELINK') list.problem('PLUGIN_FILE_LINK', e.message, { file: PLUGIN_MANIFEST });
-      else list.problem('PLUGIN_JSON', `${PLUGIN_MANIFEST}: ${errorWords(e)}`, { file: PLUGIN_MANIFEST, detail: errorWords(e) });
+      else
+        list.problem('PLUGIN_JSON', `${PLUGIN_MANIFEST}: ${errorWords(e)}`, {
+          file: PLUGIN_MANIFEST,
+          detail: errorWords(e),
+        });
       return { ops: [], issues: list.issues };
     }
     const read = readPluginManifest(raw, { id });
     const manifest = read.manifest || read.draft;
     if (!manifest || !manifest.parts.assets) return { ops: [], issues: [] };
-    const present = new Set(listPluginFiles(dir).filter((f) => !f.link).map((f) => f.rel));
+    const present = new Set(
+      listPluginFiles(dir)
+        .filter((f) => !f.link)
+        .map((f) => f.rel),
+    );
     const ov = readOverlayOf(dir, manifest, { vanilla: vanilla(), has: (rel) => present.has(rel) });
     if (!ov) return { ops: [], issues: [] };
     const sha = (rel) => hashFile(path.join(dir, ...rel.split('/')), hashes)?.sha256 ?? null;
-    const url = (rel, hash = null) => { const h = hash || sha(rel); return h ? studioFileUrl(id, h.slice(0, FILE_URL_DIGITS), rel) : null; };
+    const url = (rel, hash = null) => {
+      const h = hash || sha(rel);
+      return h ? studioFileUrl(id, h.slice(0, FILE_URL_DIGITS), rel) : null;
+    };
     // the lock's clip data where it was made from the skeleton the folder holds now
     let lock = null;
     if (present.has(LOCK_FILE)) {
-      try { lock = readPluginLock(JSON.parse(fs.readFileSync(plainPath(dir, LOCK_FILE), 'utf8'))).lock; } catch { lock = null; }
+      try {
+        lock = readPluginLock(JSON.parse(fs.readFileSync(plainPath(dir, LOCK_FILE), 'utf8'))).lock;
+      } catch {
+        lock = null;
+      }
     }
     /** @type {Map<string, Set<string>>} */
     const users = new Map();
-    for (const op of ov.ops) if (op.spine) { if (!users.has(op.spine.skel)) users.set(op.spine.skel, new Set()); users.get(op.spine.skel).add(op.at[0]); }
+    for (const op of ov.ops)
+      if (op.spine) {
+        if (!users.has(op.spine.skel)) users.set(op.spine.skel, new Set());
+        users.get(op.spine.skel).add(op.at[0]);
+      }
     const ops = [];
     for (const op of ov.ops) {
       if (op.effects) {
-        const images = Object.fromEntries(Object.entries(op.effects.images).map(([rel, size]) => [rel, { ...size, url: url(rel) }]));
-        ops.push({ at: op.at, value: { ...op.effects, id, images } }); continue;
+        const images = Object.fromEntries(
+          Object.entries(op.effects.images).map(([rel, size]) => [rel, { ...size, url: url(rel) }]),
+        );
+        ops.push({ at: op.at, value: { ...op.effects, id, images } });
+        continue;
       }
-      if (op.ref !== undefined) { ops.push({ at: op.at, from: op.from }); continue; }
-      if (op.clear) { ops.push({ at: op.at, clear: true }); continue; }
-      if (op.file !== undefined) { const u = url(op.file); if (u) ops.push({ at: op.at, value: u }); continue; }
-      if (op.files !== undefined) { const us = op.files.map((f) => url(f)); if (us.every(Boolean)) ops.push({ at: op.at, value: us }); continue; }
-      if (op.text !== undefined) { ops.push({ at: op.at, value: op.text }); continue; }
+      if (op.ref !== undefined) {
+        ops.push({ at: op.at, from: op.from });
+        continue;
+      }
+      if (op.clear) {
+        ops.push({ at: op.at, clear: true });
+        continue;
+      }
+      if (op.file !== undefined) {
+        const u = url(op.file);
+        if (u) ops.push({ at: op.at, value: u });
+        continue;
+      }
+      if (op.files !== undefined) {
+        const us = op.files.map((f) => url(f));
+        if (us.every(Boolean)) ops.push({ at: op.at, value: us });
+        continue;
+      }
+      if (op.text !== undefined) {
+        ops.push({ at: op.at, value: op.text });
+        continue;
+      }
       if (op.track !== undefined) {
         const loop = url(op.track.loop);
         const intro = op.track.intro !== undefined ? url(op.track.intro) : null;
-        if (loop && (op.track.intro === undefined || intro)) ops.push({ at: op.at, value: intro ? { intro, loop } : { loop } });
+        if (loop && (op.track.intro === undefined || intro))
+          ops.push({ at: op.at, value: intro ? { intro, loop } : { loop } });
         continue;
       }
       if (op.spine) {
@@ -105,10 +148,20 @@ export function createPreviews({ vanilla }) {
           meta = c.entry;
         }
         if (!meta) continue;
-        ops.push({ at: op.at, value: {
-          skel: url(s.skel, m), atlas: url(s.atlas, m), textures: s.textures.map((t) => url(t, m)), pma: s.pma,
-          anims: meta.anims, animations: meta.animations, events: meta.events, hits: meta.hits, bounds: meta.bounds,
-        } });
+        ops.push({
+          at: op.at,
+          value: {
+            skel: url(s.skel, m),
+            atlas: url(s.atlas, m),
+            textures: s.textures.map((t) => url(t, m)),
+            pma: s.pma,
+            anims: meta.anims,
+            animations: meta.animations,
+            events: meta.events,
+            hits: meta.hits,
+            bounds: meta.bounds,
+          },
+        });
       }
     }
     return { ops, issues: list.issues };

@@ -93,10 +93,16 @@ export class StubMatch {
     const data = opts.data && typeof opts.data === 'object' ? opts.data : {};
     const config = getConfig(data) || {};
     const modeCfg = getMode(this.modeId, data) || {};
-    this.lastRound = Number.isInteger(modeCfg.lastRound) && modeCfg.lastRound > 0
-      ? modeCfg.lastRound
-      : (this.modeId === 'mode_single_funny' ? 9 : 14);
-    this.infoCheckMs = Math.min(MAX_TIMER_MS, posNum(config.timers && config.timers.infoCheck, DEFAULT_INFO_CHECK_S) * 1000);
+    this.lastRound =
+      Number.isInteger(modeCfg.lastRound) && modeCfg.lastRound > 0
+        ? modeCfg.lastRound
+        : this.modeId === 'mode_single_funny'
+          ? 9
+          : 14;
+    this.infoCheckMs = Math.min(
+      MAX_TIMER_MS,
+      posNum(config.timers && config.timers.infoCheck, DEFAULT_INFO_CHECK_S) * 1000,
+    );
     /** @type {Map<string, {seat:number, playerId:string, name:string, isBot:boolean, connected:boolean, left:boolean, ready:boolean, lastEmoteAt:number}>} */
     this.players = new Map();
     for (const s of opts.seats) {
@@ -113,7 +119,10 @@ export class StubMatch {
     if (this.disposed || this.ended || this.phase !== PHASE.LOBBY) return;
     this.phase = PHASE.INFO_CHECK;
     this.deadline = this.now() + this.infoCheckMs;
-    this.timer = setTimeout(() => { this.timer = null; this.maybeFinish(true); }, this.infoCheckMs);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.maybeFinish(true);
+    }, this.infoCheckMs);
     this.timer.unref?.();
     this.broadcastFn(this.publicView());
     for (const p of this.players.values()) if (!p.isBot) this.sendFn(p.playerId, this.privateView(p));
@@ -174,7 +183,10 @@ export class StubMatch {
 
   dispose() {
     this.disposed = true;
-    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
   }
 
   // ---- stub internals ------------------------------------------------------------------------------
@@ -185,15 +197,30 @@ export class StubMatch {
     if (!deadlinePassed) {
       for (const p of this.players.values()) if (!p.isBot && !p.left && !p.ready) return;
     }
-    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     const humansLeft = [...this.players.values()].some((p) => !p.isBot && !p.left);
     this.ended = true;
     this.phase = PHASE.RESULT;
     this.deadline = 0;
     const summary = {
-      stub: true, victory: false, roundsPassed: 0, modeId: this.modeId, difficulty: this.difficulty, seed: this.seed,
+      stub: true,
+      victory: false,
+      roundsPassed: 0,
+      modeId: this.modeId,
+      difficulty: this.difficulty,
+      seed: this.seed,
       reason: deadlinePassed ? 'timeout' : 'confirmed',
-      players: [...this.players.values()].map((p) => ({ playerId: p.playerId, seat: p.seat, name: p.name, isBot: p.isBot, lp: 0, title: null })),
+      players: [...this.players.values()].map((p) => ({
+        playerId: p.playerId,
+        seat: p.seat,
+        name: p.name,
+        isBot: p.isBot,
+        lp: 0,
+        title: null,
+      })),
     };
     if (humansLeft) {
       this.broadcastFn(this.publicView());
@@ -219,8 +246,19 @@ export class StubMatch {
       bannedChess: [],
       bossId: null,
       players: [...this.players.values()].map((p) => ({
-        playerId: p.playerId, seat: p.seat, name: p.name, isBot: p.isBot, connected: p.isBot || (p.connected && !p.left),
-        alive: true, lp: 0, bandId: null, shopLevel: 1, boardCount: 0, ready: p.ready, bonds: [], fieldId: null,
+        playerId: p.playerId,
+        seat: p.seat,
+        name: p.name,
+        isBot: p.isBot,
+        connected: p.isBot || (p.connected && !p.left),
+        alive: true,
+        lp: 0,
+        bandId: null,
+        shopLevel: 1,
+        boardCount: 0,
+        ready: p.ready,
+        bonds: [],
+        fieldId: null,
         status: p.left ? 'left' : p.ready ? 'ready' : 'deciding',
       })),
       fields: [],
@@ -242,8 +280,14 @@ export class StubMatch {
       ready: p.ready,
       canReady: true,
       shop: {
-        level: 1, maxLevel: 6, upgradePrice: 0, refreshPrice: 0, freeRefreshes: 0, frozen: false,
-        slots: [], rewardOffer: null,
+        level: 1,
+        maxLevel: 6,
+        upgradePrice: 0,
+        refreshPrice: 0,
+        freeRefreshes: 0,
+        frozen: false,
+        slots: [],
+        rewardOffer: null,
       },
       hand: new Array(GEO.HAND_SIZE).fill(null),
       temp: new Array(GEO.TEMP_SIZE).fill(null),
@@ -258,7 +302,6 @@ export class StubMatch {
     };
   }
 }
-
 
 /** Alias so tests can `import { Match } from './StubMatch.js'`. */
 export { StubMatch as Match };

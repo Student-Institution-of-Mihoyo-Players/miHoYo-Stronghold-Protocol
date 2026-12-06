@@ -17,7 +17,8 @@ export default {
       if (!m) continue;
       let p = peaks.find((x) => x.id === m[1]);
       if (!p) peaks.push((p = { id: m[1], atk: 0, hp: 1 }));
-      if (m[2] === 'atk') p.atk = num(v); else p.hp = num(v, 1);
+      if (m[2] === 'atk') p.atk = num(v);
+      else p.hp = num(v, 1);
     }
     peaks.sort((a, b) => b.hp - a.hp);
     const key = 'humus:peak';
@@ -25,36 +26,58 @@ export default {
       const lvl = peaks.find((p) => unit.hpRatio > p.hp)?.atk ?? 0;
       const cur = unit.findBuff(key);
       if ((cur?.data?.v ?? 0) === lvl) return;
-      if (lvl > 0) battle.addBuff(unit, { key, mods: { atkPct: lvl }, data: { v: lvl }, visible: true, tags: ['skill'] });
+      if (lvl > 0)
+        battle.addBuff(unit, { key, mods: { atkPct: lvl }, data: { v: lvl }, visible: true, tags: ['skill'] });
       else battle.removeBuff(unit, key);
     };
     return {
       skill: {
-        kind: 'duration', mods: { blockCnt: num(bb.block_cnt) },
-        onStart: peak, onTick: peak,
-        onEnd({ battle, unit }) { battle.removeBuff(unit, key); },
+        kind: 'duration',
+        mods: { blockCnt: num(bb.block_cnt) },
+        onStart: peak,
+        onTick: peak,
+        onEnd({ battle, unit }) {
+          battle.removeBuff(unit, key);
+        },
       },
       skills: {
         skchr_humus_1: {
-          kind: 'instant', attack: { atkScale: num(bb.atk_scale, 1) },
+          kind: 'instant',
+          attack: { atkScale: num(bb.atk_scale, 1) },
           onAttack({ battle, unit }) {
-            if (num(bb.value) > 0 && unit.alive) battle.heal(unit, unit, num(bb.value), { self: true, tags: ['skill'] });
+            if (num(bb.value) > 0 && unit.alive)
+              battle.heal(unit, unit, num(bb.value), { self: true, tags: ['skill'] });
           },
         },
       },
-      talents: [{ install(battle, unit) {
-        const ratio = num(t.max_hp_ratio);
-        if (!(ratio > 0)) return;
-        battle.on('heal', (ctx) => {
-          if (ctx.target !== unit || !(ctx.amount > 0)) return;
-          const over = ctx.amount - (unit.s.maxHp - unit.hp);
-          if (!(over > 0)) return;
-          const cur = unit.findBuff('humus:recycle');
-          const have = cur ? cur.shield : 0;
-          const val = Math.min(unit.s.maxHp * ratio, have + over);
-          if (val > have + 1e-6) battle.addBuff(unit, { key: 'humus:recycle', shield: val, source: unit, visible: true, tags: ['talent'] });
-        }, { owner: unit, priority: -50 });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const ratio = num(t.max_hp_ratio);
+            if (!(ratio > 0)) return;
+            battle.on(
+              'heal',
+              (ctx) => {
+                if (ctx.target !== unit || !(ctx.amount > 0)) return;
+                const over = ctx.amount - (unit.s.maxHp - unit.hp);
+                if (!(over > 0)) return;
+                const cur = unit.findBuff('humus:recycle');
+                const have = cur ? cur.shield : 0;
+                const val = Math.min(unit.s.maxHp * ratio, have + over);
+                if (val > have + 1e-6)
+                  battle.addBuff(unit, {
+                    key: 'humus:recycle',
+                    shield: val,
+                    source: unit,
+                    visible: true,
+                    tags: ['talent'],
+                  });
+              },
+              { owner: unit, priority: -50 },
+            );
+          },
+        },
+      ],
     };
   },
 };

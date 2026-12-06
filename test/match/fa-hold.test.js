@@ -3,7 +3,14 @@
 // of the loop, where a blink is cut short, with the other units' ranges on the tiles where he is held.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldModel, planLayout, leaderHoldPlansSteps, runSteps, rangeRec, rangeTiles } from '../../server/match/bot.js';
+import {
+  fieldModel,
+  planLayout,
+  leaderHoldPlansSteps,
+  runSteps,
+  rangeRec,
+  rangeTiles,
+} from '../../server/match/bot.js';
 import { legalTiles, tileKey, parseKey, placeClass, basePositionClass, fieldTile } from '../../server/match/board.js';
 import { Grid } from '../../server/sim/grid.js';
 import { GEO } from '../../shared/constants.js';
@@ -15,11 +22,15 @@ const IDS = ['4_20_b', '6_01_a', '1_06_b', '4_14_a', '4_21_a', '3_12_a', '1_01_a
 function bossRound(bossId = 'boss_5', stageId = 'act1autochess_m03') {
   const h = makeMatch({ mode: 'solo', difficulty: 'HARD', seats: SEAT, seed: 7, botRehearsal: 3 }).start().toPrep();
   h.setStage(stageId);
-  const m = h.m, ps = m.order[0];
+  const m = h.m,
+    ps = m.order[0];
   m.bossId = bossId;
   m.startRound(m.gd.bossRound);
   const pieces = IDS.map((id) => give(m, ps, `chess_char_${id}`, 'hand'));
-  const blocker = (p) => { const r = ps.gd.chess(p.id); return basePositionClass(r) === 'melee' && (r.stats?.blockCnt ?? 1) > 0 && r.attackKind !== 'none'; };
+  const blocker = (p) => {
+    const r = ps.gd.chess(p.id);
+    return basePositionClass(r) === 'melee' && (r.stats?.blockCnt ?? 1) > 0 && r.attackKind !== 'none';
+  };
   return { h, m, ps, pieces, blocker };
 }
 
@@ -40,7 +51,7 @@ function assertWalked(m, ps, lead) {
   }
 }
 
-test('§37.74: 卢西恩\'s loop is the ground path the sim walks, not straight lines through the fences', () => {
+test("§37.74: 卢西恩's loop is the ground path the sim walks, not straight lines through the fences", () => {
   const { h, m, ps } = bossRound();
   try {
     const lead = leadRoute(m, ps);
@@ -49,8 +60,13 @@ test('§37.74: 卢西恩\'s loop is the ground path the sim walks, not straight 
     // act1 m03: west along boss row 2 to the dead end (2,3), back to (2,6), down col 6, east along row 5
     const first = lead.tiles.slice(0, 18).join(' ');
     assert.equal(first, '11,10 10,9 9,9 9,8 9,7 9,6 9,5 9,4 9,3 9,4 9,5 9,6 10,6 11,6 12,6 12,7 12,8 12,9');
-    assert.ok(!lead.tiles.includes('10,7') && !lead.tiles.includes('10,8'), 'never through the fences at boss (3,7) / (3,8)');
-  } finally { h.dispose?.(); }
+    assert.ok(
+      !lead.tiles.includes('10,7') && !lead.tiles.includes('10,8'),
+      'never through the fences at boss (3,7) / (3,8)',
+    );
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('§37.74: 铳 walks the same checkpoints and is modeled on its path too', () => {
@@ -64,7 +80,9 @@ test('§37.74: 铳 walks the same checkpoints and is modeled on its path too', (
     const walked = lead.tiles.join(' ');
     assert.ok(walked.endsWith('12,8 12,9 11,9'), `closes on the first checkpoint: ${walked}`);
     assert.ok(!walked.includes('12,9 12,8'), 'no leg back along row 5 towards the goal');
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('§37.74: the hold plans put the blockers on the path tiles nearest the dead end, the rest on the hold', () => {
@@ -92,12 +110,17 @@ test('§37.74: the hold plans put the blockers on the path tiles nearest the dea
     assert.deepEqual(blockers.map((p) => packed.get(p.uid)).sort(), want.sort());
     // the other units reach the hold more often than in the default plan
     const hold = new Set(['9,3', '9,4', '9,5', '9,6', '9,7']);
-    const reach = (plan) => pieces.filter((p) => !blockers.includes(p)).filter((p) => {
-      const [r, c] = parseKey(plan.get(p.uid));
-      return rangeTiles(rangeRec(ps, ps.gd.chess(p.id)), r, c, plan.dirOf(p.uid)).some((k) => hold.has(k));
-    }).length;
+    const reach = (plan) =>
+      pieces
+        .filter((p) => !blockers.includes(p))
+        .filter((p) => {
+          const [r, c] = parseKey(plan.get(p.uid));
+          return rangeTiles(rangeRec(ps, ps.gd.chess(p.id)), r, c, plan.dirOf(p.uid)).some((k) => hold.has(k));
+        }).length;
     assert.ok(reach(packed) > reach(planLayout(m, ps, pieces)), `${reach(packed)} ranges on the hold`);
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('§37.74: in a pair the right seat (mirrored half) is held at its own dead end too', () => {
@@ -118,7 +141,9 @@ test('§37.74: in a pair the right seat (mirrored half) is held at its own dead 
       assert.ok(packed && [...packed.values()].includes('9,3'), `${ps.playerId}: a blocker at its dead end`);
     }
     assert.deepEqual(sides.sort(), ['L', 'R']);
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('§37.74: no hold plans for a leader that does not blink, nor in a normal round', () => {
@@ -126,12 +151,16 @@ test('§37.74: no hold plans for a leader that does not blink, nor in a normal r
     const { h, m, ps, pieces } = bossRound(id);
     try {
       assert.deepEqual(runSteps(leaderHoldPlansSteps(m, ps, pieces)), [], `${id}: none`);
-    } finally { h.dispose?.(); }
+    } finally {
+      h.dispose?.();
+    }
   }
   const { h, m, ps, pieces } = bossRound();
   try {
     m.startRound(1);
     assert.ok(m.wave);
     assert.deepEqual(runSteps(leaderHoldPlansSteps(m, ps, pieces)), []);
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });

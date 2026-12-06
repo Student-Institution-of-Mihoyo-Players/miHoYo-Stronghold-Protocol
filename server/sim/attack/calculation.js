@@ -29,7 +29,9 @@ export function mitigate(amount, type, target, ign = {}) {
 
 /** Post-attack-scale target addition, before resistance. Shared by actual calculation and weakness theory. */
 export function attackInput(amount, type, targetStats) {
-  return amount + (type === 'arts' && Number.isFinite(targetStats.artsAttackAddition) ? targetStats.artsAttackAddition : 0);
+  return (
+    amount + (type === 'arts' && Number.isFinite(targetStats.artsAttackAddition) ? targetStats.artsAttackAddition : 0)
+  );
 }
 
 /**
@@ -43,7 +45,10 @@ export function attackInput(amount, type, targetStats) {
  */
 export function officialExpectedAmount(dmg, type, ts, target) {
   const base = mitigate(dmg.amount, type, ts, {
-    defIgnorePct: 0, defIgnoreFlat: 0, resIgnorePct: 0, resIgnoreFlat: 0,
+    defIgnorePct: 0,
+    defIgnoreFlat: 0,
+    resIgnorePct: 0,
+    resIgnoreFlat: 0,
     elementalRes: type === 'elemental' ? (target.def?.epDamageResistance ?? 0) : 0,
   });
   const mul = Number.isFinite(dmg.mul) ? dmg.mul : 1;
@@ -53,23 +58,34 @@ export function officialExpectedAmount(dmg, type, ts, target) {
 
 /** Formula and source multipliers only; target injury effects execute individually in effects.js. */
 export function calculateBaseDamage(dmg, type, ts, ss, target) {
-  let final = dmg.calculation === 'resolved' ? dmg.amount : mitigate(dmg.amount, type, ts, {
-    defIgnorePct: dmg.defIgnorePct + (ss ? ss.defIgnorePct : 0),
-    defIgnoreFlat: dmg.defIgnoreFlat + (ss ? ss.defIgnoreFlat : 0),
-    resIgnorePct: dmg.resIgnorePct + (ss ? ss.resIgnorePct : 0),
-    resIgnoreFlat: dmg.resIgnoreFlat + (ss ? ss.resIgnoreFlat : 0),
-    elementalRes: type === 'elemental' ? (target.def?.epDamageResistance ?? 0) : 0,
-  });
+  let final =
+    dmg.calculation === 'resolved'
+      ? dmg.amount
+      : mitigate(dmg.amount, type, ts, {
+          defIgnorePct: dmg.defIgnorePct + (ss ? ss.defIgnorePct : 0),
+          defIgnoreFlat: dmg.defIgnoreFlat + (ss ? ss.defIgnoreFlat : 0),
+          resIgnorePct: dmg.resIgnorePct + (ss ? ss.resIgnorePct : 0),
+          resIgnoreFlat: dmg.resIgnoreFlat + (ss ? ss.resIgnoreFlat : 0),
+          elementalRes: type === 'elemental' ? (target.def?.epDamageResistance ?? 0) : 0,
+        });
   let mul = dmg.mul;
-  if (ss && dmg.calculation !== 'resolved') mul *= ss.dmgDealtMul * (type === 'phys' ? ss.physDealtMul : type === 'arts' ? ss.artsDealtMul : 1);
+  if (ss && dmg.calculation !== 'resolved')
+    mul *= ss.dmgDealtMul * (type === 'phys' ? ss.physDealtMul : type === 'arts' ? ss.artsDealtMul : 1);
   final *= mul;
   return final > 0 && Number.isFinite(final) ? final : 0;
 }
 
 /** Display / boss-limit estimate before barrier consumption. */
 export function estimateTargetDamage(base, type, ts) {
-  const mul = (type === 'elemental' ? 1 : ts.dmgTakenMul)
-    * (type === 'phys' ? ts.physTakenMul : type === 'arts' ? ts.artsTakenMul : type === 'elemental' ? ts.elementalTakenMul : ts.trueTakenMul);
+  const mul =
+    (type === 'elemental' ? 1 : ts.dmgTakenMul) *
+    (type === 'phys'
+      ? ts.physTakenMul
+      : type === 'arts'
+        ? ts.artsTakenMul
+        : type === 'elemental'
+          ? ts.elementalTakenMul
+          : ts.trueTakenMul);
   const final = base * mul;
   return final > 0 && Number.isFinite(final) ? final : 0;
 }

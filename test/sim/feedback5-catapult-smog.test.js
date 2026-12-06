@@ -10,21 +10,44 @@ import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec, flatStage, checkInvariants } from '../helpers/battleHarness.js';
 
 const KEY = 'enemy_10162_mnctpt'; // 自制投石机 (RANGED, range 4.0)
-const wall = chessRec({ id: 't_wall', profession: 'TANK', stats: { atk: 0, maxHp: 1e9, def: 0, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
-const other = chessRec({ id: 't_other', profession: 'SNIPER', stats: { atk: 0, maxHp: 1e9, def: 0, blockCnt: 0 }, rangeGrid: [[0, 0]], skill: null });
+const wall = chessRec({
+  id: 't_wall',
+  profession: 'TANK',
+  stats: { atk: 0, maxHp: 1e9, def: 0, blockCnt: 3 },
+  rangeGrid: [[0, 0]],
+  skill: null,
+});
+const other = chessRec({
+  id: 't_other',
+  profession: 'SNIPER',
+  stats: { atk: 0, maxHp: 1e9, def: 0, blockCnt: 0 },
+  rangeGrid: [[0, 0]],
+  skill: null,
+});
 const kits = { t_wall: () => ({ trait: { noAttack: true } }), t_other: () => ({ trait: { noAttack: true } }) };
 const route = { motion: 'WALK', start: [9, 10], end: [9, 2], checkpoints: [] };
 const shooter = enemyRec({ key: 'enemy_t_shooter', hp: 1e9, atk: 100, range: 3, speed: 1, bat: 2 }); // an ordinary ranged walker
 
 function run({ smog, withOther = false, key = KEY }) {
   const stage = flatStage();
-  if (smog) stage.rows[9] = stage.rows[9].slice(0, 6) + 'g' + stage.rows[9].slice(7);   // the blocker's tile (9,6)
+  if (smog) stage.rows[9] = stage.rows[9].slice(0, 6) + 'g' + stage.rows[9].slice(7); // the blocker's tile (9,6)
   const units = [{ chessId: 't_wall', row: 9, col: 6 }];
   if (withOther) units.push({ chessId: 't_other', row: 11, col: 6 });
-  const h = makeBattle({ stage, autoFinish: false, timeLimit: 60, defs: { chess: { t_wall: wall, t_other: other }, enemies: { enemy_t_shooter: shooter } }, kits, units, enemies: [{ key, route }] });
+  const h = makeBattle({
+    stage,
+    autoFinish: false,
+    timeLimit: 60,
+    defs: { chess: { t_wall: wall, t_other: other }, enemies: { enemy_t_shooter: shooter } },
+    kits,
+    units,
+    enemies: [{ key, route }],
+  });
   h.step();
   const e = h.enemy(key);
-  assert.ok(h.runUntil(() => e.blockedBy, 30), 'blocked by the wall');
+  assert.ok(
+    h.runUntil(() => e.blockedBy, 30),
+    'blocked by the wall',
+  );
   h.run(20);
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0);

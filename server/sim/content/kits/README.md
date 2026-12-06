@@ -7,16 +7,16 @@ operators, the self-select 6★ operators, contributions from GitHub issue #136 
 
 ## Layout
 
-| path | what |
-|---|---|
-| `index.js` | the registry: `KIT_FILES` lists every kit file, grouped by tier, `STANDIN_KIT_FILES` the 补位 stand-in kits, `OPERATOR_KIT_FILES` the 自选 operator kits, `VERSION_KIT_FILES` the 第一期 charId kits and `DIY_BORROW_KIT_FILES` the borrowed 自选 kits (`ops/ver-diy.js`); `KITS` (base chess id → kit builder, then stand-in charId, then operator charId, then version charId, then borrowed 自选 charId), `TIER_KITS`, `STANDIN_KITS`, `OPERATOR_KITS`, `VERSION_KITS`, `DIY_BORROW_KITS` and `KITTED_CHARS` (who a 自选 slot may field) are built from them; `KIT_CHAR_IDS` names the charId each tier kit was written for (`TIER_KIT_KEYS_BY_CHAR` is its reverse). `PENDING_DIY_KIT_CHARS` is empty. `PENDING_KIT_CHARS` names the operators who still have no kit |
-| `ops/<chessId>-<codename>.js` | one kit per file, with the helpers and constants only that kit uses |
-| `ops/standin-<codename>.js` | one 补位 stand-in kit per file (below: "Stand-in kits") |
-| `ops/op-<codename>.js` | one 自选 operator kit per file (below: "How to add an operator (自选)") |
-| `ops/ver-<codename>.js` | one 第一期 charId kit, or `ver-diy.js` for the borrowed 自选 kits (DESIGN §35.22.9) |
-| `shared/tier1.js` | the general kit helpers (blackboard readers, unit predicates, hit hooks, area queries, buffs, zones, free tiles, skill records) and the notes of the tier-1 kits |
-| `shared/tier2.js` … `tier6.js` | helpers two or more kits of that tier use, and that tier's notes (conventions, simplifications, fx kinds) |
-| `shared/summoner.js` | the 召唤师 summon deck the 自选 kits of 麦哲伦 / 令 / 电弧 share (`summonDeck`: the holding, a placed piece's return, recalls, the summons leaving with their owner; `holdBuff`, `tokenStat`) |
+| path                           | what                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index.js`                     | the registry: `KIT_FILES` lists every kit file, grouped by tier, `STANDIN_KIT_FILES` the 补位 stand-in kits, `OPERATOR_KIT_FILES` the 自选 operator kits, `VERSION_KIT_FILES` the 第一期 charId kits and `DIY_BORROW_KIT_FILES` the borrowed 自选 kits (`ops/ver-diy.js`); `KITS` (base chess id → kit builder, then stand-in charId, then operator charId, then version charId, then borrowed 自选 charId), `TIER_KITS`, `STANDIN_KITS`, `OPERATOR_KITS`, `VERSION_KITS`, `DIY_BORROW_KITS` and `KITTED_CHARS` (who a 自选 slot may field) are built from them; `KIT_CHAR_IDS` names the charId each tier kit was written for (`TIER_KIT_KEYS_BY_CHAR` is its reverse). `PENDING_DIY_KIT_CHARS` is empty. `PENDING_KIT_CHARS` names the operators who still have no kit |
+| `ops/<chessId>-<codename>.js`  | one kit per file, with the helpers and constants only that kit uses                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `ops/standin-<codename>.js`    | one 补位 stand-in kit per file (below: "Stand-in kits")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `ops/op-<codename>.js`         | one 自选 operator kit per file (below: "How to add an operator (自选)")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `ops/ver-<codename>.js`        | one 第一期 charId kit, or `ver-diy.js` for the borrowed 自选 kits (DESIGN §35.22.9)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `shared/tier1.js`              | the general kit helpers (blackboard readers, unit predicates, hit hooks, area queries, buffs, zones, free tiles, skill records) and the notes of the tier-1 kits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `shared/tier2.js` … `tier6.js` | helpers two or more kits of that tier use, and that tier's notes (conventions, simplifications, fx kinds)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `shared/summoner.js`           | the 召唤师 summon deck the 自选 kits of 麦哲伦 / 令 / 电弧 share (`summonDeck`: the holding, a placed piece's return, recalls, the summons leaving with their owner; `holdBuff`, `tokenStat`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 `content/index.js` takes `KITS` from `index.js`: a unit's kit is `KITS[def.baseId]` (also the exact or the suffix-less
 id), else the generic kit built from the skill blackboard (`content/generic.js`, docs/SIM.md §7.4). A 补位 stand-in's
@@ -177,6 +177,7 @@ const b = JSON.parse(readFileSync('data/backups.json', 'utf8')); for (const id o
 ```
 
 **The data is already built** — `data/backups.json units[charId]` (no chess record exists for these operators):
+
 - `forms['2/1/4/0']` = the normal form (E2 Lv1, skills at rank 4, no module), `forms['2/60/7/1']` = the tier-5 elite (E2
   Lv60, rank 7, modules at stage 1), `forms['2/60/7/3']` = the tier-6 elite (modules at stage 3). Each holds `stats`,
   `rangeGrid`, `trait`, `talents` (no module), all three `skills` (blackboard `bb`, SP data, `rangeGrid`, the resolved
@@ -189,6 +190,7 @@ const b = JSON.parse(readFileSync('data/backups.json', 'utf8')); for (const id o
   `node tools/build-data.mjs --offline` and check with a JSON compare that only the intended data changed.
 
 **File and registration.**
+
 1. `ops/op-<codename>.js`, the code name being the charId without `char_<n>_` (`op-siege.js` = 推进之王,
    `char_112_siege`); the Chinese name in the first line.
 2. The default export has exactly one key, the charId: `export default { char_112_siege: (bb, chess, def) => Kit }`.
@@ -238,8 +240,9 @@ targetability, damage typing, summons, statuses. Mark what no source settles `[A
 request.
 
 **Tests** — `test/content/op_<codename>.test.js`, the pattern of `test/content/op_siege.test.js`:
+
 - field the operator the production way: `makeBattle({ units: [{ diy: { slot: 5, charId: 'char_112_siege',
-  skillIndex: 2, uniEquipId: 'uniequip_002_siege' }, elite: true, row: 10, col: 5 }] })` — `slot` = a DIY slot id or its
+skillIndex: 2, uniEquipId: 'uniequip_002_siege' }, elite: true, row: 10, col: 5 }] })` — `slot` = a DIY slot id or its
   tier (5 / 6 ⇒ that tier's first slot), `elite` = the `_b` form, `uniEquipId` null / omitted = no module;
 - loop over every form (`[5, false]`, `[6, false]`, and both tiers' elites with no module and with each module) and every
   skill; assert that the unit is yours (`u.def.charId`, `!u.kit.generic`, `u.kit.skillSource === 'skills'`), then the
@@ -271,7 +274,7 @@ scenarios; no other family moves), and commit it with the kit (`test/golden/READ
 ### How to test a stand-in kit
 
 - Field the chess as its stand-in: `makeBattle({ units: [{ chessId: 'chess_char_5_13_b', row: 10, col: 4, standIn: true
-  }] })` — the production path (data/backups.json through `getChess(id, { standIn: true })`): `_a` = the normal form
+}] })` — the production path (data/backups.json through `getChess(id, { standIn: true })`): `_a` = the normal form
   (Lv4), `_b` = the elite (Lv7, its module), with the chess's backup skill. Pick one chess per skill the stand-in
   fields (data/chess.json `backup`; `backups.json units[charId].standsIn` lists them).
 - Another skill or module of the stand-in (a skill no chess names, a 自选 prototype): `standIn: { skillIndex: 0 }` or
@@ -283,7 +286,7 @@ scenarios; no other family moves), and commit it with the kit (`test/golden/READ
   `test/content/standin.test.js` (the plumbing and the eight 预备干员).
 - A stand-in kit is gameplay for stand-ins only: of the golden corpus only the `standins` family (and the 补位 match
   `coop2-NORMAL-14-standins`) fields stand-ins, so a kit change moves those digests and no other — `npm run
-  golden:update`, then review that the change is confined to the battles that field the stand-in.
+golden:update`, then review that the change is confined to the battles that field the stand-in.
 
 ## The fidelity rule
 
@@ -305,60 +308,60 @@ Every official skill, talent and module is implemented exactly as the game has i
 Each item is a mistake this project already made once. Tick every one for every operator in the pull request.
 
 - [ ] **1. Skills** — every effect of each skill at the level the chess uses (normal Lv4, elite Lv7: the skill_table
-  blackboard and the text, reconciled), durations, charges, ammo, SP type (time / attack / hit) and initial SP (the
-  data's `spType`, `initSp`; SkillSpec overrides need a reason). Examples: ammo — 隐现 `ops/chess_char_1_01-inside.js`,
-  `kits_t1t2.test.js` "1_01 隐现: ammo skill"; charges — 松果 S1, `kits_alt_t3.test.js` "3_10 松果 S1 RMA长钉 (charges)";
-  hit SP — `feedback1d-solvent.test.js` (the drain feeds 受击回复 SP).
+      blackboard and the text, reconciled), durations, charges, ammo, SP type (time / attack / hit) and initial SP (the
+      data's `spType`, `initSp`; SkillSpec overrides need a reason). Examples: ammo — 隐现 `ops/chess_char_1_01-inside.js`,
+      `kits_t1t2.test.js` "1_01 隐现: ammo skill"; charges — 松果 S1, `kits_alt_t3.test.js` "3_10 松果 S1 RMA长钉 (charges)";
+      hit SP — `feedback1d-solvent.test.js` (the drain feeds 受击回复 SP).
 - [ ] **2. Talents** — every talent at the chess's level and full potential (the talent blackboards), conditional ones too.
-  Example: `kits_t1t2.test.js` "1_01 隐现 elite: +self_ammo after `duration` s on field; a random other 【拉特兰】 ammo
-  operator +ally_ammo".
+      Example: `kits_t1t2.test.js` "1_01 隐现 elite: +self_ammo after `duration` s on field; a random other 【拉特兰】 ammo
+      operator +ally_ammo".
 - [ ] **3. Modules** — for every module the chess offers (loadout, DESIGN §16): the trait override
-  (battle_equip_table `overrideTraitDataBundle`, the trait text), the talent changes (`addOrOverrideTalentDataBundle`)
-  and the stat bonuses (`attributeBlackboard`); `chess` is already the loadout-resolved record. Examples:
-  `kits_alt_t4.test.js` "信仰搅拌机 modules: SPT-Y 老朋友 = range +1 …" and "莫斯提马 SPC-X: the range becomes the module
-  grid …", and its "every chess × selectable skill × module" run.
+      (battle_equip_table `overrideTraitDataBundle`, the trait text), the talent changes (`addOrOverrideTalentDataBundle`)
+      and the stat bonuses (`attributeBlackboard`); `chess` is already the loadout-resolved record. Examples:
+      `kits_alt_t4.test.js` "信仰搅拌机 modules: SPT-Y 老朋友 = range +1 …" and "莫斯提马 SPC-X: the range becomes the module
+      grid …", and its "every chess × selectable skill × module" run.
 - [ ] **4. Attack range** — the base range, the range while a skill that changes it is on, and back when it ends; a
-  skill's own 技能范围. Examples: 烛煌 S3, `test/sim/feedback1e-skillrange.test.js`; DESIGN §21.16 (the live range on the
-  card); 见行者 / 松果, `kits_t3.test.js` ("fires on an enemy inside the skill range only").
+      skill's own 技能范围. Examples: 烛煌 S3, `test/sim/feedback1e-skillrange.test.js`; DESIGN §21.16 (the live range on the
+      card); 见行者 / 松果, `kits_t3.test.js` ("fires on an enemy inside the skill range only").
 - [ ] **5. Auto-cast trigger** — the data resolves it (`tools/build-data.mjs resolveTrigger`, `data/chess.json`
-  `skills[].trigger`); check it, and change the data rule rather than hand-coding a trigger in the kit. The owner's
-  rules (0.2.0): a skill whose attack range is larger than the normal one casts as soon as an enemy is inside the
-  SKILL range (a deliberate deviation from the official 技能策略, like the 重装 exception: data `ACTIVE_RANGE` for a
-  MANUAL skill on the basic strategy — 深巡 S2's DEFAULT deviation included — or on the SEARCH row (薄绿 S1, 玛恩纳 S2,
-  安洁莉娜 S3 …) whose running range strictly contains the operator's own,
-  `test/sim/feedback5-active-range.test.js`; 烛煌 S3 in `feedback1e-skillrange.test.js` keeps DEFAULT — its 4-11 does
-  not contain her 3-1); an AUTO skill that acts on
-  allies or itself fires at full SP (引星棘刺 S1, `kits_alt_t5.test.js` "… fires as soon as its SP is full, no enemy
-  needed (GitHub #124)"); the 重装 exception list (`TRIGGER_DEVIATIONS`: 深巡 S2, 雷蛇 S2, 号角 S2 / S3, 灰毫 S1 / S2,
-  余 S2; the 预备干员-重装 / Mechanist stand-ins: `STANDIN_TRIGGER_DEVIATIONS`, every skill), DESIGN §21.29 / §22.10,
-  `test/sim/feedback1-tank-triggers.test.js`.
+      `skills[].trigger`); check it, and change the data rule rather than hand-coding a trigger in the kit. The owner's
+      rules (0.2.0): a skill whose attack range is larger than the normal one casts as soon as an enemy is inside the
+      SKILL range (a deliberate deviation from the official 技能策略, like the 重装 exception: data `ACTIVE_RANGE` for a
+      MANUAL skill on the basic strategy — 深巡 S2's DEFAULT deviation included — or on the SEARCH row (薄绿 S1, 玛恩纳 S2,
+      安洁莉娜 S3 …) whose running range strictly contains the operator's own,
+      `test/sim/feedback5-active-range.test.js`; 烛煌 S3 in `feedback1e-skillrange.test.js` keeps DEFAULT — its 4-11 does
+      not contain her 3-1); an AUTO skill that acts on
+      allies or itself fires at full SP (引星棘刺 S1, `kits_alt_t5.test.js` "… fires as soon as its SP is full, no enemy
+      needed (GitHub #124)"); the 重装 exception list (`TRIGGER_DEVIATIONS`: 深巡 S2, 雷蛇 S2, 号角 S2 / S3, 灰毫 S1 / S2,
+      余 S2; the 预备干员-重装 / Mechanist stand-ins: `STANDIN_TRIGGER_DEVIATIONS`, every skill), DESIGN §21.29 / §22.10,
+      `test/sim/feedback1-tank-triggers.test.js`.
 - [ ] **6. Targeting** — can it hit air units (`canHitFly`), ground-only attacks, block count, target priority; can
-  ground enemies hit it (起飞 / 对地规避, stealth, camouflage flags). Examples: `test/sim/professions.test.js` "fortress
-  (号角 / 灰毫) is ground-only and never fires at FLY enemies" (DESIGN §22.13); `feedback1b_kits.test.js` "B4 玛恩纳 S3 …
-  hits the air units" vs "S1 / S2 … stay ground-only"; 蒂比 `ops/chess_char_2_13-tippi.js` (`LIFTOFF_FLAGS`, DESIGN
-  §21.22); `kits_t3.test.js` "忍冬 迷彩: … ranged enemies stop targeting her".
+      ground enemies hit it (起飞 / 对地规避, stealth, camouflage flags). Examples: `test/sim/professions.test.js` "fortress
+      (号角 / 灰毫) is ground-only and never fires at FLY enemies" (DESIGN §22.13); `feedback1b_kits.test.js` "B4 玛恩纳 S3 …
+      hits the air units" vs "S1 / S2 … stay ground-only"; 蒂比 `ops/chess_char_2_13-tippi.js` (`LIFTOFF_FLAGS`, DESIGN
+      §21.22); `kits_t3.test.js` "忍冬 迷彩: … ranged enemies stop targeting her".
 - [ ] **7. Damage typing** — physical / arts / true / element (元素损伤 vs 元素伤害: docs/SIM.md §7.2), splash vs
-  normal (普通伤害), dodgeable or not, `isSkill`, and what triggers on-hit effects (a trait that heals on any damage
-  dealt, e.g. 咒愈师). Examples: `enemies_bosses.test.js` "its attack splash (法术普通伤害) can be dodged; its death blast
-  (法术溅射伤害) cannot"; DESIGN §23.29 (叙拉古 rolls on every 普通伤害 hit); `test/sim/professions.test.js` "incantation
-  medics heal an ally for 50 % of damage dealt"; the re-entrancy rule of docs/SIM.md §5.
+      normal (普通伤害), dodgeable or not, `isSkill`, and what triggers on-hit effects (a trait that heals on any damage
+      dealt, e.g. 咒愈师). Examples: `enemies_bosses.test.js` "its attack splash (法术普通伤害) can be dodged; its death blast
+      (法术溅射伤害) cannot"; DESIGN §23.29 (叙拉古 rolls on every 普通伤害 hit); `test/sim/professions.test.js` "incantation
+      medics heal an ally for 50 % of damage dealt"; the re-entrancy rule of docs/SIM.md §5.
 - [ ] **8. Summons / tokens** — placement rules (the owner's range, deployable tiles), redeploy, what they inherit from
-  the owner's skill / module (`data/tokens.json` variants, `battle.tokenDef`). Examples:
-  `test/match/feedback1-placement.test.js` "#9 data: 狼群 and 流形 are owner-range summons" (DESIGN §20.1, §21.3);
-  `test/content/playtest6_summons.test.js`, `tokens_summons.test.js`; `feedback1b_kits.test.js` "B3 维娜·维多利亚 S3".
+      the owner's skill / module (`data/tokens.json` variants, `battle.tokenDef`). Examples:
+      `test/match/feedback1-placement.test.js` "#9 data: 狼群 and 流形 are owner-range summons" (DESIGN §20.1, §21.3);
+      `test/content/playtest6_summons.test.js`, `tokens_summons.test.js`; `feedback1b_kits.test.js` "B3 维娜·维多利亚 S3".
 - [ ] **9. Status effects** — every status applied, with its official duration and stacking (寒冷 on 寒冷 ⇒ 冻结 for the
-  longer cold, 沉默 removes abilities, 恐惧, 睡眠, 浮空 …; "同名效果取最高" = `applyStrongest`; 庇护 = the shared
-  `PROTECT` key, `holdProtect` in `shared/tier1.js`). Examples:
-  `test/sim/combat.test.js` "cold on cold ⇒ freeze for the longer cold …", "sleep: target is untargetable and
-  inactive; fear stops enemy attacks", "statuses: sleep = invulnerable except `hitSleep` attackers; levitate …";
-  `enemies_bosses.test.js` "沉默: exactly the abilities whose handbook line is SILENCE-flagged can be silenced".
+      longer cold, 沉默 removes abilities, 恐惧, 睡眠, 浮空 …; "同名效果取最高" = `applyStrongest`; 庇护 = the shared
+      `PROTECT` key, `holdProtect` in `shared/tier1.js`). Examples:
+      `test/sim/combat.test.js` "cold on cold ⇒ freeze for the longer cold …", "sleep: target is untargetable and
+      inactive; fear stops enemy attacks", "statuses: sleep = invulnerable except `hitSleep` attackers; levitate …";
+      `enemies_bosses.test.js` "沉默: exactly the abilities whose handbook line is SILENCE-flagged can be silenced".
 - [ ] **10. Tests** — at least one per skill and per talent, plus the trigger rule, the range toggle, anti-air and
-  every module; the golden files updated in the same pull request (an intended change).
+      every module; the golden files updated in the same pull request (an intended change).
 - [ ] **11. 治疗 or 生命回复速度** — an effect PRTS describes as raising the target's 「生命回复速度」 (a 备注 「增加目标的
-  “生命回复速度”属性，不受治疗加成和禁疗影响」; 分支特性信息 吟游者) is an hpRegen / hpRegenRatio buff on the target, never
-  `battle.heal`: 禁疗 and 无法被友方治疗 (`noHeal`) do not stop it and no 治疗加成 scales it (attack/heal.js `mode: 'regen'`).
-  Examples: 安洁莉娜 兼职工作, the 吟游者 trait (professions.js `bardRegen`), 调香师, 瑕光 S2, 铃兰 S3, 锡人;
-  `test/content/feedback5-regen.test.js` (GitHub #96 / #137). A per-second 「恢复…生命」 without such a note stays a heal.
+      “生命回复速度”属性，不受治疗加成和禁疗影响」; 分支特性信息 吟游者) is an hpRegen / hpRegenRatio buff on the target, never
+      `battle.heal`: 禁疗 and 无法被友方治疗 (`noHeal`) do not stop it and no 治疗加成 scales it (attack/heal.js `mode: 'regen'`).
+      Examples: 安洁莉娜 兼职工作, the 吟游者 trait (professions.js `bardRegen`), 调香师, 瑕光 S2, 铃兰 S3, 锡人;
+      `test/content/feedback5-regen.test.js` (GitHub #96 / #137). A per-second 「恢复…生命」 without such a note stays a heal.
 
 ## Old references
 

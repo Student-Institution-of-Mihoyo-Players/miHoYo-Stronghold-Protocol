@@ -63,8 +63,11 @@ export class BoardGravityLens {
     this.uniforms.uViewport.value.set(size.w, size.h);
     this.uniforms.uLenses.value.set(lenses);
     renderer.setRenderTarget(this.target);
-    try { renderer.render(scene, camera); }
-    finally { renderer.setRenderTarget(null); }
+    try {
+      renderer.render(scene, camera);
+    } finally {
+      renderer.setRenderTarget(null);
+    }
     renderer.render(this.scene, this.camera);
   }
 

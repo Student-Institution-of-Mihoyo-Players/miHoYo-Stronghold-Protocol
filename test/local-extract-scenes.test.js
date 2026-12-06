@@ -72,7 +72,10 @@ print(json.dumps(results))`);
   test('keeps a single hidden renderer and copies in independently switched hidden groups', () => {
     const out = py(`a, b = renderer(1, 'HIDDEN@1'), renderer(2, 'HIDDEN@2')
 print(json.dumps([result([a]), result([a, b])]))`);
-    assert.deepEqual(out, [{ kept: [1], logs: [] }, { kept: [1, 2], logs: [] }]);
+    assert.deepEqual(out, [
+      { kept: [1], logs: [] },
+      { kept: [1, 2], logs: [] },
+    ]);
   });
 
   test('keeps an inactive base from replacing a visible hidden copy', () => {

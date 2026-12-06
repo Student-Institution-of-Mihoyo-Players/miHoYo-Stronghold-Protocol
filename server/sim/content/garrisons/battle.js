@@ -47,7 +47,11 @@ import { mitigate, attackInput } from '../../attack.js';
 import { frontOf } from '../../dir.js';
 import { REGULATION_INSTALLERS, runChild, inGarrisonRange, grantBondRange } from './regulation.js';
 
-const ids = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+const ids = (s) =>
+  String(s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 const EMPTY = Object.freeze([]);
 /** Status keys for check_ab_flag values used by the data (16 = 冻结). */
 const AB_FLAG_STATUS = Object.freeze({ 16: 'freeze' });
@@ -90,11 +94,22 @@ function farToothGrants() {
 function makeInstance(unit, g, grantedBy = null) {
   const bb = g.bb || {};
   // a 规程 指令 may raise the per-battle cap (unit.commandLayerCapBonus, bandCommands.js)
-  const cap = S.num(bb.max_add_count_per_battle, 0) > 0
-    ? S.num(bb.max_add_count_per_battle) + S.num(unit.commandLayerCapBonus) : Infinity;
+  const cap =
+    S.num(bb.max_add_count_per_battle, 0) > 0
+      ? S.num(bb.max_add_count_per_battle) + S.num(unit.commandLayerCapBonus)
+      : Infinity;
   return {
-    unit, g, gid: g.garrisonId, key: g.effectKey, bb, bbStr: g.bbStr || {}, grantedBy,
-    cap, capKey: `gar:${g.garrisonId}:${unit.id}`, cnt: 0, k: -1,
+    unit,
+    g,
+    gid: g.garrisonId,
+    key: g.effectKey,
+    bb,
+    bbStr: g.bbStr || {},
+    grantedBy,
+    cap,
+    capKey: `gar:${g.garrisonId}:${unit.id}`,
+    cnt: 0,
+    k: -1,
   };
 }
 
@@ -107,7 +122,10 @@ function markPayloads(list) {
   const byUnit = new Map();
   for (const it of list) {
     let group = byUnit.get(it.unit);
-    if (!group) { group = []; byUnit.set(it.unit, group); }
+    if (!group) {
+      group = [];
+      byUnit.set(it.unit, group);
+    }
     group.push(it);
   }
   for (const group of byUnit.values()) {
@@ -129,7 +147,10 @@ function dispatchInstallers(battle, slice) {
   const by = new Map();
   for (const it of slice) {
     let arr = by.get(it.key);
-    if (!arr) { arr = []; by.set(it.key, arr); }
+    if (!arr) {
+      arr = [];
+      by.set(it.key, arr);
+    }
     arr.push(it);
   }
   for (const [key, list] of by) {
@@ -149,7 +170,10 @@ function installLate(battle, unit) {
   for (const gid of garrisonIdsOf(unit)) {
     const g = S.garrisonRecord(gid);
     if (!g || g.eventType !== 'IN_BATTLE') continue;
-    if (!set) { set = new Set(); owned.set(unit, set); }
+    if (!set) {
+      set = new Set();
+      owned.set(unit, set);
+    }
     if (set.has(g.garrisonId)) continue;
     set.add(g.garrisonId);
     const it = makeInstance(unit, g);
@@ -170,7 +194,10 @@ export function install(battle) {
   const all = [];
   const add = (unit, g, grantedBy = null) => {
     let set = battle._garOwned.get(unit);
-    if (!set) { set = new Set(); battle._garOwned.set(unit, set); }
+    if (!set) {
+      set = new Set();
+      battle._garOwned.set(unit, set);
+    }
     if (set.has(g.garrisonId)) return null;
     set.add(g.garrisonId);
     const it = makeInstance(unit, g, grantedBy);
@@ -201,7 +228,8 @@ export function install(battle) {
 
   if (grants.length) {
     battle.on('battleStart', () => {
-      for (const it of grants) S.fxOn(battle, 'garrisonGrant', it.unit, `gar:${it.grantedBy.gid}`, it.gid, { from: it.grantedBy.unit.id });
+      for (const it of grants)
+        S.fxOn(battle, 'garrisonGrant', it.unit, `gar:${it.grantedBy.gid}`, it.gid, { from: it.grantedBy.unit.id });
     });
   }
 }
@@ -215,7 +243,8 @@ function opsOf(battle, pid) {
   return out;
 }
 function opAtHome(battle, pid, r, c) {
-  for (const u of battle.allyUnits) if (S.isOp(u) && u.ownerId === pid && !u.removed && u.homeR === r && u.homeC === c) return u;
+  for (const u of battle.allyUnits)
+    if (S.isOp(u) && u.ownerId === pid && !u.removed && u.homeR === r && u.homeC === c) return u;
   return null;
 }
 
@@ -224,7 +253,10 @@ function grantTargets(battle, it) {
   const desc = it.g.desc || '';
   const need = it.bbStr.check_bond_id || null;
   const ok = (t) => !!t && (!need || S.isMember(battle, t, need));
-  const front = () => { const [fr, fc] = frontOf(u.homeR, u.homeC, u.dir); return opAtHome(battle, u.ownerId, fr, fc); };
+  const front = () => {
+    const [fr, fc] = frontOf(u.homeR, u.homeC, u.dir);
+    return opAtHome(battle, u.ownerId, fr, fc);
+  };
   if (desc.includes('所有')) return opsOf(battle, u.ownerId).filter(ok);
   if (desc.includes('同一行最右边')) {
     let best = null;
@@ -249,18 +281,26 @@ function grantTargets(battle, it) {
 function targetBonds(battle, it) {
   const u = it.unit;
   switch (it.bbStr.bond_type) {
-    case 'bond_self': return S.unitBonds(u).filter((b) => S.bondActive(battle, u.ownerId, b));
-    case 'bond_actived_maxstack': { const b = S.topActiveBond(battle, u.ownerId); return b ? [b] : EMPTY; }
-    default: return ids(it.bbStr.bond_id);
+    case 'bond_self':
+      return S.unitBonds(u).filter((b) => S.bondActive(battle, u.ownerId, b));
+    case 'bond_actived_maxstack': {
+      const b = S.topActiveBond(battle, u.ownerId);
+      return b ? [b] : EMPTY;
+    }
+    default:
+      return ids(it.bbStr.bond_id);
   }
 }
 
 function amountOf(battle, it) {
   const bb = it.bb;
   switch (it.bbStr.bond_add_type) {
-    case 'by_charcount_samerow': return S.rowMates(battle, it.unit).length * S.num(bb.bond_add_count_multi, S.num(bb.bond_add_count, 1));
-    case 'by_charlevel': return S.tierOf(it.unit) * S.num(bb.bond_add_count, 1);
-    default: return S.num(bb.bond_add_count, 0);
+    case 'by_charcount_samerow':
+      return S.rowMates(battle, it.unit).length * S.num(bb.bond_add_count_multi, S.num(bb.bond_add_count, 1));
+    case 'by_charlevel':
+      return S.tierOf(it.unit) * S.num(bb.bond_add_count, 1);
+    default:
+      return S.num(bb.bond_add_count, 0);
   }
 }
 
@@ -270,7 +310,8 @@ function conditionMet(battle, it) {
   if (ck === 'character_same_row') return S.rowMates(battle, it.unit).length >= need;
   if (ck === 'character_same_col') {
     let n = 0;
-    for (const a of battle.allyUnits) if (S.isOp(a) && a.ownerId === it.unit.ownerId && S.onField(a) && a.tileC === it.unit.tileC) n++;
+    for (const a of battle.allyUnits)
+      if (S.isOp(a) && a.ownerId === it.unit.ownerId && S.onField(a) && a.tileC === it.unit.tileC) n++;
     return n >= need;
   }
   return true;
@@ -297,8 +338,14 @@ export function fireGain(battle, it) {
     if (!(n > 0)) return 0;
   }
   const added = S.gainLayers(battle, {
-    playerId: it.unit.ownerId, bonds, n, requireActive: true, source: it.unit, reason: 'garrison',
-    cap: whole ? Infinity : it.cap, capKey: whole ? null : it.capKey,
+    playerId: it.unit.ownerId,
+    bonds,
+    n,
+    requireActive: true,
+    source: it.unit,
+    reason: 'garrison',
+    cap: whole ? Infinity : it.cap,
+    capKey: whole ? null : it.capKey,
   });
   if (whole && added > 0) it.wholeUsed = (it.wholeUsed ?? 0) + n;
   if (added > 0) S.fxOn(battle, 'garrison', it.unit, `gar:${it.gid}`, it.key, { n: added });
@@ -309,7 +356,10 @@ const byUnit = (list) => {
   const m = new Map();
   for (const it of list) {
     let a = m.get(it.unit);
-    if (!a) { a = []; m.set(it.unit, a); }
+    if (!a) {
+      a = [];
+      m.set(it.unit, a);
+    }
     a.push(it);
   }
   return m;
@@ -332,9 +382,19 @@ function sourceInFront(holder, u, tile) {
 function ammoScope(it, u) {
   const h = it.unit;
   switch (it.bbStr.range_id) {
-    case '1-1': return S.onField(h) && isFrontOf(h, u);
-    case 'x-5': return u === h || (S.onField(h) && S.onField(u) && u.ownerId === h.ownerId && S.isOp(u) && Math.abs(u.tileR - h.tileR) + Math.abs(u.tileC - h.tileC) === 1);
-    default: return u === h;
+    case '1-1':
+      return S.onField(h) && isFrontOf(h, u);
+    case 'x-5':
+      return (
+        u === h ||
+        (S.onField(h) &&
+          S.onField(u) &&
+          u.ownerId === h.ownerId &&
+          S.isOp(u) &&
+          Math.abs(u.tileR - h.tileR) + Math.abs(u.tileC - h.tileC) === 1)
+      );
+    default:
+      return u === h;
   }
 }
 
@@ -344,11 +404,18 @@ const INSTALLERS = {
     battle.on('statusApplied', ({ target, status, entered }) => {
       if (!entered || target?.side !== 'enemy') return;
       for (const it of list) {
-        if (status !== (AB_FLAG_STATUS[S.num(it.bb.check_ab_flag, 16)] ?? 'freeze') || !S.onField(it.unit) || !S.inRange(it.unit, target)) continue;
+        if (
+          status !== (AB_FLAG_STATUS[S.num(it.bb.check_ab_flag, 16)] ?? 'freeze') ||
+          !S.onField(it.unit) ||
+          !S.inRange(it.unit, target)
+        )
+          continue;
         // [ASSUMED] The text only says "数次". One pulse immediately, then two at one-second intervals.
-        for (let i = 0; i < 3; i++) battle.after(i, () => {
-          if (S.onField(it.unit)) battle.heal({ source: it.unit, target: it.unit, amount: it.unit.s.maxHp * S.num(it.bb.hp_ratio) });
-        });
+        for (let i = 0; i < 3; i++)
+          battle.after(i, () => {
+            if (S.onField(it.unit))
+              battle.heal({ source: it.unit, target: it.unit, amount: it.unit.s.maxHp * S.num(it.bb.hp_ratio) });
+          });
       }
     });
   },
@@ -431,14 +498,16 @@ const INSTALLERS = {
     // Restrict this extra trigger to that trait; use its existing amounts, active-bond checks and battle cap.
     const granted = farToothGrants();
     const farTooth = byUnit(list.filter((it) => granted.has(it.gid)));
-    if (farTooth.size) battle.on('dollSwap', ({ unit }) => {
-      const arr = farTooth.get(unit);
-      if (arr) for (const it of arr) fireGain(battle, it);
-    });
+    if (farTooth.size)
+      battle.on('dollSwap', ({ unit }) => {
+        const arr = farTooth.get(unit);
+        if (arr) for (const it of arr) fireGain(battle, it);
+      });
   },
 
   act2autochess_gar_event_allyenemy_sleepstun_inrange(battle, list) {
-    battle.on('statusApplied', ({ target, status, entered }) => { // "进入沉睡/晕眩时": new entries only (ctx.entered)
+    battle.on('statusApplied', ({ target, status, entered }) => {
+      // "进入沉睡/晕眩时": new entries only (ctx.entered)
       if (!target || (status !== 'sleep' && status !== 'stun') || !entered) return;
       if (!(target.side === 'enemy' || (target.side === 'ally' && target.kind === 'op'))) return;
       for (const it of list) {
@@ -496,8 +565,10 @@ const INSTALLERS = {
 // layer readers (每叠加N层)
 
 const READERS = new Set([
-  'act1autochess_gar_eff_attrByBond', 'act1autochess_gar_eff_respawnTimeByBond',
-  'act2autochess_gar_eff_attrByBond_add_onstart', 'act2autochess_gar_eff_ab_damageScaleByBond',
+  'act1autochess_gar_eff_attrByBond',
+  'act1autochess_gar_eff_respawnTimeByBond',
+  'act2autochess_gar_eff_attrByBond_add_onstart',
+  'act2autochess_gar_eff_ab_damageScaleByBond',
 ]);
 
 /** floor(Σ layers of the listed active bonds / divide_num). */
@@ -542,28 +613,42 @@ function applyReader(battle, it) {
       if (b && b.timeLeft > 0) onstartBuff(battle, it, b.timeLeft);
       break;
     }
-    default: break; // damageScale reads it.k in the hit hook
+    default:
+      break; // damageScale reads it.k in the hit hook
   }
 }
 
 function onstartBuff(battle, it, duration) {
   const k = Math.max(0, it.k);
   const key = `gar:${it.gid}`;
-  if (!(k > 0) || !(duration > 0)) { battle.removeBuff(it.unit, key); return; }
-  battle.addBuff(it.unit, { key, duration, refresh: 'replace', mods: { atkFlat: S.num(it.bb.atk, 0) * k, hpFlat: S.num(it.bb.max_hp, 0) * k } });
+  if (!(k > 0) || !(duration > 0)) {
+    battle.removeBuff(it.unit, key);
+    return;
+  }
+  battle.addBuff(it.unit, {
+    key,
+    duration,
+    refresh: 'replace',
+    mods: { atkFlat: S.num(it.bb.atk, 0) * k, hpFlat: S.num(it.bb.max_hp, 0) * k },
+  });
 }
 
 function installReaders(battle, by) {
   const list = [];
   for (const key of READERS) for (const it of by.get(key) ?? EMPTY) list.push(it);
   if (!list.length) return;
-  const recompute = () => { for (const it of list) applyReader(battle, it); };
+  const recompute = () => {
+    for (const it of list) applyReader(battle, it);
+  };
   recompute();
   let pending = false;
   battle.on('layerGain', () => {
     if (pending) return;
     pending = true;
-    battle.after(0, () => { pending = false; recompute(); });
+    battle.after(0, () => {
+      pending = false;
+      recompute();
+    });
   });
   const onstart = by.get('act2autochess_gar_eff_attrByBond_add_onstart');
   if (onstart) {
@@ -571,7 +656,10 @@ function installReaders(battle, by) {
     battle.on('deploy', ({ unit }) => {
       const arr = m.get(unit);
       if (!arr) return;
-      for (const it of arr) { it.k = stepsOf(battle, it); onstartBuff(battle, it, S.num(it.bb.duration, 0)); }
+      for (const it of arr) {
+        it.k = stepsOf(battle, it);
+        onstartBuff(battle, it, S.num(it.bb.duration, 0));
+      }
     });
   }
 }
@@ -609,7 +697,10 @@ function installHitMods(battle, by) {
   const m = new Map();
   const push = (it, kind) => {
     let a = m.get(it.unit);
-    if (!a) { a = []; m.set(it.unit, a); }
+    if (!a) {
+      a = [];
+      m.set(it.unit, a);
+    }
     a.push({ it, kind });
   };
   for (const it of by.get('act1autochess_gar_eff_attack_enemy') ?? EMPTY) push(it, 'tag');
@@ -626,7 +717,9 @@ function installHitMods(battle, by) {
           const tags = target.def && target.def.tags;
           if (Array.isArray(tags) && tags.includes(it.bbStr.check_tag)) dmg.amount *= S.num(it.bb.atk, 1);
         } else if (it.k > 0) {
-          const hit = (S.num(it.bb.check_ab_flag, 0) && bound(target)) || (S.num(it.bb.check_sluggish, 0) && !!target.findBuff('sluggish'));
+          const hit =
+            (S.num(it.bb.check_ab_flag, 0) && bound(target)) ||
+            (S.num(it.bb.check_sluggish, 0) && !!target.findBuff('sluggish'));
           if (hit) dmg.mul = S.num(dmg.mul, 1) * (1 + S.num(it.bb.damage_scale_per_stack, 0) * it.k);
         }
       }
@@ -634,9 +727,13 @@ function installHitMods(battle, by) {
   }
   const chaos = new Set((by.get('act1autochess_gar_eff_chaos') ?? EMPTY).map((it) => it.unit));
   if (chaos.size) {
-    battle.on('damageCalculate', ({ source, target, dmg }) => {
-      if (!source || !chaos.has(source) || !target || target.side !== 'enemy' || !dmg) return;
-      if (dmg.type === 'phys' || dmg.type === 'arts') dmg.type = weaknessType(source, target, dmg);
-    }, { priority: WEAKNESS_PRIORITY });
+    battle.on(
+      'damageCalculate',
+      ({ source, target, dmg }) => {
+        if (!source || !chaos.has(source) || !target || target.side !== 'enemy' || !dmg) return;
+        if (dmg.type === 'phys' || dmg.type === 'arts') dmg.type = weaknessType(source, target, dmg);
+      },
+      { priority: WEAKNESS_PRIORITY },
+    );
   }
 }

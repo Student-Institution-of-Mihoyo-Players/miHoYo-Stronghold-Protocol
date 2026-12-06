@@ -1,13 +1,13 @@
 name: Bug 反馈
 description: 在使用的过程中遇到了 Bug。
-title: "[Bug]:"
-labels: ["bug"]
+title: '[Bug]:'
+labels: ['bug']
 body:
   - type: markdown
     attributes:
       value: |
         感谢您进行 Bug 反馈。请在上面的文本框⬆️起一个能够清晰描述您的问题的标题，便于开发者解决您的问题。
-        
+
         > [!important]
         > 重要：如果要提出**多个 Bug**，请为每一个 Bug 开一个单独的 issue。
         >
@@ -28,7 +28,7 @@ body:
       label: 版本号
       description: |
         你正在使用的版本。看标题画面角落的版本号，或发布压缩包的文件名。从检出的源码运行时，在仓库目录执行 `git rev-parse --short HEAD`。上面徽章里的号是仓库当前的最新发布，只作对照，不是你这份的版本。
-      placeholder: "例如 0.3.0，或提交的短哈希"
+      placeholder: '例如 0.3.0，或提交的短哈希'
     validations:
       required: true
   - type: markdown
@@ -91,8 +91,8 @@ body:
     id: content-line
     attributes:
       label: 内容标识（可选）
-      description: "「问题反馈」报告第二行 content: 之后的内容（原版 / 插件与内容哈希），帮助开发者确认对局用的是哪套内容。"
-      placeholder: "vanilla cs=… 或 MODDED cs=… plugins=…"
+      description: '「问题反馈」报告第二行 content: 之后的内容（原版 / 插件与内容哈希），帮助开发者确认对局用的是哪套内容。'
+      placeholder: 'vanilla cs=… 或 MODDED cs=… plugins=…'
   - type: textarea
     id: screenshots
     attributes:

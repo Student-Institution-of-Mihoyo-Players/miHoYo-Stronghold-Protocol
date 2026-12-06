@@ -27,12 +27,16 @@ test('round start: an eliminated viewer scouts the board it last watched; a spec
   const meta = h.lastTo('p_0', 'm.field');
   assert.deepEqual([meta?.fieldId, meta?.prep], ['n:p_1', true], 'the prep board itself was pushed');
   assert.equal(m.watchPref.get('p_0'), 'p_1', 'the automatic assignment leaves the preference alone');
-  assert.equal(m.watchers.get(S), 'n:p_1', 'the spectator (no pick) follows the first player still in: p_1 (p_0 is out)');
+  assert.equal(
+    m.watchers.get(S),
+    'n:p_1',
+    'the spectator (no pick) follows the first player still in: p_1 (p_0 is out)',
+  );
   assert.equal(h.lastTo(S, 'm.field')?.fieldId, 'n:p_1');
   m.dispose();
 });
 
-test('the item: one human with AI teammates — eliminated, it follows an AI seat\'s board every round, never its own empty one', () => {
+test("the item: one human with AI teammates — eliminated, it follows an AI seat's board every round, never its own empty one", () => {
   const h = makeMatch({ mode: 'coop', humans: 1, bots: 3, seed: 1010, fake: true }).start();
   h.toPrep(1);
   const m = h.m;
@@ -90,7 +94,7 @@ test('client combat: an eliminated human is started on the field of the player i
   h.ps('p_0').eliminate(1);
   h.runToPhase(PHASE.COMBAT, 1);
   let start = h.lastTo('p_0', 'b.start');
-  assert.deepEqual([start?.watch, start?.fieldId], [true, 'n:p_2'], 'the preference\'s field, not the first seat\'s');
+  assert.deepEqual([start?.watch, start?.fieldId], [true, 'n:p_2'], "the preference's field, not the first seat's");
   m.onDisconnect('p_0');
   m.onReconnect('p_0');
   start = h.lastTo('p_0', 'b.start');
@@ -98,15 +102,32 @@ test('client combat: an eliminated human is started on the field of the player i
   m.dispose();
 });
 
-test('Final Assault: an eliminated viewer is started on its preference\'s boss field; a shared field records the tapped player only', () => {
-  const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 4, seed: 54, fake: true, instant: false, script: (b) => (b.kind === 'boss' ? { bossDps: 1 } : {}) }).start();
+test("Final Assault: an eliminated viewer is started on its preference's boss field; a shared field records the tapped player only", () => {
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 4,
+    seed: 54,
+    fake: true,
+    instant: false,
+    script: (b) => (b.kind === 'boss' ? { bossDps: 1 } : {}),
+  }).start();
   const m = h.m;
-  m.bossPairs = [['p_0', 'p_1'], ['p_2', 'p_3']]; // named watcher-role fixture; random assignment has its own tests
+  m.bossPairs = [
+    ['p_0', 'p_1'],
+    ['p_2', 'p_3'],
+  ]; // named watcher-role fixture; random assignment has its own tests
   h.drive(() => m.phase === PHASE.PREP && m.round === 14);
   h.ps('p_3').eliminate(13);
   assert.deepEqual(m.handle('p_3', { t: 'g.watch', fieldId: 'n:p_2' }), { ok: true }, 'records the preference in prep');
   h.drive(() => m.phase === PHASE.FINAL_ASSAULT);
-  assert.deepEqual(m.fields.map((f) => [f.fieldId, f.players]), [['b1', ['p_0', 'p_1']], ['b2', ['p_2']]]);
+  assert.deepEqual(
+    m.fields.map((f) => [f.fieldId, f.players]),
+    [
+      ['b1', ['p_0', 'p_1']],
+      ['b2', ['p_2']],
+    ],
+  );
   assert.equal(m.watchers.get('p_3'), 'b2', 'follows p_2 into b2 without a tap');
   assert.equal(m.watchers.get('p_0'), 'b1', 'a fighting player stays on its own boss field');
   // PR #189's review: a shared field's id does not say who was tapped — without `playerId` nothing is recorded
@@ -139,19 +160,27 @@ test('a resync in prep sends the followed board: a spectator joining, an elimina
   m.dispose();
 });
 
-test('g.watch\'s optional playerId passes the protocol check; junk does not', () => {
+test("g.watch's optional playerId passes the protocol check; junk does not", () => {
   assert.equal(validateC2S({ t: 'g.watch', fieldId: 'b1' }), null);
   assert.equal(validateC2S({ t: 'g.watch', fieldId: 'b1', playerId: 'p_1' }), null);
   assert.notEqual(validateC2S({ t: 'g.watch', fieldId: 'b1', playerId: 7 }), null);
 });
 
-test('client: followedScout adopts the server\'s prep board for an eliminated player / spectator seat only, from home', () => {
+test("client: followedScout adopts the server's prep board for an eliminated player / spectator seat only, from home", () => {
   const scout = { t: 'm.field', fieldId: 'n:p_1', prep: true };
   assert.equal(followedScout({ field: scout, watching: null, alive: false, myId: 'p_0' }), 'n:p_1');
   assert.equal(followedScout({ field: scout, watching: null, alive: false, spectator: true, myId: 's_x' }), 'n:p_1');
-  assert.equal(followedScout({ field: scout, watching: null, alive: true, myId: 'p_0' }), null, 'a living player keeps its own board');
+  assert.equal(
+    followedScout({ field: scout, watching: null, alive: true, myId: 'p_0' }),
+    null,
+    'a living player keeps its own board',
+  );
   assert.equal(followedScout({ field: scout, watching: 'n:p_2', alive: false, myId: 'p_0' }), null, 'already watching');
   assert.equal(followedScout({ field: { ...scout, prep: false }, alive: false, myId: 'p_0' }), null, 'a battle field');
-  assert.equal(followedScout({ field: { ...scout, fieldId: 'n:p_0' }, alive: false, myId: 'p_0' }), null, 'its own board');
+  assert.equal(
+    followedScout({ field: { ...scout, fieldId: 'n:p_0' }, alive: false, myId: 'p_0' }),
+    null,
+    'its own board',
+  );
   assert.equal(followedScout({ field: null, alive: false, myId: 'p_0' }), null);
 });

@@ -23,7 +23,10 @@ export function scriptAnim(prefab, field) {
     if (hit || !n) return;
     for (const s of n.scripts || []) {
       const a = s?.anims?.[field];
-      if (a?.clip) { hit = { clip: a.clip, on: Number.isInteger(a.on) ? a.on : null }; return; }
+      if (a?.clip) {
+        hit = { clip: a.clip, on: Number.isInteger(a.on) ? a.on : null };
+        return;
+      }
     }
     for (const c of n.children || []) walk(c);
   })(prefab);
@@ -60,8 +63,23 @@ const digits = (n) => String(Math.max(0, Math.trunc(Number(n) || 0)) % 100).padS
  *   when it is longer — [ASSUMED] so the round start still leaves inside 回合开始's 2 s); the parent then unmounts it.
  *   An in-hold-out clip calls onDone at its end. hide: node names drawn inactive.
  */
-export function PrefabBanner({ pack, prefab, show, out = null, texts = null, active = null, textFor = null, leave = false,
-  outMs = 280, onDone = null, still = false, label = '', testid = undefined, spine = null, hide = null }) {
+export function PrefabBanner({
+  pack,
+  prefab,
+  show,
+  out = null,
+  texts = null,
+  active = null,
+  textFor = null,
+  leave = false,
+  outMs = 280,
+  onDone = null,
+  still = false,
+  label = '',
+  testid = undefined,
+  spine = null,
+  hide = null,
+}) {
   const clips = pack?.doc?.clips || {};
   const clip = show ? clips[show.clip] : null;
   const peak = clip ? clipPeak(clip) : 0;
@@ -76,10 +94,16 @@ export function PrefabBanner({ pack, prefab, show, out = null, texts = null, act
     const id = setTimeout(() => done.current?.(), Math.max(400, len * 1000));
     return () => clearTimeout(id);
   }, [show?.clip]);
-  useEffect(() => { if (out && leave) setPhase('out'); }, [leave]);
-  const poses = useMemo(() => (show ? [{ on: show.on, clip: show.clip, at: peak }] : null), [show?.clip, show?.on, peak]);
+  useEffect(() => {
+    if (out && leave) setPhase('out');
+  }, [leave]);
+  const poses = useMemo(
+    () => (show ? [{ on: show.on, clip: show.clip, at: peak }] : null),
+    [show?.clip, show?.on, peak],
+  );
   const play = useMemo(() => {
-    if (phase === 'out' && out) return [{ clip: out.clip, on: out.on, rate: outLen * 1000 > outMs ? (outLen * 1000) / outMs : 1 }];
+    if (phase === 'out' && out)
+      return [{ clip: out.clip, on: out.on, rate: outLen * 1000 > outMs ? (outLen * 1000) / outMs : 1 }];
     return show ? [{ clip: show.clip, on: show.on }] : null;
   }, [phase, show?.clip, out?.clip]);
   if (!pack || !prefab || !clip) return null;
@@ -108,13 +132,26 @@ function bannerText(node, extra = {}) {
  * @param {{ pack: any, round: number, gain?: number|null, left?: number|null, watching?: boolean, leave?: boolean, outMs?: number,
  *   still?: boolean, spine?: any }} props  leave / outMs: ui/matchPopups.js RoundPopup's fold (it unmounts the banner)
  */
-export function RegRoundStart({ pack, round, gain = null, left = null, watching = false, leave = false, outMs = 280, still = false, spine = null }) {
+export function RegRoundStart({
+  pack,
+  round,
+  gain = null,
+  left = null,
+  watching = false,
+  leave = false,
+  outMs = 280,
+  still = false,
+  spine = null,
+}) {
   const prefab = pack?.doc?.prefabs?.['banner/round_start'];
   const binds = useMemo(() => {
     if (!prefab) return null;
     const texts = new Map();
     const active = new Map();
-    const put = (field, v) => { const id = scriptRef(prefab, field); if (Number.isInteger(id)) texts.set(id, v); };
+    const put = (field, v) => {
+      const id = scriptRef(prefab, field);
+      if (Number.isInteger(id)) texts.set(id, v);
+    };
     put('_roundText', digits(round));
     put('_roundBeforeText', digits(round - 1));
     const n = !watching && Number.isFinite(gain) && gain > 0 ? Math.trunc(gain) : null;
@@ -151,13 +188,22 @@ export function RegRoundResult({ pack, kind, loss = null, onDone = null, still =
     if (Number.isInteger(perfect)) active.set(perfect, kind === 'perfect');
     if (Number.isInteger(miss)) active.set(miss, kind !== 'perfect');
     const lost = scriptRef(prefab, '_lostHpText');
-    if (Number.isInteger(lost)) texts.set(lost, kind === 'miss' && Number.isFinite(loss) ? `-${Math.trunc(Number(loss))}` : '');
-    const show = scriptAnim(prefab, kind === 'perfect' ? '_allPerfectAnim' : kind === 'miss' ? '_missAnim' : '_perfectAnim');
+    if (Number.isInteger(lost))
+      texts.set(lost, kind === 'miss' && Number.isFinite(loss) ? `-${Math.trunc(Number(loss))}` : '');
+    const show = scriptAnim(
+      prefab,
+      kind === 'perfect' ? '_allPerfectAnim' : kind === 'miss' ? '_missAnim' : '_perfectAnim',
+    );
     return { texts, active, show };
   }, [prefab, kind, loss]);
   const textFor = useMemo(() => (node) => bannerText(node), []);
   if (!binds?.show) return null;
-  const label = kind === 'perfect' ? `${t('作战结束')} ${t('全员无伤！')}` : kind === 'miss' ? `${t('作战结束')} ${t('生命值减少 −{n}', { n: loss ?? 0 })}` : t('作战结束');
+  const label =
+    kind === 'perfect'
+      ? `${t('作战结束')} ${t('全员无伤！')}`
+      : kind === 'miss'
+        ? `${t('作战结束')} ${t('生命值减少 −{n}', { n: loss ?? 0 })}`
+        : t('作战结束');
   return html`<${PrefabBanner} pack=${pack} prefab=${prefab} show=${binds.show} texts=${binds.texts} active=${binds.active}
     textFor=${textFor} onDone=${onDone} still=${still} label=${label} testid="result-dialog" spine=${spine} />`;
 }
@@ -200,7 +246,8 @@ export function packBanners(pack) {
   const yourTurn = p['banner/effect_choose_self_select'];
   const yourTurnShow = yourTurn ? scriptAnim(yourTurn, '_showAnim') : null;
   return {
-    roundStart: !!p['banner/round_start'], roundResult: !!p['banner/round_result'],
+    roundStart: !!p['banner/round_start'],
+    roundResult: !!p['banner/round_result'],
     helpBattle: !!p['banner/help_battle'],
     yourTurn: !!(yourTurnShow && pack?.doc?.clips?.[yourTurnShow.clip]),
   };

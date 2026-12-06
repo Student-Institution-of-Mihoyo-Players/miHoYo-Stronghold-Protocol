@@ -48,7 +48,12 @@ import { normalizeSkill } from '../simdata.js';
 import { sortEnemyTargets } from '../targeting.js';
 import { PUSH_EFFECT_SKILLS } from '../constants.js';
 
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v !== '' && Number.isFinite(+v) ? +v : undefined));
+const num = (v) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v !== '' && Number.isFinite(+v)
+      ? +v
+      : undefined;
 
 /** Plain key first, then `attack@` / `skill@` (stat modifiers). */
 function getter(bb) {
@@ -74,8 +79,20 @@ function attackGetter(bb) {
 
 const ENDLESS = /持续时间无限|无限持续/;
 const STOP_ATTACK = /(^|[，；。,;])停止(主动)?攻击(敌人)?([，；。,;]|$)/;
-const ELEMENTS = [[/凋亡损伤/, 'apoptosis'], [/灼燃损伤/, 'burn'], [/神经损伤/, 'neural']];
-const STATUS_KEYS = [['stun', 'stun'], ['cold', 'cold'], ['sleep', 'sleep'], ['fear', 'fear'], ['sluggish', 'sluggish'], ['root', 'bind'], ['unmovable', 'bind']];
+const ELEMENTS = [
+  [/凋亡损伤/, 'apoptosis'],
+  [/灼燃损伤/, 'burn'],
+  [/神经损伤/, 'neural'],
+];
+const STATUS_KEYS = [
+  ['stun', 'stun'],
+  ['cold', 'cold'],
+  ['sleep', 'sleep'],
+  ['fear', 'fear'],
+  ['sluggish', 'sluggish'],
+  ['root', 'bind'],
+  ['unmovable', 'bind'],
+];
 
 /** Decide the skill kind from metadata. */
 export function genericKind(sk, bb = {}) {
@@ -122,13 +139,21 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
   // ---- stat mods (self) and target debuffs
   const mods = {};
   const debuff = {};
-  const set = (k, v) => { if (v !== undefined && Number.isFinite(v) && v !== 0) mods[k] = (mods[k] ?? 0) + v; };
+  const set = (k, v) => {
+    if (v !== undefined && Number.isFinite(v) && v !== 0) mods[k] = (mods[k] ?? 0) + v;
+  };
   const onEnemies = (stat) => new RegExp(`(敌人|目标|敌方)[^。；]*${stat}-`).test(desc);
-  const pctOrFlat = (v, pctKey, flatKey, target) => { if (v === undefined || v === 0) return; if (Math.abs(v) > 5) target[flatKey] = (target[flatKey] ?? 0) + v; else target[pctKey] = (target[pctKey] ?? 0) + v; };
+  const pctOrFlat = (v, pctKey, flatKey, target) => {
+    if (v === undefined || v === 0) return;
+    if (Math.abs(v) > 5) target[flatKey] = (target[flatKey] ?? 0) + v;
+    else target[pctKey] = (target[pctKey] ?? 0) + v;
+  };
   const atk = g('atk');
-  if (atk !== undefined && atk < 0 && onEnemies('攻击力')) pctOrFlat(atk, 'atkPct', 'atkFlat', debuff); else pctOrFlat(atk, 'atkPct', 'atkFlat', mods);
+  if (atk !== undefined && atk < 0 && onEnemies('攻击力')) pctOrFlat(atk, 'atkPct', 'atkFlat', debuff);
+  else pctOrFlat(atk, 'atkPct', 'atkFlat', mods);
   const defv = g('def');
-  if (defv !== undefined && defv < 0 && onEnemies('防御力')) pctOrFlat(defv, 'defPct', 'defFlat', debuff); else pctOrFlat(defv, 'defPct', 'defFlat', mods);
+  if (defv !== undefined && defv < 0 && onEnemies('防御力')) pctOrFlat(defv, 'defPct', 'defFlat', debuff);
+  else pctOrFlat(defv, 'defPct', 'defFlat', mods);
   pctOrFlat(g('max_hp'), 'hpPct', 'hpFlat', mods);
   set('aspd', g('attack_speed'));
   const bat = g('base_attack_time');
@@ -146,7 +171,8 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
   const dr = g('damage_resistance');
   if (dr !== undefined && dr > 0 && dr < 1) mods.dmgTakenMul = 1 - dr;
   // negative regen keys describe enemies ("受到的治疗和回复效果降低50%", 引星棘刺): never a self drain
-  const hrs = g('hp_recovery_per_sec'), hrr = g('hp_recovery_per_sec_by_max_hp_ratio');
+  const hrs = g('hp_recovery_per_sec'),
+    hrr = g('hp_recovery_per_sec_by_max_hp_ratio');
   if (hrs > 0) set('hpRegen', hrs);
   if (hrr > 0) set('hpRegenRatio', hrr);
   set('spRecoveryFlat', g('sp_recovery_per_sec'));
@@ -159,15 +185,19 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
   // a passive stat buff limited in time ("部署后…在14秒内攻击力+65%", 宴) runs as a duration skill from every deployment;
   // so does an ON_DEPLOY passive whose duration is the skill's own (一击即退 "部署后攻击力+X%，防御力+Y%", duration 10, no bb key)
   const ownDuration = num(bb.duration) === undefined && sk.duration > 0 && /^部署后/.test(desc) ? sk.duration : 0;
-  const passiveTimed = passive && Object.keys(mods).length
-    ? (num(bb.duration) > 0 && /\d+(\.\d+)?秒内/.test(desc) ? num(bb.duration) : ownDuration)
-    : 0;
+  const passiveTimed =
+    passive && Object.keys(mods).length
+      ? num(bb.duration) > 0 && /\d+(\.\d+)?秒内/.test(desc)
+        ? num(bb.duration)
+        : ownDuration
+      : 0;
   if (passiveTimed) kind = 'duration';
 
   // ---- targeting / attack override (never for passives: their scales describe procs)
   const targeting = {};
   const attack = {};
-  if (passiveTimed && /攻击[^。；]*(造成|变为|变成)[^。；]*法术伤害|伤害类型变为法术/.test(desc)) attack.dmgType = 'arts';
+  if (passiveTimed && /攻击[^。；]*(造成|变为|变成)[^。；]*法术伤害|伤害类型变为法术/.test(desc))
+    attack.dmgType = 'arts';
   const mt = ga('max_target');
   if (!passive && mt !== undefined && mt > 0) targeting.maxTargets = Math.floor(mt);
   const ext = g('ability_range_forward_extend');
@@ -177,19 +207,32 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
   const atkAt = num(bb['attack@atk_scale']);
   const atkPlain = num(bb.atk_scale) ?? num(bb['skill@atk_scale']);
   const startBurst = timed && atkPlain !== undefined && /立即[^。]*造成/.test(desc) ? atkPlain : undefined;
-  const endBurst = timed && atkPlain !== undefined && /技能结束时[^。]*造成[^。]*攻击力/.test(desc) ? atkPlain : undefined;
+  const endBurst =
+    timed && atkPlain !== undefined && /技能结束时[^。]*造成[^。]*攻击力/.test(desc) ? atkPlain : undefined;
   const counterScale = counterText && atkPlain !== undefined && atkAt === undefined ? atkPlain : undefined;
   // "额外造成攻击力N%的…伤害" is bonus damage on top of the attack (烛煌), not the attack's own scale
-  const isExtra = (v) => v !== undefined && [...desc.matchAll(/额外(造成|附带)[^。；]*?攻击力(\d+(\.\d+)?)%/g)].some((m) => Math.abs(+m[2] - v * 100) < 1e-6);
+  const isExtra = (v) =>
+    v !== undefined &&
+    [...desc.matchAll(/额外(造成|附带)[^。；]*?攻击力(\d+(\.\d+)?)%/g)].some((m) => Math.abs(+m[2] - v * 100) < 1e-6);
   // a non-healer whose skill "恢复…一名(其他)友方…生命" (古米, 瑕光): its hits heal the most injured ally nearby
   const healerUnit = !!def && (def.dmgType === 'heal' || def.profession === 'MEDIC');
   const allyHealScale = ga('heal_scale');
-  const allyHeal = !passive && !!def && !healerUnit && allyHealScale > 0 && /(恢复|治疗)[^。]*友(方|军)[^。]*生命/.test(desc);
+  const allyHeal =
+    !passive && !!def && !healerUnit && allyHealScale > 0 && /(恢复|治疗)[^。]*友(方|军)[^。]*生命/.test(desc);
   const allyHealOthersOnly = /其他友(方|军)/.test(desc);
   const allyHealAll = /所有友(方|军)/.test(desc); // 塞雷娅: heals every injured ally in the skill range
   if (!passive) {
     let as = isExtra(atkAt) ? undefined : atkAt;
-    if (as === undefined && atkAt === undefined && atkPlain !== undefined && !counterCtx && !isExtra(atkPlain) && startBurst === undefined && endBurst === undefined) as = atkPlain;
+    if (
+      as === undefined &&
+      atkAt === undefined &&
+      atkPlain !== undefined &&
+      !counterCtx &&
+      !isExtra(atkPlain) &&
+      startBurst === undefined &&
+      endBurst === undefined
+    )
+      as = atkPlain;
     if (as !== undefined && as > 0) attack.atkScale = as;
     const hs = ga('heal_scale');
     if (hs !== undefined && hs > 0 && !allyHeal) attack.healScale = hs;
@@ -243,41 +286,70 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
 
   const healAlly = (battle, unit) => {
     if (allyHealAll) {
-      for (const a of battle.injuredAlliesInKeys(unit.rangeKeys, unit)) if (!(allyHealOthersOnly && a === unit)) battle.heal(unit, a, unit.s.atk * allyHealScale);
+      for (const a of battle.injuredAlliesInKeys(unit.rangeKeys, unit))
+        if (!(allyHealOthersOnly && a === unit)) battle.heal(unit, a, unit.s.atk * allyHealScale);
       return;
     }
     let best = null;
-    for (const a of battle.injuredAlliesInKeys(unit.rangeKeys, unit)) if (!(allyHealOthersOnly && a === unit)) { best = a; break; }
-    if (!best) best = battle.alliesInRadius(unit.x, unit.y, 1.5, null).filter((a) => a.hp < a.s.maxHp && !(allyHealOthersOnly && a === unit) && (a === unit || !(a.s.flags.noHeal || a.profile?.noHeal))).sort((a, b) => a.hpRatio - b.hpRatio)[0] ?? null;
+    for (const a of battle.injuredAlliesInKeys(unit.rangeKeys, unit))
+      if (!(allyHealOthersOnly && a === unit)) {
+        best = a;
+        break;
+      }
+    if (!best)
+      best =
+        battle
+          .alliesInRadius(unit.x, unit.y, 1.5, null)
+          .filter(
+            (a) =>
+              a.hp < a.s.maxHp &&
+              !(allyHealOthersOnly && a === unit) &&
+              (a === unit || !(a.s.flags.noHeal || a.profile?.noHeal)),
+          )
+          .sort((a, b) => a.hpRatio - b.hpRatio)[0] ?? null;
     if (best) battle.heal(unit, best, unit.s.atk * allyHealScale);
   };
-  const onHit = hitStatuses.length || hasForce || hitElement || allyHeal
-    ? (ctx) => {
-      if (allyHeal) healAlly(ctx.battle, ctx.unit);
-      if (!ctx.target || !ctx.target.alive) return;
-      if (hitElement) applyElement(ctx.battle, ctx.unit, ctx.target, ctx.dealt);
-      if (hitStatuses.length && rollProb(ctx.battle)) {
-        for (const s of hitStatuses) ctx.battle.applyStatus(ctx.target, s.key, { duration: s.duration, source: ctx.unit });
-      }
-      if (hasForce && ctx.target.alive && ctx.target.side === 'enemy') {
-        const u = ctx.unit;
-        if (pull) ctx.battle.pullToFront(ctx.target, u, force);
-        else ctx.battle.push(ctx.target, force, { from: u, dir: directional && u.fwd ? { x: u.fwd[1], y: u.fwd[0] } : null, effect: effectPush });
-      }
-    }
-    : null;
+  const onHit =
+    hitStatuses.length || hasForce || hitElement || allyHeal
+      ? (ctx) => {
+          if (allyHeal) healAlly(ctx.battle, ctx.unit);
+          if (!ctx.target || !ctx.target.alive) return;
+          if (hitElement) applyElement(ctx.battle, ctx.unit, ctx.target, ctx.dealt);
+          if (hitStatuses.length && rollProb(ctx.battle)) {
+            for (const s of hitStatuses)
+              ctx.battle.applyStatus(ctx.target, s.key, { duration: s.duration, source: ctx.unit });
+          }
+          if (hasForce && ctx.target.alive && ctx.target.side === 'enemy') {
+            const u = ctx.unit;
+            if (pull) ctx.battle.pullToFront(ctx.target, u, force);
+            else
+              ctx.battle.push(ctx.target, force, {
+                from: u,
+                dir: directional && u.fwd ? { x: u.fwd[1], y: u.fwd[0] } : null,
+                effect: effectPush,
+              });
+          }
+        }
+      : null;
 
   // target debuffs: aura over the range while a timed skill runs, else on hit for bb.duration (default 5 s)
   const hasDebuff = Object.keys(debuff).length > 0 && !passive;
   const debuffKey = `generic:debuff:${sk.id ?? 'skill'}`;
   const aura = hasDebuff && timed && /攻击范围内[^。；]*敌人/.test(desc);
-  const debuffDur = timed ? 5 : (num(bb.duration) > 0 ? num(bb.duration) : 5);
+  const debuffDur = timed ? 5 : num(bb.duration) > 0 ? num(bb.duration) : 5;
   let onHitFinal = onHit;
   if (hasDebuff && !aura) {
     const base = onHit;
     onHitFinal = (ctx) => {
       if (base) base(ctx);
-      if (ctx.target && ctx.target.alive) ctx.battle.addBuff(ctx.target, { key: debuffKey, duration: debuffDur, mods: { ...debuff }, refresh: 'extend', source: ctx.unit });
+      if (ctx.target && ctx.target.alive)
+        ctx.battle.addBuff(ctx.target, {
+          key: debuffKey,
+          duration: debuffDur,
+          mods: { ...debuff },
+          refresh: 'extend',
+          source: ctx.unit,
+        });
     };
   }
   if (onHitFinal) attack.onHit = onHitFinal;
@@ -289,7 +361,8 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
     id: sk.id,
     name: sk.name,
     kind,
-    duration: kind === 'duration' ? (passiveTimed || sk.duration) : (kind === 'ammo' && sk.duration > 0 ? sk.duration : undefined),
+    duration:
+      kind === 'duration' ? passiveTimed || sk.duration : kind === 'ammo' && sk.duration > 0 ? sk.duration : undefined,
     ammo,
   };
 
@@ -297,7 +370,8 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
   if (Object.keys(mods).length) spec.mods = mods;
   if (Object.keys(targeting).length) spec.targeting = targeting;
   // instant/charges skills act on the next attack: mods/targeting without an explicit attack still need one
-  if (!Object.keys(attack).length && (kind === 'instant' || kind === 'charges') && (spec.mods || spec.targeting)) spec.attack = {};
+  if (!Object.keys(attack).length && (kind === 'instant' || kind === 'charges') && (spec.mods || spec.targeting))
+    spec.attack = {};
   if (Object.keys(attack).length) spec.attack = attack;
 
   // ---- deployment cost: "立即获得N点部署费用" (冲锋号令 `cost`) — the player gains it at the start
@@ -317,49 +391,83 @@ export function genericSkillSpec(sk, bb = sk?.bb ?? {}, def = null) {
   }
   const hr = g('hp_ratio');
   if (hr !== undefined && hr > 0 && hr <= 1 && /立即流失\d+(\.\d+)?%(的)?当前生命/.test(desc)) {
-    starts.push(({ battle, unit }) => { const loss = unit.hp * hr; if (loss > 0 && unit.hp - loss >= 1) battle.loseHp(unit, loss, { source: unit }); });
+    starts.push(({ battle, unit }) => {
+      const loss = unit.hp * hr;
+      if (loss > 0 && unit.hp - loss >= 1) battle.loseHp(unit, loss, { source: unit });
+    });
   } else if (hr !== undefined && hr > 0 && hr <= 1 && /(恢复|回复)[^。，]*生命/.test(desc) && !/流失/.test(desc)) {
     starts.push(({ battle, unit }) => battle.heal(unit, unit, unit.s.maxHp * hr, { self: true }));
   }
-  const shieldRatio = /屏障/.test(desc) ? (g('shield_max_hp_ratio') ?? (/生命(上限|值)?\d+(\.\d+)?%的屏障/.test(desc) ? hr : undefined)) : undefined;
+  const shieldRatio = /屏障/.test(desc)
+    ? (g('shield_max_hp_ratio') ?? (/生命(上限|值)?\d+(\.\d+)?%的屏障/.test(desc) ? hr : undefined))
+    : undefined;
   if (shieldRatio !== undefined && shieldRatio > 0) {
     const dur = g('shield_max_duration') ?? num(bb.duration) ?? (sk.duration > 0 ? sk.duration : 0);
     const decays = /衰减/.test(desc) && dur > 0;
     starts.push(({ battle, unit }) => {
       const total = unit.s.maxHp * shieldRatio;
       battle.addBuff(unit, {
-        key: `generic:shield:${sk.id ?? 'skill'}`, shield: total, duration: dur > 0 ? dur : Infinity, visible: true, interval: decays ? 0.5 : 0,
-        onTick: decays ? ({ unit: u, buff }) => { buff.shield = Math.max(0, buff.shield - total * 0.5 / dur); u.markDirty(); } : null,
+        key: `generic:shield:${sk.id ?? 'skill'}`,
+        shield: total,
+        duration: dur > 0 ? dur : Infinity,
+        visible: true,
+        interval: decays ? 0.5 : 0,
+        onTick: decays
+          ? ({ unit: u, buff }) => {
+              buff.shield = Math.max(0, buff.shield - (total * 0.5) / dur);
+              u.markDirty();
+            }
+          : null,
       });
     });
   }
-  const burst = (scale) => ({ battle, unit }) => {
-    const type = dmgTypeFromText(desc, unit.profile?.dmgType ?? 'phys');
-    for (const e of enemiesInRange(battle, unit, 0)) {
-      const dealt = battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type, isSkill: true, tags: ['skill', 'burst'] });
-      applyElement(battle, unit, e, dealt);
-    }
-  };
+  const burst =
+    (scale) =>
+    ({ battle, unit }) => {
+      const type = dmgTypeFromText(desc, unit.profile?.dmgType ?? 'phys');
+      for (const e of enemiesInRange(battle, unit, 0)) {
+        const dealt = battle.dealDamage(unit, e, {
+          amount: unit.s.atk * scale,
+          type,
+          isSkill: true,
+          tags: ['skill', 'burst'],
+        });
+        applyElement(battle, unit, e, dealt);
+      }
+    };
   if (startBurst !== undefined && startBurst > 0) starts.push(burst(startBurst));
   if (startStatuses.length) {
     const n = mt !== undefined && mt > 0 ? Math.floor(mt) : 0;
     starts.push(({ battle, unit }) => {
-      for (const e of enemiesInRange(battle, unit, n)) for (const s of startStatuses) battle.applyStatus(e, s.key, { duration: s.duration, source: unit });
+      for (const e of enemiesInRange(battle, unit, n))
+        for (const s of startStatuses) battle.applyStatus(e, s.key, { duration: s.duration, source: unit });
     });
   }
   if (endBurst !== undefined && endBurst > 0) {
     const b = burst(endBurst);
-    ends.push((ctx) => { if (ctx.reason !== 'death' && ctx.unit.alive) b(ctx); });
+    ends.push((ctx) => {
+      if (ctx.reason !== 'death' && ctx.unit.alive) b(ctx);
+    });
   }
   if (selfStunOnEnd > 0) {
-    ends.push((ctx) => { if (ctx.reason !== 'death' && ctx.unit.alive) ctx.battle.applyStatus(ctx.unit, 'stun', { duration: selfStunOnEnd, source: ctx.unit }); });
+    ends.push((ctx) => {
+      if (ctx.reason !== 'death' && ctx.unit.alive)
+        ctx.battle.applyStatus(ctx.unit, 'stun', { duration: selfStunOnEnd, source: ctx.unit });
+    });
   }
-  if (starts.length) spec.onStart = (ctx) => { for (const f of starts) f(ctx); };
-  if (ends.length) spec.onEnd = (ctx) => { for (const f of ends) f(ctx); };
+  if (starts.length)
+    spec.onStart = (ctx) => {
+      for (const f of starts) f(ctx);
+    };
+  if (ends.length)
+    spec.onEnd = (ctx) => {
+      for (const f of ends) f(ctx);
+    };
   if (aura) {
     const m = { ...debuff };
     spec.onTick = ({ battle, unit }) => {
-      for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) battle.addBuff(e, { key: debuffKey, duration: 0.5, mods: m, refresh: 'extend', source: unit });
+      for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }))
+        battle.addBuff(e, { key: debuffKey, duration: 0.5, mods: m, refresh: 'extend', source: unit });
     };
   }
 
@@ -385,24 +493,37 @@ function installGeneric(spec) {
   if (!c) return null;
   return (battle, unit) => {
     let readyAt = -Infinity;
-    battle.on('damaged', (ctx) => {
-      if (ctx.target !== unit || !unit.alive || !unit.skill?.active || battle.time < readyAt) return;
-      const src = ctx.source;
-      if (!src || src.side !== 'enemy' || !ctx.dmg || !ctx.dmg.isAttack) return;
-      readyAt = battle.time + c.cooldown;
-      const amount = (c.stat === 'def' ? unit.s.def : unit.s.atk) * c.scale;
-      const victims = c.around ? battle.foesInRadius(unit.x, unit.y, 1.5).filter((e) => !(c.groundOnly && e.isFlying)) : (src.alive ? [src] : []);
-      for (const e of victims) {
-        const dealt = amount > 0 ? battle.dealDamage(unit, e, { amount, type: c.type, canDodge: false, isSkill: true, tags: ['counter'] }) : 0;
-        if (c.applyElement) c.applyElement(battle, unit, e, dealt);
-      }
-    }, { owner: unit });
+    battle.on(
+      'damaged',
+      (ctx) => {
+        if (ctx.target !== unit || !unit.alive || !unit.skill?.active || battle.time < readyAt) return;
+        const src = ctx.source;
+        if (!src || src.side !== 'enemy' || !ctx.dmg || !ctx.dmg.isAttack) return;
+        readyAt = battle.time + c.cooldown;
+        const amount = (c.stat === 'def' ? unit.s.def : unit.s.atk) * c.scale;
+        const victims = c.around
+          ? battle.foesInRadius(unit.x, unit.y, 1.5).filter((e) => !(c.groundOnly && e.isFlying))
+          : src.alive
+            ? [src]
+            : [];
+        for (const e of victims) {
+          const dealt =
+            amount > 0
+              ? battle.dealDamage(unit, e, { amount, type: c.type, canDodge: false, isSkill: true, tags: ['counter'] })
+              : 0;
+          if (c.applyElement) c.applyElement(battle, unit, e, dealt);
+        }
+      },
+      { owner: unit },
+    );
   };
 }
 
 /** Stat talents genericTalents applies: the stat named in the text → [blackboard key, mod for "+N%", mod for "+N"]. */
 const TALENT_STATS = Object.freeze({
-  攻击力: ['atk', 'atkPct', 'atkFlat'], 防御力: ['def', 'defPct', 'defFlat'], 生命上限: ['max_hp', 'hpPct', 'hpFlat'],
+  攻击力: ['atk', 'atkPct', 'atkFlat'],
+  防御力: ['def', 'defPct', 'defFlat'],
+  生命上限: ['max_hp', 'hpPct', 'hpFlat'],
   攻击速度: ['attack_speed', null, 'aspd'],
 });
 const STAT_CLAUSE = /^(攻击力|防御力|生命上限|攻击速度)\+(\d+(?:\.\d+)?)(%?)$/;
@@ -448,7 +569,11 @@ export function genericTalents(def) {
     const mods = statTalentMods(t);
     if (!mods) return;
     const key = `talent:generic:${i}`;
-    out.push({ install(battle, unit) { battle.addBuff(unit, { key, mods: { ...mods }, persist: true, allowDead: true, tags: ['talent'] }); } });
+    out.push({
+      install(battle, unit) {
+        battle.addBuff(unit, { key, mods: { ...mods }, persist: true, allowDead: true, tags: ['talent'] });
+      },
+    });
   });
   return out;
 }

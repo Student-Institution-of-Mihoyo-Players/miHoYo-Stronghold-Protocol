@@ -15,9 +15,16 @@ const PERSONAL_OFFER_SIZE = 3;
 
 export class MatchSpDraft {
   enterSpDraft() {
-    const draft = generateDraft(this.gd, this.rngDraft, this.round, { stageId: this.stageId, bondAvailable: (bondId) => this.bondLive(bondId), itemAvailable: id => this.itemPool.canGain(id) });
+    const draft = generateDraft(this.gd, this.rngDraft, this.round, {
+      stageId: this.stageId,
+      bondAvailable: (bondId) => this.bondLive(bondId),
+      itemAvailable: (id) => this.itemPool.canGain(id),
+    });
     const alive = this.alivePlayers();
-    if (!draft || !alive.length) { this.beforePrepOffers(); return; }
+    if (!draft || !alive.length) {
+      this.beforePrepOffers();
+      return;
+    }
     this.phase = PHASE.SP_DRAFT;
     let order = alive.map((p) => p.playerId);
     if (!this.isSolo) this.rngDraft.shuffle(order);
@@ -37,29 +44,44 @@ export class MatchSpDraft {
     return s.order[s.idx] ?? null;
   }
 
-  spCardAvailable(card) { return !!card && this.sp?.taken[card.idx] == null && (card.kind !== 'item' || this.itemPool.canGain(card.id)); }
+  spCardAvailable(card) {
+    return !!card && this.sp?.taken[card.idx] == null && (card.kind !== 'item' || this.itemPool.canGain(card.id));
+  }
 
   startSpTurn() {
     const s = this.sp;
     this.cancel(this._turnTimer);
     this._turnTimer = null;
-    while (s.idx < s.order.length) { // loop-cap: draft order
+    while (s.idx < s.order.length) {
+      // loop-cap: draft order
       const ps = this.players.get(s.order[s.idx]);
       if (ps && ps.alive && s.picks[ps.playerId] == null) break;
       s.idx++;
     }
-    const available = s.cards.filter(c => this.spCardAvailable(c)).map(c => c.idx);
-    if (s.idx >= s.order.length || !available.length) { this.setDeadline(0); this.later(0, () => this.finishSpDraft()); return; }
+    const available = s.cards.filter((c) => this.spCardAvailable(c)).map((c) => c.idx);
+    if (s.idx >= s.order.length || !available.length) {
+      this.setDeadline(0);
+      this.later(0, () => this.finishSpDraft());
+      return;
+    }
     const token = ++this._turnToken;
     if (!s.untimed) {
       const first = s.idx === 0;
-      const secs = this.isSolo && this.gd.config.version?.rules?.soloTimed ? 150 : first ? this.gd.timer('spFirst') : this.gd.timer('spTurn');
+      const secs =
+        this.isSolo && this.gd.config.version?.rules?.soloTimed
+          ? 150
+          : first
+            ? this.gd.timer('spFirst')
+            : this.gd.timer('spTurn');
       this.setDeadline(secs, () => {
         if (this.phase !== PHASE.SP_DRAFT || token !== this._turnToken) return;
         const ps = this.players.get(this.spTurn());
         if (!ps) return;
-        const avail = s.cards.filter(c => this.spCardAvailable(c)).map(c => c.idx);
-        if (!avail.length) { this.finishSpDraft(); return; }
+        const avail = s.cards.filter((c) => this.spCardAvailable(c)).map((c) => c.idx);
+        if (!avail.length) {
+          this.finishSpDraft();
+          return;
+        }
         this._applyCard(ps, avail[Math.floor(this.rngDraft() * avail.length)]);
       });
       s.turnDeadline = this.deadline;
@@ -77,12 +99,18 @@ export class MatchSpDraft {
       if (this.phase !== PHASE.SP_DRAFT || token !== this._turnToken || !this.sp) return;
       const ps = this.players.get(this.spTurn());
       if (!ps || !ps.botControlled) return;
-      const avail = this.sp.cards.filter(c => this.spCardAvailable(c)).map(c => c.idx);
+      const avail = this.sp.cards.filter((c) => this.spCardAvailable(c)).map((c) => c.idx);
       if (!avail.length) return;
       const fallback = () => this._applyCard(ps, this.botFor(ps).pickCard(this, ps, this.sp.cards, avail));
-      if (this.botFor(ps).decide?.(this, ps, { kind: 'card',
-        valid: () => this.phase === PHASE.SP_DRAFT && token === this._turnToken,
-        complete: () => this.sp?.picks[ps.playerId] != null, fallback })) return;
+      if (
+        this.botFor(ps).decide?.(this, ps, {
+          kind: 'card',
+          valid: () => this.phase === PHASE.SP_DRAFT && token === this._turnToken,
+          complete: () => this.sp?.picks[ps.playerId] != null,
+          fallback,
+        })
+      )
+        return;
       fallback();
     });
   }
@@ -105,7 +133,11 @@ export class MatchSpDraft {
     if (!card) return;
     s.picks[ps.playerId] = idx;
     s.taken[idx] = ps.playerId;
-    try { applyCard(this, ps, card); } catch (e) { this.reportError(`applyCard ${card.id}`, e); }
+    try {
+      applyCard(this, ps, card);
+    } catch (e) {
+      this.reportError(`applyCard ${card.id}`, e);
+    }
     this.markPrivate(ps);
     this.markPublic();
     onPickCard(this, ps, card); // AI bots say "思考" when they take a bounty (enabled by default; SP_BOT_EMOTES=0 silences it)
@@ -165,9 +197,15 @@ export class MatchSpDraft {
     const pending = ps.personalChoice;
     if (!pending) return undefined;
     const indices = pending.cards.map((c, i) => i);
-    const idx = mode === 'bot'
-      ? this.botFor(ps).pickCard(this, ps, pending.cards.map((c) => bountyCard(this.gd, c)), indices)
-      : this.rngMeta.pick(indices);
+    const idx =
+      mode === 'bot'
+        ? this.botFor(ps).pickCard(
+            this,
+            ps,
+            pending.cards.map((c) => bountyCard(this.gd, c)),
+            indices,
+          )
+        : this.rngMeta.pick(indices);
     return this.pickPersonalChoice(ps, idx, pending.id);
   }
 
@@ -177,7 +215,18 @@ export class MatchSpDraft {
     const rounds = bountyBattles(card);
     const b = {
       id: `bounty:${this.nextUid()}`,
-      card: { effectId: card.effectId ?? card.id ?? null, name: card.name ?? '悬赏', desc: card.desc ?? '', tier: card.tier ?? 1, coin: Math.max(0, Math.trunc(Number(card.coin) || 0)), payout: card.payout === 'perfect' ? 'perfect' : 'kill', rounds, multiRound: isMultiRoundBounty(card), enemyKey: card.enemyKey, count: Math.max(1, Math.min(20, Number.isInteger(card.count) ? card.count : 1)) }, // i18n-ignore: a data-less card's fallback name
+      card: {
+        effectId: card.effectId ?? card.id ?? null,
+        name: card.name ?? '悬赏', // i18n-ignore: a data-less card's fallback name
+        desc: card.desc ?? '',
+        tier: card.tier ?? 1,
+        coin: Math.max(0, Math.trunc(Number(card.coin) || 0)),
+        payout: card.payout === 'perfect' ? 'perfect' : 'kill',
+        rounds,
+        multiRound: isMultiRoundBounty(card),
+        enemyKey: card.enemyKey,
+        count: Math.max(1, Math.min(20, Number.isInteger(card.count) ? card.count : 1)),
+      },
       roundsLeft: rounds,
     };
     ps.bounties.push(b);
@@ -193,8 +242,17 @@ export class MatchSpDraft {
     const pools = this.gd.choices.pools && typeof this.gd.choices.pools === 'object' ? this.gd.choices.pools : {};
     const p = typeof pool === 'string' && Object.hasOwn(pools, pool) ? pools[pool] : null;
     const rng = this.rngMeta;
-    const pick = (ids, weights = null) => this.itemPool.pick(rng, ids.filter((id) => !exclude.includes(id)), weights);
-    const tierList = (lo, hi) => { const out = []; for (let t = lo; t <= hi; t++) for (const id of this.gd.shopItemsByTier[t] || []) out.push(id); return out; };
+    const pick = (ids, weights = null) =>
+      this.itemPool.pick(
+        rng,
+        ids.filter((id) => !exclude.includes(id)),
+        weights,
+      );
+    const tierList = (lo, hi) => {
+      const out = [];
+      for (let t = lo; t <= hi; t++) for (const id of this.gd.shopItemsByTier[t] || []) out.push(id);
+      return out;
+    };
     const also = p && Array.isArray(p.also) ? p.also.filter((id) => typeof id === 'string' && this.gd.item(id)) : [];
     const withAlso = (list) => {
       const out = list.slice();
@@ -205,7 +263,10 @@ export class MatchSpDraft {
       if (Array.isArray(p.weighted) && p.weighted.length) {
         const pairs = p.weighted.filter((x) => Array.isArray(x) && this.gd.item(x[0]) && this.itemPool.canGain(x[0]));
         for (const id of also) if (!pairs.some((x) => x[0] === id)) pairs.push([id, 1]);
-        return pick(pairs.map(x => x[0]), new Map(pairs));
+        return pick(
+          pairs.map((x) => x[0]),
+          new Map(pairs),
+        );
       }
       if (Array.isArray(p.items) && p.items.length) {
         const items = p.items.filter((id) => this.gd.item(id));
@@ -261,7 +322,8 @@ export class MatchSpDraft {
       id = this.pool.roll(rng, {
         tier: Number.isInteger(p.tier) ? p.tier : null,
         maxTier,
-        filter: (cid, e) => e.tier >= minTier && (!bond || (Array.isArray(recOf(cid)?.bonds) && recOf(cid).bonds.includes(bond))),
+        filter: (cid, e) =>
+          e.tier >= minTier && (!bond || (Array.isArray(recOf(cid)?.bonds) && recOf(cid).bonds.includes(bond))),
         extra,
       });
     }

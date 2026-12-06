@@ -92,19 +92,33 @@ const isRoguelikeModule = (chess) => moduleOn(chess) && /^ISW/i.test(String(ches
 function blast(battle, unit, x, y, r, scale, skill) {
   battle.fx('aoe', { x, y, radius: r, id: unit.id, skill });
   for (const e of battle.foesInRadius(x, y, r, true)) {
-    battle.dealDamage(unit, e, { amount: unit.s.atk * scale * unit.s.atkScaleMul, type: 'phys', isSkill: true, tags: ['skill', skill] });
+    battle.dealDamage(unit, e, {
+      amount: unit.s.atk * scale * unit.s.atkScaleMul,
+      type: 'phys',
+      isSkill: true,
+      tags: ['skill', skill],
+    });
   }
 }
 
 /** “你须愧悔”: the 灼痕弹 along her facing and the 灼痕 it leaves (header). */
 function fireShell(battle, unit, b2) {
   const [fr, fc] = unit.fwd;
-  const x0 = unit.x, y0 = unit.y;
+  const x0 = unit.x,
+    y0 = unit.y;
   const at = (d) => ({ x: x0 + fc * d, y: y0 + fr * d });
   const end = at(SHELL_REACH);
-  const scale = num(b2.atk_scale, 1), scale2 = num(b2.atk_scale_2, scale), step = num(b2.dist);
-  battle.addProjectile({ from: unit, to: end, speed: SHELL_SPEED, visual: 'bomb', source: unit,
-    onHit: () => blast(battle, unit, end.x, end.y, SHELL_RADIUS, scale, 'phenxi:s2') });
+  const scale = num(b2.atk_scale, 1),
+    scale2 = num(b2.atk_scale_2, scale),
+    step = num(b2.dist);
+  battle.addProjectile({
+    from: unit,
+    to: end,
+    speed: SHELL_SPEED,
+    visual: 'bomb',
+    source: unit,
+    onHit: () => blast(battle, unit, end.x, end.y, SHELL_RADIUS, scale, 'phenxi:s2'),
+  });
   if (!(step > 0)) return;
   for (let k = 1; k * step < SHELL_REACH - 1e-9; k++) {
     const p = at(k * step);
@@ -117,11 +131,16 @@ function fireShell(battle, unit, b2) {
 
 /** “你须偿还”'s aim: the farthest tile of her current range on her own line ahead ([row, col]), or null. */
 function farthestAhead(unit) {
-  let best = null, bc = -1;
+  let best = null,
+    bc = -1;
   for (const k of unit.rangeKeys ?? []) {
-    const r = Math.floor(k / COLS), c = k % COLS;
+    const r = Math.floor(k / COLS),
+      c = k % COLS;
     const [lr, lc] = toLocal(r - unit.tileR, c - unit.tileC, unit.dir);
-    if (lr === 0 && lc > bc) { bc = lc; best = [r, c]; }
+    if (lr === 0 && lc > bc) {
+      bc = lc;
+      best = [r, c];
+    }
   }
   return best;
 }
@@ -130,33 +149,61 @@ function farthestAhead(unit) {
 function s3Shot(battle, unit, b3) {
   const tile = farthestAhead(unit);
   if (!tile) return;
-  const x = tile[1], y = tile[0];
-  const lo = num(b3['attack@atk_scale_2'], 1), hi = Math.max(lo, num(b3['attack@atk_scale'], lo)), core = num(b3['attack@dist'], 1.1);
+  const x = tile[1],
+    y = tile[0];
+  const lo = num(b3['attack@atk_scale_2'], 1),
+    hi = Math.max(lo, num(b3['attack@atk_scale'], lo)),
+    core = num(b3['attack@dist'], 1.1);
   unit.stats.attacks++;
   unit.lastAttackAt = battle.time;
-  battle.addProjectile({ from: unit, to: { x, y }, speed: S3_SPEED, visual: 'bomb', source: unit, onHit: () => {
-    battle.fx('aoe', { x, y, radius: S3_RADIUS, id: unit.id, skill: 'phenxi:s3' });
-    for (const e of battle.foesInRadius(x, y, S3_RADIUS, true)) {
-      const sc = hypot(e.x - x, e.y - y) <= core + 1e-9 ? hi : lo;
-      battle.dealDamage(unit, e, { amount: unit.s.atk * sc * unit.s.atkScaleMul, type: 'phys', isAttack: true, isSkill: true, isSplash: true, tags: ['skill', 'phenxi:s3'] });
-    }
-  } });
+  battle.addProjectile({
+    from: unit,
+    to: { x, y },
+    speed: S3_SPEED,
+    visual: 'bomb',
+    source: unit,
+    onHit: () => {
+      battle.fx('aoe', { x, y, radius: S3_RADIUS, id: unit.id, skill: 'phenxi:s3' });
+      for (const e of battle.foesInRadius(x, y, S3_RADIUS, true)) {
+        const sc = hypot(e.x - x, e.y - y) <= core + 1e-9 ? hi : lo;
+        battle.dealDamage(unit, e, {
+          amount: unit.s.atk * sc * unit.s.atkScaleMul,
+          type: 'phys',
+          isAttack: true,
+          isSkill: true,
+          isSplash: true,
+          tags: ['skill', 'phenxi:s3'],
+        });
+      }
+    },
+  });
 }
 
 export default {
   char_300_phenxi: (bb, chess) => {
     const src = isRoguelikeModule(chess) ? { talents: chess.talentsBase ?? chess.talents } : chess;
-    const t0 = talentBb(src, 0);   // 陈述苦难 (ART-X stage 3: min_hp_ratio, +30 % / +60 %)
-    const t1 = talentBb(src, 1);   // 宣告终局 (ART-Y stage 3: 33, in-skill 10)
-    const tb = traitBb(chess);     // ART-Y def_penetrate_fixed · ART-X atk_scale
+    const t0 = talentBb(src, 0); // 陈述苦难 (ART-X stage 3: min_hp_ratio, +30 % / +60 %)
+    const t1 = talentBb(src, 1); // 宣告终局 (ART-Y stage 3: 33, in-skill 10)
+    const tb = traitBb(chess); // ART-Y def_penetrate_fixed · ART-X atk_scale
     const blocked = num(tb.atk_scale, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     return {
       trait: { splashRadius: SPLASH },
       skills: {
         [S1]: S1_SINCE_2_7_61
-          ? { kind: 'duration', mods: { atkPct: num(b1.atk) }, targeting: { canHitFly: false }, attack: { splashHitsFly: true } }
-          : { kind: 'duration', mods: { atkPct: num(b1.atk) }, targeting: { rangeExtend: num(b1.ability_range_forward_extend) } },
+          ? {
+              kind: 'duration',
+              mods: { atkPct: num(b1.atk) },
+              targeting: { canHitFly: false },
+              attack: { splashHitsFly: true },
+            }
+          : {
+              kind: 'duration',
+              mods: { atkPct: num(b1.atk) },
+              targeting: { rangeExtend: num(b1.ability_range_forward_extend) },
+            },
         [S2]: {
           kind: 'instant',
           onStart({ battle, unit }) {
@@ -167,7 +214,9 @@ export default {
         [S3]: {
           kind: 'toggle',
           attack: { noAttack: true }, // 持续攻击: her shells below are her attacks
-          onStart({ unit }) { unit.mem.phenxiCd = 0; },
+          onStart({ unit }) {
+            unit.mem.phenxiCd = 0;
+          },
           onTick({ battle, unit, dt }) {
             if (!unit.canAct) return; // 晕眩 / 冻结 hold the cycle, as her attack cooldown
             unit.mem.phenxiCd = num(unit.mem.phenxiCd) - dt;
@@ -178,67 +227,112 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 陈述苦难: the 流失 and 精力充沛
-          const iv = Math.max(0.05, num(t0.interval, 0.1)), ratio = num(t0.hp_ratio), floor = num(t0.min_hp_ratio);
-          const a1 = num(t0[`${P1}.atk`]), h1 = num(t0[`${P1}.hp_ratio`], 0.5);
-          const a2 = num(t0[`${P2}.atk`]), h2 = num(t0[`${P2}.hp_ratio`], 0.8);
-          if (ratio > 0) {
-            battle.on('deploy', (ctx) => {
-              if (ctx.unit !== unit) return;
-              const seq = unit.deploySeq;
-              battle.every(iv, (b, sched) => {
-                if (!unit.alive || !unit.deployed || unit.deploySeq !== seq) { sched.cancel(); return; }
-                if (!(unit.hp > 1) || (floor > 0 && !(unit.hpRatio > floor))) return;
-                const n = Math.min(Math.ceil(unit.hp * ratio - 1e-9), unit.hp - 1); // 向上取整, never lethal
-                if (n > 0) battle.loseHp(unit, n, { source: unit, silent: true, tags: [BLEED_TAG] });
-              }, { owner: unit });
-            }, { owner: unit });
-          }
-          if (!(a1 > 0) && !(a2 > 0)) return;
-          const sync = () => {
-            const r = unit.hpRatio;
-            const v = !up(unit) ? 0 : r > h2 ? a2 : r > h1 ? a1 : 0;
-            const cur = unit.findBuff(PEAK_KEY);
-            if (v > 0 && (!cur || cur.mods?.atkPct !== v)) battle.addBuff(unit, { key: PEAK_KEY, mods: { atkPct: v }, tags: ['talent'], visible: true });
-            else if (!(v > 0) && cur) battle.removeBuff(unit, PEAK_KEY);
-          };
-          battle.on('tick', sync, { owner: unit });
-          battle.on('battleStart', sync, { owner: unit });
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit && battle.started) sync(); }, { owner: unit });
-        } },
-        { install(battle, unit) { // 宣告终局: ASPD outside a running skill (ART-Y stage 3: and a smaller one inside)
-          const out = num(t1.attack_speed), inside = num(t1['phenxi_e_t_2[in_skill].attack_speed']);
-          if (!out && !inside) return;
-          const sync = () => {
-            const running = !!(unit.skill && unit.skill.active && unit.skill.isTimed);
-            const v = up(unit) ? (running ? inside : out) : 0;
-            const cur = unit.findBuff(ASPD_KEY);
-            if (v && (!cur || cur.mods?.aspd !== v)) battle.addBuff(unit, { key: ASPD_KEY, mods: { aspd: v }, tags: ['talent'] });
-            else if (!v && cur) battle.removeBuff(unit, ASPD_KEY);
-          };
-          battle.on('tick', sync, { owner: unit });
-          battle.on('battleStart', sync, { owner: unit });
-          for (const ev of ['deploy', 'skillStart', 'skillEnd']) battle.on(ev, (ctx) => { if (ctx.unit === unit && battle.started) sync(); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 陈述苦难: the 流失 and 精力充沛
+            const iv = Math.max(0.05, num(t0.interval, 0.1)),
+              ratio = num(t0.hp_ratio),
+              floor = num(t0.min_hp_ratio);
+            const a1 = num(t0[`${P1}.atk`]),
+              h1 = num(t0[`${P1}.hp_ratio`], 0.5);
+            const a2 = num(t0[`${P2}.atk`]),
+              h2 = num(t0[`${P2}.hp_ratio`], 0.8);
+            if (ratio > 0) {
+              battle.on(
+                'deploy',
+                (ctx) => {
+                  if (ctx.unit !== unit) return;
+                  const seq = unit.deploySeq;
+                  battle.every(
+                    iv,
+                    (b, sched) => {
+                      if (!unit.alive || !unit.deployed || unit.deploySeq !== seq) {
+                        sched.cancel();
+                        return;
+                      }
+                      if (!(unit.hp > 1) || (floor > 0 && !(unit.hpRatio > floor))) return;
+                      const n = Math.min(Math.ceil(unit.hp * ratio - 1e-9), unit.hp - 1); // 向上取整, never lethal
+                      if (n > 0) battle.loseHp(unit, n, { source: unit, silent: true, tags: [BLEED_TAG] });
+                    },
+                    { owner: unit },
+                  );
+                },
+                { owner: unit },
+              );
+            }
+            if (!(a1 > 0) && !(a2 > 0)) return;
+            const sync = () => {
+              const r = unit.hpRatio;
+              const v = !up(unit) ? 0 : r > h2 ? a2 : r > h1 ? a1 : 0;
+              const cur = unit.findBuff(PEAK_KEY);
+              if (v > 0 && (!cur || cur.mods?.atkPct !== v))
+                battle.addBuff(unit, { key: PEAK_KEY, mods: { atkPct: v }, tags: ['talent'], visible: true });
+              else if (!(v > 0) && cur) battle.removeBuff(unit, PEAK_KEY);
+            };
+            battle.on('tick', sync, { owner: unit });
+            battle.on('battleStart', sync, { owner: unit });
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit && battle.started) sync();
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 宣告终局: ASPD outside a running skill (ART-Y stage 3: and a smaller one inside)
+            const out = num(t1.attack_speed),
+              inside = num(t1['phenxi_e_t_2[in_skill].attack_speed']);
+            if (!out && !inside) return;
+            const sync = () => {
+              const running = !!(unit.skill && unit.skill.active && unit.skill.isTimed);
+              const v = up(unit) ? (running ? inside : out) : 0;
+              const cur = unit.findBuff(ASPD_KEY);
+              if (v && (!cur || cur.mods?.aspd !== v))
+                battle.addBuff(unit, { key: ASPD_KEY, mods: { aspd: v }, tags: ['talent'] });
+              else if (!v && cur) battle.removeBuff(unit, ASPD_KEY);
+            };
+            battle.on('tick', sync, { owner: unit });
+            battle.on('battleStart', sync, { owner: unit });
+            for (const ev of ['deploy', 'skillStart', 'skillEnd'])
+              battle.on(
+                ev,
+                (ctx) => {
+                  if (ctx.unit === unit && battle.started) sync();
+                },
+                { owner: unit },
+              );
+          },
+        },
       ],
       install(battle, unit) {
         // ART-X: 攻击被阻挡的敌人时攻击力提升至110% (every damage she calculates)
         if (blocked !== 1) {
-          battle.on('hit', (ctx) => {
-            const t = ctx.target;
-            if (ctx.source !== unit || !t || t.side !== 'enemy' || !t.blockedBy || ctx.dmg.type === 'element') return;
-            ctx.dmg.amount *= blocked;
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (ctx) => {
+              const t = ctx.target;
+              if (ctx.source !== unit || !t || t.side !== 'enemy' || !t.blockedBy || ctx.dmg.type === 'element') return;
+              ctx.dmg.amount *= blocked;
+            },
+            { owner: unit },
+          );
         }
         // ART-Y: 攻击时无视敌人100点的防御力
         statBuff(battle, unit, 'trait:phenxi:pierce', { defIgnoreFlat: num(tb.def_penetrate_fixed) });
         // “你须愧悔”: the attack it is cast for makes no hit of its own
         if (unit.skill?.id === S2) {
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || unit.mem.phenxiCastAt !== battle.time) return;
-            unit.mem.phenxiCastAt = null;
-            ctx.targets = [];
-          }, { owner: unit, priority: 100 });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || unit.mem.phenxiCastAt !== battle.time) return;
+              unit.mem.phenxiCastAt = null;
+              ctx.targets = [];
+            },
+            { owner: unit, priority: 100 },
+          );
         }
       },
     };

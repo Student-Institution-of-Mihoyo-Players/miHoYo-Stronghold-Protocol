@@ -10,23 +10,47 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
 
-const VENDLA = 'chess_char_1_06_a', SOLVENT = 'chess_item_1_05_e_a';
+const VENDLA = 'chess_char_1_06_a',
+  SOLVENT = 'chess_item_1_05_e_a';
 const tank = chessRec({ id: 't_tank', stats: { maxHp: 9000, atk: 0, def: 0 }, skill: null });
 const still = (r, c) => ({ motion: 'WALK', start: [r, c], end: [r, c], checkpoints: [] });
 
 /** 刺玫 (+ 源石溶剂) on (10, 4), a high-max-HP ally on (11, 4) — her protégé —, one dummy enemy on (10, 6) hitting `hits`. */
 function field({ enemyAtk = 0, hits = null } = {}) {
   const h = makeBattle({
-    defs: { chess: { t_tank: tank }, enemies: { e_dummy: enemyRec({ key: 'e_dummy', hp: 1e8, atk: enemyAtk, speed: 0, range: enemyAtk ? 5 : 0, bat: 1 }) } },
-    units: [{ chessId: VENDLA, row: 10, col: 4, items: [SOLVENT] }, { chessId: 't_tank', row: 11, col: 4 }],
+    defs: {
+      chess: { t_tank: tank },
+      enemies: {
+        e_dummy: enemyRec({ key: 'e_dummy', hp: 1e8, atk: enemyAtk, speed: 0, range: enemyAtk ? 5 : 0, bat: 1 }),
+      },
+    },
+    units: [
+      { chessId: VENDLA, row: 10, col: 4, items: [SOLVENT] },
+      { chessId: 't_tank', row: 11, col: 4 },
+    ],
     enemies: [{ key: 'e_dummy', time: 0, pos: [10, 6], route: still(10, 6) }],
-    autoFinish: false, timeLimit: 60, seed: 3, captureNoisy: true, hooks: ['heal', 'damaged', 'skillStart'],
-    setup: hits ? (b) => b.on('beforeAttack', (ctx) => { if (ctx.attacker.side === 'enemy') ctx.targets = [b.allyUnits.find((u) => u.defId === hits)]; }, { priority: 50 }) : null,
+    autoFinish: false,
+    timeLimit: 60,
+    seed: 3,
+    captureNoisy: true,
+    hooks: ['heal', 'damaged', 'skillStart'],
+    setup: hits
+      ? (b) =>
+          b.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker.side === 'enemy') ctx.targets = [b.allyUnits.find((u) => u.defId === hits)];
+            },
+            { priority: 50 },
+          )
+      : null,
   });
-  const v = h.unit(VENDLA), tk = h.unit('t_tank');
+  const v = h.unit(VENDLA),
+    tk = h.unit('t_tank');
   h.run(8); // the 源石溶剂 drain has her below full HP
   const sk = v.skill;
-  sk.sp = sk.spCost; sk.charges = Math.max(1, sk.charges);
+  sk.sp = sk.spCost;
+  sk.charges = Math.max(1, sk.charges);
   assert.ok(sk.activate('manual'), 'S2 starts');
   assert.equal(v.mem.protege, tk, 'the protégé is the highest-max-HP ally in range');
   return { h, v, tk, t0: h.b.time };
@@ -38,7 +62,10 @@ test('during 荆藤庇荫 her attacks heal the most injured ally in range (herse
   assert.ok(v.skill.active, 'still running');
   const heals = h.hooksOf('heal').filter((c) => c.source === v && c.t >= t0 && c.amount > 0);
   assert.ok(heals.length >= 4, `she keeps healing: ${heals.length} heals in 10 s`);
-  assert.ok(heals.every((c) => c.target === v), 'every attack heal goes to her — the only injured ally — never to the protégé');
+  assert.ok(
+    heals.every((c) => c.target === v),
+    'every attack heal goes to her — the only injured ally — never to the protégé',
+  );
   assert.equal(tk.hp, tk.s.maxHp);
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0);
@@ -47,11 +74,17 @@ test('during 荆藤庇荫 her attacks heal the most injured ally in range (herse
 test('the S2 counter (a hit on the protégé) heals the protégé; her attacks still heal the lowest-HP ally', () => {
   const { h, v, tk, t0 } = field({ enemyAtk: 300, hits: 't_tank' });
   h.run(8);
-  const counters = h.hooksOf('damaged').filter((c) => c.source === v && c.t >= t0 && (c.dmg?.tags || []).includes('counter'));
+  const counters = h
+    .hooksOf('damaged')
+    .filter((c) => c.source === v && c.t >= t0 && (c.dmg?.tags || []).includes('counter'));
   assert.ok(counters.length >= 3, 'the enemy hitting the protégé draws counters');
   const heals = h.hooksOf('heal').filter((c) => c.source === v && c.t >= t0);
-  const toTank = heals.filter((c) => c.target === tk), toHer = heals.filter((c) => c.target === v);
-  assert.ok(toTank.length >= counters.length, `each counter heals the protégé (${toTank.length} heals for ${counters.length} counters)`);
+  const toTank = heals.filter((c) => c.target === tk),
+    toHer = heals.filter((c) => c.target === v);
+  assert.ok(
+    toTank.length >= counters.length,
+    `each counter heals the protégé (${toTank.length} heals for ${counters.length} counters)`,
+  );
   assert.ok(toHer.length > 0, 'her attacks heal the most injured ally — herself when she is lower than the protégé');
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0);

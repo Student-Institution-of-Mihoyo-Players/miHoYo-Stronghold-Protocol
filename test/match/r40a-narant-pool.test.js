@@ -26,6 +26,9 @@ test('娜仁图亚 见者有份: an even round at shop level 1 can offer every s
     }
     h.m.dispose();
   }
-  assert.ok([...tiers.keys()].some((t) => t > 1), `an equip above shop level 1 — saw ${JSON.stringify([...tiers])}`);
+  assert.ok(
+    [...tiers.keys()].some((t) => t > 1),
+    `an equip above shop level 1 — saw ${JSON.stringify([...tiers])}`,
+  );
   assert.ok(tiers.has(6), `tier VI among them — saw ${JSON.stringify([...tiers])}`);
 });

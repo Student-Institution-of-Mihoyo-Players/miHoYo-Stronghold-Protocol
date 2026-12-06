@@ -39,15 +39,33 @@ const demo = { ready: false, errors: [], log: logLines };
 window.__demo = demo;
 
 let demoHover = null;
-const STAGE_IDS = ['act2autochess_m01', 'act2autochess_m02', 'act2autochess_m03', 'act2autochess_m04', 'act1autochess_m01', 'act1autochess_m02', 'act1autochess_m03', 'act1autochess_m04'];
+const STAGE_IDS = [
+  'act2autochess_m01',
+  'act2autochess_m02',
+  'act2autochess_m03',
+  'act2autochess_m04',
+  'act1autochess_m01',
+  'act1autochess_m02',
+  'act1autochess_m03',
+  'act1autochess_m04',
+];
 
 async function main() {
   if (q.get('panel') === '0') $('panel').classList.add('is-hidden');
   await data.loadAll('chess', 'tokens', 'items', 'enemies', 'stages', 'bonds', 'config');
   await assets.ready();
-  const index = await fetch('/dev/recordings/index.json').then((r) => (r.ok ? r.json() : []), () => []);
+  const index = await fetch('/dev/recordings/index.json').then(
+    (r) => (r.ok ? r.json() : []),
+    () => [],
+  );
   const view = await createFieldView($('field'), {
-    data, assets, settings: { quality: q.get('quality') || 'high', damageNumbers: true, ...(q.has('fx') ? { officialFx: q.get('fx') } : {}) },
+    data,
+    assets,
+    settings: {
+      quality: q.get('quality') || 'high',
+      damageNumbers: true,
+      ...(q.has('fx') ? { officialFx: q.get('fx') } : {}),
+    },
     ...(q.has('aa') ? { antialias: q.get('aa') !== '0' } : {}),
   });
   demo.view = view;
@@ -55,26 +73,51 @@ async function main() {
 
   // ---- UI --------------------------------------------------------------------------------------------------
   const sceneSel = $('scene');
-  const scenes = [{ name: 'prep', title: '休整期 · 拖拽演示' }, ...index.map((r) => ({ name: r.name, title: r.title, rec: r })), { name: 'stress', title: '压力测试 · 120 单位' }, { name: 'fx', title: '特效图鉴 · 全部 fx' }, { name: 'numbers', title: '伤害数字 · 重叠测试' }];
+  const scenes = [
+    { name: 'prep', title: '休整期 · 拖拽演示' },
+    ...index.map((r) => ({ name: r.name, title: r.title, rec: r })),
+    { name: 'stress', title: '压力测试 · 120 单位' },
+    { name: 'fx', title: '特效图鉴 · 全部 fx' },
+    { name: 'numbers', title: '伤害数字 · 重叠测试' },
+  ];
   for (const s of scenes) sceneSel.append(new Option(s.title, s.name));
   const stageSel = $('stage');
-  for (const id of STAGE_IDS) { const st = data.lookup('stages', id); if (st) stageSel.append(new Option(st.name || id, id)); }
+  for (const id of STAGE_IDS) {
+    const st = data.lookup('stages', id);
+    if (st) stageSel.append(new Option(st.name || id, id));
+  }
 
-  let current = null;       // active scene controller
+  let current = null; // active scene controller
   let playing = q.get('paused') !== '1';
   let speed = Number(q.get('speed')) || 1;
   $('speed').value = String(speed);
-  const setPlay = (p) => { playing = p; $('play').textContent = p ? '❚❚' : '▶'; };
+  const setPlay = (p) => {
+    playing = p;
+    $('play').textContent = p ? '❚❚' : '▶';
+  };
   setPlay(playing);
   $('play').onclick = () => setPlay(!playing);
-  $('speed').onchange = () => { speed = Number($('speed').value) || 1; };
+  $('speed').onchange = () => {
+    speed = Number($('speed').value) || 1;
+  };
   sceneSel.onchange = () => setScene(sceneSel.value);
   stageSel.onchange = () => setScene(sceneSel.value, stageSel.value);
   $('scrub').oninput = () => current?.seek?.((Number($('scrub').value) / 1000) * (current.duration || 0));
-  $('editable').onclick = () => { const on = !$('editable').classList.contains('is-on'); $('editable').classList.toggle('is-on', on); current?.setEditable?.(on); };
+  $('editable').onclick = () => {
+    const on = !$('editable').classList.contains('is-on');
+    $('editable').classList.toggle('is-on', on);
+    current?.setEditable?.(on);
+  };
   // board layer toggle (3D official scene ⇄ 2D atlas board) and the official camera framings
-  const syncBoardBtn = () => { const on = !!view.stats().board3d?.on; $('board3d').classList.toggle('is-on', on); $('board3d').textContent = on ? '3D' : '2D'; };
-  $('board3d').onclick = async () => { await view.setBoardMode?.(view.stats().board3d?.on ? '2d' : '3d'); syncBoardBtn(); };
+  const syncBoardBtn = () => {
+    const on = !!view.stats().board3d?.on;
+    $('board3d').classList.toggle('is-on', on);
+    $('board3d').textContent = on ? '3D' : '2D';
+  };
+  $('board3d').onclick = async () => {
+    await view.setBoardMode?.(view.stats().board3d?.on ? '2d' : '3d');
+    syncBoardBtn();
+  };
   setTimeout(syncBoardBtn, 0);
   $('cam').onchange = () => {
     const v = $('cam').value;
@@ -86,7 +129,11 @@ async function main() {
   };
 
   async function setScene(name, stageId) {
-    try { current?.stop?.(); } catch { /* ignore */ }
+    try {
+      current?.stop?.();
+    } catch {
+      /* ignore */
+    }
     const s = scenes.find((x) => x.name === name) || scenes[0];
     sceneSel.value = s.name;
     $('title').textContent = s.title;
@@ -104,14 +151,24 @@ async function main() {
   demo.seek = (t) => current?.seek?.(t);
   demo.play = () => setPlay(true);
   demo.pause = () => setPlay(false);
-  demo.stats = () => ({ ...view.stats(), scene: sceneSel.value, t: current?.time ?? 0, duration: current?.duration ?? 0 });
+  demo.stats = () => ({
+    ...view.stats(),
+    scene: sceneSel.value,
+    t: current?.time ?? 0,
+    duration: current?.duration ?? 0,
+  });
 
   await setScene(q.get('scene') || 'prep');
   const t0 = Number(q.get('t'));
   if (Number.isFinite(t0) && t0 > 0) current?.seek?.(t0);
   // ?cam=prep|normal|unite|boss|pen|bossPrep[&side=L|R&half=1&shop=0]: override the scene's camera (official framings)
   if (q.get('cam')) {
-    view.setCamera(q.get('cam'), { side: q.get('side') || 'L', half: q.get('half') === '1', shop: q.get('shop') === '0' ? false : undefined, instant: true });
+    view.setCamera(q.get('cam'), {
+      side: q.get('side') || 'L',
+      half: q.get('half') === '1',
+      shop: q.get('shop') === '0' ? false : undefined,
+      instant: true,
+    });
   }
 
   let last = performance.now();
@@ -119,14 +176,19 @@ async function main() {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (current?.tick) {
-      try { current.tick(playing ? dt * speed : 0); } catch (err) { log('tick', err.message); }
+      try {
+        current.tick(playing ? dt * speed : 0);
+      } catch (err) {
+        log('tick', err.message);
+      }
       if (current.duration) {
         $('scrub').value = String(Math.round((current.time / current.duration) * 1000));
         $('time').textContent = `${current.time.toFixed(1)} / ${current.duration.toFixed(1)} s`;
       }
     }
     const st = view.stats();
-    $('stats').textContent = `fps ${st.fps.toFixed(0)}  frame ${st.frameMs.toFixed(1)} ms  units ${st.units}  particles ${st.particles}  proj ${st.projectiles}  nums ${st.numbers}\nspine ${st.spine ? `${st.spine.ready} ready / ${st.spine.loading} loading / ${st.spine.failed} failed` : '-'}  rate ${st.rate?.toFixed?.(2) ?? '-'}  buffered ${st.buffered}\nboard ${st.board3d?.on ? `3D · ${st.board3d.calls} calls · ${st.board3d.triangles} tris · ${st.board3d.cpuMs} ms` : '2D atlas'}`;
+    $('stats').textContent =
+      `fps ${st.fps.toFixed(0)}  frame ${st.frameMs.toFixed(1)} ms  units ${st.units}  particles ${st.particles}  proj ${st.projectiles}  nums ${st.numbers}\nspine ${st.spine ? `${st.spine.ready} ready / ${st.spine.loading} loading / ${st.spine.failed} failed` : '-'}  rate ${st.rate?.toFixed?.(2) ?? '-'}  buffered ${st.buffered}\nboard ${st.board3d?.on ? `3D · ${st.board3d.calls} calls · ${st.board3d.triangles} tris · ${st.board3d.cpuMs} ms` : '2D atlas'}`;
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -152,7 +214,10 @@ async function prepScene(view, stageId, index = []) {
   ];
   const penRec = q.get('pen') ? index.find((r) => r.name === q.get('pen')) : null;
   if (penRec) {
-    const rec = await fetch(`/dev/recordings/${penRec.file}`).then((r) => r.json(), () => null);
+    const rec = await fetch(`/dev/recordings/${penRec.file}`).then(
+      (r) => r.json(),
+      () => null,
+    );
     if (Array.isArray(rec?.preview)) nextEnemies = rec.preview;
   } else if (q.get('pen') === '0') nextEnemies = [];
   const chess = data.list('chess').filter((c) => c.visible && !c.isGolden);
@@ -160,7 +225,15 @@ async function prepScene(view, stageId, index = []) {
   const golden = (c) => data.lookup('chess', c.goldenId) || c;
   const items = data.list('items').filter((i) => i.itemType === 'EQUIP' && !i.isGolden);
   let uid = 1;
-  const P = (c, extra = {}) => ({ uid: uid++, kind: 'chess', id: c.chessId, golden: !!c.isGolden, tier: c.tier, items: [], ...extra });
+  const P = (c, extra = {}) => ({
+    uid: uid++,
+    kind: 'chess',
+    id: c.chessId,
+    golden: !!c.isGolden,
+    tier: c.tier,
+    items: [],
+    ...extra,
+  });
   const deploy = stage?.deployTiles?.normal || { melee: [], rangedOnly: [] };
   const meleeTiles = deploy.melee.slice().sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const rangedTiles = [...(deploy.rangedOnly || []), ...meleeTiles.slice().reverse()];
@@ -173,16 +246,23 @@ async function prepScene(view, stageId, index = []) {
     taken.add(`${t[0]},${t[1]}`);
     state.board.push({ ...P(c), row: t[0], col: t[1] });
   };
-  for (const n of ['塞雷娅', '银灰', '德克萨斯', '能天使', '莫斯提马', '白面鸮', '伊内丝']) { const c = pick(n); if (c) place(n === '银灰' || n === '能天使' ? golden(c) : c); }
+  for (const n of ['塞雷娅', '银灰', '德克萨斯', '能天使', '莫斯提马', '白面鸮', '伊内丝']) {
+    const c = pick(n);
+    if (c) place(n === '银灰' || n === '能天使' ? golden(c) : c);
+  }
   const it0 = items[3];
   if (state.board[0] && it0) state.board[0].items = [{ uid: uid++, id: it0.id }];
   const handNames = ['斯卡蒂', '夕', '史尔特尔', '缇缇', '蕾缪安', '异客'];
-  handNames.forEach((n, i) => { const c = pick(n); if (c) state.hand[i] = P(c); });
+  handNames.forEach((n, i) => {
+    const c = pick(n);
+    if (c) state.hand[i] = P(c);
+  });
   if (items[0]) state.hand[6] = { uid: uid++, kind: 'item', id: items[0].id, golden: false, tier: items[0].tier };
   if (items[12]) state.hand[7] = { uid: uid++, kind: 'item', id: items[12].id, golden: false, tier: items[12].tier };
   const tok = data.list('tokens').find((t) => t.kind === 'summon' && t.displayType === 'DEFAULT');
   if (tok) state.hand[8] = { uid: uid++, kind: 'token', id: tok.tokenId, golden: false, tier: 1, count: 3 };
-  const c1 = pick('角峰'), c2 = pick('格雷伊');
+  const c1 = pick('角峰'),
+    c2 = pick('格雷伊');
   if (c1) state.temp[0] = P(c1);
   if (c2) state.temp[1] = P(c2);
 
@@ -193,7 +273,8 @@ async function prepScene(view, stageId, index = []) {
     const b = state.board.find((p) => p.uid === u);
     return b ? { area: 'board', piece: b } : null;
   };
-  const at = (t) => (t.area === 'hand' ? state.hand[t.idx] : state.board.find((p) => p.row === t.row && p.col === t.col) || null);
+  const at = (t) =>
+    t.area === 'hand' ? state.hand[t.idx] : state.board.find((p) => p.row === t.row && p.col === t.col) || null;
   const tileOk = (piece, r, c) => {
     const rec = data.lookup('chess', piece.id);
     const inMelee = deploy.melee.some(([a, b]) => a === r && b === c);
@@ -216,7 +297,10 @@ async function prepScene(view, stageId, index = []) {
     if (!src) return;
     const occ = at(target);
     if (src.piece.kind === 'item') {
-      if (occ && occ.kind === 'chess') { occ.items = [...(occ.items || []), { uid: src.piece.uid, id: src.piece.id }]; remove(src); }
+      if (occ && occ.kind === 'chess') {
+        occ.items = [...(occ.items || []), { uid: src.piece.uid, id: src.piece.id }];
+        remove(src);
+      }
       return;
     }
     const moved = { ...src.piece };
@@ -224,7 +308,12 @@ async function prepScene(view, stageId, index = []) {
     if (occ) {
       const o = { ...occ };
       removeAt(target);
-      putAt(o, src.area === 'board' ? { area: 'board', row: src.piece.row, col: src.piece.col } : { area: src.area, idx: src.idx });
+      putAt(
+        o,
+        src.area === 'board'
+          ? { area: 'board', row: src.piece.row, col: src.piece.col }
+          : { area: src.area, idx: src.idx },
+      );
     }
     putAt(moved, target);
   };
@@ -250,17 +339,25 @@ async function prepScene(view, stageId, index = []) {
       log('pieceDrop', { uid: e.uid, target: e.target });
       if (e.target.area === 'outside' || demo.refuseDrops) return;
       // simulate the server round trip
-      setTimeout(() => { apply(e.uid, e.target); push(); }, 90);
+      setTimeout(() => {
+        apply(e.uid, e.target);
+        push();
+      }, 90);
     }),
     view.on('pieceClick', (e) => log('pieceClick', { uid: e.uid, detail: e.detail })),
-    view.on('pieceDragStart', (e) => { view.highlightTiles(null); log('pieceDragStart', { uid: e.uid, from: e.from }); }),
+    view.on('pieceDragStart', (e) => {
+      view.highlightTiles(null);
+      log('pieceDragStart', { uid: e.uid, from: e.from });
+    }),
     // hover a board operator ⇒ its attack range (orange) + its tile (mint), like the original
     view.on('pieceHover', (e) => {
       view.highlightTiles(null);
       const p = e.uid != null ? state.board.find((x) => x.uid === e.uid) : null;
       const rec = p ? data.lookup('chess', p.id) : null;
       if (!rec || !Array.isArray(rec.rangeGrid)) return;
-      const tiles = rec.rangeGrid.map(([dr, dc]) => [p.row + dr, p.col + dc]).filter(([r, c]) => !(r === p.row && c === p.col));
+      const tiles = rec.rangeGrid
+        .map(([dr, dc]) => [p.row + dr, p.col + dc])
+        .filter(([r, c]) => !(r === p.row && c === p.col));
       view.highlightTiles(tiles, { color: 0xff9c33, fill: 0.28, line: 0.85, group: 'range' });
       view.highlightTiles([[p.row, p.col]], { color: 0x4ed8af, fill: 0.3, line: 0.9, group: 'rangeStand' });
     }),
@@ -269,7 +366,10 @@ async function prepScene(view, stageId, index = []) {
     const p = state.board.find((x) => x.uid === uid);
     const rec = p ? data.lookup('chess', p.id) : null;
     if (!rec) return false;
-    view.highlightTiles(rec.rangeGrid.map(([dr, dc]) => [p.row + dr, p.col + dc]).filter(([r, c]) => !(r === p.row && c === p.col)), 'range');
+    view.highlightTiles(
+      rec.rangeGrid.map(([dr, dc]) => [p.row + dr, p.col + dc]).filter(([r, c]) => !(r === p.row && c === p.col)),
+      'range',
+    );
     view.highlightTiles([[p.row, p.col]], 'rangeStand');
     return true;
   };
@@ -278,13 +378,19 @@ async function prepScene(view, stageId, index = []) {
     stageId,
     duration: 0,
     time: 0,
-    setEditable(on) { editable = on; push(); },
+    setEditable(on) {
+      editable = on;
+      push();
+    },
     tick(dt) {
       hl += dt;
       // periodic range preview of the first ranged board piece (demo of highlightTiles 'range')
       void hl;
     },
-    stop() { for (const off of offs) off(); view.highlightTiles(null); },
+    stop() {
+      for (const off of offs) off();
+      view.highlightTiles(null);
+    },
     state,
   };
 }
@@ -300,13 +406,17 @@ async function recordingScene(view, meta) {
   const duration = frames[frames.length - 1].snap.t - t0;
   const kind = rec.kind === 'hidden' ? 'boss' : rec.kind;
   const fieldId = rec.field.fieldId;
-  let idx = 0, gameT = t0, endWait = 0;
+  let idx = 0,
+    gameT = t0,
+    endWait = 0;
 
   const start = () => {
     view.setStage(stage);
     view.enterBattle(rec.field);
     view.setCamera(kind, { rect: rec.field.rect, side: 'L' });
-    idx = 0; gameT = t0 - 0.001; endWait = 0;
+    idx = 0;
+    gameT = t0 - 0.001;
+    endWait = 0;
   };
   start();
 
@@ -342,7 +452,9 @@ async function recordingScene(view, meta) {
   return {
     stageId: rec.stageId,
     duration,
-    get time() { return Math.max(0, gameT - t0); },
+    get time() {
+      return Math.max(0, gameT - t0);
+    },
     seek,
     tick(dt) {
       if (dt <= 0) return;
@@ -370,24 +482,56 @@ function stressScene(view, stageId) {
   const enemies = data.list('enemies').filter((e) => assets.spineEntry(e.key) && e.rank !== 'BOSS');
   // &ops=<chessId>,… : these chess take every other place of the front row from col 7 (ids 6, 8, 10, …) — given models
   // inside a crowded, impostor-rendered field, clear of the screen edge (GitHub #542: impostor-bounds.browser.test.js)
-  const ops = (q.get('ops') || '').split(',').map((s) => data.lookup('chess', s.trim())).filter(Boolean);
+  const ops = (q.get('ops') || '')
+    .split(',')
+    .map((s) => data.lookup('chess', s.trim()))
+    .filter(Boolean);
   const opAt = (i) => (i >= 5 && i % 2 === 1 && i < 17 ? ops[(i - 5) / 2] : null);
   let seed = 7;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const units = [];
   let id = 1;
   for (let i = 0; i < 40; i++) {
     const c = opAt(i) || chess[(i * 7) % chess.length];
-    units.push({ id: id++, kind: 'op', side: 'ally', defId: c.chessId, name: c.name, tier: c.tier, golden: i % 6 === 0, spine: c.assets?.spine, avatar: c.assets?.avatar, x: 2 + (i % 17), y: 9 + ((i / 17) | 0) % 4, facing: 1, maxHp: 3000 });
+    units.push({
+      id: id++,
+      kind: 'op',
+      side: 'ally',
+      defId: c.chessId,
+      name: c.name,
+      tier: c.tier,
+      golden: i % 6 === 0,
+      spine: c.assets?.spine,
+      avatar: c.assets?.avatar,
+      x: 2 + (i % 17),
+      y: 9 + (((i / 17) | 0) % 4),
+      facing: 1,
+      maxHp: 3000,
+    });
   }
   for (let i = 0; i < 80; i++) {
     const e = enemies[(i * 5) % enemies.length];
-    units.push({ id: id++, kind: 'enemy', side: 'enemy', defId: e.key, name: e.name, tier: 1, golden: false, spine: e.spine || e.key, avatar: e.iconId || e.key, x: 20 - (i % 20), y: 9 + (i % 4) + 0.3, facing: -1, maxHp: 5000 });
+    units.push({
+      id: id++,
+      kind: 'enemy',
+      side: 'enemy',
+      defId: e.key,
+      name: e.name,
+      tier: 1,
+      golden: false,
+      spine: e.spine || e.key,
+      avatar: e.iconId || e.key,
+      x: 20 - (i % 20),
+      y: 9 + (i % 4) + 0.3,
+      facing: -1,
+      maxHp: 5000,
+    });
   }
   const field = { fieldId: 'stress', kind: 'unite', rect, stageId, units };
   view.enterBattle(field);
   view.setCamera('unite', { rect });
-  let t = 0, acc = 0;
+  let t = 0,
+    acc = 0;
   const hp = new Map(units.map((u) => [u.id, u.maxHp]));
   const kinds = ['arrow', 'bolt', 'orb', 'none', 'bomb', 'chain'];
   return {
@@ -401,23 +545,41 @@ function stressScene(view, stageId) {
         acc -= 0.1;
         t += 0.1;
         const tuples = units.map((u) => {
-          let x = u.x, y = u.y;
-          if (u.side === 'enemy') { x = 1 + ((u.x - t * 0.35 + 40) % 19); y = u.y + Math.sin(t + u.id) * 0.25; }
+          let x = u.x,
+            y = u.y;
+          if (u.side === 'enemy') {
+            x = 1 + ((u.x - t * 0.35 + 40) % 19);
+            y = u.y + Math.sin(t + u.id) * 0.25;
+          }
           let h = hp.get(u.id);
           if (h <= 0) h = u.maxHp;
           hp.set(u.id, h);
           const flags = (u.id % 11 === 0 ? 2 : 0) | (u.id % 13 === 0 ? 16 : 0);
-          return [u.id, Math.round(x * 100) / 100, Math.round(y * 100) / 100, h, u.maxHp, (t * 3 + u.id) % 20, 20, flags, u.side === 'enemy' ? 1 : 0];
+          return [
+            u.id,
+            Math.round(x * 100) / 100,
+            Math.round(y * 100) / 100,
+            h,
+            u.maxHp,
+            (t * 3 + u.id) % 20,
+            20,
+            flags,
+            u.side === 'enemy' ? 1 : 0,
+          ];
         });
         const ev = [];
         for (let k = 0; k < 14; k++) {
-          const a = units[(rnd() * 40) | 0], b = units[40 + ((rnd() * 80) | 0)];
+          const a = units[(rnd() * 40) | 0],
+            b = units[40 + ((rnd() * 80) | 0)];
           ev.push(['atk', a.id, b.id, kinds[(rnd() * kinds.length) | 0]]);
           const d = 100 + ((rnd() * 900) | 0);
           hp.set(b.id, hp.get(b.id) - d);
           ev.push(['dmg', b.id, d, rnd() < 0.6 ? 'phys' : 'arts']);
         }
-        for (let k = 0; k < 4; k++) { const b = units[(rnd() * 40) | 0]; ev.push(['heal', b.id, 150]); }
+        for (let k = 0; k < 4; k++) {
+          const b = units[(rnd() * 40) | 0];
+          ev.push(['heal', b.id, 150]);
+        }
         if (rnd() < 0.2) ev.push(['skill', units[(rnd() * 40) | 0].id, 1]);
         view.pushEvents({ t: 'b.ev', fieldId: 'stress', gt: t, ev });
         view.pushSnapshot({ t: 'b.snap', fieldId: 'stress', gt: t, units: tuples, dp: 10, killed: 0, total: 80 });
@@ -435,44 +597,153 @@ function fxScene(view, stageId) {
   view.setStage(stage);
   const rect = { ...GEO.NORMAL_RECT };
   const pick = (name) => data.list('chess').find((c) => c.name === name && !c.isGolden);
-  const op = (id, name, x, y) => { const c = pick(name); return c ? { id, kind: 'op', side: 'ally', defId: c.chessId, name, tier: c.tier, golden: false, spine: c.assets?.spine, avatar: c.assets?.avatar, x, y, facing: 1, maxHp: 3000 } : null; };
-  const en = (id, key, x, y, extra = {}) => { const e = data.lookup('enemies', key); return { id, kind: 'enemy', side: 'enemy', defId: key, name: e?.name || key, tier: 1, golden: false, spine: e?.spine || key, avatar: e?.iconId || key, x, y, facing: -1, maxHp: 4000, ...extra }; };
+  const op = (id, name, x, y) => {
+    const c = pick(name);
+    return c
+      ? {
+          id,
+          kind: 'op',
+          side: 'ally',
+          defId: c.chessId,
+          name,
+          tier: c.tier,
+          golden: false,
+          spine: c.assets?.spine,
+          avatar: c.assets?.avatar,
+          x,
+          y,
+          facing: 1,
+          maxHp: 3000,
+        }
+      : null;
+  };
+  const en = (id, key, x, y, extra = {}) => {
+    const e = data.lookup('enemies', key);
+    return {
+      id,
+      kind: 'enemy',
+      side: 'enemy',
+      defId: key,
+      name: e?.name || key,
+      tier: 1,
+      golden: false,
+      spine: e?.spine || key,
+      avatar: e?.iconId || key,
+      x,
+      y,
+      facing: -1,
+      maxHp: 4000,
+      ...extra,
+    };
+  };
   const units = [
-    op(1, '银灰', 4, 9), op(2, '能天使', 3, 11), op(3, '塞雷娅', 5, 10), op(4, '莫斯提马', 6, 12),
-    en(20, 'enemy_1007_slime', 7, 9), en(21, 'enemy_5601_entlec', 8, 10), en(22, 'enemy_nonexistent_x', 7.4, 11),
-    en(23, 'enemy_1042_frostd', 9, 9.2), en(24, 'enemy_2016_csphtm', 8.6, 12, { boss: true, maxHp: 90000 }),
-    { id: 30, kind: 'device', side: 'ally', defId: 'trap_1105_accrate', name: 'crate', x: 6, y: 9, facing: 1, maxHp: 100 },
-    { id: 31, kind: 'device', side: 'ally', defId: 'trap_1104_aclasert', name: 'turret', x: 5, y: 12, facing: 1, maxHp: 3000 },
+    op(1, '银灰', 4, 9),
+    op(2, '能天使', 3, 11),
+    op(3, '塞雷娅', 5, 10),
+    op(4, '莫斯提马', 6, 12),
+    en(20, 'enemy_1007_slime', 7, 9),
+    en(21, 'enemy_5601_entlec', 8, 10),
+    en(22, 'enemy_nonexistent_x', 7.4, 11),
+    en(23, 'enemy_1042_frostd', 9, 9.2),
+    en(24, 'enemy_2016_csphtm', 8.6, 12, { boss: true, maxHp: 90000 }),
+    {
+      id: 30,
+      kind: 'device',
+      side: 'ally',
+      defId: 'trap_1105_accrate',
+      name: 'crate',
+      x: 6,
+      y: 9,
+      facing: 1,
+      maxHp: 100,
+    },
+    {
+      id: 31,
+      kind: 'device',
+      side: 'ally',
+      defId: 'trap_1104_aclasert',
+      name: 'turret',
+      x: 5,
+      y: 12,
+      facing: 1,
+      maxHp: 3000,
+    },
   ].filter(Boolean);
   view.enterBattle({ fieldId: 'fx', kind: 'normal', rect, stageId, units });
   view.setCamera('normal', { rect });
   const kinds = Object.keys(FX_KINDS);
-  const projs = ['arrow', 'bolt', 'orb', 'bomb', 'lob', 'drone', 'enemy', 'boomerang', 'chain', 'chainHeal', 'beam', 'none'];
-  const statuses = ['stun', 'ab:frost', 'reed2:scorch', 'fragile', 'sleep', 'silence', 'levitate', 'skill:shotst_shred', 'lumen:resist'];
-  let t = 0, acc = 0, i = 0;
+  const projs = [
+    'arrow',
+    'bolt',
+    'orb',
+    'bomb',
+    'lob',
+    'drone',
+    'enemy',
+    'boomerang',
+    'chain',
+    'chainHeal',
+    'beam',
+    'none',
+  ];
+  const statuses = [
+    'stun',
+    'ab:frost',
+    'reed2:scorch',
+    'fragile',
+    'sleep',
+    'silence',
+    'levitate',
+    'skill:shotst_shred',
+    'lumen:resist',
+  ];
+  let t = 0,
+    acc = 0,
+    i = 0;
   const hp = new Map(units.map((u) => [u.id, u.maxHp]));
   const unitAt = (id) => units.find((u) => u.id === id) || units[0];
   const extraFor = (k) => {
     const base = { id: [1, 20, 21, 3, 23][i % 5] };
     switch (FX_KINDS[k].a) {
-      case 'beam': case 'bolt': return { ...base, from: 1, to: 20, src: 2 };
-      case 'volley': return { ...base, id: 2, src: 2, targets: [20, 21, 23] };
-      case 'blink': return { ...base, id: 21, fx: 9, fy: 11 };
-      case 'move': return { ...base, id: 20, fromX: 9, fromY: 9 };
-      case 'zone': case 'telegraph': return { ...base, r: 1.5, dur: 2, tiles: k === 'telegraph' ? 'box' : undefined };
-      case 'domain': {   // 国度: a keyed tile field, the 3×3 around the unit
-        const u = unitAt(base.id), r0 = Math.round(u.y), c0 = Math.round(u.x);
-        return { ...base, key: 'demo', dur: 2, tiles: [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => [r0 + dr, c0 + dc])) };
+      case 'beam':
+      case 'bolt':
+        return { ...base, from: 1, to: 20, src: 2 };
+      case 'volley':
+        return { ...base, id: 2, src: 2, targets: [20, 21, 23] };
+      case 'blink':
+        return { ...base, id: 21, fx: 9, fy: 11 };
+      case 'move':
+        return { ...base, id: 20, fromX: 9, fromY: 9 };
+      case 'zone':
+      case 'telegraph':
+        return { ...base, r: 1.5, dur: 2, tiles: k === 'telegraph' ? 'box' : undefined };
+      case 'domain': {
+        // 国度: a keyed tile field, the 3×3 around the unit
+        const u = unitAt(base.id),
+          r0 = Math.round(u.y),
+          c0 = Math.round(u.x);
+        return {
+          ...base,
+          key: 'demo',
+          dur: 2,
+          tiles: [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => [r0 + dr, c0 + dc])),
+        };
       }
-      case 'dp': return { ...base, id: 3, n: 10 };
-      case 'element': return { ...base, id: 21, element: ['burn', 'neural', 'apoptosis'][i % 3] };
-      case 'shell': return { id: 2, r: 1.5, t: 0.3, i: 0 };                  // 蕾缪安 (id = the shooter) shelling an enemy
-      case 'flame': return { id: 1, target: 20, r: 1, n: 1, dur: 1 };        // 炎佑's jet (id = the dragon) onto its target
-      default: return k === 'lock' ? { id: 21, src: 2 } : FX_KINDS[k].pt ? { id: 2, r: 1.5 } : base;
+      case 'dp':
+        return { ...base, id: 3, n: 10 };
+      case 'element':
+        return { ...base, id: 21, element: ['burn', 'neural', 'apoptosis'][i % 3] };
+      case 'shell':
+        return { id: 2, r: 1.5, t: 0.3, i: 0 }; // 蕾缪安 (id = the shooter) shelling an enemy
+      case 'flame':
+        return { id: 1, target: 20, r: 1, n: 1, dur: 1 }; // 炎佑's jet (id = the dragon) onto its target
+      default:
+        return k === 'lock' ? { id: 21, src: 2 } : FX_KINDS[k].pt ? { id: 2, r: 1.5 } : base;
     }
   };
   // `pt` kinds name the shooter in `id` and happen at an enemy's spot; a 'flame' happens at its target
-  const posFor = (k, ex) => unitAt(FX_KINDS[k].pt ? [21, 23, 20][i % 3] : FX_KINDS[k].a === 'flame' ? ex.target : ex.id);
+  const posFor = (k, ex) =>
+    unitAt(FX_KINDS[k].pt ? [21, 23, 20][i % 3] : FX_KINDS[k].a === 'flame' ? ex.target : ex.id);
   // 蕾缪安 S3 as the sim plays it (sim/content/kits/ops/chess_char_6_01-lemuen.js): a lock every 0.5 s, then after the skill one shell every
   // 0.3 s on the locks in order, each landing 0.3 s later with its bombard — queued [game time, event]
   const queue = [];
@@ -482,14 +753,19 @@ function fxScene(view, stageId) {
     const end = t + 0.5 * locks.length;
     queue.push([end - 0.5, ['skill', 2, 0]]);
     locks.forEach((id, k) => {
-      const x = unitAt(id).x + ((k * 37) % 7 - 3) * 0.05, y = unitAt(id).y + ((k * 53) % 7 - 3) * 0.05;
+      const x = unitAt(id).x + (((k * 37) % 7) - 3) * 0.05,
+        y = unitAt(id).y + (((k * 53) % 7) - 3) * 0.05;
       queue.push([end + 0.3 * k, ['fx', 'bombardShell', x, y, { id: 2, r: 1.5, t: 0.3, i: k }]]);
       queue.push([end + 0.3 * k + 0.3, ['fx', 'bombard', x, y, { id: 2, r: 1.5 }]]);
     });
   };
   return {
-    stageId, duration: 0, time: 0,
-    get kind() { return kinds[(i - 1 + kinds.length) % kinds.length]; },
+    stageId,
+    duration: 0,
+    time: 0,
+    get kind() {
+      return kinds[(i - 1 + kinds.length) % kinds.length];
+    },
     tick(dt) {
       if (dt <= 0) return;
       acc += dt * 2;
@@ -502,16 +778,23 @@ function fxScene(view, stageId) {
           const k = kinds[i % kinds.length];
           const ex = extraFor(k);
           const at = posFor(k, ex);
-          if (k === 'lock' && !queue.length) { ev.push(['skill', 2, 1]); lemuenS3(); }
+          if (k === 'lock' && !queue.length) {
+            ev.push(['skill', 2, 1]);
+            lemuenS3();
+          }
           ev.push(['fx', k, at.x, at.y, ex]);
           $('title').textContent = `特效图鉴 · ${k} (${FX_KINDS[k].a})`;
-          const a = units[i % 4], b = units[4 + (i % 5)];
+          const a = units[i % 4],
+            b = units[4 + (i % 5)];
           const pk = projs[i % projs.length];
           ev.push(['atk', pk === 'chain' ? 20 : a.id, b.id, pk]);
-          ev.push(['dmg', b.id, 120 + (i * 37) % 900, ['phys', 'arts', 'true', 'burn'][i % 4]]);
+          ev.push(['dmg', b.id, 120 + ((i * 37) % 900), ['phys', 'arts', 'true', 'burn'][i % 4]]);
           if (i % 3 === 0) ev.push(['heal', units[i % 4].id, 240]);
           const st = statuses[i % statuses.length];
-          ev.push(['status', b.id, st, 1], ['status', units[4 + ((i + 2) % 5)].id, statuses[(i + 4) % statuses.length], 0]);
+          ev.push(
+            ['status', b.id, st, 1],
+            ['status', units[4 + ((i + 2) % 5)].id, statuses[(i + 4) % statuses.length], 0],
+          );
           if (i % 6 === 0) ev.push(['skill', units[i % 4].id, 1]);
           if (i % 6 === 3) ev.push(['skill', units[(i - 3) % 4].id, 0]);
           hp.set(b.id, Math.max(1, hp.get(b.id) - 300));
@@ -520,7 +803,17 @@ function fxScene(view, stageId) {
         const tuples = units.map((u) => {
           const h = hp.get(u.id);
           const flags = u.id === 21 ? 1 : u.id === 23 ? 128 : u.id === 2 ? 32 : 0;
-          return [u.id, u.x, u.y, h, u.maxHp, (t * 2 + u.id) % 20, u.kind === 'op' ? 20 : 0, flags, u.side === 'enemy' ? 2 : 0];
+          return [
+            u.id,
+            u.x,
+            u.y,
+            h,
+            u.maxHp,
+            (t * 2 + u.id) % 20,
+            u.kind === 'op' ? 20 : 0,
+            flags,
+            u.side === 'enemy' ? 2 : 0,
+          ];
         });
         view.pushEvents({ t: 'b.ev', fieldId: 'fx', gt: t, ev });
         view.pushSnapshot({ t: 'b.snap', fieldId: 'fx', gt: t, units: tuples, dp: 10, killed: 0, total: 5 });
@@ -539,23 +832,70 @@ function numbersScene(view, stageId) {
   view.setStage(stage);
   const rect = { ...GEO.BOSS_RECT };
   const pick = (name) => data.list('chess').find((c) => c.name === name && !c.isGolden);
-  const op = (id, name, x, y) => { const c = pick(name); return c ? { id, kind: 'op', side: 'ally', defId: c.chessId, name, tier: c.tier, golden: false, spine: c.assets?.spine, avatar: c.assets?.avatar, x, y, facing: 1, dir: 'RIGHT', maxHp: 4000 } : null; };
-  const en = (id, key, x, y, extra = {}) => { const e = data.lookup('enemies', key); return { id, kind: 'enemy', side: 'enemy', defId: key, name: e?.name || key, tier: 1, golden: false, spine: e?.spine || key, avatar: e?.iconId || key, x, y, facing: -1, maxHp: 6000, ...extra }; };
+  const op = (id, name, x, y) => {
+    const c = pick(name);
+    return c
+      ? {
+          id,
+          kind: 'op',
+          side: 'ally',
+          defId: c.chessId,
+          name,
+          tier: c.tier,
+          golden: false,
+          spine: c.assets?.spine,
+          avatar: c.assets?.avatar,
+          x,
+          y,
+          facing: 1,
+          dir: 'RIGHT',
+          maxHp: 4000,
+        }
+      : null;
+  };
+  const en = (id, key, x, y, extra = {}) => {
+    const e = data.lookup('enemies', key);
+    return {
+      id,
+      kind: 'enemy',
+      side: 'enemy',
+      defId: key,
+      name: e?.name || key,
+      tier: 1,
+      golden: false,
+      spine: e?.spine || key,
+      avatar: e?.iconId || key,
+      x,
+      y,
+      facing: -1,
+      maxHp: 6000,
+      ...extra,
+    };
+  };
   const units = [
-    op(1, '史尔特尔', 6, 3), op(2, '能天使', 5, 4), op(3, '莫斯提马', 5, 2), op(4, '白面鸮', 4, 3),
+    op(1, '史尔特尔', 6, 3),
+    op(2, '能天使', 5, 4),
+    op(3, '莫斯提马', 5, 2),
+    op(4, '白面鸮', 4, 3),
     en(20, 'enemy_1001_bigbo', 7.2, 3.1, { boss: true, maxHp: 400000 }),
-    en(21, 'enemy_1007_slime', 7.35, 3.0), en(22, 'enemy_1007_slime', 7.1, 2.9), en(23, 'enemy_1000_gopro_2', 7.5, 3.2),
-    en(24, 'enemy_1006_shield', 8.1, 3.05, { maxHp: 12000 }), en(25, 'enemy_1019_jshoot', 7.6, 4.1),
+    en(21, 'enemy_1007_slime', 7.35, 3.0),
+    en(22, 'enemy_1007_slime', 7.1, 2.9),
+    en(23, 'enemy_1000_gopro_2', 7.5, 3.2),
+    en(24, 'enemy_1006_shield', 8.1, 3.05, { maxHp: 12000 }),
+    en(25, 'enemy_1019_jshoot', 7.6, 4.1),
   ].filter(Boolean);
   view.enterBattle({ fieldId: 'nums', kind: 'boss', rect, stageId, units });
   view.setCamera('boss', { rect, side: 'L', half: true });
   let seed = 11;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const hp = new Map(units.map((u) => [u.id, u.maxHp]));
   const enemies = units.filter((u) => u.side === 'enemy');
-  let t = 0, acc = 0;
+  let t = 0,
+    acc = 0;
   return {
-    stageId, duration: 0, time: 0,
+    stageId,
+    duration: 0,
+    time: 0,
     tick(dt) {
       if (dt <= 0) return;
       acc += dt * 2;
@@ -572,7 +912,17 @@ function numbersScene(view, stageId) {
           hp.set(b.id, Math.max(1, hp.get(b.id) - n * 0.02));
         }
         if (rnd() < 0.5) ev.push(['heal', units[(rnd() * 4) | 0].id, 60 + ((rnd() * 400) | 0)]);
-        const tuples = units.map((u) => [u.id, u.x, u.y, hp.get(u.id), u.maxHp, 5, 20, u.side === 'enemy' && u.x < 7.4 ? 1 : 0, 0]);
+        const tuples = units.map((u) => [
+          u.id,
+          u.x,
+          u.y,
+          hp.get(u.id),
+          u.maxHp,
+          5,
+          20,
+          u.side === 'enemy' && u.x < 7.4 ? 1 : 0,
+          0,
+        ]);
         view.pushEvents({ t: 'b.ev', fieldId: 'nums', gt: t, ev });
         view.pushSnapshot({ t: 'b.snap', fieldId: 'nums', gt: t, units: tuples, dp: 10, killed: 0, total: 6 });
       }
@@ -581,4 +931,8 @@ function numbersScene(view, stageId) {
   };
 }
 
-main().catch((err) => { log('FATAL', err.message); console.error(err); demo.error = err.message; });
+main().catch((err) => {
+  log('FATAL', err.message);
+  console.error(err);
+  demo.error = err.message;
+});

@@ -9,132 +9,356 @@
    ========================================================================================== */
 
 /* ---- the records (generated from menus-astral.css's 成就统计: keep them equal) ------------------------------------ */
-html:not([data-sp-official]) .st .st-modegrid { background: rgb(var(--bg-1-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim); }
-html:not([data-sp-official]) .st .st-modegrid__mode { background: rgb(var(--accent-700-rgb) / .3); }
-html:not([data-sp-official]) .st .st-modegrid__mode .icon,
-html:not([data-sp-official]) .st .st-modegrid__name { color: var(--text-hi); }
-html:not([data-sp-official]) .st .st-modegrid__value { color: var(--text-hi); }
-html:not([data-sp-official]) .st .st-modegrid__label { color: var(--text-lo); }
-html:not([data-sp-official]) .st .st-modegrid__row + .st-modegrid__row > * { border-top-color: var(--rim); }
-html:not([data-sp-official]) .st .st-profile__trophies b { color: var(--text-hi); }
-html:not([data-sp-official]) .st .st-titlehex__decoration { visibility: hidden; }
-html:not([data-sp-official]) .st .st-titlehex__texture { background: linear-gradient(var(--accent-500), var(--accent-600) 50%, var(--accent-500)) 0 0 / 100% 1.71%; }
-html:not([data-sp-official]) .st .st-titlehex__active { filter: drop-shadow(0 0 max(.05rem, calc(3px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / .5)); }
-html:not([data-sp-official]) .st .st-titlehex__count { color: var(--accent-400); }
-html:not([data-sp-official]) .st .st-titlehex__count.is-bright { color: var(--text-hi); }
-html:not([data-sp-official]) .st .st-titlehex__count.is-bright { text-shadow: 0 0 max(.045rem, calc(2px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / .7); }
-html:not([data-sp-official]) .st .st-titlehex__count.is-bright::before { background: radial-gradient(ellipse, rgb(var(--accent-500-rgb) / .6), transparent 75%) center / contain no-repeat; }
-html:not([data-sp-official]) .st .st-titlehex__name { color: var(--text-md); }
-html:not([data-sp-official]) .st .st-record-heading {
-  background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .3) 55%, rgb(var(--accent-800-rgb) / 0));
-  box-shadow: inset 0 -1px 0 var(--rim); color: var(--text-hi);
+html:not([data-sp-official]) .st .st-modegrid {
+  background: rgb(var(--bg-1-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
-html:not([data-sp-official]) .st .st-record-heading__icon { visibility: hidden; }
-html:not([data-sp-official]) .st .st-record { background: rgb(var(--bg-1-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim); }
+html:not([data-sp-official]) .st .st-modegrid__mode {
+  background: rgb(var(--accent-700-rgb) / 0.3);
+}
+html:not([data-sp-official]) .st .st-modegrid__mode .icon,
+html:not([data-sp-official]) .st .st-modegrid__name {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-modegrid__value {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-modegrid__label {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .st .st-modegrid__row + .st-modegrid__row > * {
+  border-top-color: var(--rim);
+}
+html:not([data-sp-official]) .st .st-profile__trophies b {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-titlehex__decoration {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st .st-titlehex__texture {
+  background: linear-gradient(var(--accent-500), var(--accent-600) 50%, var(--accent-500)) 0 0 / 100% 1.71%;
+}
+html:not([data-sp-official]) .st .st-titlehex__active {
+  filter: drop-shadow(0 0 max(0.05rem, calc(3px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / 0.5));
+}
+html:not([data-sp-official]) .st .st-titlehex__count {
+  color: var(--accent-400);
+}
+html:not([data-sp-official]) .st .st-titlehex__count.is-bright {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-titlehex__count.is-bright {
+  text-shadow: 0 0 max(0.045rem, calc(2px * var(--sp-ui, 1))) rgb(var(--accent-glow-rgb) / 0.7);
+}
+html:not([data-sp-official]) .st .st-titlehex__count.is-bright::before {
+  background: radial-gradient(ellipse, rgb(var(--accent-500-rgb) / 0.6), transparent 75%) center / contain no-repeat;
+}
+html:not([data-sp-official]) .st .st-titlehex__name {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .st .st-record-heading {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--accent-700-rgb) / 0.55),
+    rgb(var(--accent-800-rgb) / 0.3) 55%,
+    rgb(var(--accent-800-rgb) / 0)
+  );
+  box-shadow: inset 0 -1px 0 var(--rim);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-record-heading__icon {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st .st-record {
+  background: rgb(var(--bg-1-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
 html:not([data-sp-official]) .st .st-record::before,
-html:not([data-sp-official]) .st .st-record::after { border-color: transparent; }
-html:not([data-sp-official]) .st .st-record__decoration { visibility: hidden; }
+html:not([data-sp-official]) .st .st-record::after {
+  border-color: transparent;
+}
+html:not([data-sp-official]) .st .st-record__decoration {
+  visibility: hidden;
+}
 html:not([data-sp-official]) .st .st-record__label,
-html:not([data-sp-official]) .st .st-sub { color: var(--text-lo); }
-html:not([data-sp-official]) .st .st-record__value > span { color: var(--text-hi); }
-html:not([data-sp-official]) .st .st-achievement__peak { color: var(--text-lo); }
-html:not([data-sp-official]) .st .st-achievement__caption { border-radius: 0; background: rgb(var(--bg-2-rgb) / .7); color: var(--text-md); }
+html:not([data-sp-official]) .st .st-sub {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .st .st-record__value > span {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-achievement__peak {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .st .st-achievement__caption {
+  border-radius: 0;
+  background: rgb(var(--bg-2-rgb) / 0.7);
+  color: var(--text-md);
+}
 html:not([data-sp-official]) .st .st-record-heading,
 html:not([data-sp-official]) .st .st-achievement__detail,
 html:not([data-sp-official]) .st .st-achievement__bond,
 html:not([data-sp-official]) .st .st-achievement__bonds > li,
-html:not([data-sp-official]) .st .st-achievement-unit__slot { background-image: none !important; }
-html:not([data-sp-official]) .st .st-record-heading { background-image: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .3) 55%, rgb(var(--accent-800-rgb) / 0)) !important; }
-html:not([data-sp-official]) .st .st-record__icon { visibility: hidden; }
-html:not([data-sp-official]) .st .st-achievement__detail { border-color: var(--rim); background-color: rgb(var(--bg-1-rgb) / .55); }
+html:not([data-sp-official]) .st .st-achievement-unit__slot {
+  background-image: none !important;
+}
+html:not([data-sp-official]) .st .st-record-heading {
+  background-image: linear-gradient(
+    90deg,
+    rgb(var(--accent-700-rgb) / 0.55),
+    rgb(var(--accent-800-rgb) / 0.3) 55%,
+    rgb(var(--accent-800-rgb) / 0)
+  ) !important;
+}
+html:not([data-sp-official]) .st .st-record__icon {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st .st-achievement__detail {
+  border-color: var(--rim);
+  background-color: rgb(var(--bg-1-rgb) / 0.55);
+}
 html:not([data-sp-official]) .st .st-achievement__bond,
-html:not([data-sp-official]) .st .st-achievement__bonds > li { position: relative; isolation: isolate; }
+html:not([data-sp-official]) .st .st-achievement__bonds > li {
+  position: relative;
+  isolation: isolate;
+}
 html:not([data-sp-official]) .st .st-achievement__bond::before,
 html:not([data-sp-official]) .st .st-achievement__bonds > li::before {
-  content: ''; position: absolute; inset: 14%; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  content: '';
+  position: absolute;
+  inset: 14%;
+  z-index: -1;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--paper), var(--paper-2));
 }
-html:not([data-sp-official]) .st .st-achievement__bond::before { inset: 4%; }
-html:not([data-sp-official]) .st .st-achievement__bonds > li::before { inset: 4% 18% 32%; }
-html:not([data-sp-official]) .st .st-achievement__bonds .bglyph { top: 36%; }
-html:not([data-sp-official]) .st .st-achievement__bond .bglyph { width: 52%; height: 52%; }
-html:not([data-sp-official]) .st .st-achievement__bond .bglyph img { filter: brightness(0); }
+html:not([data-sp-official]) .st .st-achievement__bond::before {
+  inset: 4%;
+}
+html:not([data-sp-official]) .st .st-achievement__bonds > li::before {
+  inset: 4% 18% 32%;
+}
+html:not([data-sp-official]) .st .st-achievement__bonds .bglyph {
+  top: 36%;
+}
+html:not([data-sp-official]) .st .st-achievement__bond .bglyph {
+  width: 52%;
+  height: 52%;
+}
+html:not([data-sp-official]) .st .st-achievement__bond .bglyph img {
+  filter: brightness(0);
+}
 html:not([data-sp-official]) .st .st-achievement__bond .bglyph__txt,
-html:not([data-sp-official]) .st .st-achievement__bonds .bglyph__txt { color: var(--text-on-paper); }
-html:not([data-sp-official]) .st .st-achievement__bonds .bglyph { width: 40%; height: 40%; }
-html:not([data-sp-official]) .st .st-achievement-unit.is-empty { background: rgb(var(--bg-2-rgb) / .6); }
+html:not([data-sp-official]) .st .st-achievement__bonds .bglyph__txt {
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .st .st-achievement__bonds .bglyph {
+  width: 40%;
+  height: 40%;
+}
+html:not([data-sp-official]) .st .st-achievement-unit.is-empty {
+  background: rgb(var(--bg-2-rgb) / 0.6);
+}
 html:not([data-sp-official]) .st .st-bond-frame,
-html:not([data-sp-official]) .st .st-strategy-frame { visibility: hidden; }
-html:not([data-sp-official]) .st .st-top-bond__art { isolation: isolate; }
+html:not([data-sp-official]) .st .st-strategy-frame {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st .st-top-bond__art {
+  isolation: isolate;
+}
 html:not([data-sp-official]) .st .st-top-bond__art::before {
-  content: ''; position: absolute; inset: 8%; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  content: '';
+  position: absolute;
+  inset: 8%;
+  z-index: -1;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--paper), var(--paper-2));
 }
-html:not([data-sp-official]) .st .st-top-bond__art .bglyph { width: 46%; height: 46%; }
-html:not([data-sp-official]) .st .st-top-bond__art .bglyph img { filter: brightness(0); }
-html:not([data-sp-official]) .st .st-top-bond__art .bglyph__txt { color: var(--text-on-paper); }
+html:not([data-sp-official]) .st .st-top-bond__art .bglyph {
+  width: 46%;
+  height: 46%;
+}
+html:not([data-sp-official]) .st .st-top-bond__art .bglyph img {
+  filter: brightness(0);
+}
+html:not([data-sp-official]) .st .st-top-bond__art .bglyph__txt {
+  color: var(--text-on-paper);
+}
 html:not([data-sp-official]) .st .st-top-bond__rank,
-html:not([data-sp-official]) .st .st-top-strategy__rank { color: var(--text-lo); }
-html:not([data-sp-official]) .st .st-top-strategy__art { background: rgb(var(--bg-1-rgb) / .6); box-shadow: inset 0 0 0 1px var(--rim-hi); }
+html:not([data-sp-official]) .st .st-top-strategy__rank {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .st .st-top-strategy__art {
+  background: rgb(var(--bg-1-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
 html:not([data-sp-official]) .st .st-top-bond__name,
-html:not([data-sp-official]) .st .st-top-strategy__name { color: var(--text-hi); }
-html:not([data-sp-official]) .st .st-top-strategy__count > span { color: var(--text-hi); }
+html:not([data-sp-official]) .st .st-top-strategy__name {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st .st-top-strategy__count > span {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .st .st-favorites__heading,
 html:not([data-sp-official]) .st .st-strategies__heading,
-html:not([data-sp-official]) .st .st-bond-members__heading { color: var(--text-lo); }
-html:not([data-sp-official]) .st .st-bond-member { background-image: none !important; background: rgb(var(--bg-1-rgb) / .6); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rim-hi); }
+html:not([data-sp-official]) .st .st-bond-members__heading {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .st .st-bond-member {
+  background-image: none !important;
+  background: rgb(var(--bg-1-rgb) / 0.6);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
 
 /* ---- the screen: the sky; the header, tabs and note as 干员调配's (loadout-astral.css) ----------------------------- */
 /* (on the screen's own backdrop layer, which covers it: .st__bg) */
-html:not([data-sp-official]) .st__bg { background: var(--accent-800); background: var(--astral-sky); }
-html:not([data-sp-official]) .st-top { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .5), rgb(var(--bg-0-rgb) / 0)); border-bottom-color: var(--rim-hi); }
-html:not([data-sp-official]) .st-top::after { display: none; }
-html:not([data-sp-official]) .st-top__center > .micro { visibility: hidden; }
-html:not([data-sp-official]) .st-tabs { border-radius: var(--radius-pill); background: rgb(var(--bg-0-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim-hi); }
-html:not([data-sp-official]) .st-tab { border-radius: var(--radius-pill); border-bottom-color: transparent; color: var(--text-md); font-weight: 700; letter-spacing: .04em; }
+html:not([data-sp-official]) .st__bg {
+  background: var(--accent-800);
+  background: var(--astral-sky);
+}
+html:not([data-sp-official]) .st-top {
+  background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.5), rgb(var(--bg-0-rgb) / 0));
+  border-bottom-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .st-top::after {
+  display: none;
+}
+html:not([data-sp-official]) .st-top__center > .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st-tabs {
+  border-radius: var(--radius-pill);
+  background: rgb(var(--bg-0-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
+html:not([data-sp-official]) .st-tab {
+  border-radius: var(--radius-pill);
+  border-bottom-color: transparent;
+  color: var(--text-md);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
 /* (below 1200 px: room for the chosen pill's diamonds and 2 px, as 干员调配's tabs, loadout-astral.css) */
 @media (max-width: 1200px) {
-  html:not([data-sp-official]) .st-tab { padding-left: calc(.09rem + 2px); padding-right: calc(.09rem + 2px); }
+  html:not([data-sp-official]) .st-tab {
+    padding-left: calc(0.09rem + 2px);
+    padding-right: calc(0.09rem + 2px);
+  }
 }
-html:not([data-sp-official]) .st-tab:hover { color: var(--text-hi); }
+html:not([data-sp-official]) .st-tab:hover {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .st-tab.is-on {
-  border-bottom-color: transparent; color: var(--text-on-paper);
-  background: var(--cw-diamond) left .02rem center / .07rem .07rem no-repeat, var(--cw-diamond) right .02rem center / .07rem .07rem no-repeat, var(--paper);
+  border-bottom-color: transparent;
+  color: var(--text-on-paper);
+  background:
+    var(--cw-diamond) left 0.02rem center / 0.07rem 0.07rem no-repeat,
+    var(--cw-diamond) right 0.02rem center / 0.07rem 0.07rem no-repeat,
+    var(--paper);
 }
 html:not([data-sp-official]) .st-top__right .btn:not(:disabled):not(.btn--primary) {
-  --btn-bg: transparent; --btn-bg-hover: rgb(var(--paper-rgb) / .1); --btn-fg: var(--text-hi); --btn-bd: transparent; --btn-bd-hover: var(--rim-hi); --btn-sheen: none;
+  --btn-bg: transparent;
+  --btn-bg-hover: rgb(var(--paper-rgb) / 0.1);
+  --btn-fg: var(--text-hi);
+  --btn-bd: transparent;
+  --btn-bd-hover: var(--rim-hi);
+  --btn-sheen: none;
 }
-html:not([data-sp-official]) .st-top__right .btn:disabled { background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; }
-html:not([data-sp-official]) .st-note { background: rgb(var(--bg-0-rgb) / .35); border-bottom-color: var(--rim); color: var(--text-md); }
-html:not([data-sp-official]) .st-note .icon { color: var(--text-hi); }
+html:not([data-sp-official]) .st-top__right .btn:disabled {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+html:not([data-sp-official]) .st-note {
+  background: rgb(var(--bg-0-rgb) / 0.35);
+  border-bottom-color: var(--rim);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .st-note .icon {
+  color: var(--text-hi);
+}
 /* the version filter: the cost tabs of 干员调配's filters (lit and underlined white when chosen) */
-html:not([data-sp-official]) .st-verfilter .dpick__opt { border-color: transparent; background: transparent; color: var(--text-md); box-shadow: inset 0 -1px 0 var(--rim); }
-html:not([data-sp-official]) .st-verfilter .dpick__opt:hover:not(:disabled) { color: var(--text-hi); background: rgb(var(--paper-rgb) / .06); }
-html:not([data-sp-official]) .st-verfilter .dpick__opt.is-active { color: var(--text-hi); background: rgb(var(--paper-rgb) / .12); box-shadow: inset 0 -3px 0 var(--paper); }
-html:not([data-sp-official]) .st-verfilter__k { color: var(--text-lo); }
+html:not([data-sp-official]) .st-verfilter .dpick__opt {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-md);
+  box-shadow: inset 0 -1px 0 var(--rim);
+}
+html:not([data-sp-official]) .st-verfilter .dpick__opt:hover:not(:disabled) {
+  color: var(--text-hi);
+  background: rgb(var(--paper-rgb) / 0.06);
+}
+html:not([data-sp-official]) .st-verfilter .dpick__opt.is-active {
+  color: var(--text-hi);
+  background: rgb(var(--paper-rgb) / 0.12);
+  box-shadow: inset 0 -3px 0 var(--paper);
+}
+html:not([data-sp-official]) .st-verfilter__k {
+  color: var(--text-lo);
+}
 
 /* ---- the stat tiles: dark slabs with a hairline, the figure white; a tone keeps its colour on its figure and edge (the
    win rate gold); their English caption is hidden in place ------------------------------------------------------------ */
-html:not([data-sp-official]) .st-card { background: rgb(var(--bg-0-rgb) / .62); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .st-card--mint { background: rgb(var(--bg-1-rgb) / .8); border-color: var(--rim-hi); }
-html:not([data-sp-official]) .st-card--mint .st-card__num { color: var(--text-hi); }
-html:not([data-sp-official]) .st-card--gold { background: rgb(var(--bg-0-rgb) / .62); border-color: rgb(var(--gold-rgb) / .6); }
-html:not([data-sp-official]) .st-card--gold .st-card__num { color: var(--gold); }
-html:not([data-sp-official]) .st-card > .micro { visibility: hidden; }
-html:not([data-sp-official]) .st-card__label { color: var(--text-md); }
-html:not([data-sp-official]) .st-sec__h { color: var(--text-hi); }
-html:not([data-sp-official]) .st-sum { background: rgb(var(--bg-0-rgb) / .62); border-color: var(--rim); }
-html:not([data-sp-official]) .st-rule .icon { color: var(--text-hi); }
+html:not([data-sp-official]) .st-card {
+  background: rgb(var(--bg-0-rgb) / 0.62);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .st-card--mint {
+  background: rgb(var(--bg-1-rgb) / 0.8);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .st-card--mint .st-card__num {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st-card--gold {
+  background: rgb(var(--bg-0-rgb) / 0.62);
+  border-color: rgb(var(--gold-rgb) / 0.6);
+}
+html:not([data-sp-official]) .st-card--gold .st-card__num {
+  color: var(--gold);
+}
+html:not([data-sp-official]) .st-card > .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st-card__label {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .st-sec__h {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st-sum {
+  background: rgb(var(--bg-0-rgb) / 0.62);
+  border-color: var(--rim);
+}
+html:not([data-sp-official]) .st-rule .icon {
+  color: var(--text-hi);
+}
 
 /* ---- the tables: Strategy's rows (curr_5) — a dark row on a hairline, the head a small white caption; a clickable row
    lit white; a win in the accent's light blue, a loss red, a quit amber (the meaning kept) --------------------------- */
-html:not([data-sp-official]) .st-table th { color: var(--text-md); border-bottom-color: var(--rim-hi); }
-html:not([data-sp-official]) .st-table td { background: rgb(var(--bg-0-rgb) / .5); border-bottom-color: var(--rim); color: var(--text-hi); }
-html:not([data-sp-official]) .st-table tbody tr:hover td { background: rgb(var(--bg-1-rgb) / .75); }
+html:not([data-sp-official]) .st-table th {
+  color: var(--text-md);
+  border-bottom-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .st-table td {
+  background: rgb(var(--bg-0-rgb) / 0.5);
+  border-bottom-color: var(--rim);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .st-table tbody tr:hover td {
+  background: rgb(var(--bg-1-rgb) / 0.75);
+}
 html:not([data-sp-official]) .st-table tr.is-clickable:hover td,
-html:not([data-sp-official]) .st-table tr.is-clickable:focus-visible td { background: rgb(var(--bg-2-rgb) / .8); }
-html:not([data-sp-official]) .st-table tr.is-clickable:focus-visible { outline-color: var(--paper); }
-html:not([data-sp-official]) .st-table tr.is-clickable:hover .st-go { color: var(--text-hi); }
+html:not([data-sp-official]) .st-table tr.is-clickable:focus-visible td {
+  background: rgb(var(--bg-2-rgb) / 0.8);
+}
+html:not([data-sp-official]) .st-table tr.is-clickable:focus-visible {
+  outline-color: var(--paper);
+}
+html:not([data-sp-official]) .st-table tr.is-clickable:hover .st-go {
+  color: var(--text-hi);
+}
 /* the cells the base sheet tells apart keep their meaning (the generic cell above outranks them): a difficulty in its own
    colour; the time and the row's chevron secondary, in the grey the base draws them (its `.st-table td` outranks their
    own `.st-t` / `.st-go`), under the white of the other cells */
@@ -143,24 +367,56 @@ html:not([data-sp-official]) .st-table tr.is-clickable:hover .st-go { color: var
    each at least 4.7:1 on --bg-3, lighter than any row's face in either look (test/ui/loadout-astral.test.js). Without
    color-mix() (Safari before 16.2) the cell's own --d-ink, the same 60% toward white worked out in the page
    (ui/stats.js DIFFICULTY_INKS); with it, toward the theme's own --text-hi */
-html:not([data-sp-official]) .st-table td.st-diff { color: var(--d-ink, var(--d-color, var(--text-md))); }
+html:not([data-sp-official]) .st-table td.st-diff {
+  color: var(--d-ink, var(--d-color, var(--text-md)));
+}
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   html:not([data-sp-official]) .st-table td.st-diff {
-    color: var(--d-ink, var(--d-color, var(--text-md))); /* fallback: no color-mix() (the static guard; supported here) */
+    color: var(
+      --d-ink,
+      var(--d-color, var(--text-md))
+    ); /* fallback: no color-mix() (the static guard; supported here) */
     color: color-mix(in srgb, var(--d-color, var(--text-md)) 60%, var(--text-hi));
   }
 }
 html:not([data-sp-official]) .st-table td.st-t,
-html:not([data-sp-official]) .st-table td.st-go { color: var(--text-md); }
-html:not([data-sp-official]) .st-bar { background: var(--rim-hi); }
-html:not([data-sp-official]) .st-bar i { background: var(--paper); }
-html:not([data-sp-official]) .st-chip { border-color: var(--rim-hi); }
-html:not([data-sp-official]) .st .t-win { color: var(--accent-300); }
+html:not([data-sp-official]) .st-table td.st-go {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .st-bar {
+  background: var(--rim-hi);
+}
+html:not([data-sp-official]) .st-bar i {
+  background: var(--paper);
+}
+html:not([data-sp-official]) .st-chip {
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .st .t-win {
+  color: var(--accent-300);
+}
 /* the strategy badges: the event's frame and mark are official art */
-html:not([data-sp-official]) .st .st-strategy-badge__mark { visibility: hidden; }
-html:not([data-sp-official]) .st .st-strategy-badge__art { background: rgb(var(--bg-1-rgb) / .6); box-shadow: inset 0 0 0 1px var(--rim-hi); }
-html:not([data-sp-official]) .st .st-strategy-badge__name { color: var(--text-hi); font-family: inherit; }
-html:not([data-sp-official]) .st .st-empty { color: var(--text-md); }
-html:not([data-sp-official]) .st-note.is-warn { color: var(--amber); background: linear-gradient(90deg, rgb(var(--amber-rgb) / .16), rgb(var(--bg-0-rgb) / .35) 70%); }
-html:not([data-sp-official]) .st-note.is-warn .icon { color: var(--amber); }
-html:not([data-sp-official]) .st-chip.is-modded { border-color: rgb(var(--red-premium-rgb) / .55); }
+html:not([data-sp-official]) .st .st-strategy-badge__mark {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .st .st-strategy-badge__art {
+  background: rgb(var(--bg-1-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px var(--rim-hi);
+}
+html:not([data-sp-official]) .st .st-strategy-badge__name {
+  color: var(--text-hi);
+  font-family: inherit;
+}
+html:not([data-sp-official]) .st .st-empty {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .st-note.is-warn {
+  color: var(--amber);
+  background: linear-gradient(90deg, rgb(var(--amber-rgb) / 0.16), rgb(var(--bg-0-rgb) / 0.35) 70%);
+}
+html:not([data-sp-official]) .st-note.is-warn .icon {
+  color: var(--amber);
+}
+html:not([data-sp-official]) .st-chip.is-modded {
+  border-color: rgb(var(--red-premium-rgb) / 0.55);
+}

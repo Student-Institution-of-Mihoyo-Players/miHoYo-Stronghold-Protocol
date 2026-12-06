@@ -38,8 +38,19 @@ import { hypot, roundHalfEven } from './detmath.js';
  */
 export function normHitArea(a) {
   if (!a || typeof a !== 'object') return null;
-  const w = Number(a.w), h = Number(a.h), dx = Number(a.dx ?? 0), dy = Number(a.dy ?? 0);
-  if (!(w > 0) || !(h > 0) || !Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+  const w = Number(a.w),
+    h = Number(a.h),
+    dx = Number(a.dx ?? 0),
+    dy = Number(a.dy ?? 0);
+  if (
+    !(w > 0) ||
+    !(h > 0) ||
+    !Number.isFinite(w) ||
+    !Number.isFinite(h) ||
+    !Number.isFinite(dx) ||
+    !Number.isFinite(dy)
+  )
+    return null;
   return Object.freeze({ w, h, dx, dy });
 }
 
@@ -47,13 +58,15 @@ export function normHitArea(a) {
 export function hitRect(u) {
   const a = u && u.hitArea;
   if (!a) return null;
-  const cx = u.x + a.dx, cy = u.y + a.dy;
+  const cx = u.x + a.dx,
+    cy = u.y + a.dy;
   return { x0: cx - a.w / 2, x1: cx + a.w / 2, y0: cy - a.h / 2, y1: cy + a.h / 2 };
 }
 
 /** Tile key of a unit's position (-1 off the grid). */
 function posKey(u) {
-  const r = roundHalfEven(u.y), c = roundHalfEven(u.x);
+  const r = roundHalfEven(u.y),
+    c = roundHalfEven(u.x);
   return r < 0 || r >= ROWS || c < 0 || c >= COLS ? -1 : r * COLS + c;
 }
 
@@ -63,10 +76,15 @@ function posKey(u) {
  */
 export function bodyKeys(u) {
   const R = hitRect(u);
-  if (!R) { const k = posKey(u); return k < 0 ? [] : [k]; }
+  if (!R) {
+    const k = posKey(u);
+    return k < 0 ? [] : [k];
+  }
   const out = [];
-  const r0 = Math.max(0, Math.floor(R.y0 + 0.5 + 1e-9)), r1 = Math.min(ROWS - 1, Math.ceil(R.y1 - 0.5 - 1e-9));
-  const c0 = Math.max(0, Math.floor(R.x0 + 0.5 + 1e-9)), c1 = Math.min(COLS - 1, Math.ceil(R.x1 - 0.5 - 1e-9));
+  const r0 = Math.max(0, Math.floor(R.y0 + 0.5 + 1e-9)),
+    r1 = Math.min(ROWS - 1, Math.ceil(R.y1 - 0.5 - 1e-9));
+  const c0 = Math.max(0, Math.floor(R.x0 + 0.5 + 1e-9)),
+    c1 = Math.min(COLS - 1, Math.ceil(R.x1 - 0.5 - 1e-9));
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push(r * COLS + c);
   return out;
 }
@@ -85,7 +103,10 @@ export function bodyOnTile(u, r, c) {
 export function bodyInKeys(u, keys) {
   if (!u || !keys) return false;
   const has = typeof keys.has === 'function' ? (k) => keys.has(k) : (k) => keys.includes(k);
-  if (!u.hitArea) { const k = posKey(u); return k >= 0 && has(k); }
+  if (!u.hitArea) {
+    const k = posKey(u);
+    return k >= 0 && has(k);
+  }
   for (const k of bodyKeys(u)) if (has(k)) return true;
   return false;
 }
@@ -98,9 +119,13 @@ export function bodyInKeys(u, keys) {
  */
 export function colliderKeys(u) {
   if (u.hitArea || u.side === 'ally') return bodyKeys(u);
-  const rho = ENEMY_COLLIDER_RADIUS, x = u.x, y = u.y;
-  const r0 = Math.max(0, Math.floor(y - rho + 0.5 + 1e-9)), r1 = Math.min(ROWS - 1, Math.ceil(y + rho - 0.5 - 1e-9));
-  const c0 = Math.max(0, Math.floor(x - rho + 0.5 + 1e-9)), c1 = Math.min(COLS - 1, Math.ceil(x + rho - 0.5 - 1e-9));
+  const rho = ENEMY_COLLIDER_RADIUS,
+    x = u.x,
+    y = u.y;
+  const r0 = Math.max(0, Math.floor(y - rho + 0.5 + 1e-9)),
+    r1 = Math.min(ROWS - 1, Math.ceil(y + rho - 0.5 - 1e-9));
+  const c0 = Math.max(0, Math.floor(x - rho + 0.5 + 1e-9)),
+    c1 = Math.min(COLS - 1, Math.ceil(x + rho - 0.5 - 1e-9));
   const out = [];
   for (let r = r0; r <= r1; r++) {
     const dy = y < r - 0.5 ? r - 0.5 - y : y > r + 0.5 ? y - r - 0.5 : 0;
@@ -121,11 +146,18 @@ export function colliderKeys(u) {
 export function bodyInRange(u, keys) {
   if (!u || !keys) return false;
   const has = typeof keys.has === 'function' ? (k) => keys.has(k) : (k) => keys.includes(k);
-  if (u.hitArea || u.side === 'ally') { for (const k of bodyKeys(u)) if (has(k)) return true; return false; }
+  if (u.hitArea || u.side === 'ally') {
+    for (const k of bodyKeys(u)) if (has(k)) return true;
+    return false;
+  }
   // colliderKeys without its array (kits call this per enemy on every aura tick)
-  const rho = ENEMY_COLLIDER_RADIUS, x = u.x, y = u.y;
-  const r0 = Math.max(0, Math.floor(y - rho + 0.5 + 1e-9)), r1 = Math.min(ROWS - 1, Math.ceil(y + rho - 0.5 - 1e-9));
-  const c0 = Math.max(0, Math.floor(x - rho + 0.5 + 1e-9)), c1 = Math.min(COLS - 1, Math.ceil(x + rho - 0.5 - 1e-9));
+  const rho = ENEMY_COLLIDER_RADIUS,
+    x = u.x,
+    y = u.y;
+  const r0 = Math.max(0, Math.floor(y - rho + 0.5 + 1e-9)),
+    r1 = Math.min(ROWS - 1, Math.ceil(y + rho - 0.5 - 1e-9));
+  const c0 = Math.max(0, Math.floor(x - rho + 0.5 + 1e-9)),
+    c1 = Math.min(COLS - 1, Math.ceil(x + rho - 0.5 - 1e-9));
   for (let r = r0; r <= r1; r++) {
     const dy = y < r - 0.5 ? r - 0.5 - y : y > r + 0.5 ? y - r - 0.5 : 0;
     for (let c = c0; c <= c1; c++) {
@@ -165,7 +197,8 @@ export function bodyTileReach(u, r, c) {
   if (!u.hitArea) return Math.max(Math.abs(roundHalfEven(u.y) - r), Math.abs(roundHalfEven(u.x) - c));
   let best = Infinity;
   for (const k of bodyKeys(u)) {
-    const kr = Math.floor(k / COLS), kc = k % COLS;
+    const kr = Math.floor(k / COLS),
+      kc = k % COLS;
     const d = Math.max(Math.abs(kr - r), Math.abs(kc - c));
     if (d < best) best = d;
   }

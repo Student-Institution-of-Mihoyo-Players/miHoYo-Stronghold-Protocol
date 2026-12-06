@@ -12,7 +12,7 @@ import { GameData } from '../../server/match/gamedata.js';
 const ids = (slots) => slots.map((s) => (s ? `${s.kind}:${s.id}${s.sold ? '(sold)' : ''}` : null));
 const tierOf = (id) => DATA.chess[id]?.tier ?? 0;
 
-test('a level-up opens the new level\'s operator slot EMPTY; the cards shown stay in place; a refresh fills it', () => {
+test("a level-up opens the new level's operator slot EMPTY; the cards shown stay in place; a refresh fills it", () => {
   const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seed: 7, fake: true }).start();
   h.toPrep(1);
   const ps = h.ps('p_0');
@@ -34,7 +34,9 @@ test('a level-up opens the new level\'s operator slot EMPTY; the cards shown sta
   assert.deepEqual(h.m.handle('p_0', { t: 'g.refresh' }), { ok: true });
   assert.equal(ps.shop.slots.length, 5);
   for (const s of ps.shop.slots) assert.ok(s && !s.sold, 'every slot carries a fresh card after the refresh');
-  for (const s of ps.shop.slots) if (s.kind === 'chess') assert.ok(tierOf(s.id) >= 1 && tierOf(s.id) <= 2, `drawn at level 2 (tier ${tierOf(s.id)})`);
+  for (const s of ps.shop.slots)
+    if (s.kind === 'chess')
+      assert.ok(tierOf(s.id) >= 1 && tierOf(s.id) <= 2, `drawn at level 2 (tier ${tierOf(s.id)})`);
   // 2 → 3 keeps 4 operator slots: nothing rerolled, nothing added
   const s2 = ps.shop.slots.slice();
   h.m.handle('p_0', { t: 'g.levelUp' });
@@ -68,15 +70,27 @@ test('a bought card stays sold; the empty new slot has nothing to freeze; the ro
   h.drive(() => h.m.phase === 'PREP' && h.m.round === 2);
   assert.equal(ps.shop.slots.length, 5);
   for (const s of ps.shop.slots) assert.ok(s, 'the round start leaves no empty slot');
-  assert.deepEqual(ps.shop.slots.slice(1).map((s) => s.id).slice(0, 2), keep.slice(0, 2), 'the frozen operator cards kept');
+  assert.deepEqual(
+    ps.shop.slots
+      .slice(1)
+      .map((s) => s.id)
+      .slice(0, 2),
+    keep.slice(0, 2),
+    'the frozen operator cards kept',
+  );
   assert.equal(ps.shop.slots[4].id, keep[2], 'the frozen item kept after the operator slots');
   assert.notEqual(ps.shop.slots[0].id, undefined, 'the sold slot rerolled');
   h.invariants();
   h.m.dispose();
 });
 
-test('every mode\'s slot table: a level-up opens exactly the new positions, empty (标准: 3,4,4,4,4,5)', () => {
-  for (const [mode, difficulty] of [['solo', 'FUNNY'], ['solo', 'NORMAL'], ['coop', 'FUNNY'], ['coop', 'ABYSS']]) {
+test("every mode's slot table: a level-up opens exactly the new positions, empty (标准: 3,4,4,4,4,5)", () => {
+  for (const [mode, difficulty] of [
+    ['solo', 'FUNNY'],
+    ['solo', 'NORMAL'],
+    ['coop', 'FUNNY'],
+    ['coop', 'ABYSS'],
+  ]) {
     const h = makeMatch({ mode, difficulty, seed: 3, fake: true, humans: 1, bots: mode === 'coop' ? 1 : 0 }).start();
     h.toPrep(1);
     const ps = h.ps('p_0');
@@ -88,12 +102,16 @@ test('every mode\'s slot table: a level-up opens exactly the new positions, empt
       assert.deepEqual(h.m.handle('p_0', { t: 'g.levelUp' }), { ok: true });
       const { chess, item } = gd.shopSlots(lv);
       assert.equal(ps.shop.slots.length, chess + item, `${mode} ${difficulty} L${lv}`);
-      const grew = (chess - gd.shopSlots(lv - 1).chess) + (item - gd.shopSlots(lv - 1).item);
+      const grew = chess - gd.shopSlots(lv - 1).chess + (item - gd.shopSlots(lv - 1).item);
       const kept = ps.shop.slots.filter((s) => s && before.includes(s)).length;
       assert.equal(kept, before.filter((s) => s).length, `${mode} ${difficulty} L${lv}: every shown card kept`);
       // the empty positions accumulate: nothing fills them between the upgrades (no refresh / round start here)
       empty += grew;
-      assert.equal(ps.shop.slots.filter((s) => !s).length, empty, `${mode} ${difficulty} L${lv}: the new positions are open and empty`);
+      assert.equal(
+        ps.shop.slots.filter((s) => !s).length,
+        empty,
+        `${mode} ${difficulty} L${lv}: the new positions are open and empty`,
+      );
     }
     // one refresh fills everything at the final level
     assert.deepEqual(h.m.handle('p_0', { t: 'g.refresh' }), { ok: true });
@@ -101,5 +119,8 @@ test('every mode\'s slot table: a level-up opens exactly the new positions, empt
     h.invariants();
     h.m.dispose();
   }
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((l) => new GameData(DATA, 'mode_single_funny').shopSlots(l).chess), [3, 4, 4, 4, 4, 5]);
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6].map((l) => new GameData(DATA, 'mode_single_funny').shopSlots(l).chess),
+    [3, 4, 4, 4, 4, 5],
+  );
 });

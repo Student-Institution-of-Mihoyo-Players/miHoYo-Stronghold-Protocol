@@ -64,7 +64,12 @@ export const OBSTACLE_COST = 1000;
 export const OB_BLOCK = 1;
 export const OB_CRATE = 2;
 /** Official neighbour order `GridPosition.GRID_FOUR_WAYS`: UP (row+1), RIGHT, DOWN, LEFT — do not reorder. */
-const FOUR_WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const FOUR_WAYS = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
 /** Cached flow fields per grid version (destinations: route ends, checkpoints, attract points). */
 const FIELD_CACHE_MAX = 64;
 
@@ -104,7 +109,15 @@ export const DEFAULT_LEGEND = Object.freeze({
  */
 export const DEPLOY_REFUSED_TILES = Object.freeze(new Set(['tile_deepsea']));
 
-const TERRAIN_BY_KEY = { tile_mire: 'mire', tile_smog: 'smog', tile_deepsea: 'deepsea', tile_infection: 'infection', tile_deepwater: 'deepsea', tile_speedup: 'speedup', tile_duel_grassland: 'duelGrass' };
+const TERRAIN_BY_KEY = {
+  tile_mire: 'mire',
+  tile_smog: 'smog',
+  tile_deepsea: 'deepsea',
+  tile_infection: 'infection',
+  tile_deepwater: 'deepsea',
+  tile_speedup: 'speedup',
+  tile_duel_grassland: 'duelGrass',
+};
 const SPECIAL_BY_KEY = { tile_start: 'start', tile_end: 'end', tile_telin: 'telin', tile_telout: 'telout' };
 
 function normPass(v) {
@@ -123,27 +136,44 @@ export function normalizeLegendEntry(glyph, e) {
   if (!e || typeof e !== 'object') return { ...base, glyph };
   const key = e.tileKey ?? e.key ?? e.tile ?? base.key;
   const heightRaw = e.height ?? e.heightType;
-  const height = heightRaw == null ? base.height : (/HIGH/i.test(String(heightRaw)) ? 'HIGH' : 'LOW');
+  const height = heightRaw == null ? base.height : /HIGH/i.test(String(heightRaw)) ? 'HIGH' : 'LOW';
   const buildRaw = e.build ?? e.buildable ?? e.buildableType;
-  const build = DEPLOY_REFUSED_TILES.has(key) ? 'NONE'
-    : buildRaw == null ? base.build : (buildRaw === true ? 'ALL' : buildRaw === false ? 'NONE' : String(buildRaw).toUpperCase());
+  const build = DEPLOY_REFUSED_TILES.has(key)
+    ? 'NONE'
+    : buildRaw == null
+      ? base.build
+      : buildRaw === true
+        ? 'ALL'
+        : buildRaw === false
+          ? 'NONE'
+          : String(buildRaw).toUpperCase();
   let pass;
   if (e.pass != null) pass = normPass(e.pass);
   else if (e.passable != null || e.passableMask != null) pass = normPass(e.passable ?? e.passableMask);
-  else if (e.groundPassable != null) pass = e.groundPassable ? 'ALL' : (e.flyPassable === false ? 'NONE' : 'FLY');
+  else if (e.groundPassable != null) pass = e.groundPassable ? 'ALL' : e.flyPassable === false ? 'NONE' : 'FLY';
   else pass = base.pass;
   const terrain = e.terrain ?? TERRAIN_BY_KEY[key] ?? base.terrain ?? null;
   const special = e.special ?? SPECIAL_BY_KEY[key] ?? base.special ?? null;
   return { glyph, key, height, build, pass, terrain, special };
 }
 
-const EMPTY_TILE = Object.freeze({ glyph: 'X', key: 'tile_forbidden', height: 'HIGH', build: 'NONE', pass: 'NONE', terrain: null, special: null });
+const EMPTY_TILE = Object.freeze({
+  glyph: 'X',
+  key: 'tile_forbidden',
+  height: 'HIGH',
+  build: 'NONE',
+  pass: 'NONE',
+  terrain: null,
+  special: null,
+});
 
 /**
  * A melee operator may stand on this terrain: LOW ground buildable for ALL or MELEE. It blocks ground enemies there only
  * where ground units can pass — never on a fenced 围墙 / 围栏 tile (Battle._blockerFor, DESIGN §21.23).
  */
-function isBlockableTile(t) { return t.height === 'LOW' && (t.build === 'ALL' || t.build === 'MELEE'); }
+function isBlockableTile(t) {
+  return t.height === 'LOW' && (t.build === 'ALL' || t.build === 'MELEE');
+}
 
 export class Grid {
   /**
@@ -165,7 +195,7 @@ export class Grid {
     /** @type {object[]} */
     this.tiles = new Array(ROWS * COLS);
     for (let r = 0; r < ROWS; r++) {
-      const line = typeof rows[r] === 'string' ? rows[r] : (Array.isArray(rows[r]) ? rows[r].join('') : '');
+      const line = typeof rows[r] === 'string' ? rows[r] : Array.isArray(rows[r]) ? rows[r].join('') : '';
       for (let c = 0; c < COLS; c++) {
         const g = line[c];
         this.tiles[r * COLS + c] = g ? info(g) : EMPTY_TILE;
@@ -187,11 +217,20 @@ export class Grid {
     this._fields = new Map();
   }
 
-  key(r, c) { return r * COLS + c; }
-  inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
-  inRect(r, c) { const R = this.rect; return r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1; }
+  key(r, c) {
+    return r * COLS + c;
+  }
+  inBounds(r, c) {
+    return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+  }
+  inRect(r, c) {
+    const R = this.rect;
+    return r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1;
+  }
   /** Tile info (frozen) or an impassable placeholder outside the stage. */
-  tile(r, c) { return this.inBounds(r, c) ? this.tiles[r * COLS + c] : EMPTY_TILE; }
+  tile(r, c) {
+    return this.inBounds(r, c) ? this.tiles[r * COLS + c] : EMPTY_TILE;
+  }
 
   /** Ground units may stand / be placed here (inside the rect, terrain passable, no obstacle of any kind). */
   groundPassable(r, c, ignoreObstacles = false) {
@@ -209,7 +248,9 @@ export class Grid {
     return ignoreObstacles || !(this.obstacle[k] & OB_BLOCK);
   }
 
-  flyPassable(r, c) { return this.inRect(r, c) && this.tile(r, c).pass !== 'NONE'; }
+  flyPassable(r, c) {
+    return this.inRect(r, c) && this.tile(r, c).pass !== 'NONE';
+  }
 
   /**
    * Whether a unit may be placed on this tile (every automatic placement: the 突袭 landing tile, tactical points, summon
@@ -221,14 +262,18 @@ export class Grid {
     const t = this.tile(r, c);
     if (t.build === 'NONE') return false;
     if (ranged) return t.build === 'ALL' || t.build === 'RANGED' || (t.height === 'LOW' && t.build === 'MELEE');
-    if (this.inBounds(r, c) && (this.obstacle[r * COLS + c] & OB_BLOCK)) return false;
+    if (this.inBounds(r, c) && this.obstacle[r * COLS + c] & OB_BLOCK) return false;
     return t.height === 'LOW' && (t.build === 'ALL' || t.build === 'MELEE');
   }
 
-  isLow(r, c) { return this.tile(r, c).height === 'LOW'; }
+  isLow(r, c) {
+    return this.tile(r, c).height === 'LOW';
+  }
 
   /** Ground a melee operator can be deployed on (LOW, buildable ALL / MELEE) — terrain only; blocking: isBlockableTile. */
-  blockable(r, c) { return isBlockableTile(this.tile(r, c)); }
+  blockable(r, c) {
+    return isBlockableTile(this.tile(r, c));
+  }
 
   /**
    * Toggle an obstacle. `kind` 'block' (default: impassable — platforms, mounds, content) or 'crate' (obstacle-like:
@@ -239,7 +284,7 @@ export class Grid {
     if (!this.inBounds(r, c)) return;
     const k = r * COLS + c;
     const bit = kind === 'crate' ? OB_CRATE : OB_BLOCK;
-    const v = on ? (this.obstacle[k] | bit) : (this.obstacle[k] & ~bit);
+    const v = on ? this.obstacle[k] | bit : this.obstacle[k] & ~bit;
     if (this.obstacle[k] === v) return;
     this.obstacle[k] = v;
     this.version++;
@@ -247,17 +292,24 @@ export class Grid {
   }
 
   /** Any obstacle (crate or block) on the tile. */
-  isObstacle(r, c) { return this.inBounds(r, c) && this.obstacle[r * COLS + c] !== 0; }
+  isObstacle(r, c) {
+    return this.inBounds(r, c) && this.obstacle[r * COLS + c] !== 0;
+  }
   /** An obstacle-like (cost-1000) crate on the tile. */
-  isCrate(r, c) { return this.inBounds(r, c) && (this.obstacle[r * COLS + c] & OB_CRATE) !== 0; }
+  isCrate(r, c) {
+    return this.inBounds(r, c) && (this.obstacle[r * COLS + c] & OB_CRATE) !== 0;
+  }
   /** A hard block (platform / mound / content) on the tile. */
-  isBlocked(r, c) { return this.inBounds(r, c) && (this.obstacle[r * COLS + c] & OB_BLOCK) !== 0; }
+  isBlocked(r, c) {
+    return this.inBounds(r, c) && (this.obstacle[r * COLS + c] & OB_BLOCK) !== 0;
+  }
 
   /** List tiles of a given special kind ('start'|'end'|'telin'|'telout') inside the rect. */
   specialTiles(kind) {
     const out = [];
     const R = this.rect;
-    for (let r = R.r0; r <= R.r1; r++) for (let c = R.c0; c <= R.c1; c++) if (this.tile(r, c).special === kind) out.push([r, c]);
+    for (let r = R.r0; r <= R.r1; r++)
+      for (let c = R.c0; c <= R.c1; c++) if (this.tile(r, c).special === kind) out.push([r, c]);
     return out;
   }
 
@@ -270,7 +322,8 @@ export class Grid {
    * @returns {FlowField}
    */
   flowField(er, ec, { allowDiagonal = true, ignoreObstacles = false } = {}) {
-    er |= 0; ec |= 0;
+    er |= 0;
+    ec |= 0;
     const ck = `${er},${ec},${allowDiagonal ? 1 : 0},${ignoreObstacles ? 1 : 0}`;
     const hit = this._fields.get(ck);
     if (hit) return hit;
@@ -282,10 +335,31 @@ export class Grid {
 
   _buildField(er, ec, allowDiagonal, ignore) {
     const N = ROWS * COLS;
-    const f = { dest: -1, dist: null, parent: null, pen: null, next: null, official: null, cost: null, deep: null, len: null, version: this.version, allowDiagonal, ignore };
+    const f = {
+      dest: -1,
+      dist: null,
+      parent: null,
+      pen: null,
+      next: null,
+      official: null,
+      cost: null,
+      deep: null,
+      len: null,
+      version: this.version,
+      allowDiagonal,
+      ignore,
+    };
     if (!this.inBounds(er, ec)) {
       const none = new Int32Array(N).fill(-1);
-      return Object.assign(f, { dist: none, parent: none, next: none, official: none, pen: new Int32Array(N), cost: new Int32Array(N), deep: new Int32Array(N) });
+      return Object.assign(f, {
+        dist: none,
+        parent: none,
+        next: none,
+        official: none,
+        pen: new Int32Array(N),
+        cost: new Int32Array(N),
+        deep: new Int32Array(N),
+      });
     }
     const dest = er * COLS + ec;
     f.dest = dest;
@@ -300,14 +374,25 @@ export class Grid {
     // non-blockable tile — the Bresenham footprint, corner tiles of a diagonal step included — only when that tile is on
     // n's own raw chain between n and `to`; the jump stops at the first ancestor not visible under that rule
     const onChain = new Int32Array(N).fill(-1);
-    let from = -1, to = -1;
+    let from = -1,
+      to = -1;
     const walkP = (r, c) => {
       if (!walk(r, c)) return false;
       const k = r * COLS + c;
       return !unb[k] || (onChain[k] === from && dist[k] >= dist[to]);
     };
-    const nextP = smoothChains(pref.parent, dist, (a, b) => { from = a; to = b; return ray(a, b, walkP); },
-      (n) => { for (let x = n, g = N; x >= 0 && g-- > 0; x = pref.parent[x]) onChain[x] = n; });
+    const nextP = smoothChains(
+      pref.parent,
+      dist,
+      (a, b) => {
+        from = a;
+        to = b;
+        return ray(a, b, walkP);
+      },
+      (n) => {
+        for (let x = n, g = N; x >= 0 && g-- > 0; x = pref.parent[x]) onChain[x] = n;
+      },
+    );
     // per tile, in increasing distance: the official pointer unless the preference one crosses strictly fewer
     // non-blockable tiles on the way to the destination — or as few while only skipping the official waypoint o, which
     // then lies on the straight line to it and leads there (the same walk, one waypoint fewer) — and no more 深水区
@@ -315,19 +400,39 @@ export class Grid {
     const order = [];
     for (let k = 0; k < N; k++) if (dist[k] >= 0) order.push(k);
     order.sort((a, b) => dist[a] - dist[b] || a - b);
-    const through = (a, b) => { let n = -unb[a]; crossTiles(a, b, (r, c) => { n += unb[r * COLS + c]; }); return n; };
+    const through = (a, b) => {
+      let n = -unb[a];
+      crossTiles(a, b, (r, c) => {
+        n += unb[r * COLS + c];
+      });
+      return n;
+    };
     const deepW = this.deepWater;
-    const wet = (a, b) => { let n = -deepW[a]; crossTiles(a, b, (r, c) => { n += deepW[r * COLS + c]; }); return n; };
+    const wet = (a, b) => {
+      let n = -deepW[a];
+      crossTiles(a, b, (r, c) => {
+        n += deepW[r * COLS + c];
+      });
+      return n;
+    };
     const next = new Int32Array(N).fill(-1);
     const cost = new Int32Array(N);
     const deep = new Int32Array(N);
     for (const k of order) {
-      const o = nextO[k], p = nextP[k];
+      const o = nextO[k],
+        p = nextP[k];
       if (o < 0) continue; // the destination
-      let use = o, best = through(k, o) + cost[o], bestWet = wet(k, o) + deep[o];
+      let use = o,
+        best = through(k, o) + cost[o],
+        bestWet = wet(k, o) + deep[o];
       if (p >= 0 && p !== o) {
-        const cp = through(k, p) + cost[p], wp = wet(k, p) + deep[p];
-        if (wp <= bestWet && (cp < best || (cp === best && next[o] === p && onSegment(k, o, p)))) { use = p; best = cp; bestWet = wp; }
+        const cp = through(k, p) + cost[p],
+          wp = wet(k, p) + deep[p];
+        if (wp <= bestWet && (cp < best || (cp === best && next[o] === p && onSegment(k, o, p)))) {
+          use = p;
+          best = cp;
+          bestWet = wp;
+        }
       }
       next[k] = use;
       cost[k] = best;
@@ -348,29 +453,40 @@ export class Grid {
     const pen = new Int32Array(N);
     const inQ = new Uint8Array(N);
     const q = new Int32Array(N * 4 + 8);
-    let qh = 0, qt = 0;
+    let qh = 0,
+      qt = 0;
     const push = (k) => {
-      if (qt >= q.length) { q.copyWithin(0, qh, qt); qt -= qh; qh = 0; }
+      if (qt >= q.length) {
+        q.copyWithin(0, qh, qt);
+        qt -= qh;
+        qh = 0;
+      }
       q[qt++] = k;
     };
     dist[dest] = 0;
     push(dest);
     inQ[dest] = 1;
-    while (qh < qt) { // loop-cap: BFS queue
+    while (qh < qt) {
+      // loop-cap: BFS queue
       const cur = q[qh++];
       inQ[cur] = 0;
-      const r = (cur / COLS) | 0, c = cur - r * COLS;
+      const r = (cur / COLS) | 0,
+        c = cur - r * COLS;
       for (let i = 0; i < 4; i++) {
-        const nr = r + FOUR_WAYS[i][0], nc = c + FOUR_WAYS[i][1];
+        const nr = r + FOUR_WAYS[i][0],
+          nc = c + FOUR_WAYS[i][1];
         if (!this.walkable(nr, nc, ignore)) continue;
         const nb = nr * COLS + nc;
-        const nd = dist[cur] + (!ignore && (this.obstacle[nb] & OB_CRATE) ? OBSTACLE_COST : 1);
+        const nd = dist[cur] + (!ignore && this.obstacle[nb] & OB_CRATE ? OBSTACLE_COST : 1);
         const np = penalty ? pen[cur] + penalty[nb] : 0;
         if (dist[nb] < 0 || nd < dist[nb] || (nd === dist[nb] && np < pen[nb])) {
           dist[nb] = nd;
           pen[nb] = np;
           parent[nb] = cur;
-          if (!inQ[nb]) { push(nb); inQ[nb] = 1; }
+          if (!inQ[nb]) {
+            push(nb);
+            inQ[nb] = 1;
+          }
         }
       }
     }
@@ -383,15 +499,23 @@ export class Grid {
     if (!f.len) f.len = new Float64Array(ROWS * COLS).fill(-1);
     const stack = [];
     let x = k;
-    while (x >= 0 && f.len[x] < 0) { // loop-cap: flow parent chain
-      if (x === f.dest || f.next[x] < 0) { f.len[x] = 0; break; }
+    while (x >= 0 && f.len[x] < 0) {
+      // loop-cap: flow parent chain
+      if (x === f.dest || f.next[x] < 0) {
+        f.len[x] = 0;
+        break;
+      }
       stack.push(x);
       x = f.next[x];
       if (stack.length > ROWS * COLS) return Infinity; // cannot happen (dist strictly decreases); defensive
     }
     for (let i = stack.length - 1; i >= 0; i--) {
-      const a = stack[i], b = f.next[a];
-      const ar = (a / COLS) | 0, ac = a - ar * COLS, br = (b / COLS) | 0, bc = b - br * COLS;
+      const a = stack[i],
+        b = f.next[a];
+      const ar = (a / COLS) | 0,
+        ac = a - ar * COLS,
+        br = (b / COLS) | 0,
+        bc = b - br * COLS;
       f.len[a] = f.len[b] + hypot(br - ar, bc - ac);
     }
     return f.len[k];
@@ -409,8 +533,10 @@ export class Grid {
     const f = this.flowField(er, ec, { ignoreObstacles, allowDiagonal });
     if (f.dist[start] < 0) return null;
     const out = [[sr, sc]];
-    let k = start, guard = ROWS * COLS;
-    while (k !== goal && guard-- > 0) { // loop-cap: path guard
+    let k = start,
+      guard = ROWS * COLS;
+    while (k !== goal && guard-- > 0) {
+      // loop-cap: path guard
       k = f.next[k];
       if (k < 0) return null;
       out.push([(k / COLS) | 0, k % COLS]);
@@ -475,25 +601,43 @@ function smoothChains(parent, dist, los, begin) {
 
 /** Whether tile key b lies strictly inside the straight segment between tile keys a and c. */
 function onSegment(a, b, c) {
-  const ar = (a / COLS) | 0, ac = a - ar * COLS, br = (b / COLS) | 0, bc = b - br * COLS, cr = (c / COLS) | 0, cc = c - cr * COLS;
+  const ar = (a / COLS) | 0,
+    ac = a - ar * COLS,
+    br = (b / COLS) | 0,
+    bc = b - br * COLS,
+    cr = (c / COLS) | 0,
+    cc = c - cr * COLS;
   return (br - ar) * (cc - ac) === (bc - ac) * (cr - ar) && (br - ar) * (cr - br) + (bc - ac) * (cc - bc) > 0;
 }
 
 /** Bresenham line of sight between tile keys a → b (client `_RaycastBresenhamLine`). */
 function bresenhamClear(a, b, clear) {
-  let r = (a / COLS) | 0, c = a - r * COLS;
-  const r1 = (b / COLS) | 0, c1 = b - r1 * COLS;
-  const dr = Math.abs(r1 - r), dc = Math.abs(c1 - c);
-  const sr = r1 > r ? 1 : -1, sc = c1 > c ? 1 : -1;
+  let r = (a / COLS) | 0,
+    c = a - r * COLS;
+  const r1 = (b / COLS) | 0,
+    c1 = b - r1 * COLS;
+  const dr = Math.abs(r1 - r),
+    dc = Math.abs(c1 - c);
+  const sr = r1 > r ? 1 : -1,
+    sc = c1 > c ? 1 : -1;
   let err = dc - dr;
   if (!clear(r, c)) return false;
-  while (r !== r1 || c !== c1) { // loop-cap: one cell per step on a grid segment
+  while (r !== r1 || c !== c1) {
+    // loop-cap: one cell per step on a grid segment
     const e2 = 2 * err;
-    let nr = r, nc = c;
-    if (e2 > -dr) { err -= dr; nc += sc; }
-    if (e2 < dc) { err += dc; nr += sr; }
+    let nr = r,
+      nc = c;
+    if (e2 > -dr) {
+      err -= dr;
+      nc += sc;
+    }
+    if (e2 < dc) {
+      err += dc;
+      nr += sr;
+    }
     if (nr !== r && nc !== c && !(clear(nr, c) && clear(r, nc))) return false;
-    r = nr; c = nc;
+    r = nr;
+    c = nc;
     if (!clear(r, c)) return false;
   }
   return true;
@@ -501,13 +645,18 @@ function bresenhamClear(a, b, clear) {
 
 /** Row / column line of sight (client `_RaycastSegmentLine`, routes without diagonal moves). */
 function segmentClear(a, b, clear) {
-  let r = (a / COLS) | 0, c = a - r * COLS;
-  const r1 = (b / COLS) | 0, c1 = b - r1 * COLS;
+  let r = (a / COLS) | 0,
+    c = a - r * COLS;
+  const r1 = (b / COLS) | 0,
+    c1 = b - r1 * COLS;
   if (r !== r1 && c !== c1) return false;
-  const sr = Math.sign(r1 - r), sc = Math.sign(c1 - c);
+  const sr = Math.sign(r1 - r),
+    sc = Math.sign(c1 - c);
   if (!clear(r, c)) return false;
-  while (r !== r1 || c !== c1) { // loop-cap: one cell per step on a grid segment
-    r += sr; c += sc;
+  while (r !== r1 || c !== c1) {
+    // loop-cap: one cell per step on a grid segment
+    r += sr;
+    c += sc;
     if (!clear(r, c)) return false;
   }
   return true;
@@ -517,15 +666,24 @@ function segmentClear(a, b, clear) {
 export function bresenhamTiles(a, b) {
   let [r, c] = a;
   const [r1, c1] = b;
-  const dr = Math.abs(r1 - r), dc = Math.abs(c1 - c);
-  const sr = r1 > r ? 1 : -1, sc = c1 > c ? 1 : -1;
+  const dr = Math.abs(r1 - r),
+    dc = Math.abs(c1 - c);
+  const sr = r1 > r ? 1 : -1,
+    sc = c1 > c ? 1 : -1;
   let err = dc - dr;
   const out = [[r, c]];
   let guard = 256;
-  while ((r !== r1 || c !== c1) && guard-- > 0) { // loop-cap: cell walk guard
+  while ((r !== r1 || c !== c1) && guard-- > 0) {
+    // loop-cap: cell walk guard
     const e2 = 2 * err;
-    if (e2 > -dr) { err -= dr; c += sc; }
-    if (e2 < dc) { err += dc; r += sr; }
+    if (e2 > -dr) {
+      err -= dr;
+      c += sc;
+    }
+    if (e2 < dc) {
+      err += dc;
+      r += sr;
+    }
     out.push([r, c]);
   }
   return out;
@@ -539,15 +697,30 @@ export function bresenhamTiles(a, b) {
  * (2m − 1) / 2dy.
  */
 function crossTiles(a, b, fn) {
-  let r = (a / COLS) | 0, c = a - r * COLS;
-  const r1 = (b / COLS) | 0, c1 = b - r1 * COLS;
-  const dy = Math.abs(r1 - r), dx = Math.abs(c1 - c);
-  const sr = r1 > r ? 1 : -1, sc = c1 > c ? 1 : -1;
+  let r = (a / COLS) | 0,
+    c = a - r * COLS;
+  const r1 = (b / COLS) | 0,
+    c1 = b - r1 * COLS;
+  const dy = Math.abs(r1 - r),
+    dx = Math.abs(c1 - c);
+  const sr = r1 > r ? 1 : -1,
+    sc = c1 > c ? 1 : -1;
   if (fn(r, c) === false) return false;
   for (let kx = 1, ky = 1; r !== r1 || c !== c1;) {
     const tx = kx <= dx ? (2 * kx - 1) * dy : Infinity;
     const ty = ky <= dy ? (2 * ky - 1) * dx : Infinity;
-    if (tx === ty) { c += sc; r += sr; kx++; ky++; } else if (tx < ty) { c += sc; kx++; } else { r += sr; ky++; }
+    if (tx === ty) {
+      c += sc;
+      r += sr;
+      kx++;
+      ky++;
+    } else if (tx < ty) {
+      c += sc;
+      kx++;
+    } else {
+      r += sr;
+      ky++;
+    }
     if (fn(r, c) === false) return false;
   }
   return true;
@@ -556,7 +729,9 @@ function crossTiles(a, b, fn) {
 /** Tiles [[r,c]…] whose interior the segment between the centres of tiles a = [r,c] and b crosses (crossTiles). */
 export function segmentTiles(a, b) {
   const out = [];
-  crossTiles(a[0] * COLS + a[1], b[0] * COLS + b[1], (r, c) => { out.push([r, c]); });
+  crossTiles(a[0] * COLS + a[1], b[0] * COLS + b[1], (r, c) => {
+    out.push([r, c]);
+  });
   return out;
 }
 
@@ -566,19 +741,33 @@ export function segmentTiles(a, b) {
  * line through a tile corner needs both side tiles clear (as the grid's Bresenham smoothing).
  */
 export function straightClear(g, x, y, p) {
-  let c = Math.round(x), r = Math.round(y);
-  const dx = p.x - x, dy = p.y - y;
-  const sc = dx > 0 ? 1 : -1, sr = dy > 0 ? 1 : -1;
-  const ddx = dx !== 0 ? Math.abs(1 / dx) : Infinity, ddy = dy !== 0 ? Math.abs(1 / dy) : Infinity;
+  let c = Math.round(x),
+    r = Math.round(y);
+  const dx = p.x - x,
+    dy = p.y - y;
+  const sc = dx > 0 ? 1 : -1,
+    sr = dy > 0 ? 1 : -1;
+  const ddx = dx !== 0 ? Math.abs(1 / dx) : Infinity,
+    ddy = dy !== 0 ? Math.abs(1 / dy) : Infinity;
   let tx = dx !== 0 ? (c + 0.5 * sc - x) / dx : Infinity;
   let ty = dy !== 0 ? (r + 0.5 * sr - y) / dy : Infinity;
-  const clear = (rr, cc) => (rr === p.y && cc === p.x) || (g.walkable(rr, cc) && !(g.obstacle[rr * COLS + cc] & OB_CRATE));
+  const clear = (rr, cc) =>
+    (rr === p.y && cc === p.x) || (g.walkable(rr, cc) && !(g.obstacle[rr * COLS + cc] & OB_CRATE));
   for (let guard = 4 * COLS; guard > 0 && (r !== p.y || c !== p.x); guard--) {
     if (tx >= 1 && ty >= 1) break;
     if (Math.abs(tx - ty) < 1e-9) {
       if (!clear(r, c + sc) || !clear(r + sr, c)) return false;
-      c += sc; r += sr; tx += ddx; ty += ddy;
-    } else if (tx < ty) { c += sc; tx += ddx; } else { r += sr; ty += ddy; }
+      c += sc;
+      r += sr;
+      tx += ddx;
+      ty += ddy;
+    } else if (tx < ty) {
+      c += sc;
+      tx += ddx;
+    } else {
+      r += sr;
+      ty += ddy;
+    }
     if (!clear(r, c)) return false;
   }
   return true;

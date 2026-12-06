@@ -6,12 +6,19 @@ import { FORGE_IMPORT_MAP } from '../../server/plugins/forgeKits.js';
 
 test('SDK geometry stays frozen, bounded, identical to engine geometry and closed to live target sorting', () => {
   const sp = createSDK({ id: 'geometry' });
-  assert.equal(sp.dir, dir); assert.equal(sp.targeting, targeting);
-  assert.ok(Object.isFrozen(dir)); assert.ok(Object.isFrozen(targeting));
+  assert.equal(sp.dir, dir);
+  assert.equal(sp.targeting, targeting);
+  assert.ok(Object.isFrozen(dir));
+  assert.ok(Object.isFrozen(targeting));
   assert.deepEqual(FORGE_IMPORT_MAP['@sim/dir.js'].names, Object.keys(dir));
   assert.deepEqual(FORGE_IMPORT_MAP['@sim/targeting.js'].names, Object.keys(targeting));
   for (const facing of ['UP', 'DOWN', 'LEFT', 'RIGHT']) {
-    const grid = [[0, 0], [0, 1], [1, 1]], before = JSON.stringify(grid);
+    const grid = [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      before = JSON.stringify(grid);
     const got = targeting.absoluteRangeKeys(grid, 5, 5, facing, 2);
     assert.deepEqual(got, absoluteRangeKeys(grid, 5, 5, facing, 2));
     assert.ok(Object.isFrozen(got));

@@ -5,7 +5,11 @@ import { useEffect, useState } from '../../vendor/hooks.module.js';
 
 /** @returns {boolean} */
 export function officialLook() {
-  try { return document.documentElement.hasAttribute('data-sp-official'); } catch { return false; }
+  try {
+    return document.documentElement.hasAttribute('data-sp-official');
+  } catch {
+    return false;
+  }
 }
 
 /** The flag, re-rendering when a theme change sets or clears it. */

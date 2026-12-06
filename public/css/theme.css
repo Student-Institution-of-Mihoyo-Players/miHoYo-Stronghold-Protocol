@@ -27,14 +27,14 @@
   --bg-2: #171d4a;
   --bg-3: #1f275c;
   --bg-4: #29336f;
-  --bg-glass: rgba(13, 17, 50, .84);
+  --bg-glass: rgba(13, 17, 50, 0.84);
   --line: #2b3470;
   --line-2: #3b4790;
   --line-3: #5664ad;
   --paper: #f3f5ff;
   --paper-2: #c8cdee;
-  --rim: rgba(190, 210, 255, .16);
-  --rim-hi: rgba(215, 228, 255, .42);
+  --rim: rgba(190, 210, 255, 0.16);
+  --rim-hi: rgba(215, 228, 255, 0.42);
 
   /* accent: selection, focus, the player's own side */
   --accent-300: #c4e8ff;
@@ -129,27 +129,28 @@
   --commit-rgb: 181 54 26;
 
   /* washes, derived from the twins */
-  --accent-a10: rgb(var(--accent-500-rgb) / .10);
-  --accent-a20: rgb(var(--accent-500-rgb) / .20);
-  --accent-a35: rgb(var(--accent-500-rgb) / .35);
-  --gold-a20: rgb(var(--gold-rgb) / .2);
-  --amber-a20: rgb(var(--amber-rgb) / .2);
-  --orange-a20: rgb(var(--orange-rgb) / .22);
-  --red-a20: rgb(var(--red-rgb) / .22);
-  --info-a20: rgb(var(--info-rgb) / .2);
+  --accent-a10: rgb(var(--accent-500-rgb) / 0.1);
+  --accent-a20: rgb(var(--accent-500-rgb) / 0.2);
+  --accent-a35: rgb(var(--accent-500-rgb) / 0.35);
+  --gold-a20: rgb(var(--gold-rgb) / 0.2);
+  --amber-a20: rgb(var(--amber-rgb) / 0.2);
+  --orange-a20: rgb(var(--orange-rgb) / 0.22);
+  --red-a20: rgb(var(--red-rgb) / 0.22);
+  --info-a20: rgb(var(--info-rgb) / 0.2);
 
   /* shape (docs/UI-STYLE.md §3): corners, depth and glass of the Astral look. Not theme-settable — a length can move
      layout; change them here. Sizes stay in rem so they follow the root scale. */
-  --radius-sm: .04rem;
-  --radius-md: .08rem;
-  --radius-lg: .14rem;
+  --radius-sm: 0.04rem;
+  --radius-md: 0.08rem;
+  --radius-lg: 0.14rem;
   --radius-pill: 9.99rem;
   --glass-blur: 8px;
-  --shadow-pop: 0 .14rem .4rem rgba(0, 0, 0, .5);
+  --shadow-pop: 0 0.14rem 0.4rem rgba(0, 0, 0, 0.5);
 
   /* type */
   /* the Han / Hangul faces follow <html lang> (ui/lang.js htmlLang; the :lang() rules below): Simplified Chinese by default */
-  --cjk-faces: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', 'Noto Sans CJK SC';
+  --cjk-faces:
+    'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', 'Noto Sans CJK SC';
   /* the Astral game face: Barlow Semi Condensed (Google Fonts, OFL; the index.html web-font link), a condensed sans close
      to Currency Wars type; Han and Hangul fall through to --cjk-faces, and offline play falls back to the system faces */
   --font-ui: 'Barlow Semi Condensed', var(--cjk-faces), sans-serif;
@@ -159,8 +160,8 @@
   --font-mono: 'Bender', 'Oxanium', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* motion */
-  --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --ease-in-out: cubic-bezier(.6, 0, .3, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
   --t-fast: 150ms;
   --t-med: 200ms;
   --t-slow: 250ms;
@@ -176,15 +177,25 @@
 
   /* bracket corners (see .brackets) */
   --bk-c: var(--accent-500);
-  --bk-l: .14rem;
+  --bk-l: 0.14rem;
   --bk-w: 2px;
 }
 
 /* Language packs (docs/I18N.md): the same characters take their own glyph forms per language — Japanese kanji,
    Traditional Chinese, a Korean face for Hangul (each stack falls back to the Simplified Chinese faces). */
-:root:lang(ja) { --cjk-faces: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans SC', 'Microsoft YaHei'; }
-:root:lang(ko) { --cjk-faces: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans SC', 'Microsoft YaHei'; }
-:root:lang(zh-TW) { --cjk-faces: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans SC', 'Microsoft YaHei'; }
+:root:lang(ja) {
+  --cjk-faces:
+    'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo',
+    'Noto Sans CJK JP', 'Noto Sans SC', 'Microsoft YaHei';
+}
+:root:lang(ko) {
+  --cjk-faces:
+    'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans SC', 'Microsoft YaHei';
+}
+:root:lang(zh-TW) {
+  --cjk-faces:
+    'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans SC', 'Microsoft YaHei';
+}
 
 /* ---- root scale ----------------------------------------------------------------------------- */
 html {
@@ -212,16 +223,30 @@ html {
    it applies at 小 only (ui/screenFit.js effectiveUi): the kept 64 / 76 / 88 px floors of 中 / 大 / 特大
    outgrew boxes that shrank, so those steps keep 100 %. 小 has no floor and follows the layout, which keeps
    every label in its box (body text ≈ 5.4 CSS px at 75 % on a phone; DESIGN §35.43, [ASSUMED]). */
-:root { --t: 1rem; }
-:root[data-text="md"] { --t: max(1rem, 64px); }
-:root[data-text="lg"] { --t: max(calc(1rem * 1.15), 76px); }
-:root[data-text="xl"] { --t: max(calc(1rem * 1.3), 88px); }
+:root {
+  --t: 1rem;
+}
+:root[data-text='md'] {
+  --t: max(1rem, 64px);
+}
+:root[data-text='lg'] {
+  --t: max(calc(1rem * 1.15), 76px);
+}
+:root[data-text='xl'] {
+  --t: max(calc(1rem * 1.3), 88px);
+}
 /* On a short screen (≤ 520 px tall, where 1rem is 40–48 px) --t is 64 / 76 / 88 px at 中 / 大 / 特大: --t-step is 0 at 中,
    1 px at 大, 2 px at 特大 (below 0 at 小). A px cap written as calc(N px + var(--t-step)) still grows a pixel a step there,
    so 文字大小 keeps changing the text above 中 (§35.18 review). Meant for those caps only. */
-:root { --t-step: calc((var(--t) - 64px) / 12); }
+:root {
+  --t-step: calc((var(--t) - 64px) / 12);
+}
 
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -230,7 +255,7 @@ body {
   background: var(--bg-0);
   color: var(--text-hi);
   font-family: var(--font-ui);
-  font-size: calc(.18 * var(--t));
+  font-size: calc(0.18 * var(--t));
   line-height: 1.5;
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
@@ -241,55 +266,133 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-input, textarea, [contenteditable], .selectable { -webkit-user-select: text; user-select: text; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-img { max-width: 100%; }
-h1, h2, h3, h4, p { margin: 0; }
-:focus { outline: none; }
-:focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
+input,
+textarea,
+[contenteditable],
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+img {
+  max-width: 100%;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-400);
+  outline-offset: 2px;
+}
 
-::selection { background: var(--accent-500); color: var(--text-on-accent); }
+::selection {
+  background: var(--accent-500);
+  color: var(--text-on-accent);
+}
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--line-2); }
-::-webkit-scrollbar-thumb:hover { background: var(--accent-700); }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-700);
+}
 
 .sr-only {
-  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ---- typography helpers ---------------------------------------------------------------------- */
-.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .12em; }
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
 .micro {
   font-family: var(--font-display);
-  font-size: calc(.11 * var(--t));
+  font-size: calc(0.11 * var(--t));
   line-height: 1.2;
-  letter-spacing: .18em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-dim);
   white-space: nowrap;
 }
-.micro--mint { color: var(--accent-700); }
-.micro--gold { color: #9c7c16; }
-.micro--hi { color: var(--text-lo); }
-.t-mint { color: var(--accent-500); }
-.t-gold { color: var(--gold); }
-.t-amber { color: var(--amber); }
-.t-orange { color: var(--orange-hi); }
-.t-red { color: var(--red-premium); }
-.t-ice { color: var(--info); }
-.t-lo { color: var(--text-lo); }
-.t-dim { color: var(--text-dim); }
+.micro--mint {
+  color: var(--accent-700);
+}
+.micro--gold {
+  color: #9c7c16;
+}
+.micro--hi {
+  color: var(--text-lo);
+}
+.t-mint {
+  color: var(--accent-500);
+}
+.t-gold {
+  color: var(--gold);
+}
+.t-amber {
+  color: var(--amber);
+}
+.t-orange {
+  color: var(--orange-hi);
+}
+.t-red {
+  color: var(--red-premium);
+}
+.t-ice {
+  color: var(--info);
+}
+.t-lo {
+  color: var(--text-lo);
+}
+.t-dim {
+  color: var(--text-dim);
+}
 
 /* ---- bracket corners: 4 L-shaped corners drawn with gradients on ::after ---------------------- */
 /* The tone frame (.brackets, set by Panel / Modal / Avatar and some screens): the element's own edge tinted with its
    tone colour --bk-c, over its rim. It used to draw four L-shaped corners (the Classic Arknights frame); the Astral look
    has none, and the hook stays so a screen keeps saying which tone a box has. */
-.brackets { position: relative; }
+.brackets {
+  position: relative;
+}
 .brackets::after {
   content: '';
   position: absolute;
@@ -297,18 +400,20 @@ h1, h2, h3, h4, p { margin: 0; }
   pointer-events: none;
   border: 1px solid var(--bk-c);
   border-radius: inherit;
-  opacity: .32;
+  opacity: 0.32;
   transition: opacity var(--t-med) var(--ease-out);
 }
 
 /* ---- texture overlays -------------------------------------------------------------------------- */
-.fx-scan { position: relative; }
+.fx-scan {
+  position: relative;
+}
 .fx-scan::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .028) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px);
   mix-blend-mode: screen;
   z-index: 0;
 }
@@ -332,8 +437,8 @@ h1, h2, h3, h4, p { margin: 0; }
   pointer-events: none;
   /* the Astral sky: an indigo bloom from the top, a faint starlight floor, deep indigo between */
   background:
-    radial-gradient(90% 70% at 50% -10%, rgb(var(--accent-800-rgb) / .55), transparent 65%),
-    radial-gradient(120% 80% at 50% 110%, rgb(var(--accent-glow-rgb) / .07), transparent 55%),
+    radial-gradient(90% 70% at 50% -10%, rgb(var(--accent-800-rgb) / 0.55), transparent 65%),
+    radial-gradient(120% 80% at 50% 110%, rgb(var(--accent-glow-rgb) / 0.07), transparent 55%),
     linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 70%);
 }
 .app-bg::before {
@@ -342,8 +447,8 @@ h1, h2, h3, h4, p { margin: 0; }
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(rgb(var(--accent-500-rgb) / .035) 1px, transparent 1px) 0 0 / .8rem .8rem,
-    linear-gradient(90deg, rgb(var(--accent-500-rgb) / .035) 1px, transparent 1px) 0 0 / .8rem .8rem;
+    linear-gradient(rgb(var(--accent-500-rgb) / 0.035) 1px, transparent 1px) 0 0 / 0.8rem 0.8rem,
+    linear-gradient(90deg, rgb(var(--accent-500-rgb) / 0.035) 1px, transparent 1px) 0 0 / 0.8rem 0.8rem;
   -webkit-mask-image: radial-gradient(90% 80% at 50% 50%, #000 30%, transparent 85%);
   mask-image: radial-gradient(90% 80% at 50% 50%, #000 30%, transparent 85%);
 }
@@ -353,9 +458,9 @@ h1, h2, h3, h4, p { margin: 0; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(130% 100% at 50% 50%, transparent 55%, rgb(var(--bg-0-rgb) / .65) 100%),
+    radial-gradient(130% 100% at 50% 50%, transparent 55%, rgb(var(--bg-0-rgb) / 0.65) 100%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .75  0 0 0 0 .85  0 0 0 0 .8  0 0 0 .6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/></svg>");
-  opacity: .9;
+  opacity: 0.9;
 }
 
 /* ---- screens ------------------------------------------------------------------------------------ */
@@ -369,7 +474,11 @@ h1, h2, h3, h4, p { margin: 0; }
   animation: screen-in var(--t-slow) var(--ease-out) backwards;
 }
 /* Opacity only: a transform here would become the containing block of fixed overlays. */
-@keyframes screen-in { from { opacity: 0; } }
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
 
 .screen__scroll {
   flex: 1 1 auto;
@@ -380,13 +489,13 @@ h1, h2, h3, h4, p { margin: 0; }
 /* crosshair "+" marks used as decoration */
 .cross {
   position: absolute;
-  width: .22rem;
-  height: .22rem;
+  width: 0.22rem;
+  height: 0.22rem;
   pointer-events: none;
   background:
     linear-gradient(var(--accent-700), var(--accent-700)) center / 100% 1px no-repeat,
     linear-gradient(var(--accent-700), var(--accent-700)) center / 1px 100% no-repeat;
-  opacity: .7;
+  opacity: 0.7;
 }
 
 /* ---- boot splash (index.html, removed by main.js) ------------------------------------------- */
@@ -399,19 +508,40 @@ h1, h2, h3, h4, p { margin: 0; }
   z-index: 200;
   transition: opacity 250ms ease;
 }
-.boot.is-done { opacity: 0; pointer-events: none; }
-.boot__inner { display: grid; justify-items: center; gap: .18rem; }
+.boot.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+.boot__inner {
+  display: grid;
+  justify-items: center;
+  gap: 0.18rem;
+}
 .boot__hex {
-  width: .64rem;
-  height: .64rem;
+  width: 0.64rem;
+  height: 0.64rem;
   border: 2px solid var(--accent-500);
   clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
   animation: boot-spin 1.4s linear infinite;
-  background: linear-gradient(135deg, transparent 45%, rgb(var(--accent-500-rgb) / .35) 50%, transparent 55%);
+  background: linear-gradient(135deg, transparent 45%, rgb(var(--accent-500-rgb) / 0.35) 50%, transparent 55%);
 }
-.boot__text { font-family: var(--font-display); font-size: .13rem; letter-spacing: .4em; color: var(--accent-700); }
-.boot__err { max-width: 6rem; text-align: center; color: var(--text-lo); font-size: .16rem; }
-@keyframes boot-spin { to { transform: rotate(360deg); } }
+.boot__text {
+  font-family: var(--font-display);
+  font-size: 0.13rem;
+  letter-spacing: 0.4em;
+  color: var(--accent-700);
+}
+.boot__err {
+  max-width: 6rem;
+  text-align: center;
+  color: var(--text-lo);
+  font-size: 0.16rem;
+}
+@keyframes boot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* ---- rotate-device hint (portrait phones/tablets) ------------------------------------------- */
 .rotate-hint {
@@ -435,7 +565,7 @@ h1, h2, h3, h4, p { margin: 0; }
   border-radius: 9px;
   position: relative;
   animation: rotate-phone 2.4s var(--ease-in-out) infinite;
-  box-shadow: 0 0 24px rgb(var(--accent-glow-rgb) / .25);
+  box-shadow: 0 0 24px rgb(var(--accent-glow-rgb) / 0.25);
 }
 .rotate-hint__phone::after {
   content: '';
@@ -448,21 +578,42 @@ h1, h2, h3, h4, p { margin: 0; }
   background: var(--accent-500);
   border-radius: 2px;
 }
-.rotate-hint__title { font-size: 20px; font-weight: 700; color: var(--text-hi); }
-.rotate-hint__micro { font-family: var(--font-display); font-size: 11px; letter-spacing: .3em; color: var(--accent-700); }
+.rotate-hint__title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-hi);
+}
+.rotate-hint__micro {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--accent-700);
+}
 @keyframes rotate-phone {
-  0%, 20% { transform: rotate(0deg); }
-  50%, 75% { transform: rotate(-90deg); }
-  100% { transform: rotate(0deg); }
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  75% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
 }
 /* only on a device that can be turned (js/ui/device.js sp-rotatable: a touch screen whose screen is not landscape) —
    a narrow desktop window or a split-view iPad keeps the game */
 @media (orientation: portrait) and (max-width: 1024px) {
-  .sp-rotatable .rotate-hint { display: grid; }
+  .sp-rotatable .rotate-hint {
+    display: grid;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;

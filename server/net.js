@@ -48,21 +48,21 @@ import { ERR, ERR_TEXT, NAME_MAX_LEN, PROTOCOL_VERSION } from '../shared/constan
 
 /** Tunables (all overridable through the Network / SessionRegistry constructors). */
 export const NET_DEFAULTS = Object.freeze({
-  ratePerSec: 40,               // token bucket refill rate
-  rateBurst: 40,                // token bucket capacity
-  abuseDropsPerSec: 400,        // rate-limited messages within one second before the socket is closed (1008)
-  heartbeatMs: 30_000,          // ping interval; a socket that missed one full interval is terminated
-  helloTimeoutMs: 30_000,       // sockets that never say hello are closed (4002)
+  ratePerSec: 40, // token bucket refill rate
+  rateBurst: 40, // token bucket capacity
+  abuseDropsPerSec: 400, // rate-limited messages within one second before the socket is closed (1008)
+  heartbeatMs: 30_000, // ping interval; a socket that missed one full interval is terminated
+  helloTimeoutMs: 30_000, // sockets that never say hello are closed (4002)
   reconnectWindowMs: 10 * 60_000, // disconnected sessions stay resumable this long
-  snapDropBytes: 1 << 20,       // skip b.snap while bufferedAmount exceeds this
-  hardBufferBytes: 16 << 20,    // terminate a socket whose send queue exceeds this
-  maxConnections: 2000,         // concurrent sockets (enforced by index.js at upgrade time)
-  maxConnectionsPerAddr: 64,    // concurrent sockets per client network key (0 = unlimited); see clientAddress
-  maxSessions: 20_000,          // registry cap; oldest idle sessions are evicted first
-  maxOnline: 0,                 // authenticated players admitted at once (0 = unlimited); a resume is never refused
-  heavyPerSec: 2,               // refill of the bucket for resend-heavy intents (HEAVY_TYPES)
+  snapDropBytes: 1 << 20, // skip b.snap while bufferedAmount exceeds this
+  hardBufferBytes: 16 << 20, // terminate a socket whose send queue exceeds this
+  maxConnections: 2000, // concurrent sockets (enforced by index.js at upgrade time)
+  maxConnectionsPerAddr: 64, // concurrent sockets per client network key (0 = unlimited); see clientAddress
+  maxSessions: 20_000, // registry cap; oldest idle sessions are evicted first
+  maxOnline: 0, // authenticated players admitted at once (0 = unlimited); a resume is never refused
+  heavyPerSec: 2, // refill of the bucket for resend-heavy intents (HEAVY_TYPES)
   heavyBurst: 6,
-  trustProxy: 'auto',           // forwarding headers: 'auto' = from loopback/private peers only, true = always, false = never
+  trustProxy: 'auto', // forwarding headers: 'auto' = from loopback/private peers only, true = always, false = never
 });
 
 /**
@@ -80,7 +80,19 @@ export const NET_DEFAULTS = Object.freeze({
  * room.proposeVersion (DESIGN §35.23) stays host-proposed: an accepted proposal by a lone human switches the room's
  * version — every page then downloads that version's data.
  */
-export const HEAVY_TYPES = new Set(['g.watch', 'room.loadout', 'room.ownership', 'room.diy', 'room.spectate', 'room.setPlugins', 'room.skins', 'room.card', 'room.rerollSetup', 'room.proposeVersion', 'state.resync']);
+export const HEAVY_TYPES = new Set([
+  'g.watch',
+  'room.loadout',
+  'room.ownership',
+  'room.diy',
+  'room.spectate',
+  'room.setPlugins',
+  'room.skins',
+  'room.card',
+  'room.rerollSetup',
+  'room.proposeVersion',
+  'state.resync',
+]);
 
 /** Close codes (see header). */
 export const CLOSE = Object.freeze({ REPLACED: 4001, HELLO_TIMEOUT: 4002, POLICY: 1008, SHUTDOWN: 1001 });
@@ -157,7 +169,11 @@ export class SessionRegistry {
   /**
    * @param {{ reconnectWindowMs?: number, maxSessions?: number, now?: () => number }} [opts]
    */
-  constructor({ reconnectWindowMs = NET_DEFAULTS.reconnectWindowMs, maxSessions = NET_DEFAULTS.maxSessions, now = Date.now } = {}) {
+  constructor({
+    reconnectWindowMs = NET_DEFAULTS.reconnectWindowMs,
+    maxSessions = NET_DEFAULTS.maxSessions,
+    now = Date.now,
+  } = {}) {
     this.reconnectWindowMs = reconnectWindowMs;
     this.maxSessions = maxSessions;
     this.now = now;
@@ -165,7 +181,9 @@ export class SessionRegistry {
     /** @type {Map<string, Session>} */ this.byTokenMap = new Map();
   }
 
-  get size() { return this.byPlayerId.size; }
+  get size() {
+    return this.byPlayerId.size;
+  }
 
   /**
    * Create a new session with a fresh playerId and token. Evicts the oldest idle (disconnected, roomless)
@@ -176,9 +194,11 @@ export class SessionRegistry {
   create(name) {
     if (this.byPlayerId.size >= this.maxSessions && !this.evictOne()) return null;
     let playerId;
-    do playerId = 'p_' + randomBytes(5).toString('hex'); while (this.byPlayerId.has(playerId));
+    do playerId = 'p_' + randomBytes(5).toString('hex');
+    while (this.byPlayerId.has(playerId));
     let token;
-    do token = newToken(); while (this.byTokenMap.has(token));
+    do token = newToken();
+    while (this.byTokenMap.has(token));
     const s = new Session({ playerId, token, name, now: this.now() });
     this.byPlayerId.set(playerId, s);
     this.byTokenMap.set(token, s);
@@ -195,7 +215,9 @@ export class SessionRegistry {
   }
 
   /** @param {string} playerId @returns {Session | null} */
-  byId(playerId) { return this.byPlayerId.get(playerId) || null; }
+  byId(playerId) {
+    return this.byPlayerId.get(playerId) || null;
+  }
 
   /** @param {Session} s */
   remove(s) {
@@ -233,13 +255,18 @@ export class SessionRegistry {
   /** Evict the oldest disconnected session that is not in a room. @returns {boolean} */
   evictOne() {
     for (const s of this.byPlayerId.values()) {
-      if (!s.connected && !s.roomCode) { this.remove(s); return true; }
+      if (!s.connected && !s.roomCode) {
+        this.remove(s);
+        return true;
+      }
     }
     return false;
   }
 
   /** @returns {IterableIterator<Session>} */
-  all() { return this.byPlayerId.values(); }
+  all() {
+    return this.byPlayerId.values();
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -261,7 +288,10 @@ export class TokenBucket {
     const dt = Math.max(0, now - this.at);
     this.at = now;
     this.tokens = Math.min(this.burst, this.tokens + dt * this.rate);
-    if (this.tokens >= 1) { this.tokens -= 1; return true; }
+    if (this.tokens >= 1) {
+      this.tokens -= 1;
+      return true;
+    }
     return false;
   }
 }
@@ -284,7 +314,9 @@ export function encode(msg) {
   }
 }
 
-const onSendDone = (err) => { void err; }; // errors surface through the socket's 'error'/'close' events
+const onSendDone = (err) => {
+  void err;
+}; // errors surface through the socket's 'error'/'close' events
 
 /**
  * Send an already-encoded frame. Skips when the socket is not OPEN, when `droppable` and the socket is
@@ -298,7 +330,10 @@ export function sendRaw(ws, data, { droppable = false } = {}) {
   if (!ws || ws.readyState !== WS_OPEN || typeof data !== 'string') return false;
   try {
     const queued = ws.bufferedAmount;
-    if (queued > NET_DEFAULTS.hardBufferBytes) { ws.terminate(); return false; }
+    if (queued > NET_DEFAULTS.hardBufferBytes) {
+      ws.terminate();
+      return false;
+    }
     if (droppable && queued > NET_DEFAULTS.snapDropBytes) return false;
     ws.send(data, onSendDone);
     return true;
@@ -361,7 +396,11 @@ export const isErrCode = (code) => typeof code === 'string' && Object.hasOwn(ERR
  */
 export function errorMsg(code, rid, detail) {
   const known = isErrCode(code);
-  const m = { t: 'error', code: known ? code : ERR.INTERNAL, msg: known ? ERR_TEXT[code] || ERR_TEXT.INTERNAL : ERR_TEXT.INTERNAL };
+  const m = {
+    t: 'error',
+    code: known ? code : ERR.INTERNAL,
+    msg: known ? ERR_TEXT[code] || ERR_TEXT.INTERNAL : ERR_TEXT.INTERNAL,
+  };
   if (validRid(rid)) m.rid = rid;
   if (detail) m.detail = String(detail).slice(0, 120);
   return m;
@@ -372,9 +411,20 @@ export function errorMsg(code, rid, detail) {
 // ---------------------------------------------------------------------------------------------------
 
 // Control chars, zero-width & bidi controls, BOM.
-const STRIP_RANGES = [[0x00, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff]];
+const STRIP_RANGES = [
+  [0x00, 0x1f],
+  [0x7f, 0x9f],
+  [0xad, 0xad],
+  [0x200b, 0x200f],
+  [0x2028, 0x202e],
+  [0x2060, 0x206f],
+  [0xfeff, 0xfeff],
+];
 const hexEscape = (n) => '\\u' + n.toString(16).padStart(4, '0');
-const STRIP_RE = new RegExp('[' + STRIP_RANGES.map(([a, b]) => (a === b ? hexEscape(a) : `${hexEscape(a)}-${hexEscape(b)}`)).join('') + ']', 'g');
+const STRIP_RE = new RegExp(
+  '[' + STRIP_RANGES.map(([a, b]) => (a === b ? hexEscape(a) : `${hexEscape(a)}-${hexEscape(b)}`)).join('') + ']',
+  'g',
+);
 const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 /**
@@ -385,7 +435,13 @@ const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff
  */
 export function sanitizeName(raw) {
   if (typeof raw !== 'string') return null;
-  let s = raw.normalize('NFC').replace(LONE_SURROGATE_RE, '').replace(/\s+/g, ' ').replace(STRIP_RE, '').replace(/ {2,}/g, ' ').trim();
+  let s = raw
+    .normalize('NFC')
+    .replace(LONE_SURROGATE_RE, '')
+    .replace(/\s+/g, ' ')
+    .replace(STRIP_RE, '')
+    .replace(/ {2,}/g, ' ')
+    .trim();
   s = [...s].slice(0, NAME_MAX_LEN).join('').trim();
   return s.length > 0 ? s : null;
 }
@@ -410,7 +466,8 @@ export function normalizeIp(raw) {
   if (mapped) s = mapped[1];
   if (isIP(s) === 6) {
     const g = ipv6Groups(s);
-    if (g && g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) s = `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
+    if (g && g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff)
+      s = `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
   }
   return isIP(s) ? s : '';
 }
@@ -439,8 +496,15 @@ function ipv6Groups(ip) {
 export function isLocalIp(ip) {
   if (isIP(ip) === 4) {
     const [a, b] = ip.split('.').map(Number);
-    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
-      || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127) || a === 0;
+    return (
+      a === 127 ||
+      a === 10 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254) ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      a === 0
+    );
   }
   if (isIP(ip) === 6) {
     const g = ipv6Groups(ip);
@@ -459,7 +523,12 @@ export function isLocalIp(ip) {
 export function limitKeyOf(ip) {
   if (isIP(ip) !== 6) return ip;
   const g = ipv6Groups(ip);
-  return g ? `${g.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64` : ip;
+  return g
+    ? `${g
+        .slice(0, 4)
+        .map((x) => x.toString(16))
+        .join(':')}::/64`
+    : ip;
 }
 
 /** The client address a trusted local proxy forwards (null when it sent none). */
@@ -526,7 +595,11 @@ class Connection {
   /** Server-initiated close (never throws). Later frames from this socket are ignored. */
   close(code, reason) {
     this.closing = true;
-    try { this.ws.close(code, reason); } catch { /* ignore */ }
+    try {
+      this.ws.close(code, reason);
+    } catch {
+      /* ignore */
+    }
   }
 }
 
@@ -563,7 +636,9 @@ export class Network {
   }
 
   /** Number of open sockets. */
-  get connectionCount() { return this.conns.size; }
+  get connectionCount() {
+    return this.conns.size;
+  }
 
   /** Number of authenticated sessions bound to a live socket (what the online cap counts). */
   get onlineCount() {
@@ -594,20 +669,44 @@ export class Network {
    * @param {import('node:http').IncomingMessage} [req]
    */
   handleConnection(ws, req) {
-    if (this.closed) { try { ws.close(CLOSE.SHUTDOWN, 'server shutdown'); } catch { /* ignore */ } return; }
+    if (this.closed) {
+      try {
+        ws.close(CLOSE.SHUTDOWN, 'server shutdown');
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
     const conn = new Connection(ws, clientAddress(req, this.opts.trustProxy), this.now(), this.opts);
     this.conns.set(ws, conn);
     if (conn.key) this.connsPerKey.set(conn.key, (this.connsPerKey.get(conn.key) || 0) + 1);
     ws.on('message', (data, isBinary) => {
-      try { this.onFrame(conn, data, isBinary); } catch (e) { this.log.error('[net] frame handler crashed', e); }
+      try {
+        this.onFrame(conn, data, isBinary);
+      } catch (e) {
+        this.log.error('[net] frame handler crashed', e);
+      }
     });
-    ws.on('pong', () => { conn.alive = true; if (conn.session && conn.session.ws === ws) conn.session.lastSeen = this.now(); });
-    ws.on('error', (e) => { this.log.debug?.('[net] socket error', e?.code || e?.message); });
-    ws.on('close', () => { try { this.onClose(conn); } catch (e) { this.log.error('[net] close handler crashed', e); } });
+    ws.on('pong', () => {
+      conn.alive = true;
+      if (conn.session && conn.session.ws === ws) conn.session.lastSeen = this.now();
+    });
+    ws.on('error', (e) => {
+      this.log.debug?.('[net] socket error', e?.code || e?.message);
+    });
+    ws.on('close', () => {
+      try {
+        this.onClose(conn);
+      } catch (e) {
+        this.log.error('[net] close handler crashed', e);
+      }
+    });
   }
 
   /** @param {Connection} conn @param {object} msg */
-  reply(conn, msg) { return send(conn.ws, msg); }
+  reply(conn, msg) {
+    return send(conn.ws, msg);
+  }
 
   /** @param {Connection} conn */
   onFrame(conn, data, isBinary) {
@@ -619,7 +718,10 @@ export class Network {
     if (conn.session && conn.session.ws === conn.ws) conn.session.lastSeen = now;
 
     if (!conn.bucket.take(now)) {
-      if (now - conn.dropWindowAt >= 1000) { conn.dropWindowAt = now; conn.drops = 0; }
+      if (now - conn.dropWindowAt >= 1000) {
+        conn.dropWindowAt = now;
+        conn.drops = 0;
+      }
       if (++conn.drops > this.opts.abuseDropsPerSec) {
         this.log.warn(`[net] closing flooding socket ${conn.ip}`);
         conn.close(CLOSE.POLICY, 'rate limit');
@@ -629,18 +731,35 @@ export class Network {
       return;
     }
 
-    if (isBinary) { this.reply(conn, errorMsg(ERR.BAD_MSG, undefined, 'binary frame')); return; }
+    if (isBinary) {
+      this.reply(conn, errorMsg(ERR.BAD_MSG, undefined, 'binary frame'));
+      return;
+    }
     let msg;
-    try { msg = JSON.parse(data.toString('utf8')); } catch { this.reply(conn, errorMsg(ERR.BAD_MSG, undefined, 'invalid json')); return; }
+    try {
+      msg = JSON.parse(data.toString('utf8'));
+    } catch {
+      this.reply(conn, errorMsg(ERR.BAD_MSG, undefined, 'invalid json'));
+      return;
+    }
     const rid = msg && typeof msg === 'object' ? msg.rid : undefined;
     // Own-property check first: validateC2S alone would accept inherited keys like "constructor".
-    if (!msg || typeof msg !== 'object' || Array.isArray(msg) || typeof msg.t !== 'string' || !Object.hasOwn(C2S, msg.t)) {
+    if (
+      !msg ||
+      typeof msg !== 'object' ||
+      Array.isArray(msg) ||
+      typeof msg.t !== 'string' ||
+      !Object.hasOwn(C2S, msg.t)
+    ) {
       const t = msg && typeof msg === 'object' ? String(msg.t).slice(0, 32) : typeof msg;
       this.reply(conn, errorMsg(ERR.BAD_MSG, rid, `unknown type ${t}`));
       return;
     }
     const reason = validateC2S(msg);
-    if (reason) { this.reply(conn, errorMsg(ERR.BAD_MSG, rid, reason)); return; }
+    if (reason) {
+      this.reply(conn, errorMsg(ERR.BAD_MSG, rid, reason));
+      return;
+    }
 
     if (msg.t === 'ping') {
       const pong = { t: 'pong', c: msg.c, s: now };
@@ -648,9 +767,18 @@ export class Network {
       this.reply(conn, pong);
       return;
     }
-    if (msg.t === 'hello') { this.onHelloMsg(conn, msg, now); return; }
-    if (!conn.session) { this.reply(conn, errorMsg(ERR.BAD_MSG, rid, 'hello required')); return; }
-    if (HEAVY_TYPES.has(msg.t) && !conn.heavy.take(now)) { this.reply(conn, errorMsg(ERR.RATE, rid, `${msg.t} too often`)); return; }
+    if (msg.t === 'hello') {
+      this.onHelloMsg(conn, msg, now);
+      return;
+    }
+    if (!conn.session) {
+      this.reply(conn, errorMsg(ERR.BAD_MSG, rid, 'hello required'));
+      return;
+    }
+    if (HEAVY_TYPES.has(msg.t) && !conn.heavy.take(now)) {
+      this.reply(conn, errorMsg(ERR.RATE, rid, `${msg.t} too often`));
+      return;
+    }
 
     // A client that missed a delta asks for a full frame (shared/stateDelta.js StateReceiver). Dropping the baseline is
     // the point: the next frame of every state channel is then a full one, which is what restores the client. The state
@@ -666,7 +794,8 @@ export class Network {
     try {
       // client-side combat reports (b.progress / b.result, DESIGN §14) belong to the running match like 'g.*' intents:
       // handed to the lobby's match router when the handler has one (server/lobby.js routeGame)
-      if (msg.t.startsWith('b.') && typeof this.handler.routeGame === 'function') res = this.handler.routeGame(conn.session, msg);
+      if (msg.t.startsWith('b.') && typeof this.handler.routeGame === 'function')
+        res = this.handler.routeGame(conn.session, msg);
       else res = this.handler.onMessage(conn.session, msg);
     } catch (e) {
       this.log.error(`[net] handler crashed on ${msg.t}`, e);
@@ -676,10 +805,13 @@ export class Network {
       // an answer that has to wait (DESIGN §32.6: a room whose match runs in a match host worker answers once the worker
       // has — server/lobby.js keeps each such room's messages in order): sent when it settles; a rejection is INTERNAL.
       // A vanilla room never answers this way, so its replies go out exactly as before
-      Promise.resolve(res).then((r) => this.answer(conn, msg, rid, r), (e) => {
-        this.log.error(`[net] handler failed on ${msg.t}`, e);
-        this.answer(conn, msg, rid, { error: ERR.INTERNAL });
-      });
+      Promise.resolve(res).then(
+        (r) => this.answer(conn, msg, rid, r),
+        (e) => {
+          this.log.error(`[net] handler failed on ${msg.t}`, e);
+          this.answer(conn, msg, rid, { error: ERR.INTERNAL });
+        },
+      );
       return;
     }
     this.answer(conn, msg, rid, res);
@@ -708,7 +840,10 @@ export class Network {
       return;
     }
     const name = sanitizeName(msg.name);
-    if (!name) { this.reply(conn, errorMsg(ERR.BAD_MSG, rid, 'bad field name')); return; }
+    if (!name) {
+      this.reply(conn, errorMsg(ERR.BAD_MSG, rid, 'bad field name'));
+      return;
+    }
 
     let session = conn.session;
     let resumed = false;
@@ -716,8 +851,12 @@ export class Network {
     if (!session) {
       session = msg.token ? this.registry.byToken(msg.token) : null;
       if (session) {
-        if (session.connected && session.ws && session.ws !== conn.ws
-          && (msg.noReplace || (Number.isFinite(msg.claimAt) && session.claimAt != null && msg.claimAt > session.claimAt))) {
+        if (
+          session.connected &&
+          session.ws &&
+          session.ws !== conn.ws &&
+          (msg.noReplace || (Number.isFinite(msg.claimAt) && session.claimAt != null && msg.claimAt > session.claimAt))
+        ) {
           this.reply(conn, errorMsg(ERR.SESSION_IN_USE, rid));
           return;
         }
@@ -732,11 +871,18 @@ export class Network {
         // what the player sees as 服务器已满 (ERR.SERVER_FULL).
         if (this.opts.maxOnline > 0 && this.onlineCount >= this.opts.maxOnline) {
           this.reply(conn, errorMsg(ERR.SERVER_FULL, rid, 'server full (online cap)'));
-          try { conn.ws.close(CLOSE.POLICY, 'server full'); } catch { /* ignore */ }
+          try {
+            conn.ws.close(CLOSE.POLICY, 'server full');
+          } catch {
+            /* ignore */
+          }
           return;
         }
         session = this.registry.create(name);
-        if (!session) { this.reply(conn, errorMsg(ERR.INTERNAL, rid, 'server full')); return; }
+        if (!session) {
+          this.reply(conn, errorMsg(ERR.INTERNAL, rid, 'server full'));
+          return;
+        }
       }
       conn.session = session;
       session.ws = conn.ws;
@@ -753,9 +899,25 @@ export class Network {
     negotiateStateDelta(conn.ws, msg.delta);
 
     let extra = null;
-    try { extra = this.handler.welcomeInfo?.() ?? null; } catch (e) { this.log.error('[net] welcomeInfo crashed', e); }
-    const welcome = { ...(extra && typeof extra === 'object' ? extra : null), t: 'welcome', playerId: session.playerId, token: session.token, name: session.name, serverNow: now, version: PROTOCOL_VERSION, resumed };
-    if (session.aiTakeoverFrom) { welcome.takeoverFrom = session.aiTakeoverFrom; session.aiTakeoverFrom = null; }
+    try {
+      extra = this.handler.welcomeInfo?.() ?? null;
+    } catch (e) {
+      this.log.error('[net] welcomeInfo crashed', e);
+    }
+    const welcome = {
+      ...(extra && typeof extra === 'object' ? extra : null),
+      t: 'welcome',
+      playerId: session.playerId,
+      token: session.token,
+      name: session.name,
+      serverNow: now,
+      version: PROTOCOL_VERSION,
+      resumed,
+    };
+    if (session.aiTakeoverFrom) {
+      welcome.takeoverFrom = session.aiTakeoverFrom;
+      session.aiTakeoverFrom = null;
+    }
     if (validRid(rid)) welcome.rid = rid;
     this.reply(conn, welcome);
     try {
@@ -772,7 +934,11 @@ export class Network {
       old.session = null;
       old.close(CLOSE.REPLACED, 'session replaced');
     } else {
-      try { oldWs.close(CLOSE.REPLACED, 'session replaced'); } catch { /* ignore */ }
+      try {
+        oldWs.close(CLOSE.REPLACED, 'session replaced');
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -790,7 +956,11 @@ export class Network {
     s.connected = false;
     s.disconnectedAt = this.now();
     if (this.closed) return;
-    try { this.handler.onDisconnect?.(s); } catch (e) { this.log.error('[net] onDisconnect crashed', e); }
+    try {
+      this.handler.onDisconnect?.(s);
+    } catch (e) {
+      this.log.error('[net] onDisconnect crashed', e);
+    }
   }
 
   /** Ping every socket; terminate the ones that did not answer since the previous heartbeat. */
@@ -802,7 +972,9 @@ export class Network {
     this._heartbeatPending = true;
     this._heartbeatPass()
       .catch((e) => this.log.debug?.('[net] heartbeat error', e?.message))
-      .finally(() => { this._heartbeatPending = false; });
+      .finally(() => {
+        this._heartbeatPending = false;
+      });
   }
 
   /**
@@ -837,7 +1009,10 @@ export class Network {
         conn.close(CLOSE.HELLO_TIMEOUT, 'hello timeout');
         return;
       }
-      if (!conn.alive) { conn.ws.terminate(); return; }
+      if (!conn.alive) {
+        conn.ws.terminate();
+        return;
+      }
       conn.alive = false;
       conn.ws.ping();
     } catch (e) {
@@ -848,9 +1023,18 @@ export class Network {
   /** Purge expired sessions and tell the handler. */
   sweep() {
     let expired;
-    try { expired = this.registry.sweep(this.now()); } catch (e) { this.log.error('[net] sweep crashed', e); return; }
+    try {
+      expired = this.registry.sweep(this.now());
+    } catch (e) {
+      this.log.error('[net] sweep crashed', e);
+      return;
+    }
     for (const s of expired) {
-      try { this.handler.onExpire?.(s); } catch (e) { this.log.error('[net] onExpire crashed', e); }
+      try {
+        this.handler.onExpire?.(s);
+      } catch (e) {
+        this.log.error('[net] onExpire crashed', e);
+      }
     }
   }
 
@@ -865,7 +1049,13 @@ export class Network {
     clearInterval(this.sweepTimer);
     for (const conn of this.conns.values()) {
       conn.close(code, reason);
-      const t = setTimeout(() => { try { conn.ws.terminate(); } catch { /* ignore */ } }, 1000);
+      const t = setTimeout(() => {
+        try {
+          conn.ws.terminate();
+        } catch {
+          /* ignore */
+        }
+      }, 1000);
       t.unref?.();
     }
   }

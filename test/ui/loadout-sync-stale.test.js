@@ -14,32 +14,65 @@ const CHAR = CHESS[INSIDE].charId;
 const ENTRIES = { [INSIDE]: { skill: 0 } };
 const OPS = { [CHAR]: { potential: 1 } };
 const IDS = cultivationCharIds(CHESS, BACKUPS);
-const ticks = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+const ticks = async () => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
 function deferred() {
   let resolve, reject;
-  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 function waitingData() {
-  const started = deferred(), result = deferred();
-  return { started: started.promise, ...result, ready() { started.resolve(); return result.promise; } };
+  const started = deferred(),
+    result = deferred();
+  return {
+    started: started.promise,
+    ...result,
+    ready() {
+      started.resolve();
+      return result.promise;
+    },
+  };
 }
 function harness({ chess = async () => CHESS, backups = async () => BACKUPS } = {}) {
-  const listeners = new Map(), pending = new Map();
-  let time = 0, timerId = 0;
+  const listeners = new Map(),
+    pending = new Map();
+  let time = 0,
+    timerId = 0;
   const timers = {
-    setTimeout(fn, ms) { const id = ++timerId; pending.set(id, { fn, at: time + ms }); return id; },
-    clearTimeout(id) { pending.delete(id); },
+    setTimeout(fn, ms) {
+      const id = ++timerId;
+      pending.set(id, { fn, at: time + ms });
+      return id;
+    },
+    clearTimeout(id) {
+      pending.delete(id);
+    },
     async advance(ms) {
       time += ms;
-      for (const [id, task] of [...pending]) if (task.at <= time) { pending.delete(id); task.fn(); await ticks(); }
+      for (const [id, task] of [...pending])
+        if (task.at <= time) {
+          pending.delete(id);
+          task.fn();
+          await ticks();
+        }
       await ticks();
     },
   };
   const net = {
-    status: 'online', sent: [], failures: [],
-    on(name, fn) { listeners.set(name, fn); return () => listeners.delete(name); },
-    emit(name, msg = {}) { listeners.get(name)?.(msg); },
+    status: 'online',
+    sent: [],
+    failures: [],
+    on(name, fn) {
+      listeners.set(name, fn);
+      return () => listeners.delete(name);
+    },
+    emit(name, msg = {}) {
+      listeners.get(name)?.(msg);
+    },
     async request(t, fields) {
       net.sent.push({ t, ...fields });
       const code = net.failures.shift();
@@ -48,14 +81,22 @@ function harness({ chess = async () => CHESS, backups = async () => BACKUPS } = 
     },
   };
   const target = createStore({ entries: ENTRIES, ops: OPS, open: true, sync: 'idle' });
-  const sync = installLoadoutSync({ net, timers, target, getChessReady: chess, getBackupsReady: backups,
-    lookupChess: (id) => CHESS[id], operatorIds: () => IDS });
+  const sync = installLoadoutSync({
+    net,
+    timers,
+    target,
+    getChessReady: chess,
+    getBackupsReady: backups,
+    lookupChess: (id) => CHESS[id],
+    operatorIds: () => IDS,
+  });
   return { net, timers, target, ...sync };
 }
 const empty = { t: 'room.loadout', entries: {}, ops: {} };
 
 test('sync: a reset supersedes the old loadout awaiting backups, even after the reset was accepted', async (t) => {
-  const wait = waitingData(), h = harness({ backups: wait.ready });
+  const wait = waitingData(),
+    h = harness({ backups: wait.ready });
   t.after(h.dispose);
   const old = h.flush();
   await wait.started;
@@ -74,8 +115,9 @@ test('sync: a reset supersedes the old loadout awaiting backups, even after the 
 });
 
 test('sync: a later nonempty edit wins while the old backups preparation is waiting', async (t) => {
-  const wait = waitingData(); let calls = 0;
-  const h = harness({ backups: () => ++calls === 1 ? wait.ready() : Promise.resolve(BACKUPS) });
+  const wait = waitingData();
+  let calls = 0;
+  const h = harness({ backups: () => (++calls === 1 ? wait.ready() : Promise.resolve(BACKUPS)) });
   t.after(h.dispose);
   const old = h.flush();
   await wait.started;
@@ -83,12 +125,15 @@ test('sync: a later nonempty edit wins while the old backups preparation is wait
   await h.flush();
   wait.resolve(BACKUPS);
   await old;
-  assert.deepEqual(h.net.sent, [{ t: 'room.loadout', entries: { [INSIDE]: { skill: 0, module: 'none' } }, ops: { [CHAR]: { potential: 2 } } }]);
+  assert.deepEqual(h.net.sent, [
+    { t: 'room.loadout', entries: { [INSIDE]: { skill: 0, module: 'none' } }, ops: { [CHAR]: { potential: 2 } } },
+  ]);
   assert.equal(h.target.get().sync, 'synced');
 });
 
 test('sync: an edit invalidates preparation before its debounce runs', async (t) => {
-  const wait = waitingData(), h = harness({ backups: wait.ready });
+  const wait = waitingData(),
+    h = harness({ backups: wait.ready });
   t.after(h.dispose);
   const old = h.flush();
   await wait.started;
@@ -102,23 +147,27 @@ test('sync: an edit invalidates preparation before its debounce runs', async (t)
   assert.equal(h.target.get().sync, 'synced');
 });
 
-for (const failure of ['missing', 'rejected']) test(`sync: obsolete ${failure} data does not replace the accepted reset status`, async (t) => {
-  const wait = waitingData(), h = harness({ backups: wait.ready });
-  t.after(h.dispose);
-  t.mock.method(console, 'warn', () => {});
-  const old = h.flush();
-  await wait.started;
-  h.target.set({ entries: {}, ops: {} });
-  await h.flush();
-  if (failure === 'missing') wait.resolve(null); else wait.reject(new Error('download failed'));
-  await old;
-  assert.deepEqual(h.net.sent, [empty]);
-  assert.equal(h.target.get().sync, 'synced');
-});
+for (const failure of ['missing', 'rejected'])
+  test(`sync: obsolete ${failure} data does not replace the accepted reset status`, async (t) => {
+    const wait = waitingData(),
+      h = harness({ backups: wait.ready });
+    t.after(h.dispose);
+    t.mock.method(console, 'warn', () => {});
+    const old = h.flush();
+    await wait.started;
+    h.target.set({ entries: {}, ops: {} });
+    await h.flush();
+    if (failure === 'missing') wait.resolve(null);
+    else wait.reject(new Error('download failed'));
+    await old;
+    assert.deepEqual(h.net.sent, [empty]);
+    assert.equal(h.target.get().sync, 'synced');
+  });
 
 test('sync: welcome invalidates preparation from the earlier session', async (t) => {
-  const wait = waitingData(); let calls = 0;
-  const h = harness({ backups: () => ++calls === 1 ? wait.ready() : Promise.resolve(BACKUPS) });
+  const wait = waitingData();
+  let calls = 0;
+  const h = harness({ backups: () => (++calls === 1 ? wait.ready() : Promise.resolve(BACKUPS)) });
   t.after(h.dispose);
   const old = h.flush();
   await wait.started;
@@ -132,7 +181,8 @@ test('sync: welcome invalidates preparation from the earlier session', async (t)
 });
 
 test('sync: an obsolete result does not swallow the newest reset RATE retry', async (t) => {
-  const wait = waitingData(), h = harness({ backups: wait.ready });
+  const wait = waitingData(),
+    h = harness({ backups: wait.ready });
   t.after(h.dispose);
   const old = h.flush();
   await wait.started;
@@ -150,7 +200,7 @@ test('sync: an obsolete result does not swallow the newest reset RATE retry', as
 
 test('sync: a current missing-data preparation remains an error and can be retried', async (t) => {
   let missing = true;
-  const h = harness({ backups: async () => missing ? null : BACKUPS });
+  const h = harness({ backups: async () => (missing ? null : BACKUPS) });
   t.after(h.dispose);
   await h.flush();
   assert.deepEqual(h.net.sent, []);
@@ -162,7 +212,8 @@ test('sync: a current missing-data preparation remains an error and can be retri
 });
 
 test('sync: unrelated screen state changes do not cancel a current preparation', async (t) => {
-  const wait = waitingData(), h = harness({ backups: wait.ready });
+  const wait = waitingData(),
+    h = harness({ backups: wait.ready });
   t.after(h.dispose);
   const current = h.flush();
   await wait.started;

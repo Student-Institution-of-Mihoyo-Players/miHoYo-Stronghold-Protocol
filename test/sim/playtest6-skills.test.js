@@ -26,10 +26,14 @@ import { statusIconKey } from '../../public/js/render/style.js';
 const ds = getDefaultSource();
 const raw = (id) => ds.rawChess(id);
 const skillOf = (id, skillId) => raw(id).skills.find((s) => s.skillId === skillId);
-const approx = (a, b, msg = '', eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
+const approx = (a, b, msg = '', eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e7, speed: 0, ...o });
 const noGarrison = (...ids) => Object.fromEntries(ids.map((id) => [id, { ...raw(id), garrisonIds: [] }]));
-const done = (h) => { checkInvariants(h.b); assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0])); };
+const done = (h) => {
+  checkInvariants(h.b);
+  assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
+};
 const HOOKS = ['damaged', 'heal', 'skillStart', 'skillEnd', 'attack', 'statusApplied'];
 const run = (o) => makeBattle({ seed: 3, autoFinish: false, timeLimit: 300, hooks: HOOKS, captureNoisy: true, ...o });
 const starts = (h, u) => h.hooksOf('skillStart').filter((c) => c.unit === u);
@@ -42,7 +46,10 @@ test('#15 德克萨斯 S2 剑雨 (skill range 13 tiles, attack range 2): an enem
   const id = 'chess_char_1_08_a';
   const stealthy = dummy('enemy_sneak');
   for (const sneak of [false, true]) {
-    const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d'), enemy_sneak: stealthy }, chess: noGarrison(id) }, units: [{ chessId: id, row: 10, col: 4 }] });
+    const h = run({
+      defs: { enemies: { enemy_d: dummy('enemy_d'), enemy_sneak: stealthy }, chess: noGarrison(id) },
+      units: [{ chessId: id, row: 10, col: 4 }],
+    });
     const u = h.unit(id);
     assert.equal(u.skill.id, 'skchr_texas_2');
     assert.equal(u.skill.rule, 'SKILL_RANGE');
@@ -68,19 +75,29 @@ test('#15 audit: every MANUAL chess skill with its own 技能范围 casts with a
   for (const id of pool) {
     for (const s of raw(id).skills || []) {
       if (s.trigger?.rule !== 'SKILL_RANGE') continue;
-      const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(id) }, units: [{ chessId: id, row: 10, col: 5, skillIndex: s.index }] });
+      const h = run({
+        defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(id) },
+        units: [{ chessId: id, row: 10, col: 5, skillIndex: s.index }],
+      });
       const u = h.unit(id);
       assert.equal(u.skill.id, s.skillId);
       assert.equal(u.skill.rule, 'SKILL_RANGE', `${id} ${s.skillId}`);
       h.step();
-      const skill = absoluteRangeKeys(s.rangeGrid, 10, 5, u.dir, 0).filter((k) => { const r = Math.floor(k / COLS), c = k % COLS; return r >= 9 && r <= 12 && c >= 2 && c <= 10 && k !== 10 * COLS + 5; });
+      const skill = absoluteRangeKeys(s.rangeGrid, 10, 5, u.dir, 0).filter((k) => {
+        const r = Math.floor(k / COLS),
+          c = k % COLS;
+        return r >= 9 && r <= 12 && c >= 2 && c <= 10 && k !== 10 * COLS + 5;
+      });
       const outside = skill.filter((k) => !u.rangeKeySet.has(k));
       const k = (outside.length ? outside : skill)[0];
       assert.ok(k != null, `${id} ${s.skillId}: a field tile in the skill range`);
       fill(u);
       h.spawn('enemy_d', { pos: [Math.floor(k / COLS), k % COLS] });
       h.run(0.5);
-      assert.ok(u.skill.activations >= 1, `${id} ${s.skillId} (${s.name}): cast by an enemy on its skill range${outside.length ? ' outside the attack range' : ''}`);
+      assert.ok(
+        u.skill.activations >= 1,
+        `${id} ${s.skillId} (${s.name}): cast by an enemy on its skill range${outside.length ? ' outside the attack range' : ''}`,
+      );
       done(h);
       n++;
     }
@@ -90,25 +107,43 @@ test('#15 audit: every MANUAL chess skill with its own 技能范围 casts with a
 
 test('#15 an attack-range change ("攻击范围扩大") is officially the basic strategy; by the owner\'s rule of 2026-10-05 银灰 S3 (3-7 strictly containing his 3-12) casts on an enemy inside the expanded range (ACTIVE_RANGE)', () => {
   const id = 'chess_char_4_22_a';
-  const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(id) }, units: [{ chessId: id, row: 10, col: 3 }] });
+  const h = run({
+    defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(id) },
+    units: [{ chessId: id, row: 10, col: 3 }],
+  });
   const u = h.unit(id);
   assert.equal(u.skill.id, 'skchr_svrash_3');
   assert.equal(u.skill.rule, 'ACTIVE_RANGE');
-  assert.equal(skillOf(id, 'skchr_svrash_3').trigger.rawRule, 'DEFAULT', 'the official strategy: the basic one (PRTS "非攻击距离增加")');
+  assert.equal(
+    skillOf(id, 'skchr_svrash_3').trigger.rawRule,
+    'DEFAULT',
+    'the official strategy: the basic one (PRTS "非攻击距离增加")',
+  );
   h.step();
   fill(u);
   // a field tile of the expanded range outside his own (his row has none: 3-7 and 3-12 share it)
-  const far = absoluteRangeKeys(u.def.skill.rangeGrid, 10, 3, u.dir, 0).find((k) => !u.rangeKeySet.has(k) && Math.floor(k / COLS) >= 9 && Math.floor(k / COLS) <= 12);
+  const far = absoluteRangeKeys(u.def.skill.rangeGrid, 10, 3, u.dir, 0).find(
+    (k) => !u.rangeKeySet.has(k) && Math.floor(k / COLS) >= 9 && Math.floor(k / COLS) <= 12,
+  );
   assert.ok(far != null);
   h.spawn('enemy_d', { pos: [Math.floor(far / COLS), far % COLS] });
-  assert.ok(h.runUntil(() => u.skill.activations === 1, 3), 'an enemy only in the expanded range: cast, no attack needed');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 1, 3),
+    'an enemy only in the expanded range: cast, no attack needed',
+  );
   assert.equal(starts(h, u)[0].reason, 'ACTIVE_RANGE');
   done(h);
 });
 
 test('#15 重装 "不受技能范围影响，受到伤害时释放技能": 折桠 S2 ignores enemies in its skill range until she is hit', () => {
   const id = 'chess_char_2_17_a';
-  const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d'), enemy_hit: dummy('enemy_hit', { atk: 200, bat: 1 }) }, chess: noGarrison(id) }, units: [{ chessId: id, row: 10, col: 4 }] });
+  const h = run({
+    defs: {
+      enemies: { enemy_d: dummy('enemy_d'), enemy_hit: dummy('enemy_hit', { atk: 200, bat: 1 }) },
+      chess: noGarrison(id),
+    },
+    units: [{ chessId: id, row: 10, col: 4 }],
+  });
   const u = h.unit(id);
   assert.equal(u.skill.id, 'skchr_branch_2');
   assert.equal(u.skill.rule, 'TAKE_DAMAGE');
@@ -119,7 +154,10 @@ test('#15 重装 "不受技能范围影响，受到伤害时释放技能": 折�
   h.run(2);
   assert.equal(u.skill.activations, 0, 'enemies in the skill range, but she is not hit');
   h.spawn('enemy_hit', { pos: [10, 4] });
-  assert.ok(h.runUntil(() => u.skill.activations === 1, 3), 'the first hit casts it');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 1, 3),
+    'the first hit casts it',
+  );
   assert.equal(starts(h, u)[0].reason, 'TAKE_DAMAGE');
   done(h);
 });
@@ -127,7 +165,11 @@ test('#15 重装 "不受技能范围影响，受到伤害时释放技能": 折�
 test('#15 the automatic operations cool down 3 s: 锏 S2 (2 charges, skill range) spends its charges 3 s apart', () => {
   const id = 'chess_char_6_19_b';
   const s = skillOf(id, 'skchr_blkkgt_2');
-  const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(id) }, units: [{ chessId: id, row: 10, col: 4, skillIndex: s.index }], enemies: [{ key: 'enemy_d', pos: [10, 5] }] });
+  const h = run({
+    defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(id) },
+    units: [{ chessId: id, row: 10, col: 4, skillIndex: s.index }],
+    enemies: [{ key: 'enemy_d', pos: [10, 5] }],
+  });
   const u = h.unit(id);
   assert.equal(u.skill.maxCharges, 2);
   h.step();
@@ -142,12 +184,26 @@ test('#15 the automatic operations cool down 3 s: 锏 S2 (2 charges, skill range
 });
 
 test('#15 "作战开始时部署的单位将进入冷却": a MANUAL skill ready at the battle start waits 3 s after the initial deployment (the engine default); an AUTO one does not', () => {
-  const rec = (id, skillType) => chessRec({ id, profession: 'SUPPORT', subProfessionId: 'bard', stats: { atk: 0 }, skill: { skillType, spCost: 10, initSp: 10, durationType: 'NONE', duration: 5, trigger: { rule: 'SP_FULL' } } });
+  const rec = (id, skillType) =>
+    chessRec({
+      id,
+      profession: 'SUPPORT',
+      subProfessionId: 'bard',
+      stats: { atk: 0 },
+      skill: { skillType, spCost: 10, initSp: 10, durationType: 'NONE', duration: 5, trigger: { rule: 'SP_FULL' } },
+    });
   // flags.startOpCooldown undefined = the Battle default the matches use (the harness otherwise turns it off)
-  const h = run({ flags: { startOpCooldown: undefined }, defs: { chess: { t_man: rec('t_man', 'MANUAL'), t_auto: rec('t_auto', 'AUTO') } },
-    units: [{ chessId: 't_man', row: 10, col: 3 }, { chessId: 't_auto', row: 10, col: 6 }] });
+  const h = run({
+    flags: { startOpCooldown: undefined },
+    defs: { chess: { t_man: rec('t_man', 'MANUAL'), t_auto: rec('t_auto', 'AUTO') } },
+    units: [
+      { chessId: 't_man', row: 10, col: 3 },
+      { chessId: 't_auto', row: 10, col: 6 },
+    ],
+  });
   assert.equal(h.b.flags.startOpCooldown, AUTO_OP_COOLDOWN);
-  const man = h.unit('t_man'), auto = h.unit('t_auto');
+  const man = h.unit('t_man'),
+    auto = h.unit('t_auto');
   h.step();
   assert.ok(man.skill.ready && man.skill.rule === 'SP_FULL');
   assert.equal(auto.skill.activations, 1, 'AUTO: at once');
@@ -158,7 +214,10 @@ test('#15 "作战开始时部署的单位将进入冷却": a MANUAL skill ready 
 
 test('#15 GDGLOW_SKILL_2 "全场存在可选目标时释放技能": 荒芜拉普兰德 S3 casts with an enemy anywhere on the field, 纯烬艾雅法拉 S3 with an injured ally anywhere', () => {
   const w = 'chess_char_6_18_a';
-  let h = run({ defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(w) }, units: [{ chessId: w, row: 12, col: 2 }] });
+  let h = run({
+    defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: noGarrison(w) },
+    units: [{ chessId: w, row: 12, col: 2 }],
+  });
   let u = h.unit(w);
   assert.equal(u.skill.rule, 'GDGLOW_SKILL_2');
   h.step();
@@ -172,7 +231,13 @@ test('#15 GDGLOW_SKILL_2 "全场存在可选目标时释放技能": 荒芜拉普
   done(h);
   const a = 'chess_char_6_20_a';
   const mate = chessRec({ id: 't_mate', profession: 'WARRIOR', skill: null, stats: { maxHp: 10000 } });
-  h = run({ defs: { chess: { ...noGarrison(a), t_mate: mate } }, units: [{ chessId: a, row: 12, col: 2 }, { chessId: 't_mate', row: 9, col: 10 }] });
+  h = run({
+    defs: { chess: { ...noGarrison(a), t_mate: mate } },
+    units: [
+      { chessId: a, row: 12, col: 2 },
+      { chessId: 't_mate', row: 9, col: 10 },
+    ],
+  });
   u = h.unit(a);
   assert.equal(u.skill.rule, 'GDGLOW_SKILL_2');
   h.step();
@@ -191,15 +256,25 @@ test('#15 GDGLOW_SKILL_2 "全场存在可选目标时释放技能": 荒芜拉普
 test('#16 古米 备用军粮: an injured ally next to her casts it with no enemy on the field; her next attack heals that ally (normal + elite)', () => {
   for (const id of ['chess_char_1_10_a', 'chess_char_1_10_b']) {
     const mate = chessRec({ id: 't_mate', profession: 'WARRIOR', skill: null, stats: { maxHp: 10000, atk: 0 } });
-    const h = run({ defs: { chess: { ...noGarrison(id), t_mate: mate } }, units: [{ chessId: id, row: 10, col: 4 }, { chessId: 't_mate', row: 11, col: 5 }] });
-    const u = h.unit(id), m = h.unit('t_mate');
+    const h = run({
+      defs: { chess: { ...noGarrison(id), t_mate: mate } },
+      units: [
+        { chessId: id, row: 10, col: 4 },
+        { chessId: 't_mate', row: 11, col: 5 },
+      ],
+    });
+    const u = h.unit(id),
+      m = h.unit('t_mate');
     assert.equal(u.skill.id, 'skchr_sunbr_1');
     h.step();
     fill(u);
     h.run(2);
     assert.equal(u.skill.activations, 0, 'nobody injured');
     m.hp = 4000;
-    assert.ok(h.runUntil(() => h.hooksOf('heal').some((c) => c.source === u && c.target === m), 2), 'healed without any enemy (before: only once she was hit)');
+    assert.ok(
+      h.runUntil(() => h.hooksOf('heal').some((c) => c.source === u && c.target === m), 2),
+      'healed without any enemy (before: only once she was hit)',
+    );
     const heal = h.hooksOf('heal').find((c) => c.source === u && c.target === m);
     const tb = raw(id).trait.bb;
     const k = tb.hp_ratio != null && 0.4 < tb.hp_ratio ? tb.heal_scale : 1;
@@ -212,9 +287,21 @@ test('#16 古米 备用军粮: an injured ally next to her casts it with no enem
 test('#16 古米 备用军粮 with an enemy blocked: the cast turns her next attack into the heal (the enemy is not hit by it); no second charge on the same heal', () => {
   const id = 'chess_char_1_10_b';
   const mate = chessRec({ id: 't_mate', profession: 'WARRIOR', skill: null, stats: { maxHp: 10000, atk: 0 } });
-  const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: { ...noGarrison(id), t_mate: mate, t_mate2: { ...mate, chessId: 't_mate2', baseId: 't_mate2' } } },
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 't_mate', row: 11, col: 4 }, { chessId: 't_mate2', row: 9, col: 4 }], enemies: [{ key: 'enemy_d', pos: [10, 4] }] });
-  const u = h.unit(id), m = h.unit('t_mate'), m2 = h.unit('t_mate2');
+  const h = run({
+    defs: {
+      enemies: { enemy_d: dummy('enemy_d') },
+      chess: { ...noGarrison(id), t_mate: mate, t_mate2: { ...mate, chessId: 't_mate2', baseId: 't_mate2' } },
+    },
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 't_mate', row: 11, col: 4 },
+      { chessId: 't_mate2', row: 9, col: 4 },
+    ],
+    enemies: [{ key: 'enemy_d', pos: [10, 4] }],
+  });
+  const u = h.unit(id),
+    m = h.unit('t_mate'),
+    m2 = h.unit('t_mate2');
   h.step();
   assert.equal(u.skill.maxCharges, 2);
   u.atkCd = 1.5; // the heal waits for her next attack
@@ -227,7 +314,10 @@ test('#16 古米 备用军粮 with an enemy blocked: the cast turns her next att
   assert.ok(h.runUntil(() => h.hooksOf('heal').some((c) => c.source === u && c.target === m), 2));
   assert.equal(h.hooksOf('damaged').filter((c) => c.source === u).length, hits0, 'that attack was the heal, not a hit');
   m2.hp = 3000;
-  assert.ok(h.runUntil(() => h.hooksOf('heal').some((c) => c.source === u && c.target === m2), 5), 'the stored charge heals the next injured ally');
+  assert.ok(
+    h.runUntil(() => h.hooksOf('heal').some((c) => c.source === u && c.target === m2), 5),
+    'the stored charge heals the next injured ally',
+  );
   done(h);
 });
 
@@ -235,11 +325,21 @@ test('#16 塞雷娅 S1 急救 (audit): checked at her attack — an ally of her 
   // PRTS 备注 "此技能仅在周围有符合血量条件的友方单位时可触发，触发时会替换当次攻击"; text corrected to "血量小于等于一半"
   const id = 'chess_char_5_11_a';
   const s = skillOf(id, 'skchr_demkni_1');
-  const mate = chessRec({ id: 't_mate', profession: 'WARRIOR', skill: null, stats: { maxHp: 10000, atk: 0, blockCnt: 0 } });
+  const mate = chessRec({
+    id: 't_mate',
+    profession: 'WARRIOR',
+    skill: null,
+    stats: { maxHp: 10000, atk: 0, blockCnt: 0 },
+  });
   const setup = (withEnemy) => {
-    const h = run({ defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: { ...noGarrison(id), t_mate: mate } },
-      units: [{ chessId: id, row: 10, col: 4, skillIndex: s.index }, { chessId: 't_mate', row: 10, col: 5 }],
-      enemies: withEnemy ? [{ key: 'enemy_d', pos: [10, 4] }] : [] });
+    const h = run({
+      defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: { ...noGarrison(id), t_mate: mate } },
+      units: [
+        { chessId: id, row: 10, col: 4, skillIndex: s.index },
+        { chessId: 't_mate', row: 10, col: 5 },
+      ],
+      enemies: withEnemy ? [{ key: 'enemy_d', pos: [10, 4] }] : [],
+    });
     h.step();
     return [h, h.unit(id), h.unit('t_mate')];
   };
@@ -256,7 +356,10 @@ test('#16 塞雷娅 S1 急救 (audit): checked at her attack — an ally of her 
   const hits = () => h.hooksOf('damaged').filter((c) => c.source === u && c.target === e).length;
   fill(u);
   m.hp = 6000;
-  assert.ok(h.runUntil(() => hits() >= 2, 5), '60 %: she attacks the enemy she blocks');
+  assert.ok(
+    h.runUntil(() => hits() >= 2, 5),
+    '60 %: she attacks the enemy she blocks',
+  );
   assert.equal(u.skill.activations, 0, 'and casts nothing');
   // an ally at exactly half HP: her next attack is the heal (the enemy is not hit by it)
   u.atkCd = 0.5;
@@ -295,12 +398,20 @@ test('#16 塞雷娅 S1 急救 (audit): checked at her attack — an ally of her 
 
 test('#8 新约能天使 S2 开火成瘾症: the ally is the highest-仇恨值 operator of her range (taunt, then the latest deployed); both shields = 180 % of their own max HP, −initial/30 per s', () => {
   const id = 'chess_char_6_13_a';
-  const mate = (key, o = {}) => chessRec({ id: key, profession: 'SNIPER', skill: null, stats: { maxHp: 3000, atk: 0, aspd: 100, ...o } });
+  const mate = (key, o = {}) =>
+    chessRec({ id: key, profession: 'SNIPER', skill: null, stats: { maxHp: 3000, atk: 0, aspd: 100, ...o } });
   // rows deploy top first (row 11 before row 10): t_back (11,4) comes before t_front (10,5); both are in her range
   const setup = (taunt) => {
     const h = run({
-      defs: { enemies: { enemy_d: dummy('enemy_d') }, chess: { ...noGarrison(id), t_back: mate('t_back', { aspd: 150 }), t_front: mate('t_front', { maxHp: 5000 }) } },
-      units: [{ chessId: id, row: 10, col: 3 }, { chessId: 't_back', row: 11, col: 4 }, { chessId: 't_front', row: 10, col: 5 }],
+      defs: {
+        enemies: { enemy_d: dummy('enemy_d') },
+        chess: { ...noGarrison(id), t_back: mate('t_back', { aspd: 150 }), t_front: mate('t_front', { maxHp: 5000 }) },
+      },
+      units: [
+        { chessId: id, row: 10, col: 3 },
+        { chessId: 't_back', row: 11, col: 4 },
+        { chessId: 't_front', row: 10, col: 5 },
+      ],
       enemies: [{ key: 'enemy_d', pos: [10, 6] }],
     });
     const u = h.unit(id);
@@ -311,10 +422,15 @@ test('#8 新约能天使 S2 开火成瘾症: the ally is the highest-仇恨值 o
     return h;
   };
   let h = setup(false);
-  const u = h.unit(id), back = h.unit('t_back'), front = h.unit('t_front');
+  const u = h.unit(id),
+    back = h.unit('t_back'),
+    front = h.unit('t_front');
   const bb = u.def.skill.bb;
   assert.ok(front.aggroSeq > back.aggroSeq);
-  assert.ok(front.findBuff('angel2:stolen') && !back.findBuff('angel2:stolen'), 'the latest deployed (not the fastest attacker) is chosen');
+  assert.ok(
+    front.findBuff('angel2:stolen') && !back.findBuff('angel2:stolen'),
+    'the latest deployed (not the fastest attacker) is chosen',
+  );
   approx(front.s.shield, front.s.maxHp * bb.shield_max_hp_ratio, 'her shield: 180 % of HER max HP');
   approx(u.s.shield, u.s.maxHp * bb.shield_max_hp_ratio, 'his own: of his');
   assert.ok(flagsOf(front) & UF.SHIELD, 'the ally shows the shield (b.snap flag: the HP-bar shield line)');
@@ -335,10 +451,19 @@ test('#8 新约能天使 S2 开火成瘾症: the ally is the highest-仇恨值 o
 // #3 忍冬: 叙拉古 隐匿 and her S3 迷彩
 
 test('#3 忍冬 with 6 叙拉古: the bond 隐匿 ends at 32 + 0.4 × layers s; her S3 迷彩 is not 隐匿, keeps all but the enemy she blocks off her, until the next cast', () => {
-  const id = 'chess_char_3_18_a', L = 20;
+  const id = 'chess_char_3_18_a',
+    L = 20;
   const h = run({
-    defs: { enemies: { enemy_f: dummy('enemy_f', { hp: 1 }), enemy_b: dummy('enemy_b'), enemy_r: dummy('enemy_r', { atk: 50, range: 3, applyWay: 'RANGED', bat: 1 }) }, chess: noGarrison(id) },
-    units: [{ chessId: id, row: 10, col: 4 }], bonds: { siracusaShip: { count: 6, active: true, tier: 2, layers: L } },
+    defs: {
+      enemies: {
+        enemy_f: dummy('enemy_f', { hp: 1 }),
+        enemy_b: dummy('enemy_b'),
+        enemy_r: dummy('enemy_r', { atk: 50, range: 3, applyWay: 'RANGED', bat: 1 }),
+      },
+      chess: noGarrison(id),
+    },
+    units: [{ chessId: id, row: 10, col: 4 }],
+    bonds: { siracusaShip: { count: 6, active: true, tier: 2, layers: L } },
   });
   const u = h.unit(id);
   h.step();
@@ -356,7 +481,8 @@ test('#3 忍冬 with 6 叙拉古: the bond 隐匿 ends at 32 + 0.4 × layers s; 
   const r = h.spawn('enemy_r', { pos: [11, 6] });
   assert.equal(canTargetAlly(r, u, true), false, 'and works (no ranged target)');
   // an enemy she blocks: only that one may attack her — 迷彩, like 隐匿, is not lifted by blocking (PRTS 异常效果)
-  u.skill.charges = 0; u.skill.sp = 0; // (her SP is full again by now: no new cast on that enemy yet)
+  u.skill.charges = 0;
+  u.skill.sp = 0; // (her SP is full again by now: no new cast on that enemy yet)
   const b = h.spawn('enemy_b', { pos: [10, 4] });
   h.step(2);
   assert.equal(b.blockedBy, u);

@@ -3,7 +3,13 @@ import { targeting } from 'sp:sdk@1';
 const TOKEN = 'token_x_hsr_aglaea_garmentmaker';
 const SPEED = 'plugin:hsr-aglaea:weave-speed';
 const THREAD = 'plugin:hsr-aglaea:thread';
-const PLUS = [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0]];
+const PLUS = [
+  [0, 0],
+  [0, 1],
+  [1, 0],
+  [0, -1],
+  [-1, 0],
+];
 const FORWARD = { RIGHT: [0, 1], UP: [1, 0], LEFT: [0, -1], DOWN: [-1, 0] };
 
 function resetPair(state) {
@@ -26,10 +32,14 @@ function weave(battle, unit, target, hit) {
     battle.fx('sandChainsCharged', { x: target.x, y: target.y, from: unit.id, to: target.id });
   }
   state.target = target;
-  battle.addBuff(unit, { key: THREAD, duration: 3, onExpire() {
-    state.target = null;
-    resetPair(state);
-  } });
+  battle.addBuff(unit, {
+    key: THREAD,
+    duration: 3,
+    onExpire() {
+      state.target = null;
+      resetPair(state);
+    },
+  });
   if (!continuing || !unit.skill.active || !state.sprite?.alive || state.ready) return;
   if (++state.pair === 2) {
     state.ready = !!markedInReach(battle, state.sprite, target);
@@ -48,17 +58,28 @@ function spriteKit(owner, state) {
         const joint = marked && state.ready && owner.skill.active;
         ctx.profile.dmgType = joint ? 'arts' : 'phys';
         ctx.profile.atk = owner.s.atk;
-        ctx.profile.atkScale = joint ? 0.60 : 0.35;
+        ctx.profile.atkScale = joint ? 0.6 : 0.35;
         if (joint) {
           ctx.strikeSlot = 0;
           resetPair(state);
-          battle.fx('plugin', { x: state.target.x, y: state.target.y, id: state.target.id,
-            skill: 'plugin:hsr-aglaea:garmentmaker' });
+          battle.fx('plugin', {
+            x: state.target.x,
+            y: state.target.y,
+            id: state.target.id,
+            skill: 'plugin:hsr-aglaea:garmentmaker',
+          });
         }
       },
       onEachHit(battle, sprite, victim, hit) {
         const stacks = state.speedStacks;
-        if (hit.kind !== 'main' || hit.dealt <= 0 || !sprite.alive || markedAtStart !== victim.id || stacks.count >= stacks.max) return;
+        if (
+          hit.kind !== 'main' ||
+          hit.dealt <= 0 ||
+          !sprite.alive ||
+          markedAtStart !== victim.id ||
+          stacks.count >= stacks.max
+        )
+          return;
         stacks.count++;
         const boost = { key: SPEED, mods: { aspd: stacks.count * 6 } };
         battle.addBuff(sprite, boost);
@@ -71,10 +92,20 @@ function spriteKit(owner, state) {
 function adjacentTiles(battle, unit) {
   const [dr, dc] = FORWARD[unit.dir];
   const out = [];
-  for (const [r, c] of [[dr, dc], [dc, -dr], [-dc, dr], [-dr, -dc]]) {
-    const row = unit.tileR + r, col = unit.tileC + c;
-    if (!battle.grid.inRect(row, col) || battle.isReservedTile(row, col)
-      || !battle.grid.canStand(row, col, { ranged: false })) continue;
+  for (const [r, c] of [
+    [dr, dc],
+    [dc, -dr],
+    [-dc, dr],
+    [-dr, -dc],
+  ]) {
+    const row = unit.tileR + r,
+      col = unit.tileC + c;
+    if (
+      !battle.grid.inRect(row, col) ||
+      battle.isReservedTile(row, col) ||
+      !battle.grid.canStand(row, col, { ranged: false })
+    )
+      continue;
     out.push({ row, col });
   }
   return out;
@@ -86,16 +117,27 @@ function summon(battle, unit) {
   const targets = battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile);
   const candidates = adjacentTiles(battle, unit).map(({ row, col }) => {
     const foes = battle.unitsInGrid({ x: col, y: row, dir: unit.dir, side: 'ally' }, PLUS);
-    return { row, col, shared: foes.some(e => targets.includes(e)) };
+    return { row, col, shared: foes.some((e) => targets.includes(e)) };
   });
-  const tile = candidates.find(t => t.shared) || candidates[0];
+  const tile = candidates.find((t) => t.shared) || candidates[0];
   if (tile) {
     state.sprite = battle.spawnToken(unit, TOKEN, tile.row, tile.col, {
       def: {
-        name: '衣匠 · Garmentmaker', position: 'MELEE', rangeGrid: PLUS, attackKind: 'melee', canHitFly: false,
-        spine: 'char_x_hsr_aglaea_garmentmaker', avatar: 'char_x_hsr_aglaea_garmentmaker',
-        stats: { maxHp: unit.s.maxHp * 0.45, def: unit.s.def * 0.60, atk: unit.s.atk * 0.35,
-          blockCnt: 0, bat: 1.2, aspd: 100 },
+        name: '衣匠 · Garmentmaker',
+        position: 'MELEE',
+        rangeGrid: PLUS,
+        attackKind: 'melee',
+        canHitFly: false,
+        spine: 'char_x_hsr_aglaea_garmentmaker',
+        avatar: 'char_x_hsr_aglaea_garmentmaker',
+        stats: {
+          maxHp: unit.s.maxHp * 0.45,
+          def: unit.s.def * 0.6,
+          atk: unit.s.atk * 0.35,
+          blockCnt: 0,
+          bat: 1.2,
+          aspd: 100,
+        },
       },
       kit: spriteKit(unit, state),
     });
@@ -105,11 +147,15 @@ function summon(battle, unit) {
   } else {
     const ticket = {};
     state.retry = ticket;
-    battle.after(1, () => {
-      if (state.retry !== ticket) return;
-      state.retry = null;
-      summon(battle, unit);
-    }, { owner: unit });
+    battle.after(
+      1,
+      () => {
+        if (state.retry !== ticket) return;
+        state.retry = null;
+        summon(battle, unit);
+      },
+      { owner: unit },
+    );
   }
 }
 
@@ -117,7 +163,8 @@ export default function setup(sp) {
   sp.kits.register('char_x_hsr_aglaea_one', () => ({
     trait: { onEachHit: weave },
     skill: {
-      kind: 'duration', allyTargets: false,
+      kind: 'duration',
+      allyTargets: false,
       onStart({ battle, unit }) {
         summon(battle, unit);
         battle.addBuff(unit, { key: SPEED, mods: { aspd: 6 * unit.mem.aglaea.speedStacks.count } });
@@ -129,7 +176,7 @@ export default function setup(sp) {
     },
     install(battle, unit) {
       const speedStacks = { id: 'garmentmaker-speed', count: 0, max: 4 };
-      const state = unit.mem.aglaea = { sprite: null, target: null, retry: null, speedStacks, lastAttack: 0 };
+      const state = (unit.mem.aglaea = { sprite: null, target: null, retry: null, speedStacks, lastAttack: 0 });
       unit.mem.traitStacks = [speedStacks];
       resetPair(state);
       unit.skill.addTriggerRange(() => {
@@ -142,25 +189,33 @@ export default function setup(sp) {
         }
         return keys.length ? [{ keys, profile: { canHitFly: false } }] : [];
       });
-      battle.on('deploy', ({ unit: arrived, move }) => {
-        if (arrived.id === unit.id && !move) summon(battle, unit);
-      }, { owner: unit });
-      battle.on('death', ({ unit: departed }) => {
-        if (departed === state.target || departed.id === unit.id) {
-          state.target = null;
-          resetPair(state);
-        }
-        if (departed.id === unit.id) {
-          state.retry = null;
-          if (state.sprite?.alive) battle.retreat(state.sprite, { permanent: true });
-        }
-        if (departed.id === state.sprite?.id) {
-          state.sprite = null;
-          speedStacks.count = 0;
-          resetPair(state);
-          battle.removeBuff(unit, SPEED);
-        }
-      }, { owner: unit });
+      battle.on(
+        'deploy',
+        ({ unit: arrived, move }) => {
+          if (arrived.id === unit.id && !move) summon(battle, unit);
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'death',
+        ({ unit: departed }) => {
+          if (departed === state.target || departed.id === unit.id) {
+            state.target = null;
+            resetPair(state);
+          }
+          if (departed.id === unit.id) {
+            state.retry = null;
+            if (state.sprite?.alive) battle.retreat(state.sprite, { permanent: true });
+          }
+          if (departed.id === state.sprite?.id) {
+            state.sprite = null;
+            speedStacks.count = 0;
+            resetPair(state);
+            battle.removeBuff(unit, SPEED);
+          }
+        },
+        { owner: unit },
+      );
     },
   }));
 }

@@ -14,7 +14,17 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { data } from '../../public/js/data.js';
-import { skinsStore, setSkin, clearSkin, setSkins, availableSkins, hasAnySkinChoices, hasSkinChoices, chosenSkin, parseStoredSkins } from '../../public/js/ui/skins.js';
+import {
+  skinsStore,
+  setSkin,
+  clearSkin,
+  setSkins,
+  availableSkins,
+  hasAnySkinChoices,
+  hasSkinChoices,
+  chosenSkin,
+  parseStoredSkins,
+} from '../../public/js/ui/skins.js';
 import { SkinPreview } from '../../public/js/ui/skinPicker.js';
 
 const OPERATOR = 'char_498_inside';
@@ -48,17 +58,45 @@ test('the normative picker order keeps the 0.3.1 cultivation section immediately
 const MANIFEST = {
   chars: {
     [OPERATOR]: {
-      avatar: '/a/inside.png', portrait: '/p/inside_1.png', illust: '/i/inside.png',
-      spine: { front: { skel: '/s/inside/front.skel', atlas: '/s/inside/front.atlas', textures: ['/s/inside/front.png'], anims: { idle: 'Idle' } } },
+      avatar: '/a/inside.png',
+      portrait: '/p/inside_1.png',
+      illust: '/i/inside.png',
+      spine: {
+        front: {
+          skel: '/s/inside/front.skel',
+          atlas: '/s/inside/front.atlas',
+          textures: ['/s/inside/front.png'],
+          anims: { idle: 'Idle' },
+        },
+      },
       skins: {
         [SKIN]: {
-          name: '厨房', group: '罗德厨房', avatar: '/a/kitchen.png', portrait: '/p/kitchen_1.png', illust: '/i/kitchen.png',
-          spine: { front: { skel: '/s/kitchen/front.skel', atlas: '/s/kitchen/front.atlas', textures: ['/s/kitchen/front.png'], anims: { idle: 'Idle' } } },
+          name: '厨房',
+          group: '罗德厨房',
+          avatar: '/a/kitchen.png',
+          portrait: '/p/kitchen_1.png',
+          illust: '/i/kitchen.png',
+          spine: {
+            front: {
+              skel: '/s/kitchen/front.skel',
+              atlas: '/s/kitchen/front.atlas',
+              textures: ['/s/kitchen/front.png'],
+              anims: { idle: 'Idle' },
+            },
+          },
         },
         // no art of its own at all: the tiles show the OPERATOR's (never a placeholder), and it is still wear-able
         [SKIN2]: {
-          name: '严冬', group: '',
-          spine: { front: { skel: '/s/winter/front.skel', atlas: '/s/winter/front.atlas', textures: ['/s/winter/front.png'], anims: { idle: 'Idle' } } },
+          name: '严冬',
+          group: '',
+          spine: {
+            front: {
+              skel: '/s/winter/front.skel',
+              atlas: '/s/winter/front.atlas',
+              textures: ['/s/winter/front.png'],
+              anims: { idle: 'Idle' },
+            },
+          },
         },
         // art but no model: wearable with the default battle model
         [ART_ONLY]: { name: '只有画', group: '', avatar: '/a/art.png' },
@@ -74,16 +112,28 @@ const MANIFEST = {
 /** Swap the composed manifest for one block of assertions and put the fixture back (`data.setContent` is process-wide). */
 function withManifest(assets, fn) {
   data.setContent({ id: 'y'.repeat(64), values: { assets } });
-  try { fn(); } finally { data.setContent({ id: FIXTURE_ID, values: { assets: MANIFEST } }); }
+  try {
+    fn();
+  } finally {
+    data.setContent({ id: FIXTURE_ID, values: { assets: MANIFEST } });
+  }
 }
 
-before(() => { data.setContent({ id: FIXTURE_ID, values: { assets: MANIFEST } }); });
-after(() => { data.setContent(null); setSkins({}); });
+before(() => {
+  data.setContent({ id: FIXTURE_ID, values: { assets: MANIFEST } });
+});
+after(() => {
+  data.setContent(null);
+  setSkins({});
+});
 
 describe('皮肤 picker: what one operator offers', () => {
-  test('one row per skin of the composed manifest, plus the operator\'s own 默认 row first', () => {
+  test("one row per skin of the composed manifest, plus the operator's own 默认 row first", () => {
     const rows = availableSkins(OPERATOR);
-    assert.deepEqual(rows.map((r) => r.id), ['', SKIN, SKIN2, ART_ONLY]);
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      ['', SKIN, SKIN2, ART_ONLY],
+    );
     assert.equal(rows[0].own, true);
     assert.equal(rows[0].portrait, '/i/inside.png', 'the 默认 tile draws the 立绘 the plugin gives the operator');
     assert.equal(rows[0].illust, '/i/inside.png');
@@ -92,7 +142,10 @@ describe('皮肤 picker: what one operator offers', () => {
 
   test('the 默认 row exists even for a record the plugins wrote no `skins` under (the global rule shows its section)', () => {
     const rows = availableSkins(OTHER);
-    assert.deepEqual(rows.map((r) => r.id), ['']);
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      [''],
+    );
     assert.equal(rows[0].own, true);
     assert.equal(rows[0].portrait, '/p/kalts_1.png', 'no 立绘 of its own: the portrait is the tile art');
     assert.equal(rows[0].illust, '/p/kalts_1.png');
@@ -100,7 +153,10 @@ describe('皮肤 picker: what one operator offers', () => {
 
   test('a 立绘 with no skin at all is drawn (the 默认 tile falls back 立绘 → portrait → avatar, never to an empty box)', () => {
     const rows = availableSkins(ILLUSTR_ONLY);
-    assert.deepEqual(rows.map((r) => r.id), ['']);
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      [''],
+    );
     assert.equal(rows[0].portrait, '/i/pepe.png', 'the picture the plugin wrote is the tile art');
     assert.equal(rows[0].avatar, null, 'nothing invented for a field the plugin did not write');
   });
@@ -116,7 +172,7 @@ describe('皮肤 picker: what one operator offers', () => {
     assert.equal(by[ART_ONLY].avatar, '/a/art.png', 'its art is still worth looking at');
   });
 
-  test('missing art falls back to the operator\'s own — never a slash or a placeholder', () => {
+  test("missing art falls back to the operator's own — never a slash or a placeholder", () => {
     const by = Object.fromEntries(availableSkins(OPERATOR).map((r) => [r.id, r]));
     assert.equal(by[SKIN2].portrait, '/p/inside_1.png');
     assert.equal(by[SKIN2].avatar, '/a/inside.png');
@@ -124,20 +180,47 @@ describe('皮肤 picker: what one operator offers', () => {
     assert.equal(by[SKIN2].fallbackArt, true, 'and the tile says so, so the replacement is legible');
     assert.equal(by[SKIN].fallbackArt, false);
     // nothing at all to draw: still no invented URL
-    const bare = { chars: { [OPERATOR]: { skins: { 'x@y#1': { name: 'n', spine: { front: { skel: '/s/bare/front.skel', atlas: '/s/bare/front.atlas', anims: { idle: 'Idle' } } } } } } } };
+    const bare = {
+      chars: {
+        [OPERATOR]: {
+          skins: {
+            'x@y#1': {
+              name: 'n',
+              spine: { front: { skel: '/s/bare/front.skel', atlas: '/s/bare/front.atlas', anims: { idle: 'Idle' } } },
+            },
+          },
+        },
+      },
+    };
     withManifest(bare, () => {
-      assert.deepEqual(availableSkins(OPERATOR).map((r) => r.portrait), [null, null]);
+      assert.deepEqual(
+        availableSkins(OPERATOR).map((r) => r.portrait),
+        [null, null],
+      );
     });
   });
 
   test('hasAnySkinChoices is the GLOBAL rule: one operator with a wear-able skin is enough', () => {
     assert.equal(hasAnySkinChoices(), true, 'OPERATOR has two wear-able skins');
-    assert.equal(availableSkins(OTHER).some((x) => !x.own && x.playable), false, 'and OTHER has none of its own');
+    assert.equal(
+      availableSkins(OTHER).some((x) => !x.own && x.playable),
+      false,
+      'and OTHER has none of its own',
+    );
     // A picture-only pack also enables the global picker.
-    const artOnly = { chars: { [OPERATOR]: { avatar: '/a.png', skins: { [ART_ONLY]: { name: '画', avatar: '/b.png' } } } } };
+    const artOnly = {
+      chars: { [OPERATOR]: { avatar: '/a.png', skins: { [ART_ONLY]: { name: '画', avatar: '/b.png' } } } },
+    };
     withManifest(artOnly, () => assert.equal(hasAnySkinChoices(), true, 'a picture-only outfit enables the picker'));
-    const noSkins = { chars: { [OTHER]: { avatar: '/a/kalts.png', portrait: '/p/kalts_1.png' }, [ILLUSTR_ONLY]: { illust: '/i/pepe.png' } } };
-    withManifest(noSkins, () => assert.equal(hasAnySkinChoices(), false, 'no plugin, or 立绘 only: every operator looks untouched'));
+    const noSkins = {
+      chars: {
+        [OTHER]: { avatar: '/a/kalts.png', portrait: '/p/kalts_1.png' },
+        [ILLUSTR_ONLY]: { illust: '/i/pepe.png' },
+      },
+    };
+    withManifest(noSkins, () =>
+      assert.equal(hasAnySkinChoices(), false, 'no plugin, or 立绘 only: every operator looks untouched'),
+    );
     withManifest({ chars: {} }, () => assert.equal(hasAnySkinChoices(), false, 'an empty manifest'));
     withManifest({}, () => assert.equal(hasAnySkinChoices(), false, 'a manifest with no chars at all'));
   });
@@ -148,21 +231,26 @@ describe('皮肤 picker: what one operator offers', () => {
     assert.equal(hasSkinChoices('char_002_amiya'), false, 'an operator the manifest does not hold');
     assert.equal(hasSkinChoices(null), false);
     // Picture-only outfits are a second choice.
-    const artOnly = { chars: { [OPERATOR]: { avatar: '/a.png', skins: { [ART_ONLY]: { name: '画', avatar: '/b.png' } } } } };
+    const artOnly = {
+      chars: { [OPERATOR]: { avatar: '/a.png', skins: { [ART_ONLY]: { name: '画', avatar: '/b.png' } } } },
+    };
     withManifest(artOnly, () => assert.equal(hasSkinChoices(OPERATOR), true, 'a picture-only outfit is offered'));
   });
 
   test('the section is gated globally, not per operator (the picker must not go back to hasSkinChoices)', () => {
     assert.match(PICKER_SRC, /if \(!hasAnySkinChoices\(\)\) return null;/, 'the gate is the global criterion');
     const skinsImport = PICKER_SRC.match(/import \{([^}]*)\} from '\.\/skins\.js'/) || [];
-    assert.ok(skinsImport[1] && !/\bhasSkinChoices\b/.test(skinsImport[1]), 'and the per-operator one is not even imported');
+    assert.ok(
+      skinsImport[1] && !/\bhasSkinChoices\b/.test(skinsImport[1]),
+      'and the per-operator one is not even imported',
+    );
     // the 默认 tile is kept for an operator without a skin: an empty grid is what the rule must not draw
     assert.match(PICKER_SRC, /if \(!rows\.length\) return null;/);
   });
 });
 
 describe('皮肤 picker: the choice', () => {
-  test('a stored id that is not one of this operator\'s wear-able skins counts as 默认', () => {
+  test("a stored id that is not one of this operator's wear-able skins counts as 默认", () => {
     assert.equal(chosenSkin(OPERATOR, { [OPERATOR]: SKIN }), SKIN);
     assert.equal(chosenSkin(OPERATOR, { [OPERATOR]: ART_ONLY }), ART_ONLY, 'picture-only is a choice');
     assert.equal(chosenSkin(OPERATOR, { [OPERATOR]: 'char_498_inside@gone#9' }), null, 'the plugin was switched off');

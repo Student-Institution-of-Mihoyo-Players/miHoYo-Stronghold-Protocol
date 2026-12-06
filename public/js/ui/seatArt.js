@@ -33,14 +33,21 @@ export const cardStore = createStore({ [CARD_KEY]: parseStoredCard(loadPref(CARD
  */
 export function setCard(charId) {
   const next = parseStoredCard(charId);
-  try { savePref(CARD_PREF, next); } catch { /* private mode: the session keeps it */ }
+  try {
+    savePref(CARD_PREF, next);
+  } catch {
+    /* private mode: the session keeps it */
+  }
   cardStore.set({ [CARD_KEY]: next });
 }
 
 /** FNV-1a of a string (the default portrait: the same operator for a player on every client). */
 function hash32(s) {
   let h = 0x811c9dc5;
-  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  for (const ch of String(s)) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
   return h >>> 0;
 }
 
@@ -66,9 +73,15 @@ export function cardOperators(chessList, backups = null) {
   for (const id of pool) {
     if (typeof id !== 'string' || !id || by.has(id)) continue;
     const rec = ops[id];
-    by.set(id, { charId: id, name: rec && typeof rec.name === 'string' ? rec.name : id, rarity: rec && Number.isFinite(rec.rarity) ? rec.rarity : 0 });
+    by.set(id, {
+      charId: id,
+      name: rec && typeof rec.name === 'string' ? rec.name : id,
+      rarity: rec && Number.isFinite(rec.rarity) ? rec.rarity : 0,
+    });
   }
-  return [...by.values()].sort((a, b) => ((b.rarity ?? 0) - (a.rarity ?? 0)) || String(a.name).localeCompare(String(b.name), 'zh'));
+  return [...by.values()].sort(
+    (a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || String(a.name).localeCompare(String(b.name), 'zh'),
+  );
 }
 
 /**
@@ -82,7 +95,9 @@ export function cardContext(list, { pending = false } = {}) {
     // list yet waits for it instead of drawing a default pool operator for a moment
     pending,
     byChar: new Map(list.map((c) => [c.charId, c])),
-    pool: list.filter((c) => (c.rarity ?? 0) >= 5).sort((a, b) => (a.charId < b.charId ? -1 : a.charId > b.charId ? 1 : 0)),
+    pool: list
+      .filter((c) => (c.rarity ?? 0) >= 5)
+      .sort((a, b) => (a.charId < b.charId ? -1 : a.charId > b.charId ? 1 : 0)),
   };
 }
 
@@ -120,7 +135,12 @@ export function seatOperator(seat, { byChar, pool, pending = false }, { myId, my
 export function seatCardSkin(seat, charId, { myId = null, localSkins = {}, players = [], otherSkins = true } = {}) {
   if (!seat || seat.isBot || seat.playerId == null || !charId) return null;
   if (seat.playerId === myId) return ownerSkin(charId, { localSkins });
-  return ownerSkin(charId, { ownerId: seat.playerId, myId, players: Array.isArray(players) ? players.filter(Boolean) : [], otherSkins });
+  return ownerSkin(charId, {
+    ownerId: seat.playerId,
+    myId,
+    players: Array.isArray(players) ? players.filter(Boolean) : [],
+    otherSkins,
+  });
 }
 
 /**

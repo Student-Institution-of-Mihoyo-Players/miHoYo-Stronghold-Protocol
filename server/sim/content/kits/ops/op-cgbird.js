@@ -59,7 +59,9 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 function moduleRange(chess) {
   if (!chess?.isGolden || !moduleOn(chess) || !/攻击范围扩大/.test(String(chess?.trait?.moduleDesc ?? ''))) return null;
   const rec = (chess.modules ?? []).find((m) => m && m.uniEquipId === chess.module.id);
-  const g = (rec?.talentChanges ?? []).find((t) => t && t.talentIndex === -1 && Array.isArray(t.rangeGrid) && t.rangeGrid.length)?.rangeGrid;
+  const g = (rec?.talentChanges ?? []).find(
+    (t) => t && t.talentIndex === -1 && Array.isArray(t.rangeGrid) && t.rangeGrid.length,
+  )?.rangeGrid;
   return g ? g.map((p) => [p[0], p[1]]) : null;
 }
 
@@ -76,11 +78,14 @@ export function phantomTalent(def) {
 
 export default {
   char_179_cgbird: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
-    const t0 = talentBb(chess, 0);   // 白恶魔的庇护: magic_resistance (RIN-X stage 2+: heal_scale)
-    const t1 = talentBb(chess, 1);   // 转瞬即逝的幻影: cnt (RIN-Y stage 2+: 3)
-    const hidden = moduleBb(chess);  // RIN-Y: attack@max_target
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0); // 白恶魔的庇护: magic_resistance (RIN-X stage 2+: heal_scale)
+    const t1 = talentBb(chess, 1); // 转瞬即逝的幻影: cnt (RIN-Y stage 2+: 3)
+    const hidden = moduleBb(chess); // RIN-Y: attack@max_target
     const heals = Math.floor(num(hidden['attack@max_target']));
     const grid = moduleRange(chess);
     const picked = chess?.skill?.skillId ?? null;
@@ -92,66 +97,114 @@ export default {
         [S2]: {
           kind: num(s2?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           heal: true,
-          attack: { healScale: 1 },  // the next heal (ai.js doHeal calls onHit for every heal target)
+          attack: { healScale: 1 }, // the next heal (ai.js doHeal calls onHit for every heal target)
           onHit({ battle, unit, target }) {
             if (!target || target.side !== 'ally') return;
             grantBarrier(battle, unit, target, {
-              key: 'cgbird:barrier', statKey: 'cgbird:barrierRes', shield: unit.s.atk * num(b2.atk_scale),
-              duration: num(b2.duration), mods: { resFlat: num(b2.magic_resistance) }, shieldType: 'arts',
+              key: 'cgbird:barrier',
+              statKey: 'cgbird:barrierRes',
+              shield: unit.s.atk * num(b2.atk_scale),
+              duration: num(b2.duration),
+              mods: { resFlat: num(b2.magic_resistance) },
+              shieldType: 'arts',
             });
           },
         },
-        [S3]: { kind: 'duration', heal: true, mods: { atkPct: num(b3.atk) }, targeting: s3?.rangeGrid ? { rangeGrid: s3.rangeGrid } : undefined },
+        [S3]: {
+          kind: 'duration',
+          heal: true,
+          mods: { atkPct: num(b3.atk) },
+          targeting: s3?.rangeGrid ? { rangeGrid: s3.rangeGrid } : undefined,
+        },
       },
       talents: [
-        { install(battle, unit) { // 白恶魔的庇护: allies in her attack range RES +magic_resistance; RIN-X stage 2+: healing ×heal_scale
-          const r = num(t0.magic_resistance), hs = num(t0.heal_scale, 1);
-          if (!(r > 0) && hs === 1) return;
-          const mods = { ...(r ? { resFlat: r } : null), ...(hs !== 1 ? { healingTakenMul: hs } : null) };
-          rangeAura(battle, unit, { key: 'talent:cgbird:res', value: r + (hs - 1) * 100, mods });
-        } },
-        { install(battle, unit) { // 转瞬即逝的幻影: the 幻影's talent, her stock, a fallen 幻影's return
-          const cnt = Math.max(0, Math.floor(num(t1.cnt)));
-          if (!(cnt > 0)) return;
-          unit.mem.phantomStock = 0;
-          const mine = (t) => !!t && t.kind === 'token' && t.defId === tokenId && t.ownerUnit === unit;
-          battle.on('deploy', (ctx) => {
-            const u = ctx.unit;
-            if (u === unit) {
-              unit.mem.phantomStock = Math.min(PHANTOM_HOLD_CAP, (unit.mem.phantomStock ?? 0) + cnt);
-              return;
-            }
-            if (!mine(u)) return;
-            const tal = phantomTalent(u.def);
-            const p = num(tal.prob), hr = num(tal.hp_ratio);
-            if (p > 0) battle.addBuff(u, { key: 'cgbird:phantomDodge', mods: { dodgePhys: p }, tags: ['talent'] });
-            if (hr > 0) {
-              battle.addBuff(u, {
-                key: 'cgbird:phantomDrain', interval: 1, tags: ['talent'],
-                onTick: ({ unit: t }) => battle.loseHp(t, t.s.maxHp * hr, { silent: true, tags: ['cgbird:phantom'] }),
-              });
-            }
-          }, { owner: unit });
-          battle.on('death', (ctx) => {
-            const t = ctx.unit;
-            if (!mine(t) || ctx.reason !== 'killed' || battle.finished) return;
-            t.removed = false; // the piece stays (Battle.redeploy accepts it; its hooks are kept)
-            const at = battle.time + Math.max(0, num(t.base.respawnTime));
-            battle.every(RETRY, (b, sched) => {
-              if (t.alive || t.removed || b.finished) { sched.cancel(); return; }
-              if (b.time + 1e-9 < at || !((unit.mem.phantomStock ?? 0) > 0)) return;
-              if (b.redeploy(t, { free: false })) { unit.mem.phantomStock--; sched.cancel(); }
-            }, { owner: unit });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 白恶魔的庇护: allies in her attack range RES +magic_resistance; RIN-X stage 2+: healing ×heal_scale
+            const r = num(t0.magic_resistance),
+              hs = num(t0.heal_scale, 1);
+            if (!(r > 0) && hs === 1) return;
+            const mods = { ...(r ? { resFlat: r } : null), ...(hs !== 1 ? { healingTakenMul: hs } : null) };
+            rangeAura(battle, unit, { key: 'talent:cgbird:res', value: r + (hs - 1) * 100, mods });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 转瞬即逝的幻影: the 幻影's talent, her stock, a fallen 幻影's return
+            const cnt = Math.max(0, Math.floor(num(t1.cnt)));
+            if (!(cnt > 0)) return;
+            unit.mem.phantomStock = 0;
+            const mine = (t) => !!t && t.kind === 'token' && t.defId === tokenId && t.ownerUnit === unit;
+            battle.on(
+              'deploy',
+              (ctx) => {
+                const u = ctx.unit;
+                if (u === unit) {
+                  unit.mem.phantomStock = Math.min(PHANTOM_HOLD_CAP, (unit.mem.phantomStock ?? 0) + cnt);
+                  return;
+                }
+                if (!mine(u)) return;
+                const tal = phantomTalent(u.def);
+                const p = num(tal.prob),
+                  hr = num(tal.hp_ratio);
+                if (p > 0) battle.addBuff(u, { key: 'cgbird:phantomDodge', mods: { dodgePhys: p }, tags: ['talent'] });
+                if (hr > 0) {
+                  battle.addBuff(u, {
+                    key: 'cgbird:phantomDrain',
+                    interval: 1,
+                    tags: ['talent'],
+                    onTick: ({ unit: t }) =>
+                      battle.loseHp(t, t.s.maxHp * hr, { silent: true, tags: ['cgbird:phantom'] }),
+                  });
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (ctx) => {
+                const t = ctx.unit;
+                if (!mine(t) || ctx.reason !== 'killed' || battle.finished) return;
+                t.removed = false; // the piece stays (Battle.redeploy accepts it; its hooks are kept)
+                const at = battle.time + Math.max(0, num(t.base.respawnTime));
+                battle.every(
+                  RETRY,
+                  (b, sched) => {
+                    if (t.alive || t.removed || b.finished) {
+                      sched.cancel();
+                      return;
+                    }
+                    if (b.time + 1e-9 < at || !((unit.mem.phantomStock ?? 0) > 0)) return;
+                    if (b.redeploy(t, { free: false })) {
+                      unit.mem.phantomStock--;
+                      sched.cancel();
+                    }
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // RIN-X: the module's range is her own (the initial range of the DEFAULT trigger too); 圣域 runs its y-4
-        if (grid) { unit.rangeGrid = grid; battle.refreshRange(unit); }
+        if (grid) {
+          unit.rangeGrid = grid;
+          battle.refreshRange(unit);
+        }
         // 圣域: allies in her (y-4) range RES ×(1 + magic_resistance), arts dodge prob, while the skill runs
         if (picked === S3) {
-          const mr = num(b3.magic_resistance), p = num(b3.prob);
-          if (mr > 0 || p > 0) rangeAura(battle, unit, { key: 'skill:cgbird:sanctuary', value: mr, mods: { resMul: 1 + mr, dodgeArts: p }, on: () => !!unit.skill?.active });
+          const mr = num(b3.magic_resistance),
+            p = num(b3.prob);
+          if (mr > 0 || p > 0)
+            rangeAura(battle, unit, {
+              key: 'skill:cgbird:sanctuary',
+              value: mr,
+              mods: { resMul: 1 + mr, dodgeArts: p },
+              on: () => !!unit.skill?.active,
+            });
         }
       },
     };

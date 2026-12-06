@@ -20,15 +20,24 @@ for (const sfx of ['a', 'b']) {
       const per = sfx === 'a' ? 4 : 8;
       const cap = per * 6;
       const h = makeBattle({
-        units: [{ chessId: `chess_char_4_20_${sfx}`, row: 10, col: 3 }, { chessId: id, row: 10, col: 8 }],
+        units: [
+          { chessId: `chess_char_4_20_${sfx}`, row: 10, col: 3 },
+          { chessId: id, row: 10, col: 8 },
+        ],
         bonds: { kazimierzShip: bond(), preciShip: bond() },
-        autoFinish: false, timeLimit: 300, hooks: ['dollSwap'],
+        autoFinish: false,
+        timeLimit: 300,
+        hooks: ['dollSwap'],
       });
       h.step();
       const u = h.unit(id);
       assert.deepEqual(gains(h), { kazimierzShip: per, preciShip: per }, 'initial deployment');
       enter(h, u);
-      assert.deepEqual(gains(h), { kazimierzShip: per * 2, preciShip: per * 2 }, 'gain at the switch event, before another tick');
+      assert.deepEqual(
+        gains(h),
+        { kazimierzShip: per * 2, preciShip: per * 2 },
+        'gain at the switch event, before another tick',
+      );
       h.runUntil(() => !u.trait.doll, 30);
       assert.deepEqual(gains(h), { kazimierzShip: per * 3, preciShip: per * 3 }, 'natural return to body');
       h.run(2); // finish the return animation before the next lethal hit
@@ -41,7 +50,11 @@ for (const sfx of ['a', 'b']) {
       assert.equal(h.hooksOf('dollSwap').filter((c) => c.unit === u).length, 10);
       h.b.retreat(u, { reason: 'test' });
       h.b.redeploy(u, { free: true });
-      assert.deepEqual(gains(h), { kazimierzShip: cap, preciShip: cap }, 'a later real deployment does not reset the cap');
+      assert.deepEqual(
+        gains(h),
+        { kazimierzShip: cap, preciShip: cap },
+        'a later real deployment does not reset the cap',
+      );
       checkInvariants(h.b);
     });
   }
@@ -50,8 +63,13 @@ for (const sfx of ['a', 'b']) {
 test('远牙 grants once to a dollkeeper even with duplicate holders; inactive 精准 does not gain or consume its cap', () => {
   const id = 'chess_char_2_11_a';
   const h = makeBattle({
-    units: [{ chessId: 'chess_char_4_20_a', row: 10, col: 3 }, { chessId: 'chess_char_4_20_a', row: 10, col: 5 }, { chessId: id, row: 10, col: 8 }],
-    bonds: { kazimierzShip: bond(), preciShip: bond(false) }, autoFinish: false,
+    units: [
+      { chessId: 'chess_char_4_20_a', row: 10, col: 3 },
+      { chessId: 'chess_char_4_20_a', row: 10, col: 5 },
+      { chessId: id, row: 10, col: 8 },
+    ],
+    bonds: { kazimierzShip: bond(), preciShip: bond(false) },
+    autoFinish: false,
   });
   h.step();
   const u = h.unit(id);
@@ -68,25 +86,43 @@ test('归鲨 S2 ending triggers the trait granted by 远牙', () => {
   const h = makeBattle({
     defs: { enemies: { dummy: enemyRec({ key: 'dummy', hp: 1e8, atk: 0, speed: 0 }) } },
     enemies: [{ key: 'dummy', pos: [10, 9] }],
-    units: [{ chessId: 'chess_char_4_20_a', row: 10, col: 3 }, { chessId: id, row: 10, col: 8 }],
-    bonds: { kazimierzShip: bond(), preciShip: bond() }, autoFinish: false,
+    units: [
+      { chessId: 'chess_char_4_20_a', row: 10, col: 3 },
+      { chessId: id, row: 10, col: 8 },
+    ],
+    bonds: { kazimierzShip: bond(), preciShip: bond() },
+    autoFinish: false,
   });
   h.step();
   const u = h.unit(id);
   u.skill.gainSp(1000);
   assert.ok(h.runUntil(() => u.skill.active, 3));
-  assert.ok(h.runUntil(() => u.trait.doll, 30), 'S2 switches form when it ends');
+  assert.ok(
+    h.runUntil(() => u.trait.doll, 30),
+    'S2 switches form when it ends',
+  );
   assert.deepEqual(gains(h), { kazimierzShip: 8, preciShip: 8 });
   checkInvariants(h.b);
 });
 
 test('other deployment layer traits and timed attribute windows keep their existing triggers', () => {
   const h = makeBattle({
-    defs: { chess: { doll: {
-      ...chessRec({ id: 'doll', profession: 'SPECIAL', subProfessionId: 'dollkeeper', bonds: ['raidShip'], skill: null }),
-      garrisonIds: ['garrison_106_a', 'garrison_107_a', 'garrison_143_a', 'garrison_155_a', 'garrison_115_a'],
-    } } },
-    units: [{ chessId: 'doll', row: 10, col: 8 }], bonds: { raidShip: bond(), kazimierzShip: bond(true, 10) },
+    defs: {
+      chess: {
+        doll: {
+          ...chessRec({
+            id: 'doll',
+            profession: 'SPECIAL',
+            subProfessionId: 'dollkeeper',
+            bonds: ['raidShip'],
+            skill: null,
+          }),
+          garrisonIds: ['garrison_106_a', 'garrison_107_a', 'garrison_143_a', 'garrison_155_a', 'garrison_115_a'],
+        },
+      },
+    },
+    units: [{ chessId: 'doll', row: 10, col: 8 }],
+    bonds: { raidShip: bond(), kazimierzShip: bond(true, 10) },
     autoFinish: false,
   });
   h.step();

@@ -15,16 +15,35 @@ after(() => fake?.restore());
 const cam = presetCamera('normal', { width: 1600, height: 900 });
 
 function unit(id, x, y) {
-  return { id, x, y, z: 0, hover: 0, _headTiles: 1.2, alive: true, destroyed: false, maxHp: 3000, info: { defId: 'char_x' }, onHit() {} };
+  return {
+    id,
+    x,
+    y,
+    z: 0,
+    hover: 0,
+    _headTiles: 1.2,
+    alive: true,
+    destroyed: false,
+    maxHp: 3000,
+    info: { defId: 'char_x' },
+    onHit() {},
+  };
 }
 
 function makeFx(views) {
   const map = new Map(views.map((v) => [v.id, v]));
   const settings = { quality: 'high', damageNumbers: true, officialDamageNumbers: false };
   const fx = new FX.FxSystem({
-    ...fakeViewCtx(fake.P), settings, cam: () => cam, heightAt: () => 0, timeScale: () => 2,
-    loadLevel: () => 0, subProfOf: () => null, view: (id) => map.get(id) || null,
-    screenSize: () => ({ width: 1600, height: 900 }), fieldTop: () => 120,
+    ...fakeViewCtx(fake.P),
+    settings,
+    cam: () => cam,
+    heightAt: () => 0,
+    timeScale: () => 2,
+    loadLevel: () => 0,
+    subProfOf: () => null,
+    view: (id) => map.get(id) || null,
+    screenSize: () => ({ width: 1600, height: 900 }),
+    fieldTop: () => 120,
   });
   return { fx, settings };
 }
@@ -50,7 +69,10 @@ test('official mode hides ordinary hits and heals, and draws a marked red number
   fx.damage(v, 40, 'phys', null, 'r');
   fx.damage(v, 25, 'true', null, 'r');
   assert.equal(fx.nums.length, 2, 'official reds are separate popups');
-  assert.deepEqual(fx.nums.map((n) => n.text.text), ['40', '25']);
+  assert.deepEqual(
+    fx.nums.map((n) => n.text.text),
+    ['40', '25'],
+  );
   assert.ok(fx.nums.every((n) => n.style === 'crit'));
 
   fx.damage(v, 0, 'phys', null, 'r');

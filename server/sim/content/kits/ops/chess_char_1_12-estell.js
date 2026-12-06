@@ -17,18 +17,32 @@ export default {
     const tb = traitBb(chess);
     return {
       skill: { kind: 'duration', mods: { atkPct: num(bb.atk) }, flags: { noHeal: true } },
-      skills: { 'skcom_atk_up[2]': { kind: 'duration', mods: { atkPct: num(skillBbOf(chess, 'skcom_atk_up[2]').atk) } } },
-      talents: [{ install(battle, unit) {
-        battle.on('death', (ctx) => {
-          const e = ctx.unit;
-          if (e.side !== 'enemy' || ctx.reason !== 'killed' || !up(unit)) return;
-          const near = grid ? bodyInRange(e, absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0)) : cheb(unit, e) <= 1;
-          if (near) battle.heal(unit, unit, unit.s.maxHp * num(t.hp_ratio), { self: true, tags: ['talent'] });
-        }, { owner: unit });
-        if (tb.damage_resistance != null) {
-          onHitOn(battle, unit, ({ dmg }) => { if (dmg.type === 'phys' && unit.hpRatio > num(tb.hp_ratio)) dmg.mul *= 1 - num(tb.damage_resistance); });
-        }
-      } }],
+      skills: {
+        'skcom_atk_up[2]': { kind: 'duration', mods: { atkPct: num(skillBbOf(chess, 'skcom_atk_up[2]').atk) } },
+      },
+      talents: [
+        {
+          install(battle, unit) {
+            battle.on(
+              'death',
+              (ctx) => {
+                const e = ctx.unit;
+                if (e.side !== 'enemy' || ctx.reason !== 'killed' || !up(unit)) return;
+                const near = grid
+                  ? bodyInRange(e, absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0))
+                  : cheb(unit, e) <= 1;
+                if (near) battle.heal(unit, unit, unit.s.maxHp * num(t.hp_ratio), { self: true, tags: ['talent'] });
+              },
+              { owner: unit },
+            );
+            if (tb.damage_resistance != null) {
+              onHitOn(battle, unit, ({ dmg }) => {
+                if (dmg.type === 'phys' && unit.hpRatio > num(tb.hp_ratio)) dmg.mul *= 1 - num(tb.damage_resistance);
+              });
+            }
+          },
+        },
+      ],
     };
   },
 };

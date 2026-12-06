@@ -37,7 +37,12 @@ import { isHpLoss } from '../../../attack.js';
 // shared helpers (named exports; content/index.js only merges the default export)
 
 /** Finite number or `d` (blackboard values may be strings). */
-export const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : d));
+export const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)
+      ? +v
+      : d;
 
 /** Named talent `i` (data index ≥ 0, in order) of a raw chess record. */
 function talentAt(chess, i) {
@@ -62,16 +67,19 @@ export const moduleOn = (chess) => !!(chess?.module && chess.module.active);
 export const up = (u) => !!u && u.alive && u.deployed;
 export const posKey = (u) => Math.round(u.y) * COLS + Math.round(u.x);
 /** Chebyshev tile distance between two units (a huge enemy: from the nearest tile it occupies — sim/body.js). */
-export const cheb = (a, b) => (b.hitArea ? bodyTileReach(b, Math.round(a.y), Math.round(a.x))
-  : a.hitArea ? bodyTileReach(a, Math.round(b.y), Math.round(b.x))
-    : Math.max(Math.abs(Math.round(a.y) - Math.round(b.y)), Math.abs(Math.round(a.x) - Math.round(b.x))));
+export const cheb = (a, b) =>
+  b.hitArea
+    ? bodyTileReach(b, Math.round(a.y), Math.round(a.x))
+    : a.hitArea
+      ? bodyTileReach(a, Math.round(b.y), Math.round(b.x))
+      : Math.max(Math.abs(Math.round(a.y) - Math.round(b.y)), Math.abs(Math.round(a.x) - Math.round(b.x)));
 /** Normal attack hit on its primary target (no splash, no chain jump). */
 export const isMainHit = (dmg) => !!dmg && dmg.isAttack && !dmg.isSplash && !(dmg.tags && dmg.tags.includes('chain'));
 /** Ordinary HP injury from an actual enemy source; action flags and descriptive tags do not select it. */
 export const byEnemyDamage = (ctx) => {
-  const source = ctx.source, dmg = ctx.dmg;
-  return !!source && source.side === 'enemy' && !!dmg && !dmg.sourceless
-    && ctx.type !== 'element' && !isHpLoss(dmg);
+  const source = ctx.source,
+    dmg = ctx.dmg;
+  return !!source && source.side === 'enemy' && !!dmg && !dmg.sourceless && ctx.type !== 'element' && !isHpLoss(dmg);
 };
 /** @deprecated Use byEnemyDamage: these injury effects do not require an attack action. */
 export const byEnemyAttack = byEnemyDamage;
@@ -90,15 +98,33 @@ export function giveSp(u, n, reason = 'talent') {
 
 /** 'hit' handler for damage dealt BY `unit` (pre-mitigation; mutate ctx.dmg). */
 export function onHitBy(battle, unit, fn, priority = 0) {
-  return battle.on('hit', (ctx) => { if (ctx.source === unit && ctx.target && ctx.target.side === 'enemy') fn(ctx); }, { owner: unit, priority });
+  return battle.on(
+    'hit',
+    (ctx) => {
+      if (ctx.source === unit && ctx.target && ctx.target.side === 'enemy') fn(ctx);
+    },
+    { owner: unit, priority },
+  );
 }
 /** 'hit' handler for damage dealt TO `unit`. */
 export function onHitOn(battle, unit, fn, priority = 0) {
-  return battle.on('hit', (ctx) => { if (ctx.target === unit) fn(ctx); }, { owner: unit, priority });
+  return battle.on(
+    'hit',
+    (ctx) => {
+      if (ctx.target === unit) fn(ctx);
+    },
+    { owner: unit, priority },
+  );
 }
 /** 'damaged' handler for damage dealt TO `unit`. */
 export function onDamagedOn(battle, unit, fn, priority = 0) {
-  return battle.on('damaged', (ctx) => { if (ctx.target === unit) fn(ctx); }, { owner: unit, priority });
+  return battle.on(
+    'damaged',
+    (ctx) => {
+      if (ctx.target === unit) fn(ctx);
+    },
+    { owner: unit, priority },
+  );
 }
 
 /**
@@ -130,7 +156,12 @@ export function holdArcane(battle, target, value, duration, source = null) {
 }
 
 /** Targetable enemies inside `grid` (relative to the unit; null ⇒ current range), best targets first. */
-export function enemiesInGrid(battle, unit, grid, { n = 0, priority = null, canHitFly = true, groundOnly = false } = {}) {
+export function enemiesInGrid(
+  battle,
+  unit,
+  grid,
+  { n = 0, priority = null, canHitFly = true, groundOnly = false } = {},
+) {
   const keys = grid ? absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0) : unit.rangeKeys;
   const list = battle.enemiesInKeys(keys, unit, { canHitFly, groundOnly });
   sortEnemyTargets(battle, unit, list, priority ?? unit.profile?.priority ?? null);
@@ -141,11 +172,22 @@ export function enemiesInGrid(battle, unit, grid, { n = 0, priority = null, canH
  * (炎佑: Battle.allySelectable), as Battle.alliesInGrid.
  */
 export function alliesInGridOf(battle, unit, grid = null) {
-  const set = grid ? new Set(absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0)) : (unit.rangeKeySet || new Set(unit.rangeKeys || []));
-  return battle.allyUnits.filter((a) => a.alive && a.deployed && !a.hidden && a.kind !== 'device' && set.has(a.tileR * COLS + a.tileC) && battle.allySelectable(a, unit));
+  const set = grid
+    ? new Set(absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0))
+    : unit.rangeKeySet || new Set(unit.rangeKeys || []);
+  return battle.allyUnits.filter(
+    (a) =>
+      a.alive &&
+      a.deployed &&
+      !a.hidden &&
+      a.kind !== 'device' &&
+      set.has(a.tileR * COLS + a.tileC) &&
+      battle.allySelectable(a, unit),
+  );
 }
 /** Any targetable enemy in the unit's current range. */
-export const enemyInRange = (battle, unit) => battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).length > 0;
+export const enemyInRange = (battle, unit) =>
+  battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).length > 0;
 
 /** Run `fn` once per battle for `key` (battle-wide handlers shared by several units). */
 const ONCE = new WeakMap();
@@ -160,7 +202,8 @@ export function once(battle, key, fn) {
 /** Permanent talent stat buff (survives death / redeploy). */
 export function statBuff(battle, unit, key, mods) {
   const m = {};
-  for (const [k, v] of Object.entries(mods)) if (Number.isFinite(v) && v !== 0 && !(k.endsWith('Mul') && v === 1)) m[k] = v;
+  for (const [k, v] of Object.entries(mods))
+    if (Number.isFinite(v) && v !== 0 && !(k.endsWith('Mul') && v === 1)) m[k] = v;
   if (Object.keys(m).length) battle.addBuff(unit, { key, mods: m, persist: true, allowDead: true, tags: ['talent'] });
 }
 
@@ -169,12 +212,19 @@ export function toggleBuff(battle, unit, key, cond, mods, extra = {}) {
   const check = () => {
     const want = up(unit) && !!cond();
     const has = unit.findBuff(key);
-    if (want && !has) battle.addBuff(unit, { key, mods: typeof mods === 'function' ? mods() : mods, tags: ['talent'], ...extra });
+    if (want && !has)
+      battle.addBuff(unit, { key, mods: typeof mods === 'function' ? mods() : mods, tags: ['talent'], ...extra });
     else if (!want && has) battle.removeBuff(unit, key);
   };
   battle.on('tick', check, { owner: unit });
   battle.on('battleStart', check, { owner: unit });
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit && battle.started) check(); }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit && battle.started) check();
+    },
+    { owner: unit },
+  );
 }
 
 /**
@@ -182,35 +232,55 @@ export function toggleBuff(battle, unit, key, cond, mods, extra = {}) {
  * than the interval. Several sources of the same aura never stack: the strongest `value` wins.
  */
 export function installAura(battle, unit, { key, select, mods, value = 0, interval = 0.5 }) {
-  battle.every(interval, () => {
-    if (!up(unit)) return;
-    for (const a of battle.alliesFor(unit)) {
-      if (!select(a)) continue;
-      const cur = a.findBuff(key);
-      if (cur && cur.source !== unit && (cur.data?.v ?? 0) > value && cur.timeLeft > 0.05) continue;
-      battle.addBuff(a, { key, duration: interval + 0.1, mods: typeof mods === 'function' ? mods(a) : mods, source: unit, data: { v: value }, tags: ['aura'] });
-    }
-  }, { owner: unit, immediate: true });
+  battle.every(
+    interval,
+    () => {
+      if (!up(unit)) return;
+      for (const a of battle.alliesFor(unit)) {
+        if (!select(a)) continue;
+        const cur = a.findBuff(key);
+        if (cur && cur.source !== unit && (cur.data?.v ?? 0) > value && cur.timeLeft > 0.05) continue;
+        battle.addBuff(a, {
+          key,
+          duration: interval + 0.1,
+          mods: typeof mods === 'function' ? mods(a) : mods,
+          source: unit,
+          data: { v: value },
+          tags: ['aura'],
+        });
+      }
+    },
+    { owner: unit, immediate: true },
+  );
 }
 
 /** Extra natural SP recovery (+perSec) while cond() holds (hooks the per-tick 'time' SP gain). */
 export function spTimeBonus(battle, unit, perSec, cond) {
   if (!(perSec > 0)) return;
-  battle.on('spGain', (ctx) => {
-    if (ctx.unit === unit && ctx.reason === 'time' && cond()) ctx.amount += perSec * battle.dt;
-  }, { owner: unit });
+  battle.on(
+    'spGain',
+    (ctx) => {
+      if (ctx.unit === unit && ctx.reason === 'time' && cond()) ctx.amount += perSec * battle.dt;
+    },
+    { owner: unit },
+  );
 }
 
 /** Module "攻击范围内敌人的隐匿效果失效": stealthed enemies inside the current range are revealed. */
 export function installReveal(battle, unit, interval = 0.2) {
-  battle.every(interval, () => {
-    if (!up(unit) || !unit.rangeKeySet) return;
-    for (const e of battle.enemies) {
-      if (!e.alive || e.hidden || !e.s.flags.stealth || !bodyInRange(e, unit.rangeKeySet)) continue;
-      const was = !!e.s.flags.reveal;
-      if (battle.applyStatus(e, 'reveal', { duration: interval + 0.1, source: unit }) && !was) battle.fx('reveal', { x: e.x, y: e.y, id: e.id });
-    }
-  }, { owner: unit });
+  battle.every(
+    interval,
+    () => {
+      if (!up(unit) || !unit.rangeKeySet) return;
+      for (const e of battle.enemies) {
+        if (!e.alive || e.hidden || !e.s.flags.stealth || !bodyInRange(e, unit.rangeKeySet)) continue;
+        const was = !!e.s.flags.reveal;
+        if (battle.applyStatus(e, 'reveal', { duration: interval + 0.1, source: unit }) && !was)
+          battle.fx('reveal', { x: e.x, y: e.y, id: e.id });
+      }
+    },
+    { owner: unit },
+  );
 }
 
 /**
@@ -221,10 +291,17 @@ export function makeZone(battle, caster, { x, y, radius, duration, interval = 1,
   const total = Math.max(1, Math.round(duration / interval));
   let n = 0;
   battle.fx('zone', { x, y, radius, dur: duration, id: caster.id, skill });
-  return battle.every(interval, (b, sc) => {
-    onPulse(b);
-    if (++n >= total) { sc.cancel(); if (onEnd) onEnd(b); }
-  }, { immediate: true });
+  return battle.every(
+    interval,
+    (b, sc) => {
+      onPulse(b);
+      if (++n >= total) {
+        sc.cancel();
+        if (onEnd) onEnd(b);
+      }
+    },
+    { immediate: true },
+  );
 }
 
 /**
@@ -238,7 +315,16 @@ export function summonTileFree(battle, r, c) {
 
 /** First free tile around `unit` (Chebyshev ring 1, front first — offsets rotated by its direction) where `ok(r, c)` holds. */
 export function freeTileAround(battle, unit, ok) {
-  const order = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1]];
+  const order = [
+    [0, 1],
+    [1, 1],
+    [-1, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+    [1, -1],
+    [-1, -1],
+  ];
   for (const [dr, dc] of order) {
     const [r, c] = offsetTile(unit.tileR, unit.tileC, dr, dc, unit.dir);
     if (!summonTileFree(battle, r, c)) continue;

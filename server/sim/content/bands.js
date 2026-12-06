@@ -11,7 +11,9 @@ async function load(path) {
   try {
     return await import(path);
   } catch (e) {
-    console.error(`[content] failed to load ${path}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`);
+    console.error(
+      `[content] failed to load ${path}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`,
+    );
     return {};
   }
 }

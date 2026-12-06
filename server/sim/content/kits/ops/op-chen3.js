@@ -61,8 +61,31 @@ const S1 = 'skchr_chen3_1';
 const S2 = 'skchr_chen3_2';
 const S3 = 'skchr_chen3_3';
 /** The skill ranges when a record carries none (data: x-1, 3-12). */
-const X_1 = Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]);
-const R3_12 = Object.freeze([[1, 0], [1, 1], [0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-1, 1]]);
+const X_1 = Object.freeze([
+  [2, 0],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
+const R3_12 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-1, 1],
+]);
 /** skchr_chen3_2 S2MultiMeleeAttack `_triggerDelta` / dead_listener `s2_extend_time`: the time per slash. */
 const SLASH_IV = 0.4;
 /** PRTS S2 备注: a lost target hands over to "该目标半径1.7范围内的另一个目标". */
@@ -93,16 +116,21 @@ const keysOf = (unit, grid) => absoluteRangeKeys(grid, unit.tileR, unit.tileC, u
 const gone = (e) => !e || !e.alive || e.removed || e.hidden;
 /** The enemy of `list` nearest to (x, y) (body distance; ties by spawn order), or null. */
 function nearest(list, x, y) {
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   for (const e of list) {
     const d = bodyDist(e, x, y);
-    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) { bd = d; best = e; }
+    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) {
+      bd = d;
+      best = e;
+    }
   }
   return best;
 }
 /** A tile S2's 【移动】 may land on: in the field, melee-deployable, free (her own tile aside), no operator lying there. */
 function landable(battle, unit, r, c) {
-  if (!Number.isInteger(r) || !Number.isInteger(c) || !battle.grid.inRect(r, c) || !battle.grid.canStand(r, c)) return false;
+  if (!Number.isInteger(r) || !Number.isInteger(c) || !battle.grid.inRect(r, c) || !battle.grid.canStand(r, c))
+    return false;
   if (battle.downOn(r, c)) return false;
   return (r === unit.tileR && c === unit.tileC) || !battle.isReservedTile(r, c);
 }
@@ -111,7 +139,8 @@ function landable(battle, unit, r, c) {
  * field, the stage tiles beyond it (another player's half) are not part of it —, an 侵入点 or a 保护目标.
  */
 function waveBlocked(battle, w) {
-  const r = Math.round(w.y + w.dr * WAVE_PROBE), c = Math.round(w.x + w.dc * WAVE_PROBE);
+  const r = Math.round(w.y + w.dr * WAVE_PROBE),
+    c = Math.round(w.x + w.dc * WAVE_PROBE);
   if (!battle.grid.inRect(r, c)) return true;
   const t = battle.grid.tile(r, c);
   return t.height === 'HIGH' || t.special === 'start' || t.special === 'end';
@@ -119,15 +148,21 @@ function waveBlocked(battle, w) {
 
 export default {
   char_1050_chen3: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const grid2 = skillRec(chess, S2)?.rangeGrid ?? X_1, grid3 = skillRec(chess, S3)?.rangeGrid ?? R3_12;
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const grid2 = skillRec(chess, S2)?.rangeGrid ?? X_1,
+      grid3 = skillRec(chess, S3)?.rangeGrid ?? R3_12;
     const slashes = Math.max(1, Math.floor(num(b2.times, 10)));
 
     /** S2: the selectable enemies (air too) she may slash next — around the lost target, else in her x-1. */
     const nextTarget = (battle, unit, from) => {
-      const near = battle.foesInRadius(from.x, from.y, RETARGET_RADIUS).filter((e) => e !== from.e && canTargetEnemy(unit, e, AIR));
+      const near = battle
+        .foesInRadius(from.x, from.y, RETARGET_RADIUS)
+        .filter((e) => e !== from.e && canTargetEnemy(unit, e, AIR));
       if (near.length) return nearest(near, from.x, from.y);
       const inRange = battle.enemiesInKeys(keysOf(unit, grid2), unit, AIR).filter((e) => e !== from.e);
       return nearest(inRange, from.x, from.y);
@@ -142,22 +177,34 @@ export default {
       battle.fx('blink', { x: unit.x, y: unit.y, id: unit.id, skill: 'chen3:respawn' });
       if (!unit.alive || !skill.active) return;
       const p = num(b2['chen3_s2[respawn_buff].prob']);
-      battle.addBuff(unit, { key: AFTER_KEY, mods: { atkPct: num(b2['chen3_s2[respawn_buff].atk']), dodgePhys: p, dodgeArts: p }, tags: ['skill'] });
+      battle.addBuff(unit, {
+        key: AFTER_KEY,
+        mods: { atkPct: num(b2['chen3_s2[respawn_buff].atk']), dodgePhys: p, dodgeArts: p },
+        tags: ['skill'],
+      });
       skill.timeLeft = Math.max(0.01, skill.duration);
     };
     /** S2: one slash on the current target; a target that falls hands over (+1 slash) or ends the slashing. */
     const slash = (battle, unit, m) => {
       const e = m.target;
       m.n++;
-      m.at = [Math.round(e.y), Math.round(e.x)];           // record_position (each slash)
+      m.at = [Math.round(e.y), Math.round(e.x)]; // record_position (each slash)
       battle.fx('slash', { x: e.x, y: e.y, id: unit.id, n: 1, skill: 'chen3:slash' });
-      battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.atk_scale, 1), type: 'arts', isSkill: true, tags: ['skill', 'chen3:slash'] });
+      battle.dealDamage(unit, e, {
+        amount: unit.s.atk * num(b2.atk_scale, 1),
+        type: 'arts',
+        isSkill: true,
+        tags: ['skill', 'chen3:slash'],
+      });
     };
     /** S2: the current target left — retarget (+1 slash, +0.4 s) or end the slashing (it was lost). */
     const handOver = (m, battle, unit) => {
       const from = { e: m.target, x: m.target.x, y: m.target.y };
       const next = nextTarget(battle, unit, from);
-      if (!next) { m.lost = true; return false; }
+      if (!next) {
+        m.lost = true;
+        return false;
+      }
       m.target = next;
       m.lost = false;
       m.hits++;
@@ -172,13 +219,18 @@ export default {
           kind: 'duration',
           mods: { atkPct: num(b1.atk) },
           attack: {
-            hits: 2,                                         // 二连击
-            onHit({ battle, unit, skill, target }) {         // 特殊能力失效 until the skill ends
+            hits: 2, // 二连击
+            onHit({ battle, unit, skill, target }) {
+              // 特殊能力失效 until the skill ends
               if (!target || !target.alive || target.side !== 'enemy' || !skill.active) return;
-              if (battle.applyStatus(target, 'silence', { duration: Math.max(0.01, skill.timeLeft), source: unit })) unit.mem.chen3S1Silenced?.add(target);
+              if (battle.applyStatus(target, 'silence', { duration: Math.max(0.01, skill.timeLeft), source: unit }))
+                unit.mem.chen3S1Silenced?.add(target);
             },
           },
-          onStart({ battle, unit, skill }) { unit.mem.chen3S1End = battle.time + skill.timeLeft; unit.mem.chen3S1Silenced = new Set(); },
+          onStart({ battle, unit, skill }) {
+            unit.mem.chen3S1End = battle.time + skill.timeLeft;
+            unit.mem.chen3S1Silenced = new Set();
+          },
           onEnd({ battle, unit, reason }) {
             const hit = unit.mem.chen3S1Silenced;
             unit.mem.chen3S1Silenced = null;
@@ -187,15 +239,20 @@ export default {
             // that would have ended with it (a tick of slack: the status and the skill count down in different phases)
             const left = num(unit.mem.chen3S1End) - battle.time + SILENCE_SLACK;
             for (const e of hit) {
-              for (const s of [...e.buffs]) if (s.key === 'silence' && s.source === unit && s.timeLeft <= left) battle.removeBuff(e, s);
+              for (const s of [...e.buffs])
+                if (s.key === 'silence' && s.source === unit && s.timeLeft <= left) battle.removeBuff(e, s);
             }
           },
         },
         [S2]: {
           kind: 'duration',
           onStart({ battle, unit, skill }) {
-            const m = unit.mem.chen3S2 = { phase: 1, t: 0, n: 0, hits: slashes, target: null, at: null, lost: false };
-            battle.addBuff(unit, { key: DASH_KEY, flags: { invulnerable: true, noBlock: true, noSp: true, silence: true }, tags: ['skill'] });
+            const m = (unit.mem.chen3S2 = { phase: 1, t: 0, n: 0, hits: slashes, target: null, at: null, lost: false });
+            battle.addBuff(unit, {
+              key: DASH_KEY,
+              flags: { invulnerable: true, noBlock: true, noSp: true, silence: true },
+              tags: ['skill'],
+            });
             battle.releaseBlocked(unit);
             m.target = nearest(battle.enemiesInKeys(keysOf(unit, grid2), unit, AIR), unit.x, unit.y);
             battle.fx('dash', { x: unit.x, y: unit.y, id: unit.id, skill: 'chen3:dash' });
@@ -204,13 +261,20 @@ export default {
           onTick({ battle, unit, skill, dt }) {
             const m = unit.mem.chen3S2;
             if (!m || m.phase !== 1) return;
-            skill.timeLeft = Math.max(0.01, skill.duration) + dt;   // the 6 s start after the move
+            skill.timeLeft = Math.max(0.01, skill.duration) + dt; // the 6 s start after the move
             m.t += dt;
-            if (gone(m.target) && !handOver(m, battle, unit)) { landS2(battle, unit, skill, m); return; }
-            while (m.n < m.hits && m.t + 1e-9 >= SLASH_IV * m.n) { // loop-cap: constant SLASH_IV and a hit count
+            if (gone(m.target) && !handOver(m, battle, unit)) {
+              landS2(battle, unit, skill, m);
+              return;
+            }
+            while (m.n < m.hits && m.t + 1e-9 >= SLASH_IV * m.n) {
+              // loop-cap: constant SLASH_IV and a hit count
               slash(battle, unit, m);
               if (!unit.alive || !skill.active) return;
-              if (gone(m.target) && !handOver(m, battle, unit)) { landS2(battle, unit, skill, m); return; }
+              if (gone(m.target) && !handOver(m, battle, unit)) {
+                landS2(battle, unit, skill, m);
+                return;
+              }
             }
             if (m.n >= m.hits && m.t + 1e-9 >= SLASH_IV * m.hits) landS2(battle, unit, skill, m);
           },
@@ -223,107 +287,194 @@ export default {
         [S3]: {
           kind: 'duration',
           targeting: { rangeGrid: grid3, maxTargets: Math.max(1, Math.floor(num(b3['attack@max_target'], 3))) },
-          attack: { atkScale: num(b3['attack@atk_scale'], 1), hits: 3 },   // `_additionalTimes` 2
+          attack: { atkScale: num(b3['attack@atk_scale'], 1), hits: 3 }, // `_additionalTimes` 2
           onStart({ battle, unit, skill }) {
             const [dr, dc] = unit.fwd;
-            unit.mem.chen3Wave = { x: unit.x, y: unit.y, dr, dc, hit: new Set(), act: skill.activations, seq: unit.deploySeq,
-              fx: 0, fxX: unit.x, fxY: unit.y };
+            unit.mem.chen3Wave = {
+              x: unit.x,
+              y: unit.y,
+              dr,
+              dc,
+              hit: new Set(),
+              act: skill.activations,
+              seq: unit.deploySeq,
+              fx: 0,
+              fxX: unit.x,
+              fxY: unit.y,
+            };
             battle.fx('dash', { x: unit.x, y: unit.y, id: unit.id, skill: 'chen3:wave' });
           },
-          onEnd({ unit }) { unit.mem.chen3Wave = null; },
+          onEnd({ unit }) {
+            unit.mem.chen3Wave = null;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 形意洞照: ATK / ASPD; every physical / arts damage of hers is 弱点伤害
-          statBuff(battle, unit, 'talent:chen3:insight', { atkPct: num(t0.atk), aspd: num(t0.attack_speed) });
-          battle.on('hit', (c) => { if (c.source === unit && c.target && c.target.side === 'enemy') weaknessRetype(c.dmg, unit, c.target); }, { owner: unit, priority: 5 });
-        } },
-        { install(battle, unit) { // 寒暑觉知: every stack_time s without damage: a random self-heal and one held dodge
-          const st = Math.max(1, Math.floor(num(t1.stack_time, 7))), lo = num(t1.heal_atk_scale_min), hi = num(t1.heal_atk_scale_max, lo + 1);
-          const grantDodge = () => battle.addBuff(unit, { key: EVADE_KEY, source: unit, refresh: 'keep', injuryPriority: -1000,
-            injury(c) {
-              if ((c.type === 'phys' || c.type === 'arts') && c.dodge()) battle.removeBuff(unit, c.buff);
-            },
-          });
-          const fresh = () => ({ count: 0, acc: 0, get evade() { return !!unit.findBuff(EVADE_KEY); } });
-          unit.mem.chen3T2 = fresh();
-          // a 【移动】 (S2) keeps it — the dodge by PRTS, the counter as the engine's 【移动】 keeps the rest
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            const held = !!unit.findBuff(EVADE_KEY);
-            battle.removeBuff(unit, EVADE_KEY);
-            if (c.move) { if (held) grantDodge(); }
-            else unit.mem.chen3T2 = fresh();
-          }, { owner: unit });
-          battle.on('tick', ({ dt }) => {
-            const m = unit.mem.chen3T2;
-            if (!up(unit) || !m) return;
-            m.acc += dt;
-            while (m.acc >= 1 - 1e-9) { // loop-cap: fixed simulation dt adds to acc; each iteration subtracts one second
-              m.acc -= 1;
-              if (++m.count < st) continue;
-              m.count = 0;
-              grantDodge();
-              const pct = lo + battle.rng.int(Math.max(1, Math.floor(hi - lo)));
-              battle.heal(unit, unit, unit.s.atk * pct / 100, { self: true });
-              battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, skill: 'chen3:evade' });
-            }
-          }, { owner: unit });
-          battle.on('damageApplied', (c) => {
-            const m = unit.mem.chen3T2;
-            if (c.target !== unit || !m || !(c.amount > 0)) return;
-            m.count = 0;
-            m.acc = 0;
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 形意洞照: ATK / ASPD; every physical / arts damage of hers is 弱点伤害
+            statBuff(battle, unit, 'talent:chen3:insight', { atkPct: num(t0.atk), aspd: num(t0.attack_speed) });
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.source === unit && c.target && c.target.side === 'enemy') weaknessRetype(c.dmg, unit, c.target);
+              },
+              { owner: unit, priority: 5 },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 寒暑觉知: every stack_time s without damage: a random self-heal and one held dodge
+            const st = Math.max(1, Math.floor(num(t1.stack_time, 7))),
+              lo = num(t1.heal_atk_scale_min),
+              hi = num(t1.heal_atk_scale_max, lo + 1);
+            const grantDodge = () =>
+              battle.addBuff(unit, {
+                key: EVADE_KEY,
+                source: unit,
+                refresh: 'keep',
+                injuryPriority: -1000,
+                injury(c) {
+                  if ((c.type === 'phys' || c.type === 'arts') && c.dodge()) battle.removeBuff(unit, c.buff);
+                },
+              });
+            const fresh = () => ({
+              count: 0,
+              acc: 0,
+              get evade() {
+                return !!unit.findBuff(EVADE_KEY);
+              },
+            });
+            unit.mem.chen3T2 = fresh();
+            // a 【移动】 (S2) keeps it — the dodge by PRTS, the counter as the engine's 【移动】 keeps the rest
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                const held = !!unit.findBuff(EVADE_KEY);
+                battle.removeBuff(unit, EVADE_KEY);
+                if (c.move) {
+                  if (held) grantDodge();
+                } else unit.mem.chen3T2 = fresh();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'tick',
+              ({ dt }) => {
+                const m = unit.mem.chen3T2;
+                if (!up(unit) || !m) return;
+                m.acc += dt;
+                while (m.acc >= 1 - 1e-9) {
+                  // loop-cap: fixed simulation dt adds to acc; each iteration subtracts one second
+                  m.acc -= 1;
+                  if (++m.count < st) continue;
+                  m.count = 0;
+                  grantDodge();
+                  const pct = lo + battle.rng.int(Math.max(1, Math.floor(hi - lo)));
+                  battle.heal(unit, unit, (unit.s.atk * pct) / 100, { self: true });
+                  battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, skill: 'chen3:evade' });
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damageApplied',
+              (c) => {
+                const m = unit.mem.chen3T2;
+                if (c.target !== unit || !m || !(c.amount > 0)) return;
+                m.count = 0;
+                m.acc = 0;
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // AFT-X “记忆残页”: 未阻挡敌人时攻击速度+8
         const as = num(tb.attack_speed);
         if (as) toggleBuff(battle, unit, 'trait:chen3:unblocked', () => unit.blocking.length === 0, { aspd: as });
         // S2: 眩晕 / 冻结 immunity while she slashes
-        battle.on('beforeStatus', (c) => {
-          if (c.target === unit && unit.mem.chen3S2 && unit.mem.chen3S2.phase === 1 && (c.status === 'stun' || c.status === 'freeze')) c.cancel = true;
-        }, { owner: unit });
+        battle.on(
+          'beforeStatus',
+          (c) => {
+            if (
+              c.target === unit &&
+              unit.mem.chen3S2 &&
+              unit.mem.chen3S2.phase === 1 &&
+              (c.status === 'stun' || c.status === 'freeze')
+            )
+              c.cancel = true;
+          },
+          { owner: unit },
+        );
         // S3: the sword wave
         if (unit.skill?.id !== S3) return;
         // PRTS: the sword wave hits air, although her S3 normal attacks remain ground-only. Include those selectable
         // targets in the existing ACTIVE_RANGE automation. [ASSUMED] Use its expanded attack grid (plus permanent
         // range extension), not the wave's entire eventual route; operation cooldown / control checks stay shared.
-        unit.skill.addTriggerRange(() => [{
-          keys: absoluteRangeKeys(grid3, unit.tileR, unit.tileC, unit.dir, unit.s.baseRangeExtend || 0), profile: AIR,
-        }]);
-        const ratio = num(b3.hp_ratio), minScale = num(b3.projectile_min_atk_scale);
-        battle.on('tick', ({ dt }) => {
-          const w = unit.mem.chen3Wave;
-          if (!w) return;
-          const sk = unit.skill;
-          if (!up(unit) || unit.deploySeq !== w.seq || !sk || !sk.active || sk.activations !== w.act) { unit.mem.chen3Wave = null; return; }
-          for (let i = 0; i < 4 && waveBlocked(battle, w); i++) {   // turn 90° clockwise (row up, col right)
-            const dr = w.dr;
-            w.dr = 0 - w.dc;    // (`0 - x`: never a negative zero)
-            w.dc = dr;
-            w.hit.clear();
-            w.fxX = w.x; w.fxY = w.y;   // the drawn trail starts again at the corner (no streak across the turn)
-          }
-          if (!waveBlocked(battle, w)) { w.x += w.dc * WAVE_SPEED * dt; w.y += w.dr * WAVE_SPEED * dt; }
-          // the 龙剑气 itself: tell the client where it is now (and where it came from) so it can be drawn — while it
-          // runs, while it is boxed in waiting, and after a turn (the direction comes along for the renderer)
-          w.fx += dt;
-          if (w.fx >= WAVE_FX_EVERY) {
-            w.fx = 0;
-            battle.fx('chen3Wave', { x: w.x, y: w.y, fromX: w.fxX, fromY: w.fxY, dr: w.dr, dc: w.dc, id: unit.id, skill: 'chen3:wave' });
-            w.fxX = w.x; w.fxY = w.y;
-          }
-          for (const e of battle.foesInRadius(w.x, w.y, WAVE_HIT_RADIUS)) {
-            if (w.hit.has(e) || !canTargetEnemy(unit, e, AIR)) continue;
-            w.hit.add(e);
-            const amount = Math.max(ratio * e.hp, minScale * unit.s.atk);
-            battle.fx('slash', { x: e.x, y: e.y, id: unit.id, n: 1, skill: 'chen3:wave' });
-            battle.dealDamage(unit, e, { amount, type: 'arts', isSkill: true, tags: ['skill', 'chen3:wave'] });
-            if (!unit.alive || unit.mem.chen3Wave !== w) return;
-          }
-        }, { owner: unit });
+        unit.skill.addTriggerRange(() => [
+          {
+            keys: absoluteRangeKeys(grid3, unit.tileR, unit.tileC, unit.dir, unit.s.baseRangeExtend || 0),
+            profile: AIR,
+          },
+        ]);
+        const ratio = num(b3.hp_ratio),
+          minScale = num(b3.projectile_min_atk_scale);
+        battle.on(
+          'tick',
+          ({ dt }) => {
+            const w = unit.mem.chen3Wave;
+            if (!w) return;
+            const sk = unit.skill;
+            if (!up(unit) || unit.deploySeq !== w.seq || !sk || !sk.active || sk.activations !== w.act) {
+              unit.mem.chen3Wave = null;
+              return;
+            }
+            for (let i = 0; i < 4 && waveBlocked(battle, w); i++) {
+              // turn 90° clockwise (row up, col right)
+              const dr = w.dr;
+              w.dr = 0 - w.dc; // (`0 - x`: never a negative zero)
+              w.dc = dr;
+              w.hit.clear();
+              w.fxX = w.x;
+              w.fxY = w.y; // the drawn trail starts again at the corner (no streak across the turn)
+            }
+            if (!waveBlocked(battle, w)) {
+              w.x += w.dc * WAVE_SPEED * dt;
+              w.y += w.dr * WAVE_SPEED * dt;
+            }
+            // the 龙剑气 itself: tell the client where it is now (and where it came from) so it can be drawn — while it
+            // runs, while it is boxed in waiting, and after a turn (the direction comes along for the renderer)
+            w.fx += dt;
+            if (w.fx >= WAVE_FX_EVERY) {
+              w.fx = 0;
+              battle.fx('chen3Wave', {
+                x: w.x,
+                y: w.y,
+                fromX: w.fxX,
+                fromY: w.fxY,
+                dr: w.dr,
+                dc: w.dc,
+                id: unit.id,
+                skill: 'chen3:wave',
+              });
+              w.fxX = w.x;
+              w.fxY = w.y;
+            }
+            for (const e of battle.foesInRadius(w.x, w.y, WAVE_HIT_RADIUS)) {
+              if (w.hit.has(e) || !canTargetEnemy(unit, e, AIR)) continue;
+              w.hit.add(e);
+              const amount = Math.max(ratio * e.hp, minScale * unit.s.atk);
+              battle.fx('slash', { x: e.x, y: e.y, id: unit.id, n: 1, skill: 'chen3:wave' });
+              battle.dealDamage(unit, e, { amount, type: 'arts', isSkill: true, tags: ['skill', 'chen3:wave'] });
+              if (!unit.alive || unit.mem.chen3Wave !== w) return;
+            }
+          },
+          { owner: unit },
+        );
       },
     };
   },

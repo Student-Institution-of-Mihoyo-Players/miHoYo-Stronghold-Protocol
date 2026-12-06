@@ -11,12 +11,24 @@ import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/batt
 import { canTargetEnemy } from '../../server/sim/targeting.js';
 
 const ENEMIES = { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e9, speed: 0, mass: 0 }) };
-const CHESS = { test_guard_a: chessRec({ id: 'test_guard_a', profession: 'WARRIOR', stats: { maxHp: 10000, atk: 300, def: 0, res: 0 }, skill: { duration: 5, spCost: 1, initSp: 0, trigger: { rule: 'DEFAULT' } } }) };
+const CHESS = {
+  test_guard_a: chessRec({
+    id: 'test_guard_a',
+    profession: 'WARRIOR',
+    stats: { maxHp: 10000, atk: 300, def: 0, res: 0 },
+    skill: { duration: 5, spCost: 1, initSp: 0, trigger: { rule: 'DEFAULT' } },
+  }),
+};
 
 function field(kits = undefined) {
   const h = makeBattle({
-    defs: { enemies: ENEMIES, chess: CHESS }, timeLimit: 600, autoFinish: false, seed: 3, kits,
-    hooks: ['damaged', 'skillStart'], captureNoisy: true,
+    defs: { enemies: ENEMIES, chess: CHESS },
+    timeLimit: 600,
+    autoFinish: false,
+    seed: 3,
+    kits,
+    hooks: ['damaged', 'skillStart'],
+    captureNoisy: true,
     units: [{ uid: 1, chessId: 'test_guard_a', row: 10, col: 5 }],
   });
   h.step();
@@ -41,7 +53,11 @@ test('typed shield: an arts 屏障 absorbs arts damage only; an untyped one ever
   h.b.dealDamage(null, u, { amount: 30, type: 'arts', canDodge: false });
   assert.deepEqual([u.findBuff('test:artsBarrier').shield, u.findBuff('test:barrier').shield], [30, 50], 'older first');
   h.b.dealDamage(null, u, { amount: 20, type: 'phys', canDodge: false });
-  assert.deepEqual([u.findBuff('test:artsBarrier').shield, u.findBuff('test:barrier').shield], [30, 30], 'physical: the untyped one only');
+  assert.deepEqual(
+    [u.findBuff('test:artsBarrier').shield, u.findBuff('test:barrier').shield],
+    [30, 30],
+    'physical: the untyped one only',
+  );
   hp = u.hp;
   h.b.dealDamage(null, u, { amount: 100, type: 'arts', canDodge: false });
   assert.equal(u.findBuff('test:artsBarrier'), null, 'spent and removed');
@@ -60,7 +76,9 @@ test('typed shield: an arts 屏障 absorbs arts damage only; an untyped one ever
 
 test('profile skipEnemy: the unit never selects such an enemy — no attack, no block target, no DEFAULT trigger — and other enemies stay its targets', () => {
   const skip = new Set();
-  const { h, u } = field({ test_guard_a: () => ({ skill: { kind: 'duration' }, trait: { skipEnemy: (e) => skip.has(e) } }) });
+  const { h, u } = field({
+    test_guard_a: () => ({ skill: { kind: 'duration' }, trait: { skipEnemy: (e) => skip.has(e) } }),
+  });
   const e = h.spawn('enemy_dummy', { pos: [10, 6] });
   skip.add(e);
   assert.equal(canTargetEnemy(u, e, u.profile), false);
@@ -77,8 +95,17 @@ test('profile skipEnemy: the unit never selects such an enemy — no attack, no 
   assert.equal(h.hooksOf('damaged').filter((c) => c.source === u).length, 0);
   // an ordinary enemy is attacked
   const o = h.spawn('enemy_dummy', { pos: [10, 6] });
-  assert.ok(h.runUntil(() => h.hooksOf('damaged').some((c) => c.source === u && c.target === o), 3), 'attacks the other one');
-  assert.ok(h.hooksOf('damaged').filter((c) => c.source === u).every((c) => c.target === o), 'only that one');
+  assert.ok(
+    h.runUntil(() => h.hooksOf('damaged').some((c) => c.source === u && c.target === o), 3),
+    'attacks the other one',
+  );
+  assert.ok(
+    h
+      .hooksOf('damaged')
+      .filter((c) => c.source === u)
+      .every((c) => c.target === o),
+    'only that one',
+  );
   assert.ok(u.skill.activations >= 1, 'DEFAULT fires for it');
   checkInvariants(h.b);
 });

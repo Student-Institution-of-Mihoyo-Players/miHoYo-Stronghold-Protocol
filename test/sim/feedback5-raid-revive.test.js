@@ -23,13 +23,23 @@ const RAID = { raidShip: { count: 3, active: true, tier: 1, layers: 10 } };
  */
 function reviveAndJump({ items, bandId = null, bonds = {} }) {
   const h = makeBattle({
-    seed: 3, autoFinish: false, timeLimit: 120, hooks: ['deploy', 'death'], defs: { enemies: DUMMY }, bandId,
-    bonds: { ...RAID, ...bonds }, enemies: [{ key: 'enemy_rv', pos: [9, 9] }], units: [{ chessId: TEX, row: 12, col: 3, skillIndex: 2, items }],
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 120,
+    hooks: ['deploy', 'death'],
+    defs: { enemies: DUMMY },
+    bandId,
+    bonds: { ...RAID, ...bonds },
+    enemies: [{ key: 'enemy_rv', pos: [9, 9] }],
+    units: [{ chessId: TEX, row: 12, col: 3, skillIndex: 2, items }],
   });
   h.step();
   const u = h.unit(TEX);
   const jumps = () => h.hooksOf('deploy').filter((c) => c.unit === u && !c.initial);
-  assert.ok(h.runUntil(() => jumps().length >= 1, 10), 'her first jump');
+  assert.ok(
+    h.runUntil(() => jumps().length >= 1, 10),
+    'her first jump',
+  );
   h.run(8);
   assert.equal(u.skill.active, false, 'her 6 s window is over');
   for (const e of h.b.enemies.filter((x) => x.alive)) h.b.kill(e, null);
@@ -45,7 +55,10 @@ function reviveAndJump({ items, bandId = null, bonds = {} }) {
 }
 
 test('M3茧甲 / 埃芒加德 revive 缄默德克萨斯 in place: her deploy-timed S3 runs again and she jumps at once (until 0.2.0 only after the 10 s idle)', () => {
-  for (const [label, opts] of [['M3茧甲', { items: ['chess_item_4_12_e_a'] }], ['埃芒加德', { bandId: 'band_ermengard' }]]) {
+  for (const [label, opts] of [
+    ['M3茧甲', { items: ['chess_item_4_12_e_a'] }],
+    ['埃芒加德', { bandId: 'band_ermengard' }],
+  ]) {
     const { after, state } = reviveAndJump(opts);
     assert.ok(state.alive, `${label}: revived in place`);
     assert.ok(state.active, `${label}: her deploy-timed S3 runs again`);
@@ -53,23 +66,36 @@ test('M3茧甲 / 埃芒加德 revive 缄默德克萨斯 in place: her deploy-tim
   }
 });
 
-test('不屈\'s 立刻重新部署 (a real redeploy) already jumped at once — unchanged', () => {
+test("不屈's 立刻重新部署 (a real redeploy) already jumped at once — unchanged", () => {
   const { after } = reviveAndJump({ bonds: { indomShip: { count: 2, active: true, tier: 1, layers: 300 } } });
   assert.ok(after != null && after < 1, `jumped ${after?.toFixed(2)} s after the knock-out`);
 });
 
 test('an in-place revive inside the window sets it back to its full length; 砾 revived by M3茧甲 gets a fresh barrier', () => {
-  const h = makeBattle({ seed: 3, autoFinish: false, timeLimit: 60, units: [{ chessId: TEX, row: 12, col: 3, skillIndex: 2, items: ['chess_item_4_12_e_a'] }] });
+  const h = makeBattle({
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 60,
+    units: [{ chessId: TEX, row: 12, col: 3, skillIndex: 2, items: ['chess_item_4_12_e_a'] }],
+  });
   h.step();
   const u = h.unit(TEX);
   h.run(3);
   assert.ok(u.skill.active && u.skill.timeLeft < u.skill.duration - 2, 'half-way through the window');
   h.b.dealDamage(null, u, { amount: 1e9, type: 'true' });
   h.step(2);
-  assert.ok(u.alive && u.skill.active && u.skill.timeLeft > u.skill.duration - 0.2, `back to the full ${u.skill.duration} s (${u.skill.timeLeft.toFixed(2)})`);
+  assert.ok(
+    u.alive && u.skill.active && u.skill.timeLeft > u.skill.duration - 0.2,
+    `back to the full ${u.skill.duration} s (${u.skill.timeLeft.toFixed(2)})`,
+  );
   checkInvariants(h.b);
 
-  const g = makeBattle({ seed: 3, autoFinish: false, timeLimit: 60, units: [{ chessId: 'chess_char_2_12_a', row: 10, col: 4, items: ['chess_item_4_12_e_a'] }] });
+  const g = makeBattle({
+    seed: 3,
+    autoFinish: false,
+    timeLimit: 60,
+    units: [{ chessId: 'chess_char_2_12_a', row: 10, col: 4, items: ['chess_item_4_12_e_a'] }],
+  });
   g.step();
   const gr = g.unit('chess_char_2_12_a');
   g.run(12);

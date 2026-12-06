@@ -15,13 +15,16 @@ const state = ({ board = [], hand = [], layers = {}, bondCountBonus } = {}) => {
   const b = new Map();
   board.forEach((p, i) => b.set(`${9 + (i % 4)},${2 + Math.floor(i / 4)}`, p));
   const h = new Array(10).fill(null);
-  hand.forEach((p, i) => { h[9 - i] = p; });
+  hand.forEach((p, i) => {
+    h[9 - i] = p;
+  });
   return { board: b, hand: h, layers, bondCountBonus };
 };
-const members = (bond, n) => Object.values(DATA.chess)
-  .filter((c) => c.visible && !c.isGolden && c.bonds.includes(bond))
-  .slice(0, n)
-  .map((c) => c.chessId);
+const members = (bond, n) =>
+  Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && c.bonds.includes(bond))
+    .slice(0, n)
+    .map((c) => c.chessId);
 
 const INVESTOR = members('investShip', 2);
 const RAIDER = members('raidShip', 1);
@@ -53,15 +56,28 @@ test('标准模拟: an 投资人 member in hand and a 突袭 member on the board
   const invest = list.find((x) => x.bondId === 'investShip');
   const raid = list.find((x) => x.bondId === 'raidShip');
   assert.deepEqual(
-    { count: invest.count, active: invest.active, tier: invest.tier, layers: invest.layers, off: invest.off, countsHand: invest.countsHand },
+    {
+      count: invest.count,
+      active: invest.active,
+      tier: invest.tier,
+      layers: invest.layers,
+      off: invest.off,
+      countsHand: invest.countsHand,
+    },
     { count: 1, active: false, tier: 0, layers: 12, off: true, countsHand: true },
   );
   assert.equal(raid.off, true);
   assert.equal(raid.active, false);
   assert.equal(raid.tier, 0);
   assert.equal(raid.countsHand, false);
-  assert.ok(list.findIndex((x) => x.off) > list.findIndex((x) => x.bondId === 'yanShip'), 'off entries follow the live bonds');
-  assert.ok(list.slice(list.findIndex((x) => x.off)).every((x) => x.off), 'the off entries are a suffix');
+  assert.ok(
+    list.findIndex((x) => x.off) > list.findIndex((x) => x.bondId === 'yanShip'),
+    'off entries follow the live bonds',
+  );
+  assert.ok(
+    list.slice(list.findIndex((x) => x.off)).every((x) => x.off),
+    'the off entries are a suffix',
+  );
   const pub = bondList(funny, bonds, { off });
   assert.equal(pub.find((x) => x.bondId === 'investShip').off, true);
   assert.equal('countsHand' in pub.find((x) => x.bondId === 'investShip'), false, 'm.public omits countsHand');
@@ -71,7 +87,7 @@ test('a BOARD_AND_DECK off bond counts the hand, not the temporary slots, and no
   const [a, b] = INVESTOR;
   const handOnly = offBondCounts(funny, state({ hand: [piece(a), piece(b)] }));
   assert.equal(handOnly.investShip.count, 2);
-  assert.ok(!('raidShip' in (handOnly || {})), '突袭 in nobody\'s hand: a board bond with no board member is omitted');
+  assert.ok(!('raidShip' in (handOnly || {})), "突袭 in nobody's hand: a board bond with no board member is omitted");
   const raidHand = offBondCounts(funny, state({ hand: [piece(RAIDER[0])] }));
   assert.equal(raidHand, null, '突袭 does not count a hand member');
   const both = offBondCounts(funny, state({ board: [piece(a)], hand: [piece(a), piece(DATA.chess[a].goldenId)] }));
@@ -87,5 +103,8 @@ test('a mode with an empty inactive set returns null, and those bonds stay in co
   const bonds = computeBonds(open, ps);
   assert.equal(bonds.investShip.count, 1);
   assert.equal(bonds.raidShip.count, 1);
-  assert.equal(bondList(open, bonds).some((x) => x.off), false);
+  assert.equal(
+    bondList(open, bonds).some((x) => x.off),
+    false,
+  );
 });

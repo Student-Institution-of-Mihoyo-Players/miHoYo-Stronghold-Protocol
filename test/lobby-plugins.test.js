@@ -28,7 +28,10 @@ import { ROOT } from '../server/data.js';
 
 class RecordingStub extends StubMatch {
   static last = null;
-  constructor(o) { super(o); RecordingStub.last = o; }
+  constructor(o) {
+    super(o);
+    RecordingStub.last = o;
+  }
 }
 
 describe('room.setPlugins (P1a: cosmetic plugins)', () => {
@@ -51,15 +54,58 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
   before(async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-lobby-plugins-'));
     const plugins = path.join(tmp, 'plugins');
-    writePlugin(path.join(plugins, 'texas-red'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(4, 4) });
-    writePlugin(path.join(plugins, 'texas-blue'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'b.png' } } } }), { 'b.png': png(4, 4, [0, 0, 255, 255]) });
-    writePlugin(path.join(plugins, 'mine'), cosmetic({ scope: ['personal'], assets: { chars: { char_102_texas: { avatar: 'm.png' } } } }), { 'm.png': png(2, 2) });
-    writePlugin(path.join(plugins, 'rules'), { manifest: 2, version: '1.0.0', app: '*', api: 1, class: 'content', permissions: ['data.patch'], data: ['d.json'] }, { 'd.json': { patch: 1, ops: [] } });
-    writePlugin(path.join(plugins, 'base'), cosmetic({ assets: { chars: { char_112_siege: { avatar: 'b.png' } } } }), { 'b.png': png(2, 2) });
-    writePlugin(path.join(plugins, 'top'), cosmetic({ requires: { base: '*' }, assets: { chars: { char_102_texas: { avatar: 't.png' } } } }), { 't.png': png(2, 2) });
-    writePlugin(path.join(plugins, 'fresh'), cosmetic({ assets: { chars: { char_112_siege: { avatar: 'f.png' } } } }), { 'f.png': png(2, 2, [1, 1, 1, 255]) });
-    writePlugin(path.join(plugins, 'later'), cosmetic({ assets: { chars: { char_112_siege: { portrait: 'l.png' } } } }), { 'l.png': png(2, 2, [5, 5, 5, 255]) });
-    srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, pluginsDir: plugins, MatchClass: RecordingStub, assetIndex: false });
+    writePlugin(
+      path.join(plugins, 'texas-red'),
+      cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }),
+      { 'a.png': png(4, 4) },
+    );
+    writePlugin(
+      path.join(plugins, 'texas-blue'),
+      cosmetic({ assets: { chars: { char_102_texas: { avatar: 'b.png' } } } }),
+      { 'b.png': png(4, 4, [0, 0, 255, 255]) },
+    );
+    writePlugin(
+      path.join(plugins, 'mine'),
+      cosmetic({ scope: ['personal'], assets: { chars: { char_102_texas: { avatar: 'm.png' } } } }),
+      { 'm.png': png(2, 2) },
+    );
+    writePlugin(
+      path.join(plugins, 'rules'),
+      {
+        manifest: 2,
+        version: '1.0.0',
+        app: '*',
+        api: 1,
+        class: 'content',
+        permissions: ['data.patch'],
+        data: ['d.json'],
+      },
+      { 'd.json': { patch: 1, ops: [] } },
+    );
+    writePlugin(path.join(plugins, 'base'), cosmetic({ assets: { chars: { char_112_siege: { avatar: 'b.png' } } } }), {
+      'b.png': png(2, 2),
+    });
+    writePlugin(
+      path.join(plugins, 'top'),
+      cosmetic({ requires: { base: '*' }, assets: { chars: { char_102_texas: { avatar: 't.png' } } } }),
+      { 't.png': png(2, 2) },
+    );
+    writePlugin(path.join(plugins, 'fresh'), cosmetic({ assets: { chars: { char_112_siege: { avatar: 'f.png' } } } }), {
+      'f.png': png(2, 2, [1, 1, 1, 255]),
+    });
+    writePlugin(
+      path.join(plugins, 'later'),
+      cosmetic({ assets: { chars: { char_112_siege: { portrait: 'l.png' } } } }),
+      { 'l.png': png(2, 2, [5, 5, 5, 255]) },
+    );
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      pluginsDir: plugins,
+      MatchClass: RecordingStub,
+      assetIndex: false,
+    });
   });
   after(async () => {
     await Promise.all(open.map((c) => c.terminate().catch(() => {})));
@@ -67,44 +113,83 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  test('/healthz and welcome count the server\'s unofficial plugins (the title screen\'s N; a server without any sends no count)', async () => {
+  test("/healthz and welcome count the server's unofficial plugins (the title screen's N; a server without any sends no count)", async () => {
     const c = await player('Closure');
     // texas-red, texas-blue, mine, base, top, fresh, later (cosmetic) and rules (content, planned): every class but a language
     assert.deepEqual(c.welcome.content, { vanilla: srv.content.cs, plugins: 8 });
-    assert.deepEqual((await (await fetch(`${srv.url}/healthz`)).json()).content, { vanilla: srv.content.cs, sets: 0, plugins: 8 }, 'before any hello: the title screen');
-    const lobby = new Lobby({ registry: new SessionRegistry(), content: { cs: 'ab'.repeat(32) }, plugins: { resolve: () => null, unofficial: () => 0 } });
-    assert.deepEqual(lobby.welcomeInfo().content, { vanilla: 'ab'.repeat(32) }, 'none: exactly the welcome of a server without plugins');
+    assert.deepEqual(
+      (await (await fetch(`${srv.url}/healthz`)).json()).content,
+      { vanilla: srv.content.cs, sets: 0, plugins: 8 },
+      'before any hello: the title screen',
+    );
+    const lobby = new Lobby({
+      registry: new SessionRegistry(),
+      content: { cs: 'ab'.repeat(32) },
+      plugins: { resolve: () => null, unofficial: () => 0 },
+    });
+    assert.deepEqual(
+      lobby.welcomeInfo().content,
+      { vanilla: 'ab'.repeat(32) },
+      'none: exactly the welcome of a server without plugins',
+    );
     lobby.shutdown();
   });
 
   test('the host switches plugins on: room.state.content names the set, cs stays the vanilla one, the others are un-readied', async () => {
-    const host = await player('Kal\'tsit');
+    const host = await player("Kal'tsit");
     const guest = await player('Amiya');
     const s0 = await room(host);
-    assert.deepEqual(s0.content, { cs: srv.content.cs, vanilla: true, plugins: [] }, 'a room without plugins: the vanilla shape of P0');
+    assert.deepEqual(
+      s0.content,
+      { cs: srv.content.cs, vanilla: true, plugins: [] },
+      'a room without plugins: the vanilla shape of P0',
+    );
     assert.equal((await guest.request({ t: 'room.join', code: s0.code })).t, 'ok');
     assert.equal((await guest.request({ t: 'room.ready', ready: true })).t, 'ok');
     await host.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === guest.id && x.ready));
-    assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'texas-blue' }, { id: 'texas-red' }] })).t, 'ok');
+    assert.equal(
+      (await host.request({ t: 'room.setPlugins', plugins: [{ id: 'texas-blue' }, { id: 'texas-red' }] })).t,
+      'ok',
+    );
     const s1 = await guest.waitFor('room.state', (s) => !!s.content?.vs);
     assert.equal(s1.content.cs, srv.content.cs, 'art never changes a battle: the vanilla cs');
     assert.equal(s1.content.vanilla, true);
     assert.match(s1.content.vs, /^[0-9a-f]{64}$/);
-    assert.deepEqual(s1.content.plugins.map((p) => [p.id, p.version, p.class]), [['texas-blue', '1.0.0', 'cosmetic'], ['texas-red', '1.0.0', 'cosmetic']], 'in load order (by id)');
-    assert.deepEqual(s1.content.warnings, [{ code: 'override', params: { path: 'chars.char_102_texas.avatar', plugins: ['texas-blue', 'texas-red'] } }]);
+    assert.deepEqual(
+      s1.content.plugins.map((p) => [p.id, p.version, p.class]),
+      [
+        ['texas-blue', '1.0.0', 'cosmetic'],
+        ['texas-red', '1.0.0', 'cosmetic'],
+      ],
+      'in load order (by id)',
+    );
+    assert.deepEqual(s1.content.warnings, [
+      { code: 'override', params: { path: 'chars.char_102_texas.avatar', plugins: ['texas-blue', 'texas-red'] } },
+    ]);
     assert.ok(s1.content.bytes > 0);
-    assert.equal(s1.seats.find((x) => x && x.playerId === guest.id).ready, false, 'un-readied like a difficulty change');
+    assert.equal(
+      s1.seats.find((x) => x && x.playerId === guest.id).ready,
+      false,
+      'un-readied like a difficulty change',
+    );
     // the room's set is served: its composition is what room.state named, and a page composing it draws the later plugin
     const doc = await (await fetch(`${srv.url}/vs/${s1.content.vs.slice(0, 16)}/overlay.json`)).json();
     assert.equal(doc.visual.vs, s1.content.vs);
     const view = await (await fetch(`${srv.url}/data/assets.json`)).json();
-    assert.match(layVisualOps(view, [prepareVisualDoc(doc)]).manifest.chars.char_102_texas.avatar, /^\/p\/texas-red\//, 'the later plugin applies');
+    assert.match(
+      layVisualOps(view, [prepareVisualDoc(doc)]).manifest.chars.char_102_texas.avatar,
+      /^\/p\/texas-red\//,
+      'the later plugin applies',
+    );
     // the same set again: nothing changes, nobody is un-readied, no room.state
     assert.equal((await guest.request({ t: 'room.ready', ready: true })).t, 'ok');
     await host.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === guest.id && x.ready));
     await guest.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === guest.id && x.ready));
     guest.clearInbox();
-    assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'texas-red' }, { id: 'texas-blue' }] })).t, 'ok');
+    assert.equal(
+      (await host.request({ t: 'room.setPlugins', plugins: [{ id: 'texas-red' }, { id: 'texas-blue' }] })).t,
+      'ok',
+    );
     await guest.expectNone('room.state', () => true, 200);
     // the match gets the vanilla cs
     assert.equal((await host.request({ t: 'room.start' })).t, 'ok');
@@ -122,7 +207,11 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     assert.equal((await guest.request({ t: 'room.join', code: s0.code })).t, 'ok');
     assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'texas-red' }] })).t, 'ok');
     await host.waitFor('room.state', (s) => !!s.content?.vs);
-    const refuse = async (c, msg, code) => { const r = await c.request(msg); assert.deepEqual([r.t, r.code], ['error', code], JSON.stringify(r)); return r; };
+    const refuse = async (c, msg, code) => {
+      const r = await c.request(msg);
+      assert.deepEqual([r.t, r.code], ['error', code], JSON.stringify(r));
+      return r;
+    };
     await refuse(guest, { t: 'room.setPlugins', plugins: [] }, ERR.NOT_HOST);
     await refuse(host, { t: 'room.setPlugins', plugins: [{ id: 'absent' }] }, ERR.PLUGIN_UNKNOWN);
     // (a content plugin is a room's too since P1c: the "room content sets" tests below)
@@ -143,7 +232,13 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     assert.equal((await guest.request({ t: 'room.join', code: s0.code })).t, 'ok');
     assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'top' }] })).t, 'ok');
     const s1 = await host.waitFor('room.state', (s) => !!s.content?.vs);
-    assert.deepEqual(s1.content.plugins.map((p) => [p.id, !!p.auto]), [['base', true], ['top', false]]);
+    assert.deepEqual(
+      s1.content.plugins.map((p) => [p.id, !!p.auto]),
+      [
+        ['base', true],
+        ['top', false],
+      ],
+    );
     assert.equal((await guest.request({ t: 'room.ready', ready: true })).t, 'ok');
     await host.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === guest.id && x.ready));
     assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'top' }, { id: 'base' }] })).t, 'ok');
@@ -152,7 +247,7 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     assert.equal(s2.seats.find((x) => x && x.playerId === guest.id).ready, true, 'nobody un-readied for a mark');
   });
 
-  test('a plugin of the room\'s set changes on disk: the host is told once to apply again; the same list then makes the new set', async () => {
+  test("a plugin of the room's set changes on disk: the host is told once to apply again; the same list then makes the new set", async () => {
     const host = await player('Ifrit');
     const guest = await player('Saria');
     const s0 = await room(host);
@@ -163,7 +258,10 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     guest.clearInbox();
     fs.writeFileSync(path.join(tmp, 'plugins', 'fresh', 'f.png'), png(2, 2, [2, 2, 2, 255]));
     srv.packs.rescan();
-    const toast = await host.waitFor('m.toast', (m) => m.msgid === '房间插件「{names}」的文件在服务器上变了，请在插件面板中点「重新应用」');
+    const toast = await host.waitFor(
+      'm.toast',
+      (m) => m.msgid === '房间插件「{names}」的文件在服务器上变了，请在插件面板中点「重新应用」',
+    );
     assert.deepEqual([toast.kind, toast.params?.names], ['warn', 'fresh']);
     await guest.expectNone('m.toast', () => true, 150);
     srv.packs.rescan();
@@ -171,7 +269,10 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     // 「重新应用」: the same list → the set of the files as they are now
     assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'fresh' }] })).t, 'ok');
     const s2 = await guest.waitFor('room.state', (s) => !!s.content?.vs && s.content.vs !== s1.content.vs);
-    assert.deepEqual(s2.content.plugins.map((p) => p.id), ['fresh']);
+    assert.deepEqual(
+      s2.content.plugins.map((p) => p.id),
+      ['fresh'],
+    );
     assert.notEqual(s2.content.plugins[0].hash, s1.content.plugins[0].hash);
   });
 
@@ -196,27 +297,53 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
   test('a room holds its visual set while it uses it: released when it changes and when the room goes', () => {
     const calls = [];
     const plugins = {
-      resolve: (ids) => ({ ok: true, set: { vs: (ids.join('-').charCodeAt(0) % 16).toString(16).repeat(64), plugins: ids.map((id) => ({ id, version: '1.0.0', class: 'cosmetic', hash: '0'.repeat(16) })), warnings: [], bytes: 1 } }),
+      resolve: (ids) => ({
+        ok: true,
+        set: {
+          vs: (ids.join('-').charCodeAt(0) % 16).toString(16).repeat(64),
+          plugins: ids.map((id) => ({ id, version: '1.0.0', class: 'cosmetic', hash: '0'.repeat(16) })),
+          warnings: [],
+          bytes: 1,
+        },
+      }),
       hold: (vs) => calls.push(['hold', vs.slice(0, 2)]),
       release: (vs) => calls.push(['release', vs.slice(0, 2)]),
     };
     const lobby = new Lobby({ registry: new SessionRegistry(), content: { cs: 'ab'.repeat(32) }, plugins });
     const session = { playerId: 'p1', name: 'A', connected: true, roomCode: null, ws: null };
     assert.deepEqual(lobby.create(session, { mode: 'solo', difficulty: 'NORMAL' }), { ok: true });
-    assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'a' }] }), { ok: true });   // 'a' → 1…
-    assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'b' }] }), { ok: true });   // 'b' → 2…
+    assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'a' }] }), { ok: true }); // 'a' → 1…
+    assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'b' }] }), { ok: true }); // 'b' → 2…
     assert.deepEqual(lobby.setPlugins(session, { plugins: [] }), { ok: true });
     assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'a' }] }), { ok: true });
     lobby.leave(session);
-    assert.deepEqual(calls, [['hold', '11'], ['hold', '22'], ['release', '11'], ['release', '22'], ['hold', '11'], ['release', '11']]);
+    assert.deepEqual(calls, [
+      ['hold', '11'],
+      ['hold', '22'],
+      ['release', '11'],
+      ['release', '22'],
+      ['hold', '11'],
+      ['release', '11'],
+    ]);
     lobby.shutdown();
   });
 
-  test('the host\'s result replay is dropped only when the set changes: the same set again, or a refused one, keeps it', () => {
+  test("the host's result replay is dropped only when the set changes: the same set again, or a refused one, keeps it", () => {
     const plugins = {
-      resolve: (ids) => (ids.includes('absent') ? { error: ERR.PLUGIN_UNKNOWN, detail: 'absent is not installed' }
-        : { ok: true, set: { vs: (ids.join('-').charCodeAt(0) % 16).toString(16).repeat(64), plugins: ids.map((id) => ({ id, version: '1.0.0', class: 'cosmetic', hash: '0'.repeat(16) })), warnings: [], bytes: 1 } }),
-      hold() {}, release() {},
+      resolve: (ids) =>
+        ids.includes('absent')
+          ? { error: ERR.PLUGIN_UNKNOWN, detail: 'absent is not installed' }
+          : {
+              ok: true,
+              set: {
+                vs: (ids.join('-').charCodeAt(0) % 16).toString(16).repeat(64),
+                plugins: ids.map((id) => ({ id, version: '1.0.0', class: 'cosmetic', hash: '0'.repeat(16) })),
+                warnings: [],
+                bytes: 1,
+              },
+            },
+      hold() {},
+      release() {},
     };
     const lobby = new Lobby({ registry: new SessionRegistry(), content: { cs: 'ab'.repeat(32) }, plugins });
     const session = { playerId: 'p1', name: 'A', connected: true, roomCode: null, ws: null };
@@ -224,7 +351,11 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     const r = lobby.getRoom(session.roomCode);
     assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'a' }] }), { ok: true });
     // a settlement screen still open: the lobby replays its result until the player acts (dropReplay)
-    r.replay = { pending: new Set(['p1']), frames: new Map([['p1', { t: 'm.result' }]]), publicFrame: { t: 'm.public' } };
+    r.replay = {
+      pending: new Set(['p1']),
+      frames: new Map([['p1', { t: 'm.result' }]]),
+      publicFrame: { t: 'm.public' },
+    };
     assert.deepEqual(lobby.setPlugins(session, { plugins: [{ id: 'a' }] }), { ok: true });
     assert.ok(r.replay?.pending.has('p1'), 'the same set again: kept');
     assert.equal(lobby.setPlugins(session, { plugins: [{ id: 'absent' }] }).error, ERR.PLUGIN_UNKNOWN);
@@ -236,9 +367,23 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
 
   test('the protocol: room.setPlugins { plugins: [{ id, settings? }] } — plugin ids, ≤ 32, scalar settings', () => {
     assert.equal(validateC2S({ t: 'room.setPlugins', plugins: [] }), null);
-    assert.equal(validateC2S({ t: 'room.setPlugins', plugins: [{ id: 'texas-red', settings: { a: 1, b: 'x', c: true } }] }), null);
-    for (const plugins of [[{ id: 'A' }], [{ id: 'x' }], [{}], [{ id: 'ok-id', settings: { a: {} } }], Array.from({ length: 33 }, (_, i) => ({ id: `p${i}x` })), null]) {
-      assert.equal(validateC2S({ t: 'room.setPlugins', plugins }), 'bad field plugins', JSON.stringify(plugins).slice(0, 60));
+    assert.equal(
+      validateC2S({ t: 'room.setPlugins', plugins: [{ id: 'texas-red', settings: { a: 1, b: 'x', c: true } }] }),
+      null,
+    );
+    for (const plugins of [
+      [{ id: 'A' }],
+      [{ id: 'x' }],
+      [{}],
+      [{ id: 'ok-id', settings: { a: {} } }],
+      Array.from({ length: 33 }, (_, i) => ({ id: `p${i}x` })),
+      null,
+    ]) {
+      assert.equal(
+        validateC2S({ t: 'room.setPlugins', plugins }),
+        'bad field plugins',
+        JSON.stringify(plugins).slice(0, 60),
+      );
     }
   });
 
@@ -249,7 +394,11 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     assert.deepEqual(lobby.create(session, { mode: 'solo', difficulty: 'NORMAL' }), { ok: true });
     assert.equal(lobby.setPlugins(session, { plugins: [{ id: 'texas-red' }] }).error, ERR.PLUGIN_UNKNOWN);
     assert.deepEqual(lobby.setPlugins(session, { plugins: [] }), { ok: true });
-    assert.deepEqual(lobby.getRoom(session.roomCode).toState().content, { cs: 'ab'.repeat(32), vanilla: true, plugins: [] });
+    assert.deepEqual(lobby.getRoom(session.roomCode).toState().content, {
+      cs: 'ab'.repeat(32),
+      vanilla: true,
+      plugins: [],
+    });
     lobby.shutdown();
   });
 });
@@ -265,8 +414,24 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
 // server owner's maxSets (PLUGIN_BUSY) and default set; the room's queue answers a worker room's requests in order.
 describe('room content sets (P1c: gameplay plugins)', () => {
   const FIXTURE = fileURLToPath(new URL('./match/fixtures/hostMatch.js', import.meta.url));
-  const bondPatch = (value) => ({ patch: 1, ops: [['bb', 'base_def'], ['buffs', 0, 'bb', 'base_def']].map((p) => ({ op: 'set', file: 'bonds', id: 'deputShip', path: p, value })) });
-  const content = (extra = {}) => ({ manifest: 2, name: { zh: '测试数据', en: 'Test data' }, version: '1.0.0', app: '*', api: 1, class: 'content', scope: ['room'], permissions: ['data.patch', 'data.add'], ...extra });
+  const bondPatch = (value) => ({
+    patch: 1,
+    ops: [
+      ['bb', 'base_def'],
+      ['buffs', 0, 'bb', 'base_def'],
+    ].map((p) => ({ op: 'set', file: 'bonds', id: 'deputShip', path: p, value })),
+  });
+  const content = (extra = {}) => ({
+    manifest: 2,
+    name: { zh: '测试数据', en: 'Test data' },
+    version: '1.0.0',
+    app: '*',
+    api: 1,
+    class: 'content',
+    scope: ['room'],
+    permissions: ['data.patch', 'data.add'],
+    ...extra,
+  });
   let srv;
   let tmp;
   const open = [];
@@ -279,36 +444,74 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     return c;
   };
   // (15 s per answer: a content set's first build and a match host's first worker take a while on a loaded machine)
-  const ok = async (c, msg) => { const r = await c.request(msg, 15000); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-  const refuse = async (c, msg, code) => { const r = await c.request(msg, 15000); assert.deepEqual([r.t, r.code], ['error', code], `${msg.t}: ${JSON.stringify(r)}`); return r; };
+  const ok = async (c, msg) => {
+    const r = await c.request(msg, 15000);
+    assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+    return r;
+  };
+  const refuse = async (c, msg, code) => {
+    const r = await c.request(msg, 15000);
+    assert.deepEqual([r.t, r.code], ['error', code], `${msg.t}: ${JSON.stringify(r)}`);
+    return r;
+  };
   const seatOf = (s, id) => s.seats.find((x) => x && x.playerId === id) || null;
   const room = async (host, mode = 'coop') => {
     await ok(host, { t: 'room.create', mode, difficulty: 'NORMAL' });
     return host.waitFor('room.state', (s) => s.hostId === host.id);
   };
   // (a content set's cs covers its translation files' hashes too: index.i18n, by language)
-  const csOf = (index) => contentHashOf({ app: index.app, sim: index.sim, data: Object.fromEntries(Object.entries(index.data).map(([k, v]) => [k, v.sha256])), plugins: index.plugins, settings: index.settings,
-    ...(index.i18n && Object.keys(index.i18n).length ? { i18n: index.i18n } : {}) });
+  const csOf = (index) =>
+    contentHashOf({
+      app: index.app,
+      sim: index.sim,
+      data: Object.fromEntries(Object.entries(index.data).map(([k, v]) => [k, v.sha256])),
+      plugins: index.plugins,
+      settings: index.settings,
+      ...(index.i18n && Object.keys(index.i18n).length ? { i18n: index.i18n } : {}),
+    });
 
   before(async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-lobby-content-'));
     const plugins = path.join(tmp, 'plugins');
     writePlugin(path.join(plugins, 'bond-def'), content({ data: ['patch.json'] }), { 'patch.json': bondPatch(0.3) });
-    writePlugin(path.join(plugins, 'bond-max'), content({ data: ['patch.json'], conflicts: { 'bond-def': '*' } }), { 'patch.json': bondPatch(0.5) });
-    writePlugin(path.join(plugins, 'base-pack'), content({ data: ['patch.json'] }), { 'patch.json': { patch: 1, ops: [] } });
-    writePlugin(path.join(plugins, 'needs-base'), content({ data: ['patch.json'], requires: { 'base-pack': '*' } }), { 'patch.json': { patch: 1, ops: [] } });
-    writePlugin(path.join(plugins, 'old-rules'), content({ app: '<0.2.0', data: ['patch.json'] }), { 'patch.json': { patch: 1, ops: [] } });
+    writePlugin(path.join(plugins, 'bond-max'), content({ data: ['patch.json'], conflicts: { 'bond-def': '*' } }), {
+      'patch.json': bondPatch(0.5),
+    });
+    writePlugin(path.join(plugins, 'base-pack'), content({ data: ['patch.json'] }), {
+      'patch.json': { patch: 1, ops: [] },
+    });
+    writePlugin(path.join(plugins, 'needs-base'), content({ data: ['patch.json'], requires: { 'base-pack': '*' } }), {
+      'patch.json': { patch: 1, ops: [] },
+    });
+    writePlugin(path.join(plugins, 'old-rules'), content({ app: '<0.2.0', data: ['patch.json'] }), {
+      'patch.json': { patch: 1, ops: [] },
+    });
     writePlugin(path.join(plugins, 'marathon'), content({ modes: ['modes/long.json', 'modes/solo.json'] }), {
       'modes/long.json': { id: 'mode_x_marathon_long', base: 'mode_multi_normal', set: { name: '马拉松·险境' } },
       'modes/solo.json': { id: 'mode_x_marathon_solo', base: 'mode_single_hard', set: { name: '马拉松·独立' } },
     });
-    writePlugin(path.join(plugins, 'tuned'), content({ data: ['patch.json'], settings: { def: { type: 'number', min: 0, max: 1, default: 0.5 } } }), { 'patch.json': bondPatch({ $setting: 'def' }) });
+    writePlugin(
+      path.join(plugins, 'tuned'),
+      content({ data: ['patch.json'], settings: { def: { type: 'number', min: 0, max: 1, default: 0.5 } } }),
+      { 'patch.json': bondPatch({ $setting: 'def' }) },
+    );
     // the content template's operator (a new operator: char_x_data_demo_guard)
     const tpl = path.join(ROOT, 'plugins', '_template', 'content');
-    writePlugin(path.join(plugins, 'data-demo'), content({ operators: ['operators/guard.json'] }), { 'operators/guard.json': fs.readFileSync(path.join(tpl, 'operators', 'guard.json'), 'utf8') });
-    writePlugin(path.join(plugins, 'skin'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(4, 4) });
-    srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, pluginsDir: plugins, MatchClass: RecordingStub, assetIndex: false,
-      matchHost: { matchModule: FIXTURE } });
+    writePlugin(path.join(plugins, 'data-demo'), content({ operators: ['operators/guard.json'] }), {
+      'operators/guard.json': fs.readFileSync(path.join(tpl, 'operators', 'guard.json'), 'utf8'),
+    });
+    writePlugin(path.join(plugins, 'skin'), cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), {
+      'a.png': png(4, 4),
+    });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      pluginsDir: plugins,
+      MatchClass: RecordingStub,
+      assetIndex: false,
+      matchHost: { matchModule: FIXTURE },
+    });
   });
   after(async () => {
     await Promise.all(open.map((c) => c.terminate().catch(() => {})));
@@ -317,17 +520,23 @@ describe('room content sets (P1c: gameplay plugins)', () => {
   });
 
   test('a content plugin: the room gets a content set of its own — served, checked by every page, played in its match host', async () => {
-    const host = await player('Kal\'tsit');
+    const host = await player("Kal'tsit");
     const guest = await player('Amiya');
     const s0 = await room(host);
-    assert.ok(s0.seats.every((x) => !x || !('content' in x)), 'a vanilla room\'s seats name no content state');
+    assert.ok(
+      s0.seats.every((x) => !x || !('content' in x)),
+      "a vanilla room's seats name no content state",
+    );
     await ok(guest, { t: 'room.join', code: s0.code });
     await ok(guest, { t: 'room.ready', ready: true });
     await host.waitFor('room.state', (s) => seatOf(s, guest.id)?.ready === true);
     await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'bond-def' }] });
     const s1 = await guest.waitFor('room.state', (s) => s.content?.vanilla === false);
     assert.notEqual(s1.content.cs, srv.content.cs, 'a content set of its own');
-    assert.deepEqual(s1.content.plugins.map((p) => [p.id, p.class, p.version]), [['bond-def', 'content', '1.0.0']]);
+    assert.deepEqual(
+      s1.content.plugins.map((p) => [p.id, p.class, p.version]),
+      [['bond-def', 'content', '1.0.0']],
+    );
     assert.match(s1.content.plugins[0].hash, /^[0-9a-f]{16}$/);
     assert.equal(s1.content.vs, undefined);
     assert.ok(s1.content.dataBytes > 0);
@@ -365,7 +574,11 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await host.waitFor('room.state', (s) => s.inMatch === true);
     assert.equal(RecordingStub.last, before, 'not an in-process match');
     assert.equal(srv.hosts.stats().workers, 1);
-    assert.equal((await (await fetch(`${srv.url}/healthz`)).json()).content.sets, 1, '/healthz counts the content sets in use');
+    assert.equal(
+      (await (await fetch(`${srv.url}/healthz`)).json()).content.sets,
+      1,
+      '/healthz counts the content sets in use',
+    );
 
     // the worker's match runs the content set: its data, the room's cs, the cs check on
     await ok(host, { t: 'g.emote', id: EMOTES[0] });
@@ -392,9 +605,19 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await ok(guest, { t: 'room.join', code: s0.code });
     await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'needs-base' }] });
     const s1 = await host.waitFor('room.state', (s) => s.content?.plugins?.length === 2);
-    assert.deepEqual(s1.content.plugins.map((p) => [p.id, !!p.auto]), [['base-pack', true], ['needs-base', false]]);
+    assert.deepEqual(
+      s1.content.plugins.map((p) => [p.id, !!p.auto]),
+      [
+        ['base-pack', true],
+        ['needs-base', false],
+      ],
+    );
     assert.equal(s1.content.vanilla, false);
-    await refuse(host, { t: 'room.setPlugins', plugins: [{ id: 'bond-def' }, { id: 'bond-max' }] }, ERR.PLUGIN_CONFLICT);
+    await refuse(
+      host,
+      { t: 'room.setPlugins', plugins: [{ id: 'bond-def' }, { id: 'bond-max' }] },
+      ERR.PLUGIN_CONFLICT,
+    );
     await refuse(host, { t: 'room.setPlugins', plugins: [{ id: 'old-rules' }] }, ERR.PLUGIN_INCOMPATIBLE);
     await refuse(guest, { t: 'room.setPlugins', plugins: [{ id: 'bond-def' }] }, ERR.NOT_HOST);
     await refuse(host, { t: 'room.setPlugins', plugins: [{ id: 'nope-plugin' }] }, ERR.PLUGIN_UNKNOWN);
@@ -405,7 +628,7 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     assert.ok(back.seats.every((x) => !x || !('content' in x)));
   });
 
-  test('room.setMode: the official modes of the room\'s type and the plugin modes of its set; the match plays the one chosen', async () => {
+  test("room.setMode: the official modes of the room's type and the plugin modes of its set; the match plays the one chosen", async () => {
     const host = await player('Ifrit');
     const guest = await player('Saria');
     const s0 = await room(host);
@@ -413,8 +636,13 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await refuse(host, { t: 'room.setMode', modeId: 'mode_x_marathon_long' }, ERR.BAD_TARGET); // no such mode yet
     await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'marathon' }] });
     const s1 = await host.waitFor('room.state', (s) => s.content?.modes?.length === 2);
-    assert.deepEqual(s1.content.modes.map((m) => [m.id, m.roomMode, m.difficulty, m.name]),
-      [['mode_x_marathon_long', 'coop', 'NORMAL', '马拉松·险境'], ['mode_x_marathon_solo', 'solo', 'HARD', '马拉松·独立']]);
+    assert.deepEqual(
+      s1.content.modes.map((m) => [m.id, m.roomMode, m.difficulty, m.name]),
+      [
+        ['mode_x_marathon_long', 'coop', 'NORMAL', '马拉松·险境'],
+        ['mode_x_marathon_solo', 'solo', 'HARD', '马拉松·独立'],
+      ],
+    );
     await ok(guest, { t: 'room.contentReady', cs: s1.content.cs });
     await ok(guest, { t: 'room.ready', ready: true });
     await host.waitFor('room.state', (s) => seatOf(s, guest.id)?.ready === true);
@@ -463,7 +691,9 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     const b = await host.waitFor('room.state', (s) => s.content?.vanilla === false && s.content.cs !== a.content.cs);
     const index = await (await fetch(`${srv.url}/cs/${b.content.cs.slice(0, 16)}/index.json`)).json();
     assert.equal(index.settings.tuned.def, 0.7);
-    const patched = JSON.parse(Buffer.from(await (await fetch(srv.url + index.data.bonds.url)).arrayBuffer()).toString('utf8'));
+    const patched = JSON.parse(
+      Buffer.from(await (await fetch(srv.url + index.data.bonds.url)).arrayBuffer()).toString('utf8'),
+    );
     assert.equal(patched.deputShip.bb.base_def, 0.7);
     // out of range → the default: the same set as without settings (nothing changes, no room.state)
     await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'tuned', settings: { def: 5 } }] });
@@ -473,7 +703,13 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'skin' }, { id: 'bond-def' }] });
     const m = await host.waitFor('room.state', (s) => s.content?.vanilla === false && !!s.content.vs);
     assert.match(m.content.vs, /^[0-9a-f]{64}$/);
-    assert.deepEqual(m.content.plugins.map((p) => [p.id, p.class]), [['bond-def', 'content'], ['skin', 'cosmetic']]);
+    assert.deepEqual(
+      m.content.plugins.map((p) => [p.id, p.class]),
+      [
+        ['bond-def', 'content'],
+        ['skin', 'cosmetic'],
+      ],
+    );
     assert.equal((await fetch(`${srv.url}/vs/${m.content.vs.slice(0, 16)}/overlay.json`)).status, 200);
   });
 
@@ -482,8 +718,21 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     // socket closes, the queue drains — once with the guest still away, once with it back before the queue drained
     const CS = 'cd'.repeat(32);
     const plugins = {
-      resolve: () => ({ ok: true, set: { cs: CS, plugins: [{ id: 'rules', version: '1.0.0', class: 'content', hash: '0'.repeat(16) }], warnings: [], bytes: 0, dataBytes: 1, modes: [] } }),
-      hold() {}, release() {}, holdContent() {}, releaseContent() {},
+      resolve: () => ({
+        ok: true,
+        set: {
+          cs: CS,
+          plugins: [{ id: 'rules', version: '1.0.0', class: 'content', hash: '0'.repeat(16) }],
+          warnings: [],
+          bytes: 0,
+          dataBytes: 1,
+          modes: [],
+        },
+      }),
+      hold() {},
+      release() {},
+      holdContent() {},
+      releaseContent() {},
     };
     for (const backBeforeDrain of [false, true]) {
       const lobby = new Lobby({ registry: new SessionRegistry(), content: { cs: 'ab'.repeat(32) }, plugins });
@@ -496,21 +745,37 @@ describe('room content sets (P1c: gameplay plugins)', () => {
       assert.equal(room.modded, true);
       const seat = room.seatOf(guest.playerId);
       let release = () => {};
-      const gate = new Promise((r) => { release = r; });
-      room.match = { hosted: true, handle: () => gate.then(() => ({ ok: true })), onDisconnect() {}, onReconnect() {}, onLeave() {}, dispose() {} };
+      const gate = new Promise((r) => {
+        release = r;
+      });
+      room.match = {
+        hosted: true,
+        handle: () => gate.then(() => ({ ok: true })),
+        onDisconnect() {},
+        onReconnect() {},
+        onLeave() {},
+        dispose() {},
+      };
       const g = lobby.onMessage(guest, { t: 'g.emote', id: EMOTES[0] });
-      const told = lobby.onMessage(guest, { t: 'room.contentReady', cs: CS });       // 1. queued behind the match
+      const told = lobby.onMessage(guest, { t: 'room.contentReady', cs: CS }); // 1. queued behind the match
       assert.equal(seat.content, null);
       guest.connected = false;
-      lobby.onDisconnect(guest);                                                       // 2. the page goes
+      lobby.onDisconnect(guest); // 2. the page goes
       assert.deepEqual([seat.content, seat.connected], [null, false]);
-      const back = () => { guest.connected = true; lobby.onHello(guest, { resumed: true, repeat: false }); };
+      const back = () => {
+        guest.connected = true;
+        lobby.onHello(guest, { resumed: true, repeat: false });
+      };
       if (backBeforeDrain) back();
-      release();                                                                       // 3. the queue drains
+      release(); // 3. the queue drains
       assert.deepEqual(await g, { ok: true });
       assert.deepEqual(await told, { ok: true });
-      assert.equal(seat.content, null, `the queued contentReady wrote nothing (${backBeforeDrain ? 'back before' : 'away when'} it ran)`);
-      if (!backBeforeDrain) back();                                                    // 4. the page comes back
+      assert.equal(
+        seat.content,
+        null,
+        `the queued contentReady wrote nothing (${backBeforeDrain ? 'back before' : 'away when'} it ran)`,
+      );
+      if (!backBeforeDrain) back(); // 4. the page comes back
       assert.deepEqual([seat.content, seat.connected], [null, true], 'the new page has checked nothing yet');
       // 5. / 6. back in the lobby: no ready and no start until that page checks the set
       room.match = null;
@@ -532,7 +797,8 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await room(host, 'solo');
     const before = srv.contents.stats().builds;
     // the heavy bucket's burst (6): every request a new junk key beside the same declared value
-    for (let i = 0; i < 6; i++) await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'tuned', settings: { def: 0.25, junk: `j${i}` } }] });
+    for (let i = 0; i < 6; i++)
+      await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'tuned', settings: { def: 0.25, junk: `j${i}` } }] });
     assert.equal(srv.contents.stats().builds - before, 1, 'one build for six requests');
     const st = await host.waitFor('room.state', (s) => s.content?.vanilla === false);
     const index = await (await fetch(`${srv.url}/cs/${st.content.cs.slice(0, 16)}/index.json`)).json();
@@ -540,33 +806,49 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     await ok(host, { t: 'room.leave' });
   });
 
-  test('loadouts are checked against the room\'s data; a stored one of another content is filtered when a match starts', async () => {
+  test("loadouts are checked against the room's data; a stored one of another content is filtered when a match starts", async () => {
     const host = await player('Ptilopsis');
     await room(host, 'solo');
     await ok(host, { t: 'room.setPlugins', plugins: [{ id: 'data-demo' }] });
     const s1 = await host.waitFor('room.state', (s) => s.content?.vanilla === false);
-    assert.deepEqual(s1.content.kittedExtra, ['char_x_data_demo_guard'], 'the operator a 自选 slot may field here, beside welcome\'s');
+    assert.deepEqual(
+      s1.content.kittedExtra,
+      ['char_x_data_demo_guard'],
+      "the operator a 自选 slot may field here, beside welcome's",
+    );
     // the plugin's operator is an operator of this room: its 练度 is accepted here (a 潜能 is not: it has no curve) …
-    await refuse(host, { t: 'room.loadout', entries: {}, ops: { char_x_data_demo_guard: { potential: 3 } } }, ERR.BAD_TARGET);
-    const loadout = { t: 'room.loadout', entries: {}, ops: { char_x_data_demo_guard: { cultivate: 2 }, char_102_texas: { potential: 2 } } };
+    await refuse(
+      host,
+      { t: 'room.loadout', entries: {}, ops: { char_x_data_demo_guard: { potential: 3 } } },
+      ERR.BAD_TARGET,
+    );
+    const loadout = {
+      t: 'room.loadout',
+      entries: {},
+      ops: { char_x_data_demo_guard: { cultivate: 2 }, char_102_texas: { potential: 2 } },
+    };
     await ok(host, loadout);
     await ok(host, { t: 'room.contentReady', cs: s1.content.cs });
     await ok(host, { t: 'room.start' });
     await host.waitFor('room.state', (s) => s.inMatch === true);
     await ok(host, { t: 'g.emote', id: EMOTES[0] });
     const probe = await host.waitFor('m.toast', (m) => /^probe;/.test(m.text || ''), 5000);
-    assert.match(probe.text, /"char_x_data_demo_guard":\{"potential":6,"cultivate":2\}/, 'the room\'s match takes it');
+    assert.match(probe.text, /"char_x_data_demo_guard":\{"potential":6,"cultivate":2\}/, "the room's match takes it");
     await ok(host, { t: 'room.leave' });
     // … refused in a vanilla room (strict, nothing stored) — and the one stored loses its unknown operator at the start
     await room(host, 'solo');
     await refuse(host, loadout, ERR.BAD_TARGET);
     await ok(host, { t: 'room.start' });
     await host.waitFor('room.state', (s) => s.inMatch === true);
-    assert.deepEqual(RecordingStub.last.seats[0].ops, { char_102_texas: { potential: 2, cultivate: 3 } }, 'the vanilla match never sees the plugin operator');
+    assert.deepEqual(
+      RecordingStub.last.seats[0].ops,
+      { char_102_texas: { potential: 2, cultivate: 3 } },
+      'the vanilla match never sees the plugin operator',
+    );
     await ok(host, { t: 'room.leave' });
   });
 
-  test('room.card (名片干员) of a plugin operator: taken in its room, left off a vanilla room\'s seat — the session keeps it', async () => {
+  test("room.card (名片干员) of a plugin operator: taken in its room, left off a vanilla room's seat — the session keeps it", async () => {
     const OP = 'char_x_data_demo_guard';
     const host = await player('Lappland');
     await room(host, 'solo');
@@ -578,12 +860,16 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     // a new vanilla room checks the card again when the player takes the seat (server/lobby.js humanSeat)
     const plain = await room(host, 'solo');
     assert.ok(!('card' in seatOf(plain, host.id)), 'a room without the operator shows no card for it');
-    assert.equal(srv.registry.byId(host.id).card, OP, 'the session keeps it (the page sends the card it can show: installCardSync)');
+    assert.equal(
+      srv.registry.byId(host.id).card,
+      OP,
+      'the session keeps it (the page sends the card it can show: installCardSync)',
+    );
     await refuse(host, { t: 'room.card', charId: OP }, ERR.BAD_MSG);
     await ok(host, { t: 'room.leave' });
   });
 
-  test('a page that drops checks the content again; the room\'s queue answers a worker room\'s requests in order', async () => {
+  test("a page that drops checks the content again; the room's queue answers a worker room's requests in order", async () => {
     const host = await player('Skadi');
     const guest = await player('Specter');
     const s0 = await room(host);
@@ -609,7 +895,11 @@ describe('room content sets (P1c: gameplay plugins)', () => {
     const rids = [];
     const replies = [];
     const want = new Set();
-    for (let i = 0; i < 6; i++) { const rid = host.send({ t: 'g.emote', id: EMOTES[0] }); rids.push(rid); want.add(rid); }
+    for (let i = 0; i < 6; i++) {
+      const rid = host.send({ t: 'g.emote', id: EMOTES[0] });
+      rids.push(rid);
+      want.add(rid);
+    }
     while (want.size) {
       const m = await host.waitFor(null, (x) => (x.t === 'ok' || x.t === 'error') && want.has(x.rid), 5000);
       want.delete(m.rid);
@@ -632,8 +922,18 @@ describe('room content sets (P1c: gameplay plugins)', () => {
   });
 });
 
-describe('the server owner\'s policy and the content-set limit (P1c)', () => {
-  const content = (extra = {}) => ({ manifest: 2, version: '1.0.0', app: '*', api: 1, class: 'content', scope: ['room'], permissions: ['data.patch'], data: ['p.json'], ...extra });
+describe("the server owner's policy and the content-set limit (P1c)", () => {
+  const content = (extra = {}) => ({
+    manifest: 2,
+    version: '1.0.0',
+    app: '*',
+    api: 1,
+    class: 'content',
+    scope: ['room'],
+    permissions: ['data.patch'],
+    data: ['p.json'],
+    ...extra,
+  });
   const open = [];
   const servers = [];
   const dirs = [];
@@ -645,7 +945,14 @@ describe('the server owner\'s policy and the content-set limit (P1c)', () => {
     writePlugin(path.join(plugins, 'one'), content(), { 'p.json': { patch: 1, ops: [] } });
     writePlugin(path.join(plugins, 'two'), content(), { 'p.json': { patch: 1, ops: [] } });
     if (config) fs.writeFileSync(path.join(plugins, 'config.json'), JSON.stringify(config));
-    const s = await startServer({ port: 0, host: '127.0.0.1', quiet: true, pluginsDir: plugins, MatchClass: RecordingStub, assetIndex: false });
+    const s = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      pluginsDir: plugins,
+      MatchClass: RecordingStub,
+      assetIndex: false,
+    });
     servers.push(s);
     return s;
   }
@@ -668,13 +975,20 @@ describe('the server owner\'s policy and the content-set limit (P1c)', () => {
     const s = await serverWith({ limits: { maxSets: 1 } });
     const a = await player(s, 'A');
     const b = await player(s, 'B');
-    for (const c of [a, b]) { assert.equal((await c.request({ t: 'room.create', mode: 'solo', difficulty: 'NORMAL' }, BUILD_MS)).t, 'ok'); await c.waitFor('room.state', undefined, BUILD_MS); }
+    for (const c of [a, b]) {
+      assert.equal((await c.request({ t: 'room.create', mode: 'solo', difficulty: 'NORMAL' }, BUILD_MS)).t, 'ok');
+      await c.waitFor('room.state', undefined, BUILD_MS);
+    }
     assert.equal((await a.request({ t: 'room.setPlugins', plugins: [{ id: 'one' }] }, BUILD_MS)).t, 'ok');
     const builds = s.contents.stats().builds;
     const busy = await b.request({ t: 'room.setPlugins', plugins: [{ id: 'two' }] }, BUILD_MS);
     assert.deepEqual([busy.t, busy.code], ['error', ERR.PLUGIN_BUSY]);
     assert.equal(s.contents.stats().builds, builds, 'refused before it was built');
-    assert.equal((await b.request({ t: 'room.setPlugins', plugins: [{ id: 'one' }] }, BUILD_MS)).t, 'ok', 'the set already held');
+    assert.equal(
+      (await b.request({ t: 'room.setPlugins', plugins: [{ id: 'one' }] }, BUILD_MS)).t,
+      'ok',
+      'the set already held',
+    );
     // A gives it up; B (its only holder now) switches to another one: freed by the change
     assert.equal((await a.request({ t: 'room.setPlugins', plugins: [] }, BUILD_MS)).t, 'ok');
     assert.equal((await b.request({ t: 'room.setPlugins', plugins: [{ id: 'two' }] }, BUILD_MS)).t, 'ok');
@@ -701,10 +1015,17 @@ describe('the server owner\'s policy and the content-set limit (P1c)', () => {
     const a = await player(s, 'A');
     assert.equal((await a.request({ t: 'room.create', mode: 'solo', difficulty: 'NORMAL' }, BUILD_MS)).t, 'ok');
     const st = await a.waitFor('room.state', (x) => x.content?.vanilla === false, BUILD_MS);
-    assert.deepEqual(st.content.plugins.map((p) => p.id), ['one']);
+    assert.deepEqual(
+      st.content.plugins.map((p) => p.id),
+      ['one'],
+    );
     const r = await a.request({ t: 'room.setPlugins', plugins: [] }, BUILD_MS);
     assert.deepEqual([r.t, r.code], ['error', ERR.PLUGIN_BLOCKED]);
-    assert.equal((await a.request({ t: 'room.setPlugins', plugins: [{ id: 'one' }] }, BUILD_MS)).t, 'ok', 'the fixed set itself');
+    assert.equal(
+      (await a.request({ t: 'room.setPlugins', plugins: [{ id: 'one' }] }, BUILD_MS)).t,
+      'ok',
+      'the fixed set itself',
+    );
     const s2 = await serverWith({ allow: ['one'] });
     const b = await player(s2, 'B');
     assert.equal((await b.request({ t: 'room.create', mode: 'solo', difficulty: 'NORMAL' }, BUILD_MS)).t, 'ok');
@@ -717,13 +1038,31 @@ describe('the server owner\'s policy and the content-set limit (P1c)', () => {
 
   test('readPolicy: defaults, every field checked, SP_PLUGINS wins over the file', () => {
     assert.deepEqual(readPolicy(null, { env: {} }).policy, DEFAULT_POLICY);
-    const r = readPolicy({ rooms: 'nope', default: ['Bad Id'], allow: 'all', classes: { content: 'yes' }, limits: { maxSets: -1 }, allowIncompatible: 1 }, { env: {} });
+    const r = readPolicy(
+      {
+        rooms: 'nope',
+        default: ['Bad Id'],
+        allow: 'all',
+        classes: { content: 'yes' },
+        limits: { maxSets: -1 },
+        allowIncompatible: 1,
+      },
+      { env: {} },
+    );
     assert.deepEqual(r.policy, DEFAULT_POLICY);
     assert.equal(r.problems.length, 6);
-    const off = readPolicy({ rooms: 'host', limits: { maxSets: 2 }, classes: { content: false } }, { env: { SP_PLUGINS: 'off' } }).policy;
+    const off = readPolicy(
+      { rooms: 'host', limits: { maxSets: 2 }, classes: { content: false } },
+      { env: { SP_PLUGINS: 'off' } },
+    ).policy;
     assert.deepEqual([off.rooms, off.maxSets, off.classes.content], ['off', 2, false]);
     // classes not listed are denied (the review's LOW-6): only the ones switched on pass
     const pol = createPluginPolicy({ pluginsDir: null, env: {} });
-    assert.deepEqual(['cosmetic', 'content', 'script', 'ui', 'trusted', 'lang', 'toString', '__proto__'].map((c) => pol.allows('x', c)), [true, true, false, false, false, false, false, false]);
+    assert.deepEqual(
+      ['cosmetic', 'content', 'script', 'ui', 'trusted', 'lang', 'toString', '__proto__'].map((c) =>
+        pol.allows('x', c),
+      ),
+      [true, true, false, false, false, false, false, false],
+    );
   });
 });

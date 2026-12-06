@@ -14,20 +14,45 @@ import { morphBattleOpt } from '../../../shared/plugins/rules.js';
 export class MatchClientCombat {
   /** Stop every client-combat timer and the headless pacer (phase end, finish, dispose). */
   _stopClientCombat() {
-    if (this._progressTimer) { this.cancel(this._progressTimer); this._progressTimer = null; }
-    if (this._bossClock) { this.cancel(this._bossClock); this._bossClock = null; }
+    if (this._progressTimer) {
+      this.cancel(this._progressTimer);
+      this._progressTimer = null;
+    }
+    if (this._bossClock) {
+      this.cancel(this._bossClock);
+      this._bossClock = null;
+    }
     this._bossClockOn = false;
     // a pending throttled boss refresh: the merged team LP is written back now (m.result / settlement read it)
-    if (this._bossPubTimer) { this.cancel(this._bossPubTimer); this._bossPubTimer = null; this._syncTeamLp(); this.markPublic(); }
+    if (this._bossPubTimer) {
+      this.cancel(this._bossPubTimer);
+      this._bossPubTimer = null;
+      this._syncTeamLp();
+      this.markPublic();
+    }
     this._clearPause();
-    if (this._poolTimer) { this.cancel(this._poolTimer); this._poolTimer = null; }
-    if (this.pacer) { try { this.pacer.stop(); } catch { /* ignore */ } this.pacer = null; }
+    if (this._poolTimer) {
+      this.cancel(this._poolTimer);
+      this._poolTimer = null;
+    }
+    if (this.pacer) {
+      try {
+        this.pacer.stop();
+      } catch {
+        /* ignore */
+      }
+      this.pacer = null;
+    }
     for (const f of this.fields) this._clearFieldTimers(f);
   }
 
   _clearFieldTimers(f) {
     if (!f || !f.cc) return;
-    for (const k of ['deadlineTimer', 'doneTimer', 'waitTimer', 'sliceTimer', 'verifyTimer']) if (f[k]) { this.cancel(f[k]); f[k] = null; }
+    for (const k of ['deadlineTimer', 'doneTimer', 'waitTimer', 'sliceTimer', 'verifyTimer'])
+      if (f[k]) {
+        this.cancel(f[k]);
+        f[k] = null;
+      }
     f.job = null;
     f.verifyJob = null;
   }
@@ -40,34 +65,87 @@ export class MatchClientCombat {
     const seq = `${this.battlePrefix}.${this.round}.${++this._battleSeq}`;
     // protocol ids are ≤ 64 chars (shared/protocol.js isId): the field id is informational, the sequence is unique
     const battleId = seq.length + 1 + String(fieldId).length <= 64 ? `${seq}.${fieldId}` : seq;
-    const spec = buildBattleSpec({ ...opts, ...morphBattleOpt(this.rules), battleId, fieldId, kind, content: this.battleContent, boss, cs: this.cs, vs: this.vs, version: this.data.config?.version?.id });
+    const spec = buildBattleSpec({
+      ...opts,
+      ...morphBattleOpt(this.rules),
+      battleId,
+      fieldId,
+      kind,
+      content: this.battleContent,
+      boss,
+      cs: this.cs,
+      vs: this.vs,
+      version: this.data.config?.version?.id,
+    });
     let total = 0;
-    for (const x of spec.spawns) if (x && x.tag !== 'boss' && x.tag !== 'part' && x.countInTotal !== false) total += Math.max(1, Math.floor(Number(x.count) || 1));
+    for (const x of spec.spawns)
+      if (x && x.tag !== 'boss' && x.tag !== 'part' && x.countInTotal !== false)
+        total += Math.max(1, Math.floor(Number(x.count) || 1));
     return {
-      cc: true, fieldId, kind, players: players.slice(), battleId, spec, battle: null, live: true, done: false,
-      mode: null, authority: null, startAt: this.sched.now(), result: null, resultSource: null, timeline: null, endGt: null,
+      cc: true,
+      fieldId,
+      kind,
+      players: players.slice(),
+      battleId,
+      spec,
+      battle: null,
+      live: true,
+      done: false,
+      mode: null,
+      authority: null,
+      startAt: this.sched.now(),
+      result: null,
+      resultSource: null,
+      timeline: null,
+      endGt: null,
       // progress: the field's own numbers as far as they are known before its first b.progress / result (`total` = the
       // spec's scheduled enemies — the capsule's denominator). `resolved` starts at **null**: it is only adopted from a
       // real report, so `resolved ?? killed` fallbacks (an unreported field, a synthetic result) keep working — a 0 here
       // would read as "nothing resolved yet" and could never be told apart from a reported 0.
-      progress: { gt: 0, killed: 0, total, leaks: 0, resolved: null, done: false }, lastProgressAt: this.sched.now(),
-      bossAcked: 0, bossBy: {}, lpAcked: 0, lpCum: 0, deadlineTimer: null, doneTimer: null, waitTimer: null,
+      progress: { gt: 0, killed: 0, total, leaks: 0, resolved: null, done: false },
+      lastProgressAt: this.sched.now(),
+      bossAcked: 0,
+      bossBy: {},
+      lpAcked: 0,
+      lpCum: 0,
+      deadlineTimer: null,
+      doneTimer: null,
+      waitTimer: null,
       // boss fields: the latest client reports (re-credited as the plausibility budget grows), the server run's
       // CreditPool, humans demoted for an implausible result (never the authority of this field again), a 'cleared'
       // b.result waiting for the budget to credit the pool it emptied (`heldResult`, _onResult); `leaksBy`: the authority's
       // per-player split of the LP its enemy leaks cost (b.progress, the highest value seen; null until one carried it),
       // which a result must not contradict before a perfect-payout bounty pays (_bossLeaksAgree)
-      bossReported: null, lpReported: 0, credit: null, demoted: new Set(), heldResult: null, leaksBy: null,
+      bossReported: null,
+      lpReported: 0,
+      credit: null,
+      demoted: new Set(),
+      heldResult: null,
+      leaksBy: null,
     };
   }
 
   /** A battle built from a spec on the server (headless / takeover / verification); never throws. */
   _specBattle(spec, { sharedBoss = null } = {}) {
     try {
-      return createBattleFromSpec(spec, this.ds, { BattleClass: this.BattleClass, sharedBoss, logger: this.log, recordEvents: false });
+      return createBattleFromSpec(spec, this.ds, {
+        BattleClass: this.BattleClass,
+        sharedBoss,
+        logger: this.log,
+        recordEvents: false,
+      });
     } catch (e) {
       this.reportError(`battle ${spec && spec.fieldId} construct`, e);
-      return new DeadBattle({ fieldId: spec && spec.fieldId, kind: spec && spec.kind, players: (spec && spec.players) || [], rect: spec && spec.rect, stageId: spec && spec.stageId }, 'forced');
+      return new DeadBattle(
+        {
+          fieldId: spec && spec.fieldId,
+          kind: spec && spec.kind,
+          players: (spec && spec.players) || [],
+          rect: spec && spec.rect,
+          stageId: spec && spec.stageId,
+        },
+        'forced',
+      );
     }
   }
 
@@ -98,11 +176,18 @@ export class MatchClientCombat {
   /** b.start of a field for one recipient (`watch`: not a player of the field). */
   _startMsg(f, pid, { watch = false } = {}) {
     return {
-      t: 'b.start', battleId: f.battleId, fieldId: f.fieldId, kind: f.kind,
+      t: 'b.start',
+      battleId: f.battleId,
+      fieldId: f.fieldId,
+      kind: f.kind,
       spec: this.spectators.has(pid) ? this._spectatorSpec(f) : f.spec,
       authoritative: !!(!f.done && !f.verifyJob && f.mode === 'client' && f.authority === pid && !watch),
-      startAt: f.startAt, serverNow: this.sched.now(), elapsed: Math.round(this._fieldElapsed(f) * 1000) / 1000,
-      speed: this.gameSpeed, watch: !!watch, done: !!f.done,
+      startAt: f.startAt,
+      serverNow: this.sched.now(),
+      elapsed: Math.round(this._fieldElapsed(f) * 1000) / 1000,
+      speed: this.gameSpeed,
+      watch: !!watch,
+      done: !!f.done,
     };
   }
 
@@ -116,7 +201,10 @@ export class MatchClientCombat {
   _launch(fields) {
     const now = this.sched.now();
     this.fields = fields;
-    for (const f of fields) { f.startAt = now; f.lastProgressAt = now; }
+    for (const f of fields) {
+      f.startAt = now;
+      f.lastProgressAt = now;
+    }
     for (const f of fields) {
       const auth = this._authorityFor(f);
       if (auth) this._assignClient(f, auth);
@@ -128,15 +216,24 @@ export class MatchClientCombat {
     f.mode = 'client';
     f.authority = pid;
     f.lastProgressAt = this.sched.now();
-    if (f.deadlineTimer) { this.cancel(f.deadlineTimer); f.deadlineTimer = null; }
+    if (f.deadlineTimer) {
+      this.cancel(f.deadlineTimer);
+      f.deadlineTimer = null;
+    }
     if (f.kind === 'boss' || f.kind === 'hidden') return; // the pool / team LP / silence watchdog end those
-    if (this.paused) { f.rearmDeadline = true; return; }
+    if (this.paused) {
+      f.rearmDeadline = true;
+      return;
+    }
     this._armDeadline(f);
   }
 
   /** A client field's result deadline: its time limit on the field clock + RESULT_GRACE_MS (then the server takes over). */
   _armDeadline(f) {
-    if (f.deadlineTimer) { this.cancel(f.deadlineTimer); f.deadlineTimer = null; }
+    if (f.deadlineTimer) {
+      this.cancel(f.deadlineTimer);
+      f.deadlineTimer = null;
+    }
     if (f.verifyJob) return;
     const lim = f.spec.timeLimit > 0 ? f.spec.timeLimit : 60;
     const at = f.startAt + Math.round((lim / this.gameSpeed) * 1000) + RESULT_GRACE_MS;
@@ -149,12 +246,21 @@ export class MatchClientCombat {
 
   /** A server-run normal / 联防 field's result is released at the battle's natural end on the field clock. */
   _armRelease(f) {
-    if (f.doneTimer) { this.cancel(f.doneTimer); f.doneTimer = null; }
+    if (f.doneTimer) {
+      this.cancel(f.doneTimer);
+      f.doneTimer = null;
+    }
     if (f.done || f.result == null) return;
-    if (this.paused) { f.rearmRelease = true; return; }
+    if (this.paused) {
+      f.rearmRelease = true;
+      return;
+    }
     const doneAt = f.startAt + Math.round(((f.endGt || 0) / this.gameSpeed) * 1000);
     const wait = this.sched.instant ? 0 : Math.max(0, doneAt - this.sched.now());
-    f.doneTimer = this.later(wait, () => { f.doneTimer = null; this._fieldDone(f); });
+    f.doneTimer = this.later(wait, () => {
+      f.doneTimer = null;
+      this._fieldDone(f);
+    });
   }
 
   /**
@@ -170,15 +276,27 @@ export class MatchClientCombat {
     }
     f.mode = 'server';
     f.authority = null;
-    if (f.deadlineTimer) { this.cancel(f.deadlineTimer); f.deadlineTimer = null; }
+    if (f.deadlineTimer) {
+      this.cancel(f.deadlineTimer);
+      f.deadlineTimer = null;
+    }
     // the former authority (still online after a timeout / an invalid result) stops reporting and keeps its view
     if (prev) this.sendTo(prev, { t: 'b.end', battleId: f.battleId, fieldId: f.fieldId, reason: 'takeover' });
-    if (f.kind === 'boss' || f.kind === 'hidden') { this._bossServerRun(f); return; }
-    const job = new HeadlessJob(this._specBattle(f.spec), { onError: (e) => this.reportError(`field ${f.fieldId} step`, e), players: f.players });
+    if (f.kind === 'boss' || f.kind === 'hidden') {
+      this._bossServerRun(f);
+      return;
+    }
+    const job = new HeadlessJob(this._specBattle(f.spec), {
+      onError: (e) => this.reportError(`field ${f.fieldId} step`, e),
+      players: f.players,
+    });
     f.job = job;
     f.battle = job.battle;
     f.timeline = job.timeline; // grows while the job runs (the teammates' progress UI reads it on the field clock)
-    if (f.sliceTimer) { this.cancel(f.sliceTimer); f.sliceTimer = null; }
+    if (f.sliceTimer) {
+      this.cancel(f.sliceTimer);
+      f.sliceTimer = null;
+    }
     const complete = () => {
       if (f.job !== job || f.done) return;
       f.job = null;
@@ -237,7 +355,8 @@ export class MatchClientCombat {
     if (!this.fields.every((f) => f.cc)) return;
     if (this.phase === PHASE.COMBAT) this._finishCombat((f) => f.result);
     else if (this.phase === PHASE.UNITE) this._finishUniteClient();
-    else if (this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE) this._finishFinal(this.phase === PHASE.HIDDEN_CORE, (f) => f.result);
+    else if (this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE)
+      this._finishFinal(this.phase === PHASE.HIDDEN_CORE, (f) => f.result);
   }
 
   /** An authoritative human disconnected / left: normal & 联防 fields → server takeover; boss → the partner or the server. */

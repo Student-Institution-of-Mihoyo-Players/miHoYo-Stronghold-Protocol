@@ -12,9 +12,11 @@ import { num, tbb, live, opsOf, selectedSkill, batOf } from '../shared/tier6.js'
 const ROSMON_S2_SPLASH = 1.5;
 
 function rosmon(bb, chess, def) {
-  const t0 = tbb(def, 0), t1 = tbb(def, 1);
+  const t0 = tbb(def, 0),
+    t1 = tbb(def, 1);
   const sid = selectedSkill(chess, def);
-  const prob = num(bb['attack@prob']), stun = num(bb['attack@stun']);
+  const prob = num(bb['attack@prob']),
+    stun = num(bb['attack@stun']);
   const gearId = (chess?.tokens || []).find((t) => /rosmon_shield/.test(String(t))) || 'token_10012_rosmon_shield';
   const skills = {
     // S1 思维膨大 (attack SP): the next attack also deals extra_atk_scale × ATK arts to every enemy it hits
@@ -23,7 +25,12 @@ function rosmon(bb, chess, def) {
       attack: {
         onEachHit({ battle, unit, target, kind }) {
           if (!target || !target.alive || (kind !== 'main' && kind !== 'splash')) return;
-          battle.dealDamage(unit, target, { amount: unit.s.atk * num(bb.extra_atk_scale, 1), type: 'arts', isSkill: true, tags: ['skill'] });
+          battle.dealDamage(unit, target, {
+            amount: unit.s.atk * num(bb.extra_atk_scale, 1),
+            type: 'arts',
+            isSkill: true,
+            tags: ['skill'],
+          });
         },
       },
     },
@@ -46,15 +53,20 @@ function rosmon(bb, chess, def) {
     skills,
     install(battle, unit) {
       if (sid !== 'skchr_rosmon_3') return;
-      battle.on('beforeAttack', (ctx) => { // "仅选择被阻挡的敌人作为目标"
-        if (ctx.attacker !== unit || !unit.skill?.active) return;
-        // her range, plus the enemies she blocks herself — always her targets (Battle.blockedTargets, DESIGN §20.3)
-        const c = battle.enemiesInKeys(unit.rangeKeys, unit, ctx.profile);
-        for (const e of battle.blockedTargets(unit, ctx.profile)) if (!c.includes(e)) c.push(e);
-        for (let i = c.length - 1; i >= 0; i--) if (!c[i].blockedBy) c.splice(i, 1);
-        sortEnemyTargets(battle, unit, c, ctx.profile?.priority ?? null);
-        ctx.targets = c.slice(0, Math.max(1, Math.floor(num(ctx.profile?.maxTargets, 2))));
-      }, { owner: unit });
+      battle.on(
+        'beforeAttack',
+        (ctx) => {
+          // "仅选择被阻挡的敌人作为目标"
+          if (ctx.attacker !== unit || !unit.skill?.active) return;
+          // her range, plus the enemies she blocks herself — always her targets (Battle.blockedTargets, DESIGN §20.3)
+          const c = battle.enemiesInKeys(unit.rangeKeys, unit, ctx.profile);
+          for (const e of battle.blockedTargets(unit, ctx.profile)) if (!c.includes(e)) c.push(e);
+          for (let i = c.length - 1; i >= 0; i--) if (!c[i].blockedBy) c.splice(i, 1);
+          sortEnemyTargets(battle, unit, c, ctx.profile?.priority ?? null);
+          ctx.targets = c.slice(0, Math.max(1, Math.floor(num(ctx.profile?.maxTargets, 2))));
+        },
+        { owner: unit },
+      );
     },
     skill: {
       kind: 'duration',
@@ -67,37 +79,69 @@ function rosmon(bb, chess, def) {
       },
       onEnd({ unit }) {
         const s = unit.mem.rosSaved;
-        if (s) { unit.profile.splashRadius = s.r; unit.profile.shockTimes = s.n; }
+        if (s) {
+          unit.profile.splashRadius = s.r;
+          unit.profile.shockTimes = s.n;
+        }
         unit.mem.rosSaved = null;
       },
     },
     talents: [
-      { install(battle, unit) { // S2: attack & aftershock stun chance
-        battle.on('damaged', (ctx) => {
-          if (ctx.source !== unit || !unit.skill?.active || !(stun > 0) || !ctx.target.alive || ctx.target.side !== 'enemy') return;
-          if (!ctx.dmg?.isAttack && !ctx.dmg?.tags?.includes('aftershock')) return;
-          if (battle.rng() < prob) battle.applyStatus(ctx.target, 'stun', { duration: stun, source: unit });
-        }, { owner: unit });
-      } },
-      { install(battle, unit) { // 歼灭战装备
-        const v = num(t0.def_penetrate_fixed);
-        if (v) battle.addBuff(unit, { key: 'rosmon:pierce', mods: { defIgnoreFlat: v }, persist: true, allowDead: true });
-      } },
-      { install(battle, unit) { // 感知稳定
-        const atk = num(t1.atk);
-        battle.on('deploy', ({ unit: u }) => {
-          if (u !== unit || !atk) return;
-          battle.after(0, () => {
-            if (!live(unit)) return;
-            const casters = opsOf(battle, unit.ownerId).filter((a) => a.def?.profession === 'CASTER');
-            const pick = battle.rng.pick(casters);
-            if (!pick) return;
-            battle.addBuff(unit, { key: 'rosmon:stable', mods: { atkPct: atk } });
-            battle.addBuff(pick, { key: 'rosmon:stable', mods: { atkPct: atk } });
-            battle.fx('link', { x: pick.x, y: pick.y, id: pick.id, src: unit.id });
-          }, { owner: unit });
-        }, { owner: unit });
-      } },
+      {
+        install(battle, unit) {
+          // S2: attack & aftershock stun chance
+          battle.on(
+            'damaged',
+            (ctx) => {
+              if (
+                ctx.source !== unit ||
+                !unit.skill?.active ||
+                !(stun > 0) ||
+                !ctx.target.alive ||
+                ctx.target.side !== 'enemy'
+              )
+                return;
+              if (!ctx.dmg?.isAttack && !ctx.dmg?.tags?.includes('aftershock')) return;
+              if (battle.rng() < prob) battle.applyStatus(ctx.target, 'stun', { duration: stun, source: unit });
+            },
+            { owner: unit },
+          );
+        },
+      },
+      {
+        install(battle, unit) {
+          // 歼灭战装备
+          const v = num(t0.def_penetrate_fixed);
+          if (v)
+            battle.addBuff(unit, { key: 'rosmon:pierce', mods: { defIgnoreFlat: v }, persist: true, allowDead: true });
+        },
+      },
+      {
+        install(battle, unit) {
+          // 感知稳定
+          const atk = num(t1.atk);
+          battle.on(
+            'deploy',
+            ({ unit: u }) => {
+              if (u !== unit || !atk) return;
+              battle.after(
+                0,
+                () => {
+                  if (!live(unit)) return;
+                  const casters = opsOf(battle, unit.ownerId).filter((a) => a.def?.profession === 'CASTER');
+                  const pick = battle.rng.pick(casters);
+                  if (!pick) return;
+                  battle.addBuff(unit, { key: 'rosmon:stable', mods: { atkPct: atk } });
+                  battle.addBuff(pick, { key: 'rosmon:stable', mods: { atkPct: atk } });
+                  battle.fx('link', { x: pick.x, y: pick.y, id: pick.id, src: unit.id });
+                },
+                { owner: unit },
+              );
+            },
+            { owner: unit },
+          );
+        },
+      },
     ],
   };
 }

@@ -8,7 +8,6 @@ Standalone character development plugin. It depends on the shared `currency-prot
 - Stats, cost, range, attack interval and the basic attack skill values are placeholders. The record temporarily references the official fastshot kit; replace it when the multi-hit design is specified.
 - The record field `skills` carries a placeholder description; it does not implement multiple hit events.
 
-
 ## Art and Spine
 
 The battle sprite uses the supplied seated anniversary rig. `Attack` raises an original pistol, flashes at the `OnAttack` frame (frame 6 at 30 fps), kicks the shoulder, elbow and wrist upward, and settles back to the seated pose. The original idle and emotes are retained.

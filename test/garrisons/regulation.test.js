@@ -42,7 +42,10 @@ function setup(seed = 70, mode = 'solo', difficulty = 'FUNNY') {
   ps.shop.freeRefreshes = 0;
   ps.bandId = null;
   ps.recompute();
-  const activate = (...bonds) => { for (const b of bonds) if (b !== 'soloShip') ps.bondCountBonus[b] = 20; ps.recompute(); };
+  const activate = (...bonds) => {
+    for (const b of bonds) if (b !== 'soloShip') ps.bondCountBonus[b] = 20;
+    ps.recompute();
+  };
   const L = (b) => ps.layers[b] || 0;
   const prepEnd = () => m.dispatch(ps, 'onPrepEnd', { round: m.round });
   const prepStart = () => m.dispatch(ps, 'onPrepStart', { round: m.round });
@@ -54,7 +57,12 @@ function setup(seed = 70, mode = 'solo', difficulty = 'FUNNY') {
 function rec(id, garrisonIds, o = {}) {
   return {
     ...chessRec({
-      id, charId: o.charId || id, bonds: o.bonds || [], rangeGrid: o.rangeGrid, position: o.position, profession: o.profession,
+      id,
+      charId: o.charId || id,
+      bonds: o.bonds || [],
+      rangeGrid: o.rangeGrid,
+      position: o.position,
+      profession: o.profession,
     }),
     garrisonIds,
   };
@@ -66,10 +74,14 @@ function battle(units, bonds = {}, extra = {}) {
   for (const u of units) chess[u.id] = rec(u.id, u.g || [], u);
   if (extra.chess) Object.assign(chess, extra.chess);
   const h = makeBattle({
-    seed: extra.seed || 1, bonds, kind: extra.kind, flags: extra.flags,
+    seed: extra.seed || 1,
+    bonds,
+    kind: extra.kind,
+    flags: extra.flags,
     defs: { chess, enemies: { e_dummy: enemyRec({ key: 'e_dummy', hp: 8000, speed: 0, atk: 0 }) } },
     units: units.map((u) => ({ chessId: u.id, row: u.row, col: u.col, uid: u.uid })),
-    autoFinish: false, timeLimit: 60,
+    autoFinish: false,
+    timeLimit: 60,
   });
   if (extra.step !== false) h.step(1);
   return h;
@@ -85,70 +97,94 @@ const living = (n, extra = []) => {
 function saleSetup(t, seed = 70) {
   // Use a mode with 绝技 enabled; the upstream solo FUNNY fixture disables it.
   const s = setup(seed, 'coop', 'ABYSS');
-  t.after(() => { assert.equal(s.m.errorCount, 0); s.m.dispose(); });
-  s.m.disabledBonds = []; s.m.bannedChess = [];
+  t.after(() => {
+    assert.equal(s.m.errorCount, 0);
+    s.m.dispose();
+  });
+  s.m.disabledBonds = [];
+  s.m.bannedChess = [];
   s.m.pool = new SharedPool(s.m.gd);
   return s;
 }
 
-test('伊桑 sale: official 3 elites / 2 助力 formation can grant 罗比菈塔', t => {
-  for (const seed of [1, 2, 3, 4]) for (const form of ['a', 'b']) {
-    const { m, ps } = saleSetup(t, seed);
-    ps.shop.level = 6;
-    // Match the observed bond counts, not the whole recording's roster. 绝技 has no member operators.
-    for (const [id, r, c] of [
-      ['chess_char_3_19_b', 10, 4], // 罗比菈塔: 助力 / 坚守.
-      ['chess_char_1_11_b', 10, 5], // 夏栎: 助力.
-      ['chess_char_1_09_b', 10, 6], // 卡达: 奥术.
-    ]) give(m, ps, id, 'board', [r, c]);
-    const ethan = give(m, ps, `chess_char_3_18_${form}`, 'hand');
-    assert.equal(ps.bonds.suntShip.count, 3);
-    assert.equal(ps.bonds.deputShip.count, 2);
-    // Make the observed reward deterministic; the official capture does not establish its probability.
-    const roberta = 'chess_char_3_19_a';
-    for (const [id, entry] of m.pool.entries) if (id !== roberta) m.pool.take(id, entry.left);
-    const old = new Set(ps.allChess().map(p => p.uid));
-    assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: ethan.uid }), { ok: true });
-    assert.deepEqual(ps.allChess().filter(p => !old.has(p.uid)).map(p => p.id), [roberta]);
-  }
+test('伊桑 sale: official 3 elites / 2 助力 formation can grant 罗比菈塔', (t) => {
+  for (const seed of [1, 2, 3, 4])
+    for (const form of ['a', 'b']) {
+      const { m, ps } = saleSetup(t, seed);
+      ps.shop.level = 6;
+      // Match the observed bond counts, not the whole recording's roster. 绝技 has no member operators.
+      for (const [id, r, c] of [
+        ['chess_char_3_19_b', 10, 4], // 罗比菈塔: 助力 / 坚守.
+        ['chess_char_1_11_b', 10, 5], // 夏栎: 助力.
+        ['chess_char_1_09_b', 10, 6], // 卡达: 奥术.
+      ])
+        give(m, ps, id, 'board', [r, c]);
+      const ethan = give(m, ps, `chess_char_3_18_${form}`, 'hand');
+      assert.equal(ps.bonds.suntShip.count, 3);
+      assert.equal(ps.bonds.deputShip.count, 2);
+      // Make the observed reward deterministic; the official capture does not establish its probability.
+      const roberta = 'chess_char_3_19_a';
+      for (const [id, entry] of m.pool.entries) if (id !== roberta) m.pool.take(id, entry.left);
+      const old = new Set(ps.allChess().map((p) => p.uid));
+      assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: ethan.uid }), { ok: true });
+      assert.deepEqual(
+        ps
+          .allChess()
+          .filter((p) => !old.has(p.uid))
+          .map((p) => p.id),
+        [roberta],
+      );
+    }
 });
 
-test('伊桑 sale: reported R13 formation grants a 莱塔尼亚 operator when 4 elites outnumber its 3 real members', t => {
-  for (const seed of [1, 2, 3, 4]) for (const form of ['a', 'b']) {
-    const { m, ps } = saleSetup(t, seed);
-    ps.shop.level = 6;
-    // Public formation from R13 of the reported replay; no account or replay identifiers are needed.
-    for (const [id, r, c] of [
-      ['chess_char_4_02_b', 11, 6], ['chess_char_1_04_a', 11, 7], ['chess_char_6_20_a', 11, 8],
-      ['chess_char_5_01_b', 10, 5], ['chess_char_4_26_a', 10, 6], ['chess_char_6_20_b', 10, 7],
-      ['chess_char_5_11_b', 10, 8],
-    ]) give(m, ps, id, 'board', [r, c]);
-    const ethan = give(m, ps, `chess_char_3_18_${form}`, 'hand');
-    assert.equal(ps.bonds.suntShip.count, 4);
-    assert.equal(ps.bonds.lethaniaShip.count, 3);
-    const old = new Set(ps.allChess().map(p => p.uid));
-    assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: ethan.uid }), { ok: true });
-    const gained = ps.allChess().filter(p => !old.has(p.uid));
-    assert.equal(gained.length, 1);
-    assert.ok(ps.gd.chess(gained[0].id).bonds.includes('lethaniaShip'));
-  }
+test('伊桑 sale: reported R13 formation grants a 莱塔尼亚 operator when 4 elites outnumber its 3 real members', (t) => {
+  for (const seed of [1, 2, 3, 4])
+    for (const form of ['a', 'b']) {
+      const { m, ps } = saleSetup(t, seed);
+      ps.shop.level = 6;
+      // Public formation from R13 of the reported replay; no account or replay identifiers are needed.
+      for (const [id, r, c] of [
+        ['chess_char_4_02_b', 11, 6],
+        ['chess_char_1_04_a', 11, 7],
+        ['chess_char_6_20_a', 11, 8],
+        ['chess_char_5_01_b', 10, 5],
+        ['chess_char_4_26_a', 10, 6],
+        ['chess_char_6_20_b', 10, 7],
+        ['chess_char_5_11_b', 10, 8],
+      ])
+        give(m, ps, id, 'board', [r, c]);
+      const ethan = give(m, ps, `chess_char_3_18_${form}`, 'hand');
+      assert.equal(ps.bonds.suntShip.count, 4);
+      assert.equal(ps.bonds.lethaniaShip.count, 3);
+      const old = new Set(ps.allChess().map((p) => p.uid));
+      assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: ethan.uid }), { ok: true });
+      const gained = ps.allChess().filter((p) => !old.has(p.uid));
+      assert.equal(gained.length, 1);
+      assert.ok(ps.gd.chess(gained[0].id).bonds.includes('lethaniaShip'));
+    }
 });
 
-test('伊桑 sale: both forms respect shop level and exclude their own base id even after copies return', t => {
-  for (const form of ['a', 'b']) for (const level of [1, 3, 5]) {
-    const { m, ps } = saleSetup(t);
-    ps.shop.level = level;
-    ps.bondCountBonus.arcaneShip = 10; ps.recompute();
-    const ethan = give(m, ps, `chess_char_3_18_${form}`, 'hand');
-    const allowed = 'chess_char_1_09_a'; // 卡达: a stocked arcane operator within every tested shop level.
-    for (const [id, entry] of m.pool.entries) if (id !== allowed) m.pool.take(id, entry.left);
-    assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: ethan.uid }), { ok: true });
-    assert.deepEqual(ps.allChess().map(p => p.id), [allowed], 'returned Ethan copies cannot be granted back');
-    assert.ok(ps.gd.tierOf(ps.allChess()[0].id) <= level);
-  }
+test('伊桑 sale: both forms respect shop level and exclude their own base id even after copies return', (t) => {
+  for (const form of ['a', 'b'])
+    for (const level of [1, 3, 5]) {
+      const { m, ps } = saleSetup(t);
+      ps.shop.level = level;
+      ps.bondCountBonus.arcaneShip = 10;
+      ps.recompute();
+      const ethan = give(m, ps, `chess_char_3_18_${form}`, 'hand');
+      const allowed = 'chess_char_1_09_a'; // 卡达: a stocked arcane operator within every tested shop level.
+      for (const [id, entry] of m.pool.entries) if (id !== allowed) m.pool.take(id, entry.left);
+      assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: ethan.uid }), { ok: true });
+      assert.deepEqual(
+        ps.allChess().map((p) => p.id),
+        [allowed],
+        'returned Ethan copies cannot be granted back',
+      );
+      assert.ok(ps.gd.tierOf(ps.allChess()[0].id) <= level);
+    }
 });
 
-test('伊桑 sale: only self or above-level stock leaves no reward and does not fall back to a smaller bond', t => {
+test('伊桑 sale: only self or above-level stock leaves no reward and does not fall back to a smaller bond', (t) => {
   for (const form of ['a', 'b']) {
     const { m, ps } = saleSetup(t);
     ps.shop.level = 3;
@@ -184,10 +220,13 @@ test('SERVER_SELF_SELL_PRICE_DELTA: stacks to the text cap, skips the hand, neve
   assert.equal(piece.meta.sellPrice, 9, 'a price already above the text cap stays');
   const view = s.ps.pieceView(piece);
   assert.equal(view.sellPrice, 9);
-  const actions = underframeActions({
-    pieces: new Map([[view.uid, { piece: view, area: 'board' }]]),
-    getChess: (id) => s.m.gd.chess(id),
-  }, view.uid);
+  const actions = underframeActions(
+    {
+      pieces: new Map([[view.uid, { piece: view, area: 'board' }]]),
+      getChess: (id) => s.m.gd.chess(id),
+    },
+    view.uid,
+  );
   assert.equal(actions.sell, 9);
   assert.equal(s.m.gd.sellPrice(piece.id), 1, 'the catalogue price the bots read is unchanged');
   const funds = s.ps.funds;
@@ -220,8 +259,8 @@ test('精英化 keeps the sale price (§37.209): a grown 海沫 merges into a 4 
   give(s.m, s.ps, 'chess_char_3_04_a', 'hand');
   const elite = s.acquire('chess_char_3_04_a');
   assert.equal(elite.id, 'chess_char_3_04_b');
-  assert.equal(s.ps.find(elite.uid).area, 'board', 'the elite takes the grown copy\'s tile');
-  assert.equal(s.ps.sellPriceOf(elite), 4, 'the grown copy\'s price, not the table 1');
+  assert.equal(s.ps.find(elite.uid).area, 'board', "the elite takes the grown copy's tile");
+  assert.equal(s.ps.sellPriceOf(elite), 4, "the grown copy's price, not the table 1");
   assert.equal(s.ps.pieceView(elite).sellPrice, 4, 'the sell button shows it');
   assert.equal(elite.meta.sellBonus, 3);
   s.prepEnd();
@@ -314,7 +353,10 @@ test('SERVER_GAIN_SPECIAL_REFRESH_BOND_CHAR: one charge, count is how many slots
   ];
   queued.ps.rollShop();
   assert.deepEqual(queued.ps.shop.bondRefresh, [{ bond: 'kjeragShip', count: 1 }]);
-  assert.deepEqual(queued.ps.shop.slots.map((slot) => slot.id), ['chess_char_1_01_a', 'chess_char_1_01_a', 'chess_char_1_01_a', itemId]);
+  assert.deepEqual(
+    queued.ps.shop.slots.map((slot) => slot.id),
+    ['chess_char_1_01_a', 'chess_char_1_01_a', 'chess_char_1_01_a', itemId],
+  );
 });
 
 test('SERVER_UPGRADE_SELF_EQUIP: both operator forms return the upgraded instances without unequipping unchanged items', () => {
@@ -385,7 +427,12 @@ test('SERVER_ADD_ACTIVATED_BOND_BY_ALIVE_CHAR: living chess, the per-trigger cap
   const listed = setup();
   give(listed.m, listed.ps, 'chess_char_4_06_a', 'board', [10, 4]);
   listed.activate('iberiaShip', 'docShip');
-  listed.fin(living(2, [{ defId: 'chess_char_1_06_a', alive: false }, { defId: 'not_a_chess', alive: true }]));
+  listed.fin(
+    living(2, [
+      { defId: 'chess_char_1_06_a', alive: false },
+      { defId: 'not_a_chess', alive: true },
+    ]),
+  );
   assert.equal(listed.L('iberiaShip'), 2);
   assert.equal(listed.L('docShip'), 2);
 
@@ -422,8 +469,14 @@ test('SERVER_CONVERT_TEMP_BOND: converters share one pool, a replay consumes it,
   give(both.m, both.ps, 'chess_char_3_03_a', 'board', [10, 6]);
   both.activate('ursusShip');
   both.m.lastResults.set(both.ps.playerId, {
-    leaked: [], perfect: true, coins: 0, layerGains: {}, killed: 0, damageDealt: 0,
-    tempLayerGains: { ursusShip: 10 }, unitsEnd: [],
+    leaked: [],
+    perfect: true,
+    coins: 0,
+    layerGains: {},
+    killed: 0,
+    damageDealt: 0,
+    tempLayerGains: { ursusShip: 10 },
+    unitsEnd: [],
   });
   both.m.settle(null, null);
   assert.equal(both.ps.tempLayers, undefined, 'settle deletes the bag after the dispatch');
@@ -528,10 +581,9 @@ test('battle input carries the bench only when a board piece has a switch garris
 });
 
 test('enemykilled in range: one layer per enemy, the cap holds, a knocked-out carrier skips', () => {
-  const h = battle(
-    [{ id: 'op', g: ['garrison_01_a'], row: 10, col: 4, bonds: ['lethaniaShip'] }],
-    { lethaniaShip: B(0) },
-  );
+  const h = battle([{ id: 'op', g: ['garrison_01_a'], row: 10, col: 4, bonds: ['lethaniaShip'] }], {
+    lethaniaShip: B(0),
+  });
   const far = h.spawn('e_dummy', { pos: [12, 8] });
   h.b.kill(far);
   assert.equal(lg(h, 'lethaniaShip'), 0);
@@ -541,10 +593,9 @@ test('enemykilled in range: one layer per enemy, the cap holds, a knocked-out ca
   h.b.kill(h.spawn('e_dummy', { pos: [10, 5] }));
   assert.equal(lg(h, 'lethaniaShip'), 1, 'cap 1');
 
-  const down = battle(
-    [{ id: 'op', g: ['garrison_01_a'], row: 10, col: 4, bonds: ['lethaniaShip'] }],
-    { lethaniaShip: B(0) },
-  );
+  const down = battle([{ id: 'op', g: ['garrison_01_a'], row: 10, col: 4, bonds: ['lethaniaShip'] }], {
+    lethaniaShip: B(0),
+  });
   down.b.kill(down.unit('op'));
   down.b.kill(down.spawn('e_dummy', { pos: [10, 5] }));
   assert.equal(lg(down, 'lethaniaShip'), 0);
@@ -566,7 +617,9 @@ test('minus respawn cuts an operator who is already down; garrison_170 only queu
     {},
     { chess: { bench: rec('bench', [], { bonds: ['kazimierzShip'] }) } },
   );
-  bench.b.getPlayer('p1').input.bench = [{ uid: 77, kind: 'chess', chessId: 'bench', idx: 3, bonds: ['kazimierzShip'] }];
+  bench.b.getPlayer('p1').input.bench = [
+    { uid: 77, kind: 'chess', chessId: 'bench', idx: 3, bonds: ['kazimierzShip'] },
+  ];
   const n = bench.b.allyUnits.length;
   bench.b.kill(bench.unit('op'));
   assert.equal(bench.b.allyUnits.length, n, 'garrison_170 does not summon');
@@ -577,11 +630,13 @@ test('switch summon: the rightmost matching bench chess, not the death tile; its
   const h = battle(
     [{ id: 'op', g: ['garrison_223_a', 'garrison_224_a'], row: 10, col: 4, bonds: ['kazimierzShip'] }],
     { kazimierzShip: B(0) },
-    { chess: {
-      left: rec('left', [], { bonds: ['kazimierzShip'] }),
-      right: rec('right', ['garrison_88_a'], { bonds: ['kazimierzShip'] }),
-      decoy: rec('decoy', [], { bonds: ['yanShip'] }),
-    } },
+    {
+      chess: {
+        left: rec('left', [], { bonds: ['kazimierzShip'] }),
+        right: rec('right', ['garrison_88_a'], { bonds: ['kazimierzShip'] }),
+        decoy: rec('decoy', [], { bonds: ['yanShip'] }),
+      },
+    },
   );
   h.b.getPlayer('p1').input.bench = [
     { uid: 11, kind: 'chess', chessId: 'left', idx: 1, bonds: ['kazimierzShip'] },
@@ -603,10 +658,12 @@ test('switchhand: both bonds are required, and the carrier plus the summon each 
   const h = battle(
     [{ id: 'op', g: ['garrison_58_a'], row: 10, col: 4, bonds: ['kazimierzShip', 'raidShip'] }],
     { kazimierzShip: B(0), raidShip: B(0) },
-    { chess: {
-      both: rec('both', [], { bonds: ['kazimierzShip', 'raidShip'] }),
-      only: rec('only', [], { bonds: ['kazimierzShip'] }),
-    } },
+    {
+      chess: {
+        both: rec('both', [], { bonds: ['kazimierzShip', 'raidShip'] }),
+        only: rec('only', [], { bonds: ['kazimierzShip'] }),
+      },
+    },
   );
   h.b.getPlayer('p1').input.bench = [
     { uid: 21, kind: 'chess', chessId: 'both', idx: 2, bonds: ['kazimierzShip', 'raidShip'] },
@@ -615,16 +672,16 @@ test('switchhand: both bonds are required, and the carrier plus the summon each 
   h.b.kill(h.unit('op'));
   const summoned = h.b.allyUnits.find((u) => u.uid === 21);
   assert.ok(summoned && summoned.alive && summoned.deployed);
-  assert.equal(h.b.allyUnits.some((u) => u.uid === 90), false);
+  assert.equal(
+    h.b.allyUnits.some((u) => u.uid === 90),
+    false,
+  );
   assert.equal(lg(h, 'kazimierzShip'), 12);
   assert.equal(lg(h, 'raidShip'), 12);
 });
 
 test('battlestart temporary layers are omitted when gains are disabled', () => {
-  const h = battle(
-    [{ id: 'op', g: ['garrison_13_a'], row: 10, col: 4, bonds: ['ursusShip'] }],
-    { ursusShip: B(0) },
-  );
+  const h = battle([{ id: 'op', g: ['garrison_13_a'], row: 10, col: 4, bonds: ['ursusShip'] }], { ursusShip: B(0) });
   assert.equal(h.b._perPlayer.p1.tempLayerGains.ursusShip, 4);
   assert.equal(lg(h, 'ursusShip'), 0);
   const off = battle(
@@ -642,11 +699,14 @@ test('battlestart temporary layers are omitted when gains are disabled', () => {
 });
 
 test('bondstackmax raises another operator cap when a chess bond is shared', () => {
-  const h = battle([
-    { id: 'op', g: ['garrison_152_a', 'garrison_156_a'], row: 10, col: 4, bonds: ['lethaniaShip', 'kazimierzShip'] },
-    { id: 'share', g: ['garrison_01_a'], row: 10, col: 6, bonds: ['lethaniaShip'] },
-    { id: 'other', g: ['garrison_01_a'], row: 11, col: 6, bonds: ['yanShip'] },
-  ], { lethaniaShip: B(0), kazimierzShip: B(0), yanShip: B(0) });
+  const h = battle(
+    [
+      { id: 'op', g: ['garrison_152_a', 'garrison_156_a'], row: 10, col: 4, bonds: ['lethaniaShip', 'kazimierzShip'] },
+      { id: 'share', g: ['garrison_01_a'], row: 10, col: 6, bonds: ['lethaniaShip'] },
+      { id: 'other', g: ['garrison_01_a'], row: 11, col: 6, bonds: ['yanShip'] },
+    ],
+    { lethaniaShip: B(0), kazimierzShip: B(0), yanShip: B(0) },
+  );
   const cap = (id) => h.b._garInstances.find((it) => it.unit === h.unit(id) && it.gid === 'garrison_01_a').cap;
   assert.equal(cap('share'), 8);
   assert.equal(cap('other'), 1);
@@ -689,29 +749,26 @@ test('addsp payloads: freeze, skill, kill, and death; garrison_155 grants no 谢
 });
 
 test('attackslow and attr-by-bond follow the layer band inside the cross', () => {
-  const slow = battle(
-    [{ id: 'op', g: ['garrison_59_a'], row: 10, col: 4, bonds: ['egirShip'] }],
-    { egirShip: B(20) },
-  );
+  const slow = battle([{ id: 'op', g: ['garrison_59_a'], row: 10, col: 4, bonds: ['egirShip'] }], { egirShip: B(20) });
   const enemy = slow.spawn('e_dummy', { pos: [11, 8] });
   slow.b.dealDamage(slow.unit('op'), enemy, { amount: 10, type: 'true' });
   const buff = enemy.findBuff('gar:garrison_59_a:slow');
   assert.ok(buff);
   near(buff.mods.moveMul, 0.99);
 
-  const more = battle(
-    [{ id: 'op', g: ['garrison_59_a'], row: 10, col: 4, bonds: ['egirShip'] }],
-    { egirShip: B(40) },
-  );
+  const more = battle([{ id: 'op', g: ['garrison_59_a'], row: 10, col: 4, bonds: ['egirShip'] }], { egirShip: B(40) });
   const enemy2 = more.spawn('e_dummy', { pos: [11, 8] });
   more.b.dealDamage(more.unit('op'), enemy2, { amount: 10, type: 'true' });
   near(more.unit('op') && enemy2.findBuff('gar:garrison_59_a:slow').mods.moveMul, 0.98);
 
-  const aura = battle([
-    { id: 'op', g: ['garrison_142_a'], row: 10, col: 4, bonds: ['egirShip'] },
-    { id: 'side', row: 11, col: 4, bonds: ['egirShip'] },
-    { id: 'far', row: 12, col: 8 },
-  ], { egirShip: B(20) });
+  const aura = battle(
+    [
+      { id: 'op', g: ['garrison_142_a'], row: 10, col: 4, bonds: ['egirShip'] },
+      { id: 'side', row: 11, col: 4, bonds: ['egirShip'] },
+      { id: 'far', row: 12, col: 8 },
+    ],
+    { egirShip: B(20) },
+  );
   const self = aura.unit('op').findBuff('gar:garrison_142_a:aura');
   const side = aura.unit('side').findBuff('gar:garrison_142_a:aura');
   assert.equal(self.mods.aspd, 1);
@@ -721,10 +778,7 @@ test('attackslow and attr-by-bond follow the layer band inside the cross', () =>
 });
 
 test('erosion recovery rate is the layer band, and a tick shortens the lock', () => {
-  const h = battle(
-    [{ id: 'op', g: ['garrison_65_a'], row: 10, col: 4, bonds: ['egirShip'] }],
-    { egirShip: B(20) },
-  );
+  const h = battle([{ id: 'op', g: ['garrison_65_a'], row: 10, col: 4, bonds: ['egirShip'] }], { egirShip: B(20) });
   const it = h.b._garInstances.find((x) => x.gid === 'garrison_65_a');
   near(it._epRate, 0.01);
   const enemy = h.spawn('e_dummy', { pos: [11, 4] });
@@ -732,19 +786,13 @@ test('erosion recovery rate is the layer band, and a tick shortens the lock', ()
   const before = enemy.findBuff('erosionBurst').timeLeft;
   h.step(1);
   assert.ok(enemy.findBuff('erosionBurst').timeLeft < before - 1e-9);
-  const quiet = battle(
-    [{ id: 'op', g: ['garrison_65_a'], row: 10, col: 4, bonds: ['egirShip'] }],
-    { egirShip: B(0) },
-  );
+  const quiet = battle([{ id: 'op', g: ['garrison_65_a'], row: 10, col: 4, bonds: ['egirShip'] }], { egirShip: B(0) });
   near(quiet.b._garInstances.find((x) => x.gid === 'garrison_65_a')._epRate, 0);
 });
 
 test('ex_bond_cnt adds extra on garrison and item gains only, from an on-field carrier', () => {
   const gain = (reason, source) => {
-    const h = battle(
-      [{ id: 'op', g: ['garrison_235_a'], row: 10, col: 4 }],
-      { emptyShip: B(0) },
-    );
+    const h = battle([{ id: 'op', g: ['garrison_235_a'], row: 10, col: 4 }], { emptyShip: B(0) });
     return h.b.addLayers('p1', 'emptyShip', 1, reason, { source: source === 'op' ? h.unit('op') : source });
   };
   assert.equal(gain('garrison', 'op'), 2);
@@ -767,16 +815,22 @@ test('first damaging hit applies cold once per enemy', () => {
 });
 
 test('ursus temp extra is the base until six distinct on-field members, then the power field', () => {
-  const one = battle(
-    [{ id: 'op', g: ['garrison_23_a'], row: 10, col: 4, bonds: ['ursusShip'], charId: 'c0' }],
-    { ursusShip: B(0) },
-  );
+  const one = battle([{ id: 'op', g: ['garrison_23_a'], row: 10, col: 4, bonds: ['ursusShip'], charId: 'c0' }], {
+    ursusShip: B(0),
+  });
   const lone = one.b._garInstances.find((x) => x.key === 'act3autochess_gar_effect_ursusexbondcnt');
   lone.bb = { ...lone.bb, 'ex_bond_cnt[power]': 9 };
   assert.equal(ursusTempExtra(one.b, 'p1'), 2);
   const units = [];
   for (let i = 0; i < 6; i++) {
-    units.push({ id: `u${i}`, g: i === 0 ? ['garrison_23_a'] : [], row: 10, col: 3 + i, bonds: ['ursusShip'], charId: `c${i}` });
+    units.push({
+      id: `u${i}`,
+      g: i === 0 ? ['garrison_23_a'] : [],
+      row: 10,
+      col: 3 + i,
+      bonds: ['ursusShip'],
+      charId: `c${i}`,
+    });
   }
   const many = battle(units, { ursusShip: B(0) });
   assert.equal(ursusTempExtra(many.b, 'p1'), 2, 'the published base and power extras are equal');
@@ -786,10 +840,10 @@ test('ursus temp extra is the base until six distinct on-field members, then the
 });
 
 test('element burst in range adds layers; the eight-tile grid excludes the carrier tile', () => {
-  const grid = battle(
-    [{ id: 'op', g: ['garrison_38_a'], row: 10, col: 4, bonds: ['yanShip', 'steadShip'] }],
-    { yanShip: B(0), steadShip: B(0) },
-  );
+  const grid = battle([{ id: 'op', g: ['garrison_38_a'], row: 10, col: 4, bonds: ['yanShip', 'steadShip'] }], {
+    yanShip: B(0),
+    steadShip: B(0),
+  });
   const onSelf = grid.spawn('e_dummy', { pos: [10, 4] });
   grid.b.emit('elementBurst', { source: null, credit: null, target: onSelf, element: 'erosion' });
   assert.equal(lg(grid, 'yanShip'), 0);
@@ -799,10 +853,10 @@ test('element burst in range adds layers; the eight-tile grid excludes the carri
   assert.equal(lg(grid, 'yanShip'), 2);
   assert.equal(lg(grid, 'steadShip'), 2);
 
-  const attack = battle(
-    [{ id: 'op', g: ['garrison_41_a'], row: 10, col: 4, bonds: ['yanShip', 'victoriaShip'] }],
-    { yanShip: B(0), victoriaShip: B(0) },
-  );
+  const attack = battle([{ id: 'op', g: ['garrison_41_a'], row: 10, col: 4, bonds: ['yanShip', 'victoriaShip'] }], {
+    yanShip: B(0),
+    victoriaShip: B(0),
+  });
   const front = attack.spawn('e_dummy', { pos: [10, 5] });
   attack.b.emit('elementBurst', { source: null, credit: null, target: front, element: 'erosion' });
   assert.equal(lg(attack, 'yanShip'), 1);
@@ -817,24 +871,33 @@ test('onstart in the attack range counts the carrier and a front ally, not a far
   ];
   const h = battle(units, { egirShip: B(0) });
   // 阿戈尔's own opening devour also writes egirShip. The garrison's share is the difference.
-  const bare = battle(units.map((u) => ({ ...u, g: [] })), { egirShip: B(0) });
+  const bare = battle(
+    units.map((u) => ({ ...u, g: [] })),
+    { egirShip: B(0) },
+  );
   assert.equal(lg(h, 'egirShip') - lg(bare, 'egirShip'), 4);
 });
 
 test('sleepstun: bond_self pays the carrier; bond_allinrange pays the operator behind', () => {
-  const self = battle([
-    { id: 'op', g: ['garrison_49_a'], row: 10, col: 4, bonds: ['sargonShip', 'skillfulShip'] },
-    { id: 'behind', row: 10, col: 3, bonds: ['yanShip'] },
-  ], { sargonShip: B(0), skillfulShip: B(0), yanShip: B(0) });
+  const self = battle(
+    [
+      { id: 'op', g: ['garrison_49_a'], row: 10, col: 4, bonds: ['sargonShip', 'skillfulShip'] },
+      { id: 'behind', row: 10, col: 3, bonds: ['yanShip'] },
+    ],
+    { sargonShip: B(0), skillfulShip: B(0), yanShip: B(0) },
+  );
   self.b.applyStatus(self.spawn('e_dummy', { pos: [11, 4] }), 'stun', { duration: 3, source: self.unit('op') });
   assert.equal(lg(self, 'sargonShip'), 1);
   assert.equal(lg(self, 'skillfulShip'), 1);
   assert.equal(lg(self, 'yanShip'), 0);
 
-  const behind = battle([
-    { id: 'op', g: ['garrison_237_a'], row: 10, col: 4, bonds: ['sargonShip'] },
-    { id: 'back', row: 10, col: 3, bonds: ['yanShip'] },
-  ], { sargonShip: B(0), yanShip: B(0) });
+  const behind = battle(
+    [
+      { id: 'op', g: ['garrison_237_a'], row: 10, col: 4, bonds: ['sargonShip'] },
+      { id: 'back', row: 10, col: 3, bonds: ['yanShip'] },
+    ],
+    { sargonShip: B(0), yanShip: B(0) },
+  );
   behind.b.applyStatus(behind.spawn('e_dummy', { pos: [11, 4] }), 'stun', { duration: 3, source: behind.unit('op') });
   assert.equal(lg(behind, 'sargonShip'), 0, 'garrison_237_a does not say 自身');
   assert.equal(lg(behind, 'yanShip'), 1);
@@ -842,17 +905,30 @@ test('sleepstun: bond_self pays the carrier; bond_allinrange pays the operator b
 
 test('tempLayerGains is optional on the result wire and rejected when it is not a real bond', () => {
   const spec = buildBattleSpec({
-    battleId: 'x', fieldId: 'n:p', kind: 'normal', round: 3, stageId: 's', timeLimit: 120,
+    battleId: 'x',
+    fieldId: 'n:p',
+    kind: 'normal',
+    round: 3,
+    stageId: 's',
+    timeLimit: 120,
     players: [{ playerId: 'p', units: [{ uid: 5, kind: 'chess', chessId: 'chess_char_1_a', row: 9, col: 3 }] }],
     spawns: [{ enemyKey: 'enemy_1007_slime', count: 3, time: 0, bounty: { coins: 2, ownerPlayerId: 'p' } }],
     flags: { layerGainsEnabled: true },
   });
   const ok = {
-    reason: 'timeout', time: 120,
-    perPlayer: { p: {
-      killed: 2, total: 3, leaked: [{ enemyKey: 'enemy_1007_slime', counted: true }], perfect: false,
-      layerGains: { yanShip: 3 }, coins: 4, unitsEnd: [{ uid: 5, hpPct: 0.5, sp: 2, alive: true }],
-    } },
+    reason: 'timeout',
+    time: 120,
+    perPlayer: {
+      p: {
+        killed: 2,
+        total: 3,
+        leaked: [{ enemyKey: 'enemy_1007_slime', counted: true }],
+        perfect: false,
+        layerGains: { yanShip: 3 },
+        coins: 4,
+        unitsEnd: [{ uid: 5, hpPct: 0.5, sp: 2, alive: true }],
+      },
+    },
   };
   // A gd makes the permanent-layer check require a lineup bond. The chess record names yanShip;
   // ursusShip is only a temporary gain and does not have to be one the player started with.
@@ -874,12 +950,20 @@ test('tempLayerGains is optional on the result wire and rejected when it is not 
   const unite = buildBattleSpec({ ...spec, kind: 'unite', flags: { layerGainsEnabled: false } });
   assert.equal(validateClientResult(unite, withTemp, { gd }).reason, 'layers disabled');
 
-  const compact = compactResult({ reason: 'timeout', time: 1, perPlayer: { p: { tempLayerGains: { ursusShip: 3.2 } } } });
+  const compact = compactResult({
+    reason: 'timeout',
+    time: 1,
+    perPlayer: { p: { tempLayerGains: { ursusShip: 3.2 } } },
+  });
   assert.equal(compact.perPlayer.p.tempLayerGains.ursusShip, 3);
   const omitted = compactResult({ reason: 'timeout', time: 1, perPlayer: { p: { tempLayerGains: {} } } });
   assert.equal(omitted.perPlayer.p.tempLayerGains, undefined);
 
-  const bare = { reason: 'timeout', time: 1, perPlayer: { p: { killed: 0, total: 0, perfect: true, layerGains: {}, coins: 0, leaked: [], unitsEnd: [] } } };
+  const bare = {
+    reason: 'timeout',
+    time: 1,
+    perPlayer: { p: { killed: 0, total: 0, perfect: true, layerGains: {}, coins: 0, leaked: [], unitsEnd: [] } },
+  };
   const empty = structuredClone(bare);
   empty.perPlayer.p.tempLayerGains = {};
   assert.equal(resultDigest(bare).hash, resultDigest(empty).hash);

@@ -17,31 +17,52 @@
 /* ---- the field --------------------------------------------------------------------------------------------------- */
 /* (a custom property holding an invalid color-mix() is not dropped for an earlier value: it becomes invalid where it is
    used — so the plain sky is the default and the mixed one is defined only where color-mix() is supported) */
-html:not([data-sp-official]) { --astral-sky: radial-gradient(60% 55% at 50% 42%, var(--accent-700), transparent 70%), linear-gradient(180deg, var(--accent-800), var(--bg-0)); }
-@supports (color: color-mix(in srgb, red 50%, blue)) {
 html:not([data-sp-official]) {
-  --astral-sky: linear-gradient(180deg, var(--accent-800), var(--bg-0)); /* fallback: no color-mix() (the static guard; supported here) */
   --astral-sky:
-    radial-gradient(circle at 12% 22%, rgba(255, 255, 255, .5) 0 1px, transparent 2px),
-    radial-gradient(circle at 71% 14%, rgba(255, 255, 255, .45) 0 1px, transparent 2px),
-    radial-gradient(circle at 86% 63%, rgba(255, 255, 255, .4) 0 1px, transparent 2px),
-    radial-gradient(circle at 33% 81%, rgba(255, 255, 255, .35) 0 1px, transparent 2px),
-    linear-gradient(28deg, transparent calc(38% - 1px), rgba(255, 255, 255, .07) 38%, transparent calc(38% + 1px)),
-    linear-gradient(152deg, transparent calc(46% - 1px), rgba(255, 255, 255, .06) 46%, transparent calc(46% + 1px)),
-    linear-gradient(64deg, transparent calc(71% - 1px), rgba(255, 255, 255, .06) 71%, transparent calc(71% + 1px)),
-    linear-gradient(118deg, transparent calc(22% - 1px), rgba(255, 255, 255, .05) 22%, transparent calc(22% + 1px)),
-    radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--tier-4) 30%, var(--accent-800)), transparent 70%),
-    radial-gradient(70% 60% at 20% 0%, color-mix(in srgb, var(--tier-4) 26%, var(--accent-800)), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--tier-4) 22%, var(--accent-800)) 0%, color-mix(in srgb, var(--tier-4) 12%, var(--accent-800)) 55%, color-mix(in srgb, var(--accent-800) 70%, var(--bg-0)) 100%);
+    radial-gradient(60% 55% at 50% 42%, var(--accent-700), transparent 70%),
+    linear-gradient(180deg, var(--accent-800), var(--bg-0));
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  html:not([data-sp-official]) {
+    --astral-sky: linear-gradient(
+      180deg,
+      var(--accent-800),
+      var(--bg-0)
+    ); /* fallback: no color-mix() (the static guard; supported here) */
+    --astral-sky:
+      radial-gradient(circle at 12% 22%, rgba(255, 255, 255, 0.5) 0 1px, transparent 2px),
+      radial-gradient(circle at 71% 14%, rgba(255, 255, 255, 0.45) 0 1px, transparent 2px),
+      radial-gradient(circle at 86% 63%, rgba(255, 255, 255, 0.4) 0 1px, transparent 2px),
+      radial-gradient(circle at 33% 81%, rgba(255, 255, 255, 0.35) 0 1px, transparent 2px),
+      linear-gradient(28deg, transparent calc(38% - 1px), rgba(255, 255, 255, 0.07) 38%, transparent calc(38% + 1px)),
+      linear-gradient(152deg, transparent calc(46% - 1px), rgba(255, 255, 255, 0.06) 46%, transparent calc(46% + 1px)),
+      linear-gradient(64deg, transparent calc(71% - 1px), rgba(255, 255, 255, 0.06) 71%, transparent calc(71% + 1px)),
+      linear-gradient(118deg, transparent calc(22% - 1px), rgba(255, 255, 255, 0.05) 22%, transparent calc(22% + 1px)),
+      radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--tier-4) 30%, var(--accent-800)), transparent 70%),
+      radial-gradient(70% 60% at 20% 0%, color-mix(in srgb, var(--tier-4) 26%, var(--accent-800)), transparent 70%),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--tier-4) 22%, var(--accent-800)) 0%,
+        color-mix(in srgb, var(--tier-4) 12%, var(--accent-800)) 55%,
+        color-mix(in srgb, var(--accent-800) 70%, var(--bg-0)) 100%
+      );
+  }
 }
 /* a season's tokens (the regulation lobby redefines the accent as its red): back to the theme's */
 html:not([data-sp-official]) .lobby-hub.lobby-hub[data-season],
 html:not([data-sp-official]) .proto__body.proto__body[data-season] {
-  --accent-400: inherit; --accent-500: inherit; --accent-600: inherit; --accent-glow: inherit;
-  --accent-a10: inherit; --accent-a20: inherit; --accent-a35: inherit;
-  --reg-red: var(--accent-500); --reg-red-hi: var(--accent-400); --reg-red-deep: var(--accent-800);
-  --reg-cream: var(--text-hi); --reg-ink: var(--bg-0);
+  --accent-400: inherit;
+  --accent-500: inherit;
+  --accent-600: inherit;
+  --accent-glow: inherit;
+  --accent-a10: inherit;
+  --accent-a20: inherit;
+  --accent-a35: inherit;
+  --reg-red: var(--accent-500);
+  --reg-red-hi: var(--accent-400);
+  --reg-red-deep: var(--accent-800);
+  --reg-cream: var(--text-hi);
+  --reg-ink: var(--bg-0);
 }
 html:not([data-sp-official]) .title-bg,
 html:not([data-sp-official]) .hub-bg,
@@ -70,7 +91,9 @@ html:not([data-sp-official]) .hub-bg > .spa-backdrop,
 html:not([data-sp-official]) .hub-bg > .hub-bg__glow,
 html:not([data-sp-official]) .hub-bg > .hub-bg__ship,
 html:not([data-sp-official]) .hub-bg > .hub-bg__grid,
-html:not([data-sp-official]) .hub-radar { display: none; }
+html:not([data-sp-official]) .hub-radar {
+  display: none;
+}
 
 /* ---- Currency Wars' shapes (reference/currency-wars/png/curr_4.png) -------------------------------------------------
    Square or chamfered, never rounded: a square navy panel with a thin blue edge (Advantage Layout, the tips); a square blue
@@ -79,163 +102,341 @@ html:not([data-sp-official]) .hub-radar { display: none; }
    "Currency Wars"). The cut corners are a clip-path on large controls only (≥ 44 px both ways), so no tap is lost; their
    edge is the transparent border over an edge-coloured border-box (--cw-e), so hover and focus recolour the edge. */
 html:not([data-sp-official]) {
-  --cw-cut: .14rem;
-  --cw-oct: polygon(var(--cw-cut) 0, calc(100% - var(--cw-cut)) 0, 100% var(--cw-cut), 100% calc(100% - var(--cw-cut)),
-    calc(100% - var(--cw-cut)) 100%, var(--cw-cut) 100%, 0 calc(100% - var(--cw-cut)), 0 var(--cw-cut));
-  --cw-navy: rgb(var(--bg-1-rgb) / .9);
-  --cw-line: rgb(var(--accent-500-rgb) / .5);
+  --cw-cut: 0.14rem;
+  --cw-oct: polygon(
+    var(--cw-cut) 0,
+    calc(100% - var(--cw-cut)) 0,
+    100% var(--cw-cut),
+    100% calc(100% - var(--cw-cut)),
+    calc(100% - var(--cw-cut)) 100%,
+    var(--cw-cut) 100%,
+    0 calc(100% - var(--cw-cut)),
+    0 var(--cw-cut)
+  );
+  --cw-navy: rgb(var(--bg-1-rgb) / 0.9);
+  --cw-line: rgb(var(--accent-500-rgb) / 0.5);
   --cw-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5z' fill='%234a5fd8'/%3E%3C/svg%3E");
   --cw-facet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5z' fill='%23ffffff' fill-opacity='.45'/%3E%3C/svg%3E");
 }
 
 /* ---- the title --------------------------------------------------------------------------------------------------- */
 html:not([data-sp-official]) .title-corner--tl,
-html:not([data-sp-official]) .title-corner--tr .micro { visibility: hidden; }
+html:not([data-sp-official]) .title-corner--tr .micro {
+  visibility: hidden;
+}
 html:not([data-sp-official]) .title-en__a,
-html:not([data-sp-official]) .title-en__b { color: var(--text-hi); text-shadow: none; }
-html:not([data-sp-official]) .title-en__b { opacity: .8; }
-html:not([data-sp-official]) .title-cn { font-family: var(--font-display); font-weight: 600; text-shadow: 0 .04rem .2rem rgba(0, 0, 0, .35); }
-html:not([data-sp-official]) .title-cn em { color: var(--text-hi); text-shadow: none; }
-html:not([data-sp-official]) .title-tag { color: var(--text-hi); }
+html:not([data-sp-official]) .title-en__b {
+  color: var(--text-hi);
+  text-shadow: none;
+}
+html:not([data-sp-official]) .title-en__b {
+  opacity: 0.8;
+}
+html:not([data-sp-official]) .title-cn {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-shadow: 0 0.04rem 0.2rem rgba(0, 0, 0, 0.35);
+}
+html:not([data-sp-official]) .title-cn em {
+  color: var(--text-hi);
+  text-shadow: none;
+}
+html:not([data-sp-official]) .title-tag {
+  color: var(--text-hi);
+}
 /* the sign-in card: a square navy panel */
-html:not([data-sp-official]) .title-login { background: var(--cw-navy); border: 1px solid var(--cw-line); border-radius: 0; box-shadow: 0 .06rem .24rem rgba(0, 0, 0, .4); }
-html:not([data-sp-official]) .title-login .micro { visibility: hidden; }
+html:not([data-sp-official]) .title-login {
+  background: var(--cw-navy);
+  border: 1px solid var(--cw-line);
+  border-radius: 0;
+  box-shadow: 0 0.06rem 0.24rem rgba(0, 0, 0, 0.4);
+}
+html:not([data-sp-official]) .title-login .micro {
+  visibility: hidden;
+}
 /* 开始: the Start slab (while it can be pressed; disabled keeps its face). The button itself paints nothing and clips
    nothing — its whole box and the expanded touch area css/devices.css draws on ::before take the taps (a clip-path or a
    mask on it clips hit-testing: #17's Ready) — the cut-corner face is drawn on ::after, which components.css uses for the
    focus ring; the ring is an inset outline here instead */
 html:not([data-sp-official]) .title-login .btn--xl:not(:disabled) {
-  --btn-bg: var(--paper); --btn-bg-hover: var(--paper); --btn-fg: var(--text-on-paper); --btn-bd: transparent;
+  --btn-bg: var(--paper);
+  --btn-bg-hover: var(--paper);
+  --btn-fg: var(--text-on-paper);
+  --btn-bd: transparent;
   /* the sheen stays see-through light and shade (components.css); the diamonds are laid over it as images of their own */
-  --btn-sheen: linear-gradient(180deg, rgba(255, 255, 255, .25), rgb(var(--bg-0-rgb) / .08));
+  --btn-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgb(var(--bg-0-rgb) / 0.08));
   background-image: none;
-  border-radius: 0; box-shadow: none;
-  position: relative; isolation: isolate; background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
 }
 html:not([data-sp-official]) .title-login .btn--xl:not(:disabled)::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  opacity: 1; transform: none; border: 0; border-radius: 0; clip-path: var(--cw-oct);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--cw-oct);
   background-color: var(--paper);
   background-image: var(--cw-diamond), var(--cw-diamond), var(--cw-facet), var(--cw-facet), var(--btn-sheen);
-  background-position: left .2rem center, right .2rem center, left .08rem center, right .08rem center, 0 0;
-  background-size: .18rem .18rem, .18rem .18rem, .42rem .42rem, .42rem .42rem, auto; background-repeat: no-repeat;
+  background-position:
+    left 0.2rem center,
+    right 0.2rem center,
+    left 0.08rem center,
+    right 0.08rem center,
+    0 0;
+  background-size:
+    0.18rem 0.18rem,
+    0.18rem 0.18rem,
+    0.42rem 0.42rem,
+    0.42rem 0.42rem,
+    auto;
+  background-repeat: no-repeat;
 }
-html:not([data-sp-official]) .title-login .btn--xl:not(:disabled):hover { filter: brightness(1.05); }
-html:not([data-sp-official]) .title-login .btn--xl:not(:disabled):focus-visible { outline: 2px solid var(--accent-600); outline-offset: -4px; }
+html:not([data-sp-official]) .title-login .btn--xl:not(:disabled):hover {
+  filter: brightness(1.05);
+}
+html:not([data-sp-official]) .title-login .btn--xl:not(:disabled):focus-visible {
+  outline: 2px solid var(--accent-600);
+  outline-offset: -4px;
+}
 
 /* ---- the lobby: the centre ------------------------------------------------------------------------------------------ */
 html:not([data-sp-official]) .hub-reg__word,
 html:not([data-sp-official]) .hub-reg__wordtext,
-html:not([data-sp-official]) .hub-reg__brk { display: none; }
+html:not([data-sp-official]) .hub-reg__brk {
+  display: none;
+}
 html:not([data-sp-official]) .hub-center__title,
-html:not([data-sp-official]) .hub-reg__title { font-family: var(--font-display); font-weight: 600; color: var(--text-hi); letter-spacing: .06em; text-shadow: 0 .04rem .2rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .hub-reg__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-hi);
+  letter-spacing: 0.06em;
+  text-shadow: 0 0.04rem 0.2rem rgba(0, 0, 0, 0.35);
+}
 /* 盟约's 「盟约」 white like the rest of the title, as on the title screen (the base sets it in the accent) — one title, any season */
-html:not([data-sp-official]) .hub-center__title em { color: var(--text-hi); }
+html:not([data-sp-official]) .hub-center__title em {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .hub-center__en,
-html:not([data-sp-official]) .lobby-hub .hub-center__ver { color: var(--text-hi); opacity: .85; text-shadow: none; }
+html:not([data-sp-official]) .lobby-hub .hub-center__ver {
+  color: var(--text-hi);
+  opacity: 0.85;
+  text-shadow: none;
+}
 
 /* the top bar's shade: the theme's ground in every season (the 规程 lobby set its own near-black brown) */
-html:not([data-sp-official]) .lobby-hub.lobby-hub .topbar { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .85), transparent); }
+html:not([data-sp-official]) .lobby-hub.lobby-hub .topbar {
+  background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.85), transparent);
+}
 
 /* ---- the lobby: the top bar's buttons — bare white icons (Currency Wars' top-right controls) -----------------------
    (not a dialog's: 设置 and 大厅背景与音乐 open their Modal inside the top bar, and its footer buttons are faces of their own) */
 html:not([data-sp-official]) .lobby-hub .topbar .btn:not(:disabled):not(.modal .btn) {
-  --btn-bg: transparent; --btn-bg-hover: rgba(255, 255, 255, .1); --btn-fg: var(--text-hi); --btn-bd: transparent; --btn-bd-hover: rgba(255, 255, 255, .35); --btn-sheen: none;
-  border-radius: 0; box-shadow: none;
+  --btn-bg: transparent;
+  --btn-bg-hover: rgba(255, 255, 255, 0.1);
+  --btn-fg: var(--text-hi);
+  --btn-bd: transparent;
+  --btn-bd-hover: rgba(255, 255, 255, 0.35);
+  --btn-sheen: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ---- the lobby: the left column — square navy panels; 密钥加入 with the pennant badge (Startup Guide) ------------- */
 html:not([data-sp-official]) .lobby-hub .hub-ach,
 html:not([data-sp-official]) .lobby-hub .hub-tile,
-html:not([data-sp-official]) .lobby-hub .tips { background: var(--cw-navy); border: 1px solid var(--cw-line); border-radius: 0; box-shadow: 0 .06rem .2rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .lobby-hub .tips {
+  background: var(--cw-navy);
+  border: 1px solid var(--cw-line);
+  border-radius: 0;
+  box-shadow: 0 0.06rem 0.2rem rgba(0, 0, 0, 0.35);
+}
 /* (hover and keyboard focus alike: the 规程 lobby's own rule turned the achievement card's focus border red) */
 html:not([data-sp-official]) .lobby-hub .hub-tile:hover,
 html:not([data-sp-official]) .lobby-hub .hub-tile:focus-visible,
 html:not([data-sp-official]) .lobby-hub .hub-ach:hover,
-html:not([data-sp-official]) .lobby-hub .hub-ach:focus-visible { border-color: var(--accent-400); }
+html:not([data-sp-official]) .lobby-hub .hub-ach:focus-visible {
+  border-color: var(--accent-400);
+}
 html:not([data-sp-official]) .lobby-hub .tips::before,
-html:not([data-sp-official]) .lobby-hub .tips::after { border-color: transparent; }
+html:not([data-sp-official]) .lobby-hub .tips::after {
+  border-color: transparent;
+}
 html:not([data-sp-official]) .lobby-hub .hub-tile__icon {
-  background: var(--bg-0); color: var(--accent-400); border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px var(--accent-400);
+  background: var(--bg-0);
+  color: var(--accent-400);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--accent-400);
   clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
 }
-html:not([data-sp-official]) .lobby-hub .hub-tile__en { display: none; }
-html:not([data-sp-official]) .lobby-hub .tips__head .micro { visibility: hidden; }
+html:not([data-sp-official]) .lobby-hub .hub-tile__en {
+  display: none;
+}
+html:not([data-sp-official]) .lobby-hub .tips__head .micro {
+  visibility: hidden;
+}
 /* the achievement card's drawn landscape (an orange Arknights dusk): turned into the violet sky's dusk */
-html:not([data-sp-official]) .lobby-hub .hub-ach__scene { filter: hue-rotate(225deg) saturate(.85); }
+html:not([data-sp-official]) .lobby-hub .hub-ach__scene {
+  filter: hue-rotate(225deg) saturate(0.85);
+}
 
 /* ---- the lobby: the right-hand plates — Bond Link's square blue plate ---------------------------------------------- */
 html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
-  color: var(--text-hi); border: 1px solid rgb(var(--accent-400-rgb) / .55); border-radius: 0;
+  color: var(--text-hi);
+  border: 1px solid rgb(var(--accent-400-rgb) / 0.55);
+  border-radius: 0;
   background: var(--accent-800); /* the mixed face: below, only where color-mix() is supported */
-  box-shadow: 0 .06rem .2rem rgba(0, 0, 0, .35);
+  box-shadow: 0 0.06rem 0.2rem rgba(0, 0, 0, 0.35);
 }
-html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate:not(:disabled):hover { border-color: var(--text-hi); box-shadow: 0 .06rem .2rem rgba(0, 0, 0, .35), 0 0 .14rem rgba(255, 255, 255, .25); }
+html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate:not(:disabled):hover {
+  border-color: var(--text-hi);
+  box-shadow:
+    0 0.06rem 0.2rem rgba(0, 0, 0, 0.35),
+    0 0 0.14rem rgba(255, 255, 255, 0.25);
+}
 html:not([data-sp-official]) .lobby-hub .hub-plate .hub-plate__glyph,
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__icon,
-html:not([data-sp-official]) .lobby-hub .hub-plate > .btn__icon { background: transparent; color: var(--text-hi); box-shadow: none; border: 0; }
+html:not([data-sp-official]) .lobby-hub .hub-plate > .btn__icon {
+  background: transparent;
+  color: var(--text-hi);
+  box-shadow: none;
+  border: 0;
+}
 html:not([data-sp-official]) .lobby-hub .hub-plate .hub-plate__label,
-html:not([data-sp-official]) .lobby-hub .hub-plate .btn__label { text-align: right; font-family: var(--font-display); font-weight: 600; color: var(--text-hi); }
-html:not([data-sp-official]) .lobby-hub .hub-plate__tag { display: none; }
+html:not([data-sp-official]) .lobby-hub .hub-plate .btn__label {
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .lobby-hub .hub-plate__tag {
+  display: none;
+}
 
 /* ---- the lobby: the mode entries — chamfered slabs; 同盟模拟 the light Start slab ---------------------------------- */
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
-  --cw-e: rgb(var(--accent-400-rgb) / .55);
-  --cw-ends: var(--cw-facet) left .06rem center / .38rem .38rem no-repeat, var(--cw-facet) right .06rem center / .38rem .38rem no-repeat;
+  --cw-e: rgb(var(--accent-400-rgb) / 0.55);
+  --cw-ends:
+    var(--cw-facet) left 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-facet) right 0.06rem center / 0.38rem 0.38rem no-repeat;
   --cw-face: var(--cw-ends), linear-gradient(160deg, var(--accent-800), var(--bg-0) 92%);
   /* the label on the slab's centre line, level with the diamonds: even padding (the base reserves the corner icon's
      height on top) and room at each side for a diamond, so the label never runs under one */
-  align-items: center; justify-content: center; color: var(--text-hi);
+  align-items: center;
+  justify-content: center;
+  color: var(--text-hi);
   /* (the base padding: .12rem + the icon + .04rem on top, .14rem below — the same total, split evenly: the box keeps its size) */
-  padding: calc((.12rem + .42 * var(--t) + .04rem + .14rem + var(--cw-en-h)) / 2 - 1px) .48rem; /* (− 1px: the 2px edge where the base has a 1px border) */
+  padding: calc((0.12rem + 0.42 * var(--t) + 0.04rem + 0.14rem + var(--cw-en-h)) / 2 - 1px) 0.48rem; /* (− 1px: the 2px edge where the base has a 1px border) */
   /* the English caption's line (hidden: it put the label off centre) and the name's .04rem top margin, given back as padding */
-  --cw-en-h: calc(.11 * var(--t) * 1.5 + .04rem);
-  border: 2px solid transparent; border-radius: 0; clip-path: var(--cw-oct); box-shadow: none;
-  background: var(--cw-face) padding-box, linear-gradient(var(--cw-e), var(--cw-e)) border-box;
+  --cw-en-h: calc(0.11 * var(--t) * 1.5 + 0.04rem);
+  border: 2px solid transparent;
+  border-radius: 0;
+  clip-path: var(--cw-oct);
+  box-shadow: none;
+  background:
+    var(--cw-face) padding-box,
+    linear-gradient(var(--cw-e), var(--cw-e)) border-box;
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
-  html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry { --cw-face: var(--cw-ends), linear-gradient(160deg, var(--accent-800), var(--bg-0) 92%); /* fallback: no color-mix() (the static guard; supported here) */ --cw-face: var(--cw-ends), linear-gradient(160deg, color-mix(in srgb, var(--accent-800) 72%, var(--tier-4)), var(--bg-0) 92%); }
+  html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
+    --cw-face:
+      var(--cw-ends), linear-gradient(160deg, var(--accent-800), var(--bg-0) 92%); /* fallback: no color-mix() (the static guard; supported here) */
+    --cw-face:
+      var(--cw-ends), linear-gradient(160deg, color-mix(in srgb, var(--accent-800) 72%, var(--tier-4)), var(--bg-0) 92%);
+  }
 }
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry--coop {
-  --cw-e: rgb(var(--accent-600-rgb) / .95);
-  --cw-face: var(--cw-diamond) left .17rem center / .16rem .16rem no-repeat, var(--cw-diamond) right .17rem center / .16rem .16rem no-repeat,
-    var(--cw-facet) left .06rem center / .38rem .38rem no-repeat, var(--cw-facet) right .06rem center / .38rem .38rem no-repeat,
+  --cw-e: rgb(var(--accent-600-rgb) / 0.95);
+  --cw-face:
+    var(--cw-diamond) left 0.17rem center / 0.16rem 0.16rem no-repeat,
+    var(--cw-diamond) right 0.17rem center / 0.16rem 0.16rem no-repeat,
+    var(--cw-facet) left 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-facet) right 0.06rem center / 0.38rem 0.38rem no-repeat,
     linear-gradient(180deg, var(--paper), var(--paper-2));
   color: var(--text-on-paper);
 }
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry:hover,
-html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry:focus-visible { --cw-e: var(--text-hi); box-shadow: none; outline: none; }
+html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry:focus-visible {
+  --cw-e: var(--text-hi);
+  box-shadow: none;
+  outline: none;
+}
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry--coop:hover,
-html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry--coop:focus-visible { --cw-e: var(--accent-900); }
+html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry--coop:focus-visible {
+  --cw-e: var(--accent-900);
+}
 /* the corner icon (aria-hidden) goes: the line above each slab shows the same icon, and it pulled the label off centre */
-html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__icon { display: none; }
-html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__corner { visibility: hidden; }
+html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__icon {
+  display: none;
+}
+html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__corner {
+  visibility: hidden;
+}
 html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__name {
   /* a step smaller than the base .3 (so a long word fits between the diamonds), on the base's line pitch (.3 × 1.1): the box keeps its height */
-  margin: 0; font-size: calc(.26 * var(--t)); line-height: calc(.33 * var(--t)); font-family: var(--font-display); font-weight: 600; text-align: center; text-wrap: balance;
+  margin: 0;
+  font-size: calc(0.26 * var(--t));
+  line-height: calc(0.33 * var(--t));
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
 }
 /* the hidden English caption keeps no line of its own above the name (it sat above the centre) */
-html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__en { display: none; }
-html:not([data-sp-official]) .lobby-hub .hub-entry__group { color: var(--text-hi); opacity: .85; }
+html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__en {
+  display: none;
+}
+html:not([data-sp-official]) .lobby-hub .hub-entry__group {
+  color: var(--text-hi);
+  opacity: 0.85;
+}
 
 /* the emblem's [ ] brackets (an Arknights frame): hidden, their space kept so the rook stays centred */
-html:not([data-sp-official]) .emblem__bracket { visibility: hidden; }
+html:not([data-sp-official]) .emblem__bracket {
+  visibility: hidden;
+}
 
 /* short screens (phones): the base gives the slabs a fixed min-height and .1rem of padding (lobby.css) — keep that height;
    smaller end diamonds, side room for them, and the label a step smaller so it fits between them */
 @media (max-height: 520px) {
-  html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry { padding: .1rem .46rem; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__name { font-size: min(calc(.36 * var(--t)), calc(16px + var(--t-step, 0px))); }
+  html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
+    padding: 0.1rem 0.46rem;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry .hub-entry__name {
+    font-size: min(calc(0.36 * var(--t)), calc(16px + var(--t-step, 0px)));
+  }
 }
 
 /* the two mode slabs span the right column edge to edge (it is two slabs and a gap wide: lobby.css --hub-entry-w), as on a
    phone: each wrap is one slab wide and the slab fills it — the long description above (1 Doctor · No time limit…) wraps
    onto two lines instead of widening its wrap and leaving a gap beside the slab; the slabs' bottoms stay level */
 @media (min-height: 521px) {
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap { flex: 0 0 var(--hub-entry-w); width: var(--hub-entry-w); justify-content: flex-end; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry { width: 100%; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry__group { white-space: normal; align-items: flex-start; line-height: 1.3; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry__long { overflow: visible; text-overflow: clip; }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap {
+    flex: 0 0 var(--hub-entry-w);
+    width: var(--hub-entry-w);
+    justify-content: flex-end;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
+    width: 100%;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry__group {
+    white-space: normal;
+    align-items: flex-start;
+    line-height: 1.3;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry__long {
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
 
 /* ---- Currency Wars' patterns (curr_4: Bond Link, Data Bank, Start "Currency Wars") -------------------------------------
@@ -248,8 +449,8 @@ html:not([data-sp-official]) .emblem__bracket { visibility: hidden; }
      and the dots. Layered over the faces above; no box changes. */
 html:not([data-sp-official]) {
   --cw-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 3 91 26.5v47L50 97 9 73.5v-47z' fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='7'/%3E%3Cpath d='M50 18 78 34v32L50 82 22 66V34z' fill='%23ffffff' fill-opacity='.05'/%3E%3C/svg%3E");
-  --cw-dot: radial-gradient(circle, rgba(255, 255, 255, .55) 0 1.2px, transparent 1.8px);
-  --cw-dot-ink: radial-gradient(circle, rgba(74, 95, 216, .85) 0 1.4px, transparent 2px);
+  --cw-dot: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 1.2px, transparent 1.8px);
+  --cw-dot-ink: radial-gradient(circle, rgba(74, 95, 216, 0.85) 0 1.4px, transparent 2px);
   --cw-quad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M0 10 10 0v10z' fill='%23ffffff' fill-opacity='.7'/%3E%3Cpath d='M10 0 20 10H10z' fill='%23b9c2f2' fill-opacity='.55'/%3E%3Cpath d='M20 10 10 20V10z' fill='%23ffffff' fill-opacity='.45'/%3E%3Cpath d='M10 20 0 10h10z' fill='%23b9c2f2' fill-opacity='.4'/%3E%3C/svg%3E");
   --cw-quad-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M0 10 10 0v10z' fill='%23ffffff' fill-opacity='.16'/%3E%3Cpath d='M10 0 20 10H10z' fill='%23ffffff' fill-opacity='.08'/%3E%3Cpath d='M20 10 10 20V10z' fill='%23ffffff' fill-opacity='.11'/%3E%3Cpath d='M10 20 0 10h10z' fill='%23ffffff' fill-opacity='.05'/%3E%3C/svg%3E");
   --cw-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M5 0h90l5 10-5 10H5L0 10z' fill='%23ffffff' fill-opacity='.6'/%3E%3C/svg%3E");
@@ -259,11 +460,10 @@ html:not([data-sp-official]) {
 /* the info plates (Bond Link) */
 html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
   --cw-plate-pattern:
-    var(--cw-dot) left .06rem center / 6px 6px no-repeat,
-    var(--cw-dot) left 1rem center / 6px 6px no-repeat,
-    linear-gradient(90deg, transparent, rgba(255, 255, 255, .2)) right .14rem bottom 18% / 46% 1px no-repeat,
-    var(--cw-hex) left .02rem center / auto 150% no-repeat,
-    linear-gradient(112deg, transparent 58%, rgba(255, 255, 255, .07) 58%, rgba(255, 255, 255, .03) 100%);
+    var(--cw-dot) left 0.06rem center / 6px 6px no-repeat, var(--cw-dot) left 1rem center / 6px 6px no-repeat,
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2)) right 0.14rem bottom 18% / 46% 1px no-repeat,
+    var(--cw-hex) left 0.02rem center / auto 150% no-repeat,
+    linear-gradient(112deg, transparent 58%, rgba(255, 255, 255, 0.07) 58%, rgba(255, 255, 255, 0.03) 100%);
   background: var(--cw-plate-pattern), var(--accent-800);
 }
 /* the plate's mixed blue, only where color-mix() is supported: a declaration holding var() is kept at parse time and
@@ -271,8 +471,11 @@ html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
    (the plate went transparent) — as the sky above */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
-    background: var(--cw-plate-pattern), var(--accent-800); /* fallback: no color-mix() (the static guard; supported here) */
-    background: var(--cw-plate-pattern), linear-gradient(180deg, color-mix(in srgb, var(--accent-700) 45%, var(--accent-800)), var(--accent-800));
+    background:
+      var(--cw-plate-pattern), var(--accent-800); /* fallback: no color-mix() (the static guard; supported here) */
+    background:
+      var(--cw-plate-pattern),
+      linear-gradient(180deg, color-mix(in srgb, var(--accent-700) 45%, var(--accent-800)), var(--accent-800));
   }
 }
 
@@ -280,30 +483,57 @@ html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
 html:not([data-sp-official]) .lobby-hub .hub-tile,
 html:not([data-sp-official]) .lobby-hub .tips {
   background:
-    var(--cw-dot) right .06rem bottom .06rem / 6px 6px no-repeat,
-    var(--cw-dot) left .06rem top .06rem / 6px 6px no-repeat,
-    linear-gradient(112deg, transparent 52%, rgba(255, 255, 255, .045) 52%, rgba(255, 255, 255, .045) 74%, transparent 74%),
+    var(--cw-dot) right 0.06rem bottom 0.06rem / 6px 6px no-repeat,
+    var(--cw-dot) left 0.06rem top 0.06rem / 6px 6px no-repeat,
+    linear-gradient(
+      112deg,
+      transparent 52%,
+      rgba(255, 255, 255, 0.045) 52%,
+      rgba(255, 255, 255, 0.045) 74%,
+      transparent 74%
+    ),
     var(--cw-navy);
 }
 
 /* the Start slab — 同盟模拟 and 开始: the label band, faceted ends, dots between */
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry--coop {
   --cw-face:
-    var(--cw-diamond) left .17rem center / .16rem .16rem no-repeat, var(--cw-diamond) right .17rem center / .16rem .16rem no-repeat,
-    var(--cw-quad) left .06rem center / .38rem .38rem no-repeat, var(--cw-quad) right .06rem center / .38rem .38rem no-repeat,
-    var(--cw-dot-ink) left .5rem center / 6px 6px no-repeat, var(--cw-dot-ink) right .5rem center / 6px 6px no-repeat,
+    var(--cw-diamond) left 0.17rem center / 0.16rem 0.16rem no-repeat,
+    var(--cw-diamond) right 0.17rem center / 0.16rem 0.16rem no-repeat,
+    var(--cw-quad) left 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-quad) right 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-dot-ink) left 0.5rem center / 6px 6px no-repeat, var(--cw-dot-ink) right 0.5rem center / 6px 6px no-repeat,
     linear-gradient(180deg, var(--paper), var(--paper-2));
 }
 /* 独立模拟: the same pattern, in light-on-dark */
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry:not(.hub-entry--coop) {
   --cw-ends:
-    var(--cw-quad-dark) left .06rem center / .38rem .38rem no-repeat, var(--cw-quad-dark) right .06rem center / .38rem .38rem no-repeat,
-    var(--cw-dot) left .5rem center / 6px 6px no-repeat, var(--cw-dot) right .5rem center / 6px 6px no-repeat;
+    var(--cw-quad-dark) left 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-quad-dark) right 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-dot) left 0.5rem center / 6px 6px no-repeat, var(--cw-dot) right 0.5rem center / 6px 6px no-repeat;
 }
 html:not([data-sp-official]) .title-login .btn--xl:not(:disabled)::after {
-  background-image: var(--cw-diamond), var(--cw-diamond), var(--cw-quad), var(--cw-quad), var(--cw-dot-ink), var(--cw-dot-ink), var(--cw-band), var(--btn-sheen);
-  background-position: left .2rem center, right .2rem center, left .08rem center, right .08rem center, left .56rem center, right .56rem center, center, 0 0;
-  background-size: .18rem .18rem, .18rem .18rem, .42rem .42rem, .42rem .42rem, 6px 6px, 6px 6px, calc(100% - 1.3rem) 62%, auto;
+  background-image:
+    var(--cw-diamond), var(--cw-diamond), var(--cw-quad), var(--cw-quad), var(--cw-dot-ink), var(--cw-dot-ink),
+    var(--cw-band), var(--btn-sheen);
+  background-position:
+    left 0.2rem center,
+    right 0.2rem center,
+    left 0.08rem center,
+    right 0.08rem center,
+    left 0.56rem center,
+    right 0.56rem center,
+    center,
+    0 0;
+  background-size:
+    0.18rem 0.18rem,
+    0.18rem 0.18rem,
+    0.42rem 0.42rem,
+    0.42rem 0.42rem,
+    6px 6px,
+    6px 6px,
+    calc(100% - 1.3rem) 62%,
+    auto;
 }
 
 /* the info plates' pattern, anchored to the icon (measured, review of #20): the glyph's centre is .2rem of padding + half
@@ -312,45 +542,70 @@ html:not([data-sp-official]) .title-login .btn--xl:not(:disabled)::after {
    hairline runs from the second dot to the right padding. The hidden REPORT tag takes no room, so every label ends flush
    at the plate's right padding. */
 html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
-  --cw-gx: .43rem;
-  --cw-hex-h: .62rem;
+  --cw-gx: 0.43rem;
+  --cw-hex-h: 0.62rem;
   --cw-dot-l: max(2px, calc(var(--cw-gx) - var(--cw-hex-h) / 2 - 6px));
   --cw-dot-r: calc(var(--cw-gx) + var(--cw-hex-h) / 2);
   --cw-plate-pattern:
     var(--cw-dot) left var(--cw-dot-l) center / 6px 6px no-repeat,
     var(--cw-dot) left var(--cw-dot-r) center / 6px 6px no-repeat,
-    linear-gradient(90deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .22)) left calc(var(--cw-dot-r) + 12px) bottom 20% / calc(100% - var(--cw-dot-r) - 12px - .22rem) 1px no-repeat,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.22)) left calc(var(--cw-dot-r) + 12px)
+      bottom 20% / calc(100% - var(--cw-dot-r) - 12px - 0.22rem) 1px no-repeat,
     var(--cw-hex) left calc(var(--cw-gx) - var(--cw-hex-h) / 2) center / var(--cw-hex-h) var(--cw-hex-h) no-repeat,
-    linear-gradient(112deg, transparent 58%, rgba(255, 255, 255, .07) 58%, rgba(255, 255, 255, .03) 100%);
+    linear-gradient(112deg, transparent 58%, rgba(255, 255, 255, 0.07) 58%, rgba(255, 255, 255, 0.03) 100%);
 }
-html:not([data-sp-official]) .lobby-hub .hub-plate .hub-plate__tag { display: none; }
+html:not([data-sp-official]) .lobby-hub .hub-plate .hub-plate__tag {
+  display: none;
+}
 @media (max-height: 520px) {
-  html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate { --cw-hex-h: 34px; }
+  html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate {
+    --cw-hex-h: 34px;
+  }
 }
 
 /* (the visual pass) Join with Key's label centred on its icon: the hidden English caption took a line under it (removed,
    not hidden); the achievements row without its [ ] bracket marks */
-html:not([data-sp-official]) .lobby-hub .hub-tile__text { justify-content: center; }
+html:not([data-sp-official]) .lobby-hub .hub-tile__text {
+  justify-content: center;
+}
 html:not([data-sp-official]) .lobby-hub .hub-ach__label::before,
-html:not([data-sp-official]) .lobby-hub .hub-ach__label::after { border-color: transparent; }
+html:not([data-sp-official]) .lobby-hub .hub-ach__label::after {
+  border-color: transparent;
+}
 /* the top bar's icons white too (the button is; its .btn__icon carries the accent of its own) */
-html:not([data-sp-official]) .lobby-hub .topbar .btn:not(:disabled):not(.modal .btn) .btn__icon { color: var(--text-hi); }
+html:not([data-sp-official]) .lobby-hub .topbar .btn:not(:disabled):not(.modal .btn) .btn__icon {
+  color: var(--text-hi);
+}
 
 /* ---- composition pass (review of #20): the states and the edge cases the default captures did not show ------------- */
 /* 开始 while it cannot be pressed (no callsign yet — what a first visit sees): the same cut-corner slab, unlit — a navy face
    with a rim and dark facets — instead of the base's rounded pill, the one round shape on the screen. Painted on ::after
    like the live slab, so the button's box and its touch area stay whole */
 html:not([data-sp-official]) .title-login .btn--xl:disabled {
-  --btn-bd: transparent; border-radius: 0; box-shadow: none; background-color: transparent; background-image: none;
-  position: relative; isolation: isolate;
+  --btn-bd: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: none;
+  position: relative;
+  isolation: isolate;
 }
 html:not([data-sp-official]) .title-login .btn--xl:disabled::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  opacity: 1; transform: none; border: 1px solid transparent; border-radius: 0; clip-path: var(--cw-oct);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+  transform: none;
+  border: 1px solid transparent;
+  border-radius: 0;
+  clip-path: var(--cw-oct);
   background:
-    var(--cw-quad-dark) left .08rem center / .42rem .42rem no-repeat, var(--cw-quad-dark) right .08rem center / .42rem .42rem no-repeat,
-    linear-gradient(180deg, rgb(var(--bg-2-rgb) / .9), rgb(var(--bg-0-rgb) / .9)) padding-box,
-    linear-gradient(rgb(var(--accent-400-rgb) / .4), rgb(var(--accent-400-rgb) / .4)) border-box;
+    var(--cw-quad-dark) left 0.08rem center / 0.42rem 0.42rem no-repeat,
+    var(--cw-quad-dark) right 0.08rem center / 0.42rem 0.42rem no-repeat,
+    linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.9), rgb(var(--bg-0-rgb) / 0.9)) padding-box,
+    linear-gradient(rgb(var(--accent-400-rgb) / 0.4), rgb(var(--accent-400-rgb) / 0.4)) border-box;
 }
 
 /* the loadout plate's counts (adjusted / substitutes / DIY): square chips like the plates around them, not round pills —
@@ -358,28 +613,51 @@ html:not([data-sp-official]) .title-login .btn--xl:disabled::after {
    so a long label keeps its line beside them */
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__n,
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__own {
-  height: 1.5em; padding: 0 .42em; border-radius: 0; font-size: .7em; line-height: 1; letter-spacing: .02em;
+  height: 1.5em;
+  padding: 0 0.42em;
+  border-radius: 0;
+  font-size: 0.7em;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
-html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__n { min-width: 1.5em; color: var(--text-on-paper); background: var(--paper); }
+html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__n {
+  min-width: 1.5em;
+  color: var(--text-on-paper);
+  background: var(--paper);
+}
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__own {
-  color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .6); box-shadow: inset 0 0 0 1px rgb(var(--accent-400-rgb) / .55);
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-400-rgb) / 0.55);
 }
 
 /* 密钥加入's pennant: its rim drawn as a layer under the face, so it follows the point as well (an inset shadow clipped by
    the pennant's polygon lost both slanted edges and left a sliver of its bottom edge under the point) */
-html:not([data-sp-official]) .lobby-hub .hub-tile__icon { position: relative; box-shadow: none; background: var(--accent-400); }
-html:not([data-sp-official]) .lobby-hub .hub-tile__icon::before {
-  content: ''; position: absolute; inset: 1px 1px 1.5px; background: var(--bg-0); clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+html:not([data-sp-official]) .lobby-hub .hub-tile__icon {
+  position: relative;
+  box-shadow: none;
+  background: var(--accent-400);
 }
-html:not([data-sp-official]) .lobby-hub .hub-tile__icon .icon { position: relative; }
+html:not([data-sp-official]) .lobby-hub .hub-tile__icon::before {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 1.5px;
+  background: var(--bg-0);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+}
+html:not([data-sp-official]) .lobby-hub .hub-tile__icon .icon {
+  position: relative;
+}
 
 /* 独立模拟's end diamonds: a light core on the dark facets, as 同盟模拟 has a blue one on its light facets (the facets alone
    read as a smudge on the navy) */
 html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry:not(.hub-entry--coop) {
   --cw-ends:
-    var(--cw-diamond-lite) left .17rem center / .16rem .16rem no-repeat, var(--cw-diamond-lite) right .17rem center / .16rem .16rem no-repeat,
-    var(--cw-quad-dark) left .06rem center / .38rem .38rem no-repeat, var(--cw-quad-dark) right .06rem center / .38rem .38rem no-repeat,
-    var(--cw-dot) left .5rem center / 6px 6px no-repeat, var(--cw-dot) right .5rem center / 6px 6px no-repeat;
+    var(--cw-diamond-lite) left 0.17rem center / 0.16rem 0.16rem no-repeat,
+    var(--cw-diamond-lite) right 0.17rem center / 0.16rem 0.16rem no-repeat,
+    var(--cw-quad-dark) left 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-quad-dark) right 0.06rem center / 0.38rem 0.38rem no-repeat,
+    var(--cw-dot) left 0.5rem center / 6px 6px no-repeat, var(--cw-dot) right 0.5rem center / 6px 6px no-repeat;
 }
 html:not([data-sp-official]) {
   --cw-diamond-lite: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5z' fill='%23dfe4ff' fill-opacity='.8'/%3E%3C/svg%3E");
@@ -393,25 +671,62 @@ html:not([data-sp-official]) {
    without subgrid (Safari 15, older Chromium) the wrap steps aside (display: contents) and its caption and slab are
    placed in the grid themselves — the same two rows, the same columns; the wrap's rise animation moves onto the two */
 html:not([data-sp-official]) .lobby-hub .hub-entries {
-  display: grid; grid-auto-flow: column; grid-auto-columns: var(--hub-entry-w); grid-template-rows: auto auto;
-  column-gap: var(--hub-gap); row-gap: .05rem; justify-content: end; align-content: end;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--hub-entry-w);
+  grid-template-rows: auto auto;
+  column-gap: var(--hub-gap);
+  row-gap: 0.05rem;
+  justify-content: end;
+  align-content: end;
 }
-html:not([data-sp-official]) .lobby-hub .hub-entry__group { align-self: end; }
-html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry { width: 100%; }
+html:not([data-sp-official]) .lobby-hub .hub-entry__group {
+  align-self: end;
+}
+html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
+  width: 100%;
+}
 @supports (grid-template-rows: subgrid) {
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap { display: grid; grid-row: span 2; grid-template-rows: subgrid; width: auto; min-width: 0; flex: none; }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    width: auto;
+    min-width: 0;
+    flex: none;
+  }
 }
 @supports not (grid-template-rows: subgrid) {
-  html:not([data-sp-official]) .lobby-hub .hub-entries .hub-entry-wrap { display: contents; animation: none; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap > .hub-entry__group { grid-row: 1; min-width: 0; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap > .hub-entry { grid-row: 2; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(1) > * { grid-column: 1; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(2) > * { grid-column: 2; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(3) > * { grid-column: 3; }
-  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(4) > * { grid-column: 4; }
+  html:not([data-sp-official]) .lobby-hub .hub-entries .hub-entry-wrap {
+    display: contents;
+    animation: none;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap > .hub-entry__group {
+    grid-row: 1;
+    min-width: 0;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap > .hub-entry {
+    grid-row: 2;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(1) > * {
+    grid-column: 1;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(2) > * {
+    grid-column: 2;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(3) > * {
+    grid-column: 3;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-entry-wrap:nth-child(4) > * {
+    grid-column: 4;
+  }
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-sp-official]) .lobby-hub .hub-entries .hub-entry-wrap > * { animation: tr-rise 440ms var(--tr-ease) 300ms backwards; }
-    html:not([data-sp-official]) .lobby-hub .hub-entries .hub-entry-wrap:nth-child(2) > * { animation-delay: 360ms; }
+    html:not([data-sp-official]) .lobby-hub .hub-entries .hub-entry-wrap > * {
+      animation: tr-rise 440ms var(--tr-ease) 300ms backwards;
+    }
+    html:not([data-sp-official]) .lobby-hub .hub-entries .hub-entry-wrap:nth-child(2) > * {
+      animation-delay: 360ms;
+    }
   }
 }
 
@@ -421,15 +736,39 @@ html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry { width: 100%; }
    its hexagon (the plate wraps). Without counts the second row is empty (no height, no gap): the label stays centred */
 @media (max-height: 520px) {
   html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate--loadout {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; grid-template-rows: auto auto;
-    column-gap: .08rem; row-gap: 0; align-content: center; align-items: center;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto auto;
+    column-gap: 0.08rem;
+    row-gap: 0;
+    align-content: center;
+    align-items: center;
   }
   html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__icon,
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .btn__icon { grid-column: 1; grid-row: 1 / span 2; margin-right: .06rem; }
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .btn__label { grid-column: 2 / -1; grid-row: 1; justify-self: end; text-align: right; }
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__n { grid-column: 3; grid-row: 2; margin: 3px 0 0; }
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__own { grid-column: 4; grid-row: 2; margin-top: 3px; }
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__diy { grid-column: 5; }
+  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .btn__icon {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    margin-right: 0.06rem;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .btn__label {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__n {
+    grid-column: 3;
+    grid-row: 2;
+    margin: 3px 0 0;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__own {
+    grid-column: 4;
+    grid-row: 2;
+    margin-top: 3px;
+  }
+  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__diy {
+    grid-column: 5;
+  }
 }
 
 /* ---- a phone (≤ 520 px tall): the mode captions capped like the lobby's other phone labels (lobby.css: their size at 中,
@@ -437,5 +776,7 @@ html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry { width: 100%; }
    at 特大 the uncapped caption (19 px) cut 「ドクター1–4名」 to an ellipsis in a 128 px slab; at 16 px it is whole
    (test/ui/lobby-hub.e2e.test.js "every label of the hub inside its box") ---- */
 @media (max-height: 520px) {
-  html:not([data-sp-official]) .lobby-hub .hub-entry__group { font-size: min(calc(.22 * var(--t)), calc(.22 * 64px + var(--t-step, 0px))); }
+  html:not([data-sp-official]) .lobby-hub .hub-entry__group {
+    font-size: min(calc(0.22 * var(--t)), calc(0.22 * 64px + var(--t-step, 0px)));
+  }
 }

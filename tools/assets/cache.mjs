@@ -17,7 +17,8 @@ export function localFxIndexPath(root) {
   const manifest = join(root, 'data/local-fx.json');
   if (existsSync(manifest)) {
     const url = JSON.parse(readFileSync(manifest, 'utf8')).groups?.fx?.index?.path;
-    if (typeof url === 'string' && /^\/assets\/local\/fx\/[a-zA-Z0-9_-]+\.json$/.test(url)) return join(root, 'public', url);
+    if (typeof url === 'string' && /^\/assets\/local\/fx\/[a-zA-Z0-9_-]+\.json$/.test(url))
+      return join(root, 'public', url);
   }
   return join(root, 'public/assets/local/fx/index.json');
 }
@@ -41,7 +42,22 @@ export function localFxIndexPath(root) {
  * @param {import('./source-verifier.mjs').SourceVerifier} [o.verifier]
  * @returns {Promise<any>} parsed JSON
  */
-export async function cachedJson({ cacheFile, url, refresh = false, offline = false, log = console.log, source = 'direct', proxyPrefix, fetchImpl = globalThis.fetch, mirrorPolicy, timeoutMs = 180000, backoffMs = 500, verifier, maxBytes = Infinity, validate }) {
+export async function cachedJson({
+  cacheFile,
+  url,
+  refresh = false,
+  offline = false,
+  log = console.log,
+  source = 'direct',
+  proxyPrefix,
+  fetchImpl = globalThis.fetch,
+  mirrorPolicy,
+  timeoutMs = 180000,
+  backoffMs = 500,
+  verifier,
+  maxBytes = Infinity,
+  validate,
+}) {
   if (verifier && offline) throw new Error('source verification is incompatible with --offline');
   let verifiedSource;
   if (verifier) {
@@ -60,7 +76,8 @@ export async function cachedJson({ cacheFile, url, refresh = false, offline = fa
       validate?.(json);
       return json;
     } catch (e) {
-      if (offline) throw new Error(`--offline: cached index ${cacheFile} is missing or corrupt (${e.message}); run once online`);
+      if (offline)
+        throw new Error(`--offline: cached index ${cacheFile} is missing or corrupt (${e.message}); run once online`);
     }
   }
   const network = mirrorPolicy ?? new MirrorPolicy({ source, proxyPrefix, log });
@@ -100,7 +117,9 @@ export async function cachedJson({ cacheFile, url, refresh = false, offline = fa
       try {
         await writeFile(temp, text, { flag: 'wx' });
         await rename(temp, cacheFile);
-      } finally { await rm(temp, { force: true }); }
+      } finally {
+        await rm(temp, { force: true });
+      }
       return json;
     }
   }

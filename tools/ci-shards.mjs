@@ -52,8 +52,10 @@ export const MAX_IMBALANCE = 1.3;
  * @returns {string[]}
  */
 export function testFileList(root = ROOT) {
-  return fs.globSync(TEST_FILES, { cwd: root, exclude: (p) => path.basename(String(p?.name ?? p)) === 'node_modules' })
-    .map((f) => f.split(path.sep).join('/')).sort();
+  return fs
+    .globSync(TEST_FILES, { cwd: root, exclude: (p) => path.basename(String(p?.name ?? p)) === 'node_modules' })
+    .map((f) => f.split(path.sep).join('/'))
+    .sort();
 }
 
 /**
@@ -63,7 +65,8 @@ export function testFileList(root = ROOT) {
  */
 export function loadTable(root = ROOT) {
   const table = JSON.parse(fs.readFileSync(path.join(root, TABLE), 'utf8'));
-  if (table.shards !== SHARD_COUNT) throw new Error(`${TABLE}: ${table.shards} shards, but Full CI runs ${SHARD_COUNT} per OS`);
+  if (table.shards !== SHARD_COUNT)
+    throw new Error(`${TABLE}: ${table.shards} shards, but Full CI runs ${SHARD_COUNT} per OS`);
   return table;
 }
 
@@ -84,7 +87,12 @@ export function assignShards(files, table) {
     files_[lightest].push(f);
     load[lightest] += ms[f];
   }
-  return { ms, files: files_.map((s) => s.sort()), load, imbalance: Math.max(...load) / Math.max(1, Math.min(...load)) };
+  return {
+    ms,
+    files: files_.map((s) => s.sort()),
+    load,
+    imbalance: Math.max(...load) / Math.max(1, Math.min(...load)),
+  };
 }
 
 /** The whole table's split, read from disk. @param {string} root */
@@ -118,10 +126,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     return n;
   };
   if (cmd === '--check') {
-    for (let i = 0; i < SHARD_COUNT; i++) console.log(`shard ${i}  ${shards.files[i].length} files  ${fmt(shards.load[i])} of test time`);
+    for (let i = 0; i < SHARD_COUNT; i++)
+      console.log(`shard ${i}  ${shards.files[i].length} files  ${fmt(shards.load[i])} of test time`);
     console.log(`imbalance ${shards.imbalance.toFixed(2)} (max ${MAX_IMBALANCE})`);
     const pr = prShardsOf();
-    for (let i = 0; i < PR_SHARD_COUNT; i++) console.log(`PR shard ${i}  ${pr.files[i].length} files  ${fmt(pr.load[i])} of test time`);
+    for (let i = 0; i < PR_SHARD_COUNT; i++)
+      console.log(`PR shard ${i}  ${pr.files[i].length} files  ${fmt(pr.load[i])} of test time`);
     console.log(`PR imbalance ${pr.imbalance.toFixed(2)} (max ${MAX_IMBALANCE})`);
     process.exit(shards.imbalance <= MAX_IMBALANCE && pr.imbalance <= MAX_IMBALANCE ? 0 : 1);
   } else if (cmd === '--print') {
@@ -130,7 +140,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const r = spawnSync(process.execPath, ['--test', ...shards.files[shardArg()]], { cwd: ROOT, stdio: 'inherit' });
     process.exit(r.status ?? 1);
   } else if (cmd === '--list') {
-    for (let i = 0; i < SHARD_COUNT; i++) console.log(`shard ${i}  ${fmt(shards.load[i])}  ${shards.files[i].join(' ')}`);
+    for (let i = 0; i < SHARD_COUNT; i++)
+      console.log(`shard ${i}  ${fmt(shards.load[i])}  ${shards.files[i].join(' ')}`);
   } else if (cmd === '--write') {
     const at = process.argv.indexOf('--timings');
     // every JUnit report given: one per CI job, which is how the table is re-weighed from the runners' own times
@@ -140,14 +151,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       process.exit(2);
     }
     const old = loadTable();
-    const fresh = perFileMsOf(reports.map((r) => fs.readFileSync(r, 'utf8')), ROOT);
+    const fresh = perFileMsOf(
+      reports.map((r) => fs.readFileSync(r, 'utf8')),
+      ROOT,
+    );
     if (!Object.keys(fresh).length) {
       console.error(`${reports.join(', ')}: no usable <testcase file="…"> timings; table unchanged`);
       process.exit(1);
     }
     const known = new Set(testFileList());
     // a file the report does not mention keeps its old weight: a partial report must not silently re-weigh the rest
-    const measured = Object.fromEntries([...known].sort().map((f) => [f, fresh[f] ?? old.measured[f] ?? old.defaultMs]));
+    const measured = Object.fromEntries(
+      [...known].sort().map((f) => [f, fresh[f] ?? old.measured[f] ?? old.defaultMs]),
+    );
     const table = { shards: SHARD_COUNT, defaultMs: old.defaultMs, measured };
     fs.writeFileSync(path.join(ROOT, TABLE), `${JSON.stringify(table, null, 2)}\n`);
     const after = assignShards([...known], table);

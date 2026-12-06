@@ -48,44 +48,67 @@ function jaksel(_bb, chess) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const talentP = num(t0.prob);
       if (talentP > 0) {
         battle.addBuff(unit, {
-          key: 'jaksel:talentDodge', mods: { dodgePhys: talentP }, persist: true, allowDead: true, tags: ['talent'],
+          key: 'jaksel:talentDodge',
+          mods: { dodgePhys: talentP },
+          persist: true,
+          allowDead: true,
+          tags: ['talent'],
         });
       }
       const moduleP = num(tb.prob);
       if (moduleP > 0) {
         battle.addBuff(unit, {
-          key: 'jaksel:moduleDodge', mods: { dodgePhys: moduleP }, persist: true, allowDead: true, tags: ['talent'],
+          key: 'jaksel:moduleDodge',
+          mods: { dodgePhys: moduleP },
+          persist: true,
+          allowDead: true,
+          tags: ['talent'],
         });
       }
       const aspd = num(t0['charge_atk_speed_on_evade.attack_speed']);
       const aspdDur = num(t0['charge_atk_speed_on_evade.duration']);
       // Registered before the counter so the ASPD is on the interval the counter reads.
-      battle.on('dodge', (ctx) => {
-        if (ctx.target !== unit || !ctx.cancelled || ctx.dmg?.type !== 'phys') return;
-        if (!(aspd > 0) || !(aspdDur > 0)) return;
-        battle.addBuff(unit, {
-          key: 'jaksel:evadeAspd', mods: { aspd }, duration: aspdDur, refresh: 'replace', tags: ['talent'],
-        });
-      }, { owner: unit });
-      battle.on('dodge', (ctx) => {
-        if (ctx.target !== unit || !ctx.cancelled || ctx.dmg?.type !== 'phys') return;
-        if (!up(unit) || !unit.skill?.active || unit.skill.id !== S2) return;
-        if (!unit.canAct || unit.s.flags.disarm) return;
-        const ratio = num(s2.base_attack_time);
-        if (battle.time + 1e-9 < (unit.mem.jakselReady ?? 0)) return;
-        const target = counterTarget(battle, unit, ctx.source);
-        unit.mem.jakselReady = battle.time + (ratio > 0 ? ratio * unit.s.interval : 0);
-        const scale = num(s2['attack@atk_scale']);
-        if (!target || !(scale > 0)) return;
-        battle.dealDamage(unit, target, {
-          amount: unit.s.atk * scale, type: 'phys', tags: ['jaksel:counter'],
-        });
-      }, { owner: unit });
+      battle.on(
+        'dodge',
+        (ctx) => {
+          if (ctx.target !== unit || !ctx.cancelled || ctx.dmg?.type !== 'phys') return;
+          if (!(aspd > 0) || !(aspdDur > 0)) return;
+          battle.addBuff(unit, {
+            key: 'jaksel:evadeAspd',
+            mods: { aspd },
+            duration: aspdDur,
+            refresh: 'replace',
+            tags: ['talent'],
+          });
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'dodge',
+        (ctx) => {
+          if (ctx.target !== unit || !ctx.cancelled || ctx.dmg?.type !== 'phys') return;
+          if (!up(unit) || !unit.skill?.active || unit.skill.id !== S2) return;
+          if (!unit.canAct || unit.s.flags.disarm) return;
+          const ratio = num(s2.base_attack_time);
+          if (battle.time + 1e-9 < (unit.mem.jakselReady ?? 0)) return;
+          const target = counterTarget(battle, unit, ctx.source);
+          unit.mem.jakselReady = battle.time + (ratio > 0 ? ratio * unit.s.interval : 0);
+          const scale = num(s2['attack@atk_scale']);
+          if (!target || !(scale > 0)) return;
+          battle.dealDamage(unit, target, {
+            amount: unit.s.atk * scale,
+            type: 'phys',
+            tags: ['jaksel:counter'],
+          });
+        },
+        { owner: unit },
+      );
     },
   };
 }

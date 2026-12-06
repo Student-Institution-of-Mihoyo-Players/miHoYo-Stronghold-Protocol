@@ -111,58 +111,86 @@ function farthestAhead(grid) {
 function shieldKit(owner, { s1Ext }) {
   return {
     skill: null,
-    trait: { noAttack: true },   // "无视野范围" (and ATK 0)
+    trait: { noAttack: true }, // "无视野范围" (and ATK 0)
     talents: [],
     install(battle, t) {
       const tal = (t.def?.talents ?? []).find((x) => x && x.bb && x.bb.duration != null)?.bb ?? {};
       const life = num(tal.duration, 50);
       const taunt = num(tal.taunt_level, 1);
       // 持有禁疗 (PRTS; jckshd_t abnormal flag 7 — the data's `abnormal` lacks it [ASSUMED: given here]) and "更容易受到攻击"
-      battle.addBuff(t, { key: SHIELD_ABNORMAL_KEY, flags: { noHeal: true }, mods: { taunt }, persist: true, allowDead: true });
-      battle.on('deploy', (c) => {
-        if (c.unit !== t) return;
-        t.mem.lifeEnd = battle.time + life;
-        t.mem.s1Done = false;
-        t.mem.respawnCut = 0;
-        // she turns to face it; it faces away from her (dir_set: AssignRelativeDirectionToBB, SetBodyDirection)
-        if (up(owner) && besideOf(owner, t)) {
-          const dir = dirFromDelta(t.tileR - owner.tileR, t.tileC - owner.tileC, owner.dir);
-          if (owner.mem.jescaOldDir == null) owner.mem.jescaOldDir = owner.dir;
-          t.dir = dir;
-          turnTo(battle, owner, dir);
-          battle.fx('buff', { x: owner.x, y: owner.y, id: owner.id, kind: 'turn' });
-          // S3: a shield taking the field during the skill fires a shell (at most one pending)
-          if (skillOn(owner, S3)) owner.mem.jescaBomb = true;
-        }
-      }, { owner: t });
-      battle.on('tick', () => {
-        if (!up(t)) return;
-        // S1's aura gives a shield on her x-5 +s1Ext s of life, once per deployment
-        if (!t.mem.s1Done && s1Ext > 0 && skillOn(owner, S1) && up(owner) && besideOf(owner, t)) {
-          t.mem.s1Done = true;
-          t.mem.lifeEnd += s1Ext;
-        }
-        if (battle.time + 1e-9 >= t.mem.lifeEnd) battle.retreat(t, { reason: 'expired', permanent: true });
-      }, { owner: t });
-      battle.on('death', (c) => {
-        if (c.unit !== t || battle.finished) return;
-        // dir_ctrl[reset]: she turns back to the direction she had when it came — stunned or not, on the field or not
-        if (owner.mem.jescaOldDir != null) {
-          turnTo(battle, owner, owner.mem.jescaOldDir);
-          owner.mem.jescaOldDir = null;
-        }
-        // the piece stays (退场时返还1个可部署的机动盾牌): back on its tile once ready, while she stands
-        t.removed = false;
-        t.mem.readyAt = battle.time + Math.max(0, num(t.base.respawnTime) - num(t.mem.respawnCut));
-        t.mem.respawnCut = 0;
-        if (t.mem.retry) return;
-        t.mem.retry = battle.every(RETRY, (b, sched) => {
-          const stop = () => { sched.cancel(); t.mem.retry = null; };
-          if (t.alive || t.removed || b.finished) { stop(); return; }
-          if (!up(owner) || b.time + 1e-9 < t.mem.readyAt) return;
-          if (b.redeploy(t, { free: false })) stop();
-        }, { owner: t });
-      }, { owner: t, priority: -10 });
+      battle.addBuff(t, {
+        key: SHIELD_ABNORMAL_KEY,
+        flags: { noHeal: true },
+        mods: { taunt },
+        persist: true,
+        allowDead: true,
+      });
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== t) return;
+          t.mem.lifeEnd = battle.time + life;
+          t.mem.s1Done = false;
+          t.mem.respawnCut = 0;
+          // she turns to face it; it faces away from her (dir_set: AssignRelativeDirectionToBB, SetBodyDirection)
+          if (up(owner) && besideOf(owner, t)) {
+            const dir = dirFromDelta(t.tileR - owner.tileR, t.tileC - owner.tileC, owner.dir);
+            if (owner.mem.jescaOldDir == null) owner.mem.jescaOldDir = owner.dir;
+            t.dir = dir;
+            turnTo(battle, owner, dir);
+            battle.fx('buff', { x: owner.x, y: owner.y, id: owner.id, kind: 'turn' });
+            // S3: a shield taking the field during the skill fires a shell (at most one pending)
+            if (skillOn(owner, S3)) owner.mem.jescaBomb = true;
+          }
+        },
+        { owner: t },
+      );
+      battle.on(
+        'tick',
+        () => {
+          if (!up(t)) return;
+          // S1's aura gives a shield on her x-5 +s1Ext s of life, once per deployment
+          if (!t.mem.s1Done && s1Ext > 0 && skillOn(owner, S1) && up(owner) && besideOf(owner, t)) {
+            t.mem.s1Done = true;
+            t.mem.lifeEnd += s1Ext;
+          }
+          if (battle.time + 1e-9 >= t.mem.lifeEnd) battle.retreat(t, { reason: 'expired', permanent: true });
+        },
+        { owner: t },
+      );
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit !== t || battle.finished) return;
+          // dir_ctrl[reset]: she turns back to the direction she had when it came — stunned or not, on the field or not
+          if (owner.mem.jescaOldDir != null) {
+            turnTo(battle, owner, owner.mem.jescaOldDir);
+            owner.mem.jescaOldDir = null;
+          }
+          // the piece stays (退场时返还1个可部署的机动盾牌): back on its tile once ready, while she stands
+          t.removed = false;
+          t.mem.readyAt = battle.time + Math.max(0, num(t.base.respawnTime) - num(t.mem.respawnCut));
+          t.mem.respawnCut = 0;
+          if (t.mem.retry) return;
+          t.mem.retry = battle.every(
+            RETRY,
+            (b, sched) => {
+              const stop = () => {
+                sched.cancel();
+                t.mem.retry = null;
+              };
+              if (t.alive || t.removed || b.finished) {
+                stop();
+                return;
+              }
+              if (!up(owner) || b.time + 1e-9 < t.mem.readyAt) return;
+              if (b.redeploy(t, { free: false })) stop();
+            },
+            { owner: t },
+          );
+        },
+        { owner: t, priority: -10 },
+      );
     },
   };
 }
@@ -175,15 +203,24 @@ function fireBomb(battle, unit, b3) {
   const [fr, fc] = dirVec(unit.dir);
   const k = farthestAhead(unit.liveRangeGrid);
   const bomb = {
-    x: unit.x, y: unit.y, tx: unit.tileC + fc * k, ty: unit.tileR + fr * k,
-    atk: unit.s.atk,   // the launch's ATK (_cachedAtkKey)
+    x: unit.x,
+    y: unit.y,
+    tx: unit.tileC + fc * k,
+    ty: unit.tileR + fr * k,
+    atk: unit.s.atk, // the launch's ATK (_cachedAtkKey)
     scale: num(b3['attack@extrabomb.atk_scale'], 2.5),
     radius: num(b3['attack@extrabomb.projectile_range'], BOMB_BLAST_FALLBACK),
     stun: num(b3['attack@extrabomb.stun'], 5),
   };
   (unit.mem.jescaShells ??= []).push(bomb);
-  unit.atkCd = unit.s.interval;   // the shell is her attack: the timer restarts [ASSUMED]
-  battle.fx('bombardShell', { x: bomb.tx, y: bomb.ty, id: unit.id, r: bomb.radius, t: hypot(bomb.tx - bomb.x, bomb.ty - bomb.y) / BOMB_SPEED });
+  unit.atkCd = unit.s.interval; // the shell is her attack: the timer restarts [ASSUMED]
+  battle.fx('bombardShell', {
+    x: bomb.tx,
+    y: bomb.ty,
+    id: unit.id,
+    r: bomb.radius,
+    t: hypot(bomb.tx - bomb.x, bomb.ty - bomb.y) / BOMB_SPEED,
+  });
 }
 
 /** Move the shells one tick; a shell touching an enemy or reaching its end point explodes. */
@@ -192,15 +229,24 @@ function flyShells(battle, unit, dt) {
   if (!list || !list.length) return;
   const keep = [];
   for (const s of list) {
-    const dx = s.tx - s.x, dy = s.ty - s.y;
+    const dx = s.tx - s.x,
+      dy = s.ty - s.y;
     const d = hypot(dx, dy);
     const step = BOMB_SPEED * dt;
     let hit = battle.foesInRadius(s.x, s.y, BOMB_HIT_RADIUS).length > 0;
     if (!hit) {
-      if (d <= step) { s.x = s.tx; s.y = s.ty; hit = true; } else { s.x += (dx / d) * step; s.y += (dy / d) * step; }
+      if (d <= step) {
+        s.x = s.tx;
+        s.y = s.ty;
+        hit = true;
+      } else {
+        s.x += (dx / d) * step;
+        s.y += (dy / d) * step;
+      }
       if (!hit && battle.foesInRadius(s.x, s.y, BOMB_HIT_RADIUS).length > 0) hit = true;
     }
-    if (hit) explode(battle, unit, s); else keep.push(s);
+    if (hit) explode(battle, unit, s);
+    else keep.push(s);
   }
   unit.mem.jescaShells = keep;
 }
@@ -218,13 +264,16 @@ function explode(battle, unit, s) {
 
 export default {
   char_1034_jesca2: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // 灵活应变: def (+18 %)
-    const t1 = talentBb(chess, 1);   // 蓄能释放: sp, prob (SPT-Y stage 3: + respawn_time, respawn_time_max)
-    const tb = traitBb(chess);       // SPT-Y: ability_range_forward_extend
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0); // 灵活应变: def (+18 %)
+    const t1 = talentBb(chess, 1); // 蓄能释放: sp, prob (SPT-Y stage 3: + respawn_time, respawn_time_max)
+    const tb = traitBb(chess); // SPT-Y: ability_range_forward_extend
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const mod = moduleOn(chess) ? chess.module.id : null;
-    const shieldDef = (unit) => (skillOn(unit, S1) ? num(b1.def) : 0) + (skillOn(unit, S3) ? num(b3['jesca2_s_3_token[def].def']) : 0);
+    const shieldDef = (unit) =>
+      (skillOn(unit, S1) ? num(b1.def) : 0) + (skillOn(unit, S3) ? num(b3['jesca2_s_3_token[def].def']) : 0);
     return {
       skills: {
         [S1]: { kind: 'toggle', trigger: 'SP_FULL', mods: { atkPct: num(b1.atk), defPct: num(b1.def) } },
@@ -232,91 +281,153 @@ export default {
           kind: 'duration',
           // 2-5, never grown by 攻击距离 (PRTS 备注)
           targeting: { rangeGrid: s2?.rangeGrid ?? null, noRangeExtend: true },
-          mods: { atkPct: num(b2.atk), batPct: batMod(b2.base_attack_time, chess), dodgePhys: num(b2.prob), dodgeArts: num(b2.prob) },
+          mods: {
+            atkPct: num(b2.atk),
+            batPct: batMod(b2.base_attack_time, chess),
+            dodgePhys: num(b2.prob),
+            dodgeArts: num(b2.prob),
+          },
         },
         [S3]: {
-          kind: 'ammo', ammo: num(b3['attack@trigger_time'], 20),
+          kind: 'ammo',
+          ammo: num(b3['attack@trigger_time'], 20),
           targeting: { rangeExtend: num(b3.ability_range_forward_extend, 1) },
-          mods: { atkPct: num(b3.atk), defPct: num(b3['jesca2_s_3[def].def']), batPct: batMod(b3.base_attack_time, chess) },
-          onStart({ battle, unit }) { unit.mem.jescaBomb = !!markOf(battle, unit); },
-          onEnd({ unit }) { unit.mem.jescaBomb = false; },
+          mods: {
+            atkPct: num(b3.atk),
+            defPct: num(b3['jesca2_s_3[def].def']),
+            batPct: batMod(b3.base_attack_time, chess),
+          },
+          onStart({ battle, unit }) {
+            unit.mem.jescaBomb = !!markOf(battle, unit);
+          },
+          onEnd({ unit }) {
+            unit.mem.jescaBomb = false;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 灵活应变: her shield pieces run the shield's kit (set up before the battle starts)
-          const kit = () => shieldKit(unit, { s1Ext: num(b1.duration) });
-          for (const t of battle.allyUnits) {
-            if (!isShieldOf(t, unit) || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t); // a piece set up before her: drop its generic kit's hooks
-            battle._setupUnit(t, kit());
-          }
-          // die_to_kill_token: her shields fall when she leaves; charge_token[born]: her (re)deployment readies a waiting one
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of shieldsOf(battle, unit)) if (t.alive) battle.kill(t, null);
-          }, { owner: unit });
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of shieldsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
-          }, { owner: unit });
-          // she and the unit on the tile behind her (b-1, 孤立 ones too: ignoreAllyTargetFree) DEF +def while her shield
-          // stands next to her
-          const d = num(t0.def);
-          if (!(d > 0)) return;
-          const aura = () => {
-            if (!up(unit) || !markOf(battle, unit)) return;
-            const [br, bc] = offsetTile(unit.tileR, unit.tileC, 0, -1, unit.dir);
-            for (const a of [unit, battle.unitAt(br, bc)]) {
-              if (!a || a.side !== 'ally' || a.kind === 'device' || !a.alive) continue;
-              const cur = a.findBuff(DEF_KEY);
-              if (cur && cur.source !== unit && (cur.data?.v ?? 0) > d && cur.timeLeft > 0.05) continue;
-              battle.addBuff(a, { key: DEF_KEY, duration: AURA_DUR, mods: { defPct: d }, source: unit, data: { v: d }, tags: ['talent', 'aura'] });
+        {
+          install(battle, unit) {
+            // 灵活应变: her shield pieces run the shield's kit (set up before the battle starts)
+            const kit = () => shieldKit(unit, { s1Ext: num(b1.duration) });
+            for (const t of battle.allyUnits) {
+              if (!isShieldOf(t, unit) || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t); // a piece set up before her: drop its generic kit's hooks
+              battle._setupUnit(t, kit());
             }
-          };
-          battle.every(AURA, aura, { owner: unit, immediate: true });
-          battle.on('deploy', (c) => { if (isShieldOf(c.unit, unit)) aura(); }, { owner: unit });
-        } },
-        { install(battle, unit) { // 蓄能释放: the shield hurt ⇒ prob: +sp SP to her (SPT-Y stage 3: its next redeploy −1 s, ≤ 14 s)
-          const prob = num(t1.prob), sp = num(t1.sp);
-          const cut = num(t1.respawn_time), cutMax = num(t1.respawn_time_max);
-          if (!(prob > 0)) return;
-          battle.on('damaged', (c) => {
-            const t = c.target;
-            if (!isShieldOf(t, unit) || !up(unit) || !besideOf(unit, t)) return;
-            if (!c.dmg || isHpLoss(c.dmg) || c.type === 'element') return;
-            if (!battle.rng.chance(prob)) return;
-            giveSp(unit, sp, 'talent');
-            if (cut > 0 && cutMax > 0) t.mem.respawnCut = Math.min(cutMax, num(t.mem.respawnCut) + Math.abs(cut));
-          }, { owner: unit });
-        } },
+            // die_to_kill_token: her shields fall when she leaves; charge_token[born]: her (re)deployment readies a waiting one
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of shieldsOf(battle, unit)) if (t.alive) battle.kill(t, null);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of shieldsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
+              },
+              { owner: unit },
+            );
+            // she and the unit on the tile behind her (b-1, 孤立 ones too: ignoreAllyTargetFree) DEF +def while her shield
+            // stands next to her
+            const d = num(t0.def);
+            if (!(d > 0)) return;
+            const aura = () => {
+              if (!up(unit) || !markOf(battle, unit)) return;
+              const [br, bc] = offsetTile(unit.tileR, unit.tileC, 0, -1, unit.dir);
+              for (const a of [unit, battle.unitAt(br, bc)]) {
+                if (!a || a.side !== 'ally' || a.kind === 'device' || !a.alive) continue;
+                const cur = a.findBuff(DEF_KEY);
+                if (cur && cur.source !== unit && (cur.data?.v ?? 0) > d && cur.timeLeft > 0.05) continue;
+                battle.addBuff(a, {
+                  key: DEF_KEY,
+                  duration: AURA_DUR,
+                  mods: { defPct: d },
+                  source: unit,
+                  data: { v: d },
+                  tags: ['talent', 'aura'],
+                });
+              }
+            };
+            battle.every(AURA, aura, { owner: unit, immediate: true });
+            battle.on(
+              'deploy',
+              (c) => {
+                if (isShieldOf(c.unit, unit)) aura();
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 蓄能释放: the shield hurt ⇒ prob: +sp SP to her (SPT-Y stage 3: its next redeploy −1 s, ≤ 14 s)
+            const prob = num(t1.prob),
+              sp = num(t1.sp);
+            const cut = num(t1.respawn_time),
+              cutMax = num(t1.respawn_time_max);
+            if (!(prob > 0)) return;
+            battle.on(
+              'damaged',
+              (c) => {
+                const t = c.target;
+                if (!isShieldOf(t, unit) || !up(unit) || !besideOf(unit, t)) return;
+                if (!c.dmg || isHpLoss(c.dmg) || c.type === 'element') return;
+                if (!battle.rng.chance(prob)) return;
+                giveSp(unit, sp, 'talent');
+                if (cut > 0 && cutMax > 0) t.mem.respawnCut = Math.min(cutMax, num(t.mem.respawnCut) + Math.abs(cut));
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // SPT-X “私家英雄”: 攻击范围内敌人的隐匿效果失效
         if (mod === 'uniequip_002_jesca2') installReveal(battle, unit);
         // SPT-Y 未曾风化: 攻击距离+1 — a permanent extension (her initial range too); S2's 2-5 ignores it (noRangeExtend)
         const ext = num(tb.ability_range_forward_extend);
-        if (ext > 0) battle.addBuff(unit, { key: 'module:jesca2:range', mods: { rangeExtend: ext }, persist: true, allowDead: true });
+        if (ext > 0)
+          battle.addBuff(unit, {
+            key: 'module:jesca2:range',
+            mods: { rangeExtend: ext },
+            persist: true,
+            allowDead: true,
+          });
         // S1 / S3: her shields on x-5 DEF +def while the skill runs (JckshdBuff / JckshdBuffS3 auras)
-        battle.on('tick', (c) => {
-          for (const t of shieldsOf(battle, unit)) {
-            if (!t.alive) continue;
-            const want = up(unit) && besideOf(unit, t) ? shieldDef(unit) : 0;
-            const has = t.findBuff(SHIELD_SKILL_KEY);
-            if (want > 0 && (!has || has.mods?.defPct !== want)) {
-              battle.addBuff(t, { key: SHIELD_SKILL_KEY, mods: { defPct: want }, source: unit, tags: ['skill'] });
-            } else if (!(want > 0) && has) battle.removeBuff(t, SHIELD_SKILL_KEY);
-          }
-          // S3's shell: fired as soon as she can attack (not stunned / frozen / asleep, not disarmed), shells in flight move
-          if (unit.mem.jescaBomb && skillOn(unit, S3) && unit.canAct && !unit.s.flags.disarm) {
-            unit.mem.jescaBomb = false;
-            fireBomb(battle, unit, b3);
-          }
-          flyShells(battle, unit, c.dt ?? battle.dt);
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          (c) => {
+            for (const t of shieldsOf(battle, unit)) {
+              if (!t.alive) continue;
+              const want = up(unit) && besideOf(unit, t) ? shieldDef(unit) : 0;
+              const has = t.findBuff(SHIELD_SKILL_KEY);
+              if (want > 0 && (!has || has.mods?.defPct !== want)) {
+                battle.addBuff(t, { key: SHIELD_SKILL_KEY, mods: { defPct: want }, source: unit, tags: ['skill'] });
+              } else if (!(want > 0) && has) battle.removeBuff(t, SHIELD_SKILL_KEY);
+            }
+            // S3's shell: fired as soon as she can attack (not stunned / frozen / asleep, not disarmed), shells in flight move
+            if (unit.mem.jescaBomb && skillOn(unit, S3) && unit.canAct && !unit.s.flags.disarm) {
+              unit.mem.jescaBomb = false;
+              fireBomb(battle, unit, b3);
+            }
+            flyShells(battle, unit, c.dt ?? battle.dt);
+          },
+          { owner: unit },
+        );
         // a shell's explosion that is dodged carries no stun [ASSUMED]
-        battle.on('dodge', (c) => {
-          if (c.source === unit && unit.mem.jescaDodged && c.dmg?.tags?.includes(TAG_BOMB)) unit.mem.jescaDodged.add(c.target);
-        }, { owner: unit });
+        battle.on(
+          'dodge',
+          (c) => {
+            if (c.source === unit && unit.mem.jescaDodged && c.dmg?.tags?.includes(TAG_BOMB))
+              unit.mem.jescaDodged.add(c.target);
+          },
+          { owner: unit },
+        );
       },
     };
   },

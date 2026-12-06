@@ -2,7 +2,19 @@
 // Conventions of the tier-5 kits: ../shared/tier5.js; kit contract and rules: ../README.md.
 
 import {
-  AURA_IV, AURA_DUR, num, talent, traitBb, skillGrid, batPct, mods, isAbyssal, isOp, selectedId, lazySkills, whileOn,
+  AURA_IV,
+  AURA_DUR,
+  num,
+  talent,
+  traitBb,
+  skillGrid,
+  batPct,
+  mods,
+  isAbyssal,
+  isOp,
+  selectedId,
+  lazySkills,
+  whileOn,
 } from '../shared/tier5.js';
 
 export default {
@@ -19,18 +31,34 @@ export default {
   // is ≥ hers takes attack@atk_scale_ex × ATK phys more, otherwise she loses attack@hp_ratio of her max HP.
   // Module PUM-Y (elite): substitute max HP +20 %.
   chess_char_5_13_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1), tb = traitBb(chess);
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1),
+      tb = traitBb(chess);
     const sid = selectedId(chess, def);
-    const aroundGrid = chess?.trait?.rangeGrid ?? [[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]];
+    const aroundGrid = chess?.trait?.rangeGrid ?? [
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+    ];
     return {
       skills: lazySkills({
         skchr_ghost2_1: () => ({
-          kind: 'duration', mods: mods({ atkPct: num(bb.atk) }),
+          kind: 'duration',
+          mods: mods({ atkPct: num(bb.atk) }),
           onStart({ battle, unit }) {
-            const t = battle.unitsInGrid(unit, skillGrid(chess, def) ?? aroundGrid, { side: 'ally' }).filter((a) => a !== unit && isOp(a) && a.hp > 0)
+            const t = battle
+              .unitsInGrid(unit, skillGrid(chess, def) ?? aroundGrid, { side: 'ally' })
+              .filter((a) => a !== unit && isOp(a) && a.hp > 0)
               .sort((a, b) => a.hpRatio - b.hpRatio || a.id - b.id)[0];
             if (!t) return;
-            const mine = unit.hpRatio, theirs = t.hpRatio;
+            const mine = unit.hpRatio,
+              theirs = t.hpRatio;
             unit.hp = Math.max(1, Math.min(unit.s.maxHp, unit.s.maxHp * theirs));
             t.hp = Math.max(1, Math.min(t.s.maxHp, t.s.maxHp * mine));
             battle.fx('hpShare', { x: t.x, y: t.y, id: unit.id, to: t.id });
@@ -44,7 +72,13 @@ export default {
             onEachHit({ battle, unit, target, kind }) {
               if (kind !== 'main' || !target || target.side !== 'enemy') return;
               if (unit.mem.ghostHeavy?.get(target)) {
-                if (target.alive) battle.dealDamage(unit, target, { amount: unit.s.atk * num(bb['attack@atk_scale_ex']), type: 'phys', isSkill: true, tags: ['skill', 'ghost2Weight'] });
+                if (target.alive)
+                  battle.dealDamage(unit, target, {
+                    amount: unit.s.atk * num(bb['attack@atk_scale_ex']),
+                    type: 'phys',
+                    isSkill: true,
+                    tags: ['skill', 'ghost2Weight'],
+                  });
               } else if (unit.alive) battle.loseHp(unit, unit.s.maxHp * num(bb['attack@hp_ratio']), { source: unit });
             },
           },
@@ -62,36 +96,74 @@ export default {
       },
       trait: { dollNoAttack: true },
       talents: [
-        { install(battle, unit) { // 拥抱自我 (the 替身 fighting: not during a switch animation)
-          const slow = num(t0.move_speed), scale = num(t0.atk_scale);
-          whileOn(battle, unit, AURA_IV, () => {
-            if (!unit.trait.doll || unit.trait.dollSwitching || !slow) return;
-            for (const e of battle.unitsInGrid(unit, aroundGrid, { side: 'enemy' })) if (!e.isFlying) battle.addBuff(e, { key: 'ghost2:embrace', duration: AURA_DUR, mods: { moveMul: Math.max(0, 1 + slow) } });
-          });
-          whileOn(battle, unit, 1, () => {
-            if (!unit.trait.doll || unit.trait.dollSwitching || !(scale > 0)) return;
-            for (const e of battle.unitsInGrid(unit, aroundGrid, { side: 'enemy' })) if (!e.isFlying) battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', tags: ['talent', 'embrace'] });
-          });
-        } },
-        { install(battle, unit) { // 阿戈尔的深邃
-          const hp = num(t1.max_hp);
-          if (!hp) return;
-          battle.on('battleStart', () => {
-            for (const a of battle.getPlayer(unit.ownerId)?.units ?? []) if (isOp(a) && isAbyssal(a)) battle.addBuff(a, { key: 'ghost2:abyss', mods: { hpPct: hp }, persist: true, allowDead: true });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 拥抱自我 (the 替身 fighting: not during a switch animation)
+            const slow = num(t0.move_speed),
+              scale = num(t0.atk_scale);
+            whileOn(battle, unit, AURA_IV, () => {
+              if (!unit.trait.doll || unit.trait.dollSwitching || !slow) return;
+              for (const e of battle.unitsInGrid(unit, aroundGrid, { side: 'enemy' }))
+                if (!e.isFlying)
+                  battle.addBuff(e, {
+                    key: 'ghost2:embrace',
+                    duration: AURA_DUR,
+                    mods: { moveMul: Math.max(0, 1 + slow) },
+                  });
+            });
+            whileOn(battle, unit, 1, () => {
+              if (!unit.trait.doll || unit.trait.dollSwitching || !(scale > 0)) return;
+              for (const e of battle.unitsInGrid(unit, aroundGrid, { side: 'enemy' }))
+                if (!e.isFlying)
+                  battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', tags: ['talent', 'embrace'] });
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 阿戈尔的深邃
+            const hp = num(t1.max_hp);
+            if (!hp) return;
+            battle.on(
+              'battleStart',
+              () => {
+                for (const a of battle.getPlayer(unit.ownerId)?.units ?? [])
+                  if (isOp(a) && isAbyssal(a))
+                    battle.addBuff(a, { key: 'ghost2:abyss', mods: { hpPct: hp }, persist: true, allowDead: true });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // S2: HP never below 1 while it runs
-        if (!sid || sid === 'skchr_ghost2_2') battle.on('fatal', (c) => { if (c.unit === unit && unit.skill?.active) c.prevented = true; }, { owner: unit, priority: 10 });
-        if (sid === 'skchr_ghost2_3') { // S3: 生命比例高于或等于自身 — judged when the attack starts
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit || !unit.skill?.active) return;
-            unit.mem.ghostHeavy = new Map(c.targets.filter(Boolean).map((t) => [t, t.hpRatio >= unit.hpRatio - 1e-9]));
-          }, { owner: unit, priority: -100 });
+        if (!sid || sid === 'skchr_ghost2_2')
+          battle.on(
+            'fatal',
+            (c) => {
+              if (c.unit === unit && unit.skill?.active) c.prevented = true;
+            },
+            { owner: unit, priority: 10 },
+          );
+        if (sid === 'skchr_ghost2_3') {
+          // S3: 生命比例高于或等于自身 — judged when the attack starts
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              if (c.attacker !== unit || !unit.skill?.active) return;
+              unit.mem.ghostHeavy = new Map(
+                c.targets.filter(Boolean).map((t) => [t, t.hpRatio >= unit.hpRatio - 1e-9]),
+              );
+            },
+            { owner: unit, priority: -100 },
+          );
         }
         const hpUp = num(tb.max_hp); // PUM-Y: 替身…生命值提升
-        if (hpUp) whileOn(battle, unit, 0.2, () => { if (unit.trait.doll) battle.addBuff(unit, { key: 'ghost2:moduleY', duration: 0.3, mods: { hpPct: hpUp } }); });
+        if (hpUp)
+          whileOn(battle, unit, 0.2, () => {
+            if (unit.trait.doll) battle.addBuff(unit, { key: 'ghost2:moduleY', duration: 0.3, mods: { hpPct: hpUp } });
+          });
         const atk = num(tb.atk);
         if (atk) {
           whileOn(battle, unit, 0.2, () => {

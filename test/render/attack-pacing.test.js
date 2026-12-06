@@ -31,14 +31,23 @@ const cam = () => presetCamera('prep', { width: 1280, height: 720 });
 
 function store() {
   const entry = {
-    skel: '/s/front.skel', atlas: '/s/front.atlas',
+    skel: '/s/front.skel',
+    atlas: '/s/front.atlas',
     anims: { idle: 'Idle', attack: { loop: 'Attack' }, skill: { loop: 'Skill' }, deploy: 'Start' },
-    animations: { Idle: 1, Attack: 1, Skill: 1, Start: 1 }, hits: { Attack: [0.4] },
+    animations: { Idle: 1, Attack: 1, Skill: 1, Start: 1 },
+    hits: { Attack: [0.4] },
   };
   return {
-    picture: () => null, image: async () => null, hasBack: () => false,
+    picture: () => null,
+    image: async () => null,
+    hasBack: () => false,
     spineEntry: () => entry,
-    spine: { acquire: async () => ({ animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Skill' }, { name: 'Start' }] }), release: () => {} },
+    spine: {
+      acquire: async () => ({
+        animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Skill' }, { name: 'Start' }],
+      }),
+      release: () => {},
+    },
   };
 }
 
@@ -47,13 +56,27 @@ async function view(unitInfoLike) {
   const info = renderInfo(unitInfoLike);
   const ctx = fakeViewCtx(fake.P, { assets: store(), cam });
   const v = new UnitView(ctx, info);
-  await tick(); await tick();
+  await tick();
+  await tick();
   return v;
 }
 
 const unit = (extra = {}) => ({
-  id: 1, kind: 'op', side: 'ally', defId: 'char_test', spine: 'char_test', name: 'test', tier: 1,
-  x: 4, y: 9, facing: 1, maxHp: 1000, dir: 'RIGHT', bat: 1.2, aspd: 100, ...extra,
+  id: 1,
+  kind: 'op',
+  side: 'ally',
+  defId: 'char_test',
+  spine: 'char_test',
+  name: 'test',
+  tier: 1,
+  x: 4,
+  y: 9,
+  facing: 1,
+  maxHp: 1000,
+  dir: 'RIGHT',
+  bat: 1.2,
+  aspd: 100,
+  ...extra,
 });
 
 describe('the sim value reaches the view', () => {
@@ -84,7 +107,7 @@ describe('the sim value reaches the view', () => {
 describe('a skill / buff change', () => {
   test("a 'rate' event paces the next swing and the actor", async () => {
     const v = await view(unit({ atkInterval: 1.2 }));
-    v.setAtkInterval(0.35);                        // what app.js case 'rate' does
+    v.setAtkInterval(0.35); // what app.js case 'rate' does
     assert.equal(v.atkInterval, 0.35);
     assert.equal(v.atkKnown, true);
     // a fast interval needs a shorter lead: the strike frame must still be ahead (windUpPlan)
@@ -101,18 +124,28 @@ describe('a skill / buff change', () => {
     BattleEvents.prototype._emitRateChanges.call(battle);
     assert.deepEqual(evs, [], 'no event for the value the spawn already carried');
     assert.equal(u7._rateDirty, false, 'the flag is consumed');
-    BattleEvents.prototype._emitRateChanges.call(battle);          // unchanged: nothing
+    BattleEvents.prototype._emitRateChanges.call(battle); // unchanged: nothing
     assert.equal(evs.length, 0);
-    u7.s.interval = 0.35; u7._rateDirty = true;                    // a skill came on
+    u7.s.interval = 0.35;
+    u7._rateDirty = true; // a skill came on
     BattleEvents.prototype._emitRateChanges.call(battle);
     assert.deepEqual(evs, [['rate', 7, 0.35]]);
-    BattleEvents.prototype._emitRateChanges.call(battle);          // same value again: nothing
+    BattleEvents.prototype._emitRateChanges.call(battle); // same value again: nothing
     assert.equal(evs.length, 1);
-    u7.s.interval = 1; u7._rateDirty = true;                       // the buff expired
+    u7.s.interval = 1;
+    u7._rateDirty = true; // the buff expired
     BattleEvents.prototype._emitRateChanges.call(battle);
     assert.deepEqual(evs[1], ['rate', 7, 1]);
     // a unit that is not on the field, or has no interval, is skipped (and costs nothing when clean)
-    const quiet = { recordEvents: true, units: [{ id: 8, alive: false, deployed: true, s: { interval: 1 }, _rateDirty: true }, { id: 9, alive: true, deployed: true, s: {}, _rateDirty: true }, { id: 10, alive: true, deployed: true, s: { interval: 2 } }], _ev: (t) => evs.push(t) };
+    const quiet = {
+      recordEvents: true,
+      units: [
+        { id: 8, alive: false, deployed: true, s: { interval: 1 }, _rateDirty: true },
+        { id: 9, alive: true, deployed: true, s: {}, _rateDirty: true },
+        { id: 10, alive: true, deployed: true, s: { interval: 2 } },
+      ],
+      _ev: (t) => evs.push(t),
+    };
     BattleEvents.prototype._emitRateChanges.call(quiet);
     assert.equal(evs.length, 2);
   });
@@ -130,7 +163,7 @@ describe('a change in the SAME tick as the attack (the review case)', () => {
     assert.equal(v.atkInterval, 0.6, 'the snapshot value is adopted before any rate event is applied');
     assert.equal(v.atkKnown, true, 'and it stays authoritative');
     assert.equal(v.actor.interval, 0.6, 'the actor paces that swing at 0.6 s');
-    v.setAtkInterval(0.6);                       // the following rate event for the same number is a no-op
+    v.setAtkInterval(0.6); // the following rate event for the same number is a no-op
     assert.equal(v.atkInterval, 0.6);
   });
 
@@ -140,10 +173,10 @@ describe('a change in the SAME tick as the attack (the review case)', () => {
     const v = await view(unit({ atkInterval: 1.2 }));
     assert.equal(v.atkInterval, 1.2, 'the spawn value paces the first swing');
     const snap = { x: 4, y: 9, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0 };
-    v.setAtkInterval(0.6);                       // the 'rate' event of a skill that just started
+    v.setAtkInterval(0.6); // the 'rate' event of a skill that just started
     assert.equal(v.atkInterval, 0.6);
     assert.equal(v.actor.interval, 0.6, 'the actor paces that swing at 0.6 s');
-    v.sync(snap);                                // same frame: UnitInfo is spawn-time metadata, still 1.2
+    v.sync(snap); // same frame: UnitInfo is spawn-time metadata, still 1.2
     assert.equal(v.atkInterval, 0.6, 'the stale spawn value does not overwrite the event');
     v.sync(snap);
     assert.equal(v.atkInterval, 0.6, 'and it stays put on later frames');
@@ -153,10 +186,10 @@ describe('a change in the SAME tick as the attack (the review case)', () => {
     // app.js keeps the view when a spawn arrives for an id it already has, so the previous life's rate event must not hold
     // the new life's interval: case 'spawn' calls respawn(info) on the reused view.
     const v = await view(unit({ atkInterval: 1.2 }));
-    v.setAtkInterval(0.6);                       // the previous life's rate event
+    v.setAtkInterval(0.6); // the previous life's rate event
     v.sync({ x: 4, y: 9, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0 });
     assert.equal(v.atkInterval, 0.6);
-    v.respawn({ atkInterval: 0.9 });             // the new life's UnitInfo
+    v.respawn({ atkInterval: 0.9 }); // the new life's UnitInfo
     assert.equal(v.atkInterval, 0.9, 'the new spawn value is taken');
     assert.equal(v.rateSeen, false, 'and the next rate event counts again');
     v.sync({ x: 4, y: 9, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0 });
@@ -165,7 +198,7 @@ describe('a change in the SAME tick as the attack (the review case)', () => {
 
   test('without a rate event the snapshot value is still adopted', async () => {
     const v = await view(unit({ atkInterval: 1.2 }));
-    v.info.atkInterval = 0.9;                    // stands in for a spawn info built from a later snapshot
+    v.info.atkInterval = 0.9; // stands in for a spawn info built from a later snapshot
     v.sync({ x: 4, y: 9, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0 });
     assert.equal(v.atkInterval, 0.9, 'no rate event yet: the snapshot value is used');
     v.setAtkInterval(0.6);
@@ -175,7 +208,7 @@ describe('a change in the SAME tick as the attack (the review case)', () => {
 
   test('the rate event carries the interval the current swing runs on (emitted after the skill tick)', () => {
     const u = { id: 7, alive: true, deployed: true, _rateDirty: true, _rateSent: 0, s: { interval: 0.5 } };
-    const ev = new BattleEvents();          // a method container: the sim installs it on Battle.prototype
+    const ev = new BattleEvents(); // a method container: the sim installs it on Battle.prototype
     ev.recordEvents = true;
     ev._evq = [];
     ev.units = [u];
@@ -200,8 +233,8 @@ describe('the playback after the hit and the clip tail', () => {
 describe('the intervals the renderer must not mistake for a rhythm', () => {
   test('a delayed batch (a late first attack) does not turn the sim interval into a slow one', async () => {
     const v = await view(unit({ atkInterval: 0.5 }));
-    v.onAttack({ x: 5, y: 9 }, 9.4, 'none');       // first attack, seen 9.4 s into the battle (a field entered late)
-    v.onAttack({ x: 5, y: 9 }, 10.6, 'none');      // 1.2 s later: the client only saw the recovery, not a rhythm
+    v.onAttack({ x: 5, y: 9 }, 9.4, 'none'); // first attack, seen 9.4 s into the battle (a field entered late)
+    v.onAttack({ x: 5, y: 9 }, 10.6, 'none'); // 1.2 s later: the client only saw the recovery, not a rhythm
     assert.equal(v.atkInterval, 0.5, 'the sim value wins over a gap it never measured');
     assert.equal(v.atkInterval, clampAtkInterval(0.5));
   });
@@ -209,18 +242,18 @@ describe('the intervals the renderer must not mistake for a rhythm', () => {
   test('attacking again after a stop (a stun, a control, a redeploy) keeps the known interval', async () => {
     const v = await view(unit({ atkInterval: 0.9 }));
     v.onAttack({ x: 5, y: 9 }, 1.0, 'none');
-    v.onAttack({ x: 5, y: 9 }, 1.9, 'none');       // normal gap: no change needed
+    v.onAttack({ x: 5, y: 9 }, 1.9, 'none'); // normal gap: no change needed
     assert.equal(v.atkInterval, 0.9);
-    v.onAttack({ x: 5, y: 9 }, 6.9, 'none');       // 5 s later: the unit was stunned and then walked back
+    v.onAttack({ x: 5, y: 9 }, 6.9, 'none'); // 5 s later: the unit was stunned and then walked back
     assert.equal(v.atkInterval, 0.9, 'the pause is not a slower attack');
-    v.onAttack({ x: 5, y: 9 }, 7.85, 'none');      // attacking again at the known rhythm
+    v.onAttack({ x: 5, y: 9 }, 7.85, 'none'); // attacking again at the known rhythm
     assert.ok(Math.abs(v.atkInterval - 0.9) < 0.02, 'only tick-sized wobble is followed');
   });
 
   test('small wobble around the known value is still followed', async () => {
     const v = await view(unit({ atkInterval: 1.0 }));
     v.onAttack({ x: 5, y: 9 }, 1.0, 'none');
-    v.onAttack({ x: 5, y: 9 }, 2.04, 'none');      // +4 %: inside ATK_JUMP_TOLERANCE
+    v.onAttack({ x: 5, y: 9 }, 2.04, 'none'); // +4 %: inside ATK_JUMP_TOLERANCE
     assert.ok(Math.abs(v.atkInterval - 1.0) < 0.02, 'drift is small, not a jump');
     assert.ok(v.atkInterval < 1.04, 'the raw measurement is not taken outright');
     assert.ok(ATK_JUMP_TOLERANCE > 0.04);
@@ -230,16 +263,26 @@ describe('the intervals the renderer must not mistake for a rhythm', () => {
     const v = await view(unit({ kind: 'enemy', side: 'enemy', defId: 'enemy_test' }));
     assert.equal(v.atkKnown, false);
     v.onAttack({ x: 3, y: 9 }, 2.0, 'none');
-    v.onAttack({ x: 3, y: 9 }, 3.2, 'none');       // the only source of truth here: the measured gap
+    v.onAttack({ x: 3, y: 9 }, 3.2, 'none'); // the only source of truth here: the measured gap
     assert.equal(Math.round(v.atkInterval * 100) / 100, 1.2);
   });
 
   test('the sim side: unitInfo carries the interval, and a one-off cast is not a rhythm', async () => {
-    const u = { id: 3, defId: 'char_test', kind: 'op', side: 'ally', x: 4, y: 9, s: { interval: 0.66, maxHp: 100, flags: {} }, base: { maxHp: 100 }, hidden: false };
+    const u = {
+      id: 3,
+      defId: 'char_test',
+      kind: 'op',
+      side: 'ally',
+      x: 4,
+      y: 9,
+      s: { interval: 0.66, maxHp: 100, flags: {} },
+      base: { maxHp: 100 },
+      hidden: false,
+    };
     const info = unitInfo(u);
     assert.equal(info.atkInterval, 0.66);
     const v = await view(unit({ atkInterval: 0.66 }));
-    v.onAttack({ x: 5, y: 9 }, 1.0, 'droneBomb');  // PROJ.once: one clip at its own speed, no rhythm measured
+    v.onAttack({ x: 5, y: 9 }, 1.0, 'droneBomb'); // PROJ.once: one clip at its own speed, no rhythm measured
     assert.equal(v.atkInterval, 0.66);
   });
 
@@ -263,8 +306,17 @@ test('the first changed interval is emitted after the birth value was published'
 test('lookahead uses the rate at the attack tick without applying a later tick early', async () => {
   const { createWindUpLookahead } = await import('../../public/js/render/app/windup.js');
   const calls = [];
-  const view = { windUp: (...args) => { calls.push(args); return true; } };
-  const events = [[['atk', 1, 2, 'none'], 1], [['rate', 1, 0.5], 1], [['rate', 1, 2], 1.2]];
+  const view = {
+    windUp: (...args) => {
+      calls.push(args);
+      return true;
+    },
+  };
+  const events = [
+    [['atk', 1, 2, 'none'], 1],
+    [['rate', 1, 0.5], 1],
+    [['rate', 1, 2], 1.2],
+  ];
   const look = createWindUpLookahead({ views: new Map([[1, view]]), woundUp: new WeakSet(), castStart() {} });
   look.run({ forEachUpcoming: (from, to, fn) => events.forEach(([e, t]) => fn(e, t)) }, 0);
   assert.equal(calls[0][3], 0.5);
@@ -272,6 +324,9 @@ test('lookahead uses the rate at the attack tick without applying a later tick e
 
 test('delivery places a rate before its attack while preserving spawn and skill order', async () => {
   const { attackRateEvents } = await import('../../public/js/render/attackRate.js');
-  const spawn = ['spawn', { id: 1 }], skill = ['skill', 1, 1], attack = ['atk', 1, 2, 'none'], rate = ['rate', 1, 0.5];
+  const spawn = ['spawn', { id: 1 }],
+    skill = ['skill', 1, 1],
+    attack = ['atk', 1, 2, 'none'],
+    rate = ['rate', 1, 0.5];
   assert.deepEqual(attackRateEvents([spawn, skill, attack, rate]), [spawn, skill, rate, attack]);
 });

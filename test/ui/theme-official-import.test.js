@@ -13,10 +13,21 @@ import { composeLocalManifest, createThemeLibrary } from '../../public/js/uiThem
 import { createDataStore } from '../../public/js/data.js';
 import { spineLoadParser } from '../../public/js/themeSpine.js';
 import {
-  OFFICIAL_PACK_LIMITS, importedPrefabDoc, isImportedThemeGroup, officialAssetUrl, setImportedThemeGroup, themeCharacterKey,
+  OFFICIAL_PACK_LIMITS,
+  importedPrefabDoc,
+  isImportedThemeGroup,
+  officialAssetUrl,
+  setImportedThemeGroup,
+  themeCharacterKey,
 } from '../../shared/uiTheme.js';
 import {
-  HELD_THEME_ENTRIES, HELD_THEME_GROUPS, artPlan, holdBackStagedThemes, themePackPlans, themePackReadme, withoutHeldThemes,
+  HELD_THEME_ENTRIES,
+  HELD_THEME_GROUPS,
+  artPlan,
+  holdBackStagedThemes,
+  themePackPlans,
+  themePackReadme,
+  withoutHeldThemes,
 } from '../../tools/package.mjs';
 
 const GROUP = 'themes/ac_s_closur';
@@ -33,9 +44,17 @@ function memoryOpen() {
       const tx = {
         objectStore() {
           return {
-            getAll() { return { result: [...rows.values()] }; },
-            put(value, key) { rows.set(key, structuredClone(value)); return { result: key }; },
-            delete(key) { rows.delete(key); return { result: undefined }; },
+            getAll() {
+              return { result: [...rows.values()] };
+            },
+            put(value, key) {
+              rows.set(key, structuredClone(value));
+              return { result: key };
+            },
+            delete(key) {
+              rows.delete(key);
+              return { result: undefined };
+            },
           };
         },
       };
@@ -66,7 +85,10 @@ const THEME = {
   colors: { skinLightColor: '#FF00AA' },
   images: { prep_ready: 'sprites/ready.webp' },
   voice: { AUTOCHESS_FREEZE: 'voice/cn_001.mp3' },
-  character: { spine: { skel: 'spine/c.json', atlas: 'spine/c.atlas', textures: ['spine/c.png'] }, anims: { idle: 'Idle' } },
+  character: {
+    spine: { skel: 'spine/c.json', atlas: 'spine/c.atlas', textures: ['spine/c.png'] },
+    anims: { idle: 'Idle' },
+  },
 };
 const PREFABS = { spPrefabs: 1, prefabs: { group_hud: { nodes: [] } } };
 
@@ -99,10 +121,20 @@ test('an official pack as a zip keeps every file, lays its group over the manife
   const groups = lib.importedGroups();
   assert.deepEqual(Object.keys(groups), [GROUP]);
   const entries = groups[GROUP];
-  assert.deepEqual(Object.keys(entries).sort(), [
-    'prefabs.json', 'spine/c.atlas', 'spine/c.json', 'spine/c.png', 'sprites/only_in_prefabs.webp', 'sprites/ready.webp',
-    'thumb.webp', 'voice/cn_001.mp3',
-  ], 'a sprite only the prefabs name is kept too');
+  assert.deepEqual(
+    Object.keys(entries).sort(),
+    [
+      'prefabs.json',
+      'spine/c.atlas',
+      'spine/c.json',
+      'spine/c.png',
+      'sprites/only_in_prefabs.webp',
+      'sprites/ready.webp',
+      'thumb.webp',
+      'voice/cn_001.mp3',
+    ],
+    'a sprite only the prefabs name is kept too',
+  );
   assert.deepEqual([entries['sprites/only_in_prefabs.webp'].w, entries['sprites/only_in_prefabs.webp'].h], [12, 10]);
   assert.equal(isImportedThemeGroup(GROUP), true);
   const ready = entries['sprites/ready.webp'];
@@ -148,7 +180,10 @@ test('an imported official group comes back from storage on the next page; the l
 
 test('refused when this server serves the group; a prefabs.json this client cannot read is dropped; the file limit', async () => {
   const served = { groups: { [GROUP]: { 'theme.json': { path: '/assets/local/themes/ac_s_closur/theme.json' } } } };
-  const host = library({ fetchImpl: async (url) => (url === '/data/local-assets.json' ? { ok: true, json: async () => served } : { ok: false, status: 404 }) });
+  const host = library({
+    fetchImpl: async (url) =>
+      url === '/data/local-assets.json' ? { ok: true, json: async () => served } : { ok: false, status: 404 },
+  });
   assert.equal((await host.importEntries(officialEntries(), 0)).code, 'official-installed');
 
   const lib = library();
@@ -159,19 +194,31 @@ test('refused when this server serves the group; a prefabs.json this client cann
   assert.equal(await lib.remove('ac_s_closur'), true);
 
   const many = [entry('ac_s_closur/theme.json', JSON.stringify(THEME))];
-  for (let i = 0; i < OFFICIAL_PACK_LIMITS.files; i++) many.push(entry(`ac_s_closur/sprites/s${i}.webp`, Uint8Array.of(1)));
+  for (let i = 0; i < OFFICIAL_PACK_LIMITS.files; i++)
+    many.push(entry(`ac_s_closur/sprites/s${i}.webp`, Uint8Array.of(1)));
   assert.equal((await library().importEntries(many, 0)).code, 'too-many-files');
 });
 
 test('a third-party pack keeps its Spine skeleton and atlas: the character is built in memory, keyed for mounting', async () => {
   const lib = library();
   const body = JSON.stringify({
-    spTheme: 1, id: 'with-spine', name: 'S',
-    character: { spine: { skel: 'spine/x.skel', atlas: 'spine/x.atlas', textures: ['spine/x.png'] }, anims: { idle: 'Idle' } },
+    spTheme: 1,
+    id: 'with-spine',
+    name: 'S',
+    character: {
+      spine: { skel: 'spine/x.skel', atlas: 'spine/x.atlas', textures: ['spine/x.png'] },
+      anims: { idle: 'Idle' },
+    },
   });
-  const r = await lib.importEntries([
-    entry('theme.json', body), entry('spine/x.skel', Uint8Array.of(1, 2)), entry('spine/x.atlas', 'x.png\n'), entry('spine/x.png', Uint8Array.of(3)),
-  ], 0);
+  const r = await lib.importEntries(
+    [
+      entry('theme.json', body),
+      entry('spine/x.skel', Uint8Array.of(1, 2)),
+      entry('spine/x.atlas', 'x.png\n'),
+      entry('spine/x.png', Uint8Array.of(3)),
+    ],
+    0,
+  );
   assert.equal(r.ok, true, r.code);
   const live = lib.get('with-spine');
   assert.equal(live.officialPack, false);
@@ -195,7 +242,11 @@ test('the local manifest view: imported groups join, a served group wins, and a 
   const both = { groups: { [GROUP]: { 'theme.json': { path: '/assets/local/themes/ac_s_closur/theme.json' } } } };
   assert.equal(composeLocalManifest(both, g), both, 'the served group wins');
 
-  const store = createDataStore({ fetch: async () => ({ ok: false, status: 404, json: async () => null }), retryDelays: [], timeoutMs: 0 });
+  const store = createDataStore({
+    fetch: async () => ({ ok: false, status: 404, json: async () => null }),
+    retryDelays: [],
+    timeoutMs: 0,
+  });
   const view = (v) => composeLocalManifest(v, g);
   view.withMissing = true;
   store.setView('local', view);
@@ -203,13 +254,17 @@ test('the local manifest view: imported groups join, a served group wins, and a 
   await store.load('local').catch(() => {});
   assert.equal(store.status('local'), 'missing');
   assert.deepEqual(store.get('local'), { groups: g });
-  const plain = createDataStore({ fetch: async () => ({ ok: false, status: 404, json: async () => null }), retryDelays: [], timeoutMs: 0 });
+  const plain = createDataStore({
+    fetch: async () => ({ ok: false, status: 404, json: async () => null }),
+    retryDelays: [],
+    timeoutMs: 0,
+  });
   plain.setView('local', (v) => composeLocalManifest(v, g));
   await plain.load('local').catch(() => {});
   assert.equal(plain.get('local'), null, 'a view without withMissing keeps a missing file null');
 });
 
-test('themeSpine finds pixi-spine\'s load parser among PIXI.Assets\' parsers', () => {
+test("themeSpine finds pixi-spine's load parser among PIXI.Assets' parsers", () => {
   const spine = { test: (u) => u.endsWith('.skel'), testParse: async () => true, parse: async () => ({}) };
   const json = { test: (u) => u.endsWith('.json'), parse: async () => ({}) };
   assert.equal(spineLoadParser({ Assets: { loader: { parsers: [json, spine] } } }), spine);
@@ -220,11 +275,17 @@ test('themeSpine finds pixi-spine\'s load parser among PIXI.Assets\' parsers', (
 test('the packages hold back 可露希尔: its group and ui/outer sprites leave the shipped manifest and the art; its own pack', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-held-theme-'));
   try {
-    const put = (rel, body) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), body); };
+    const put = (rel, body) => {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), body);
+    };
     const files = [
-      'public/assets/local/themes/ac_s_closur/theme.json', 'public/assets/local/themes/ac_s_closur/sprites/a.webp',
-      'public/assets/local/themes/ac_s_closur/layout.json', 'public/assets/local/themes/ac_n_iron/theme.json',
-      'public/assets/local/ui/outer/skin_pre_closur.png', 'public/assets/local/ui/outer/operator_preset.png',
+      'public/assets/local/themes/ac_s_closur/theme.json',
+      'public/assets/local/themes/ac_s_closur/sprites/a.webp',
+      'public/assets/local/themes/ac_s_closur/layout.json',
+      'public/assets/local/themes/ac_n_iron/theme.json',
+      'public/assets/local/ui/outer/skin_pre_closur.png',
+      'public/assets/local/ui/outer/operator_preset.png',
     ];
     for (const f of files) put(f, f.endsWith('.json') ? '{}' : 'x');
     const at = (f) => ({ path: `/${f.slice('public/'.length)}` });
@@ -250,8 +311,10 @@ test('the packages hold back 可露希尔: its group and ui/outer sprites leave 
     assert.ok(HELD_THEME_ENTRIES['ui/outer'].includes('thumbnail_ac_s_closur'));
 
     const art = artPlan(dir);
-    assert.deepEqual(art.files.filter((f) => f.startsWith('public/assets/local/')),
-      ['public/assets/local/themes/ac_n_iron/theme.json', 'public/assets/local/ui/outer/operator_preset.png']);
+    assert.deepEqual(
+      art.files.filter((f) => f.startsWith('public/assets/local/')),
+      ['public/assets/local/themes/ac_n_iron/theme.json', 'public/assets/local/ui/outer/operator_preset.png'],
+    );
     assert.deepEqual(art.themeHeld, [files[0], files[2], files[1], files[4]].sort());
     assert.deepEqual(art.missing, []);
     assert.deepEqual(art.orphans, [], 'held back is not "nothing lists it"');
@@ -266,7 +329,7 @@ test('the packages hold back 可露希尔: its group and ui/outer sprites leave 
 
     const [p] = themePackPlans(dir, { scan: false });
     assert.equal(p.name, 'Stronghold-Protocol-v0.4.0-theme-ac_s_closur');
-    assert.deepEqual(p.files, ['sprites/a.webp', 'theme.json'], 'layout.json is the extractor\'s own: left out');
+    assert.deepEqual(p.files, ['sprites/a.webp', 'theme.json'], "layout.json is the extractor's own: left out");
     assert.deepEqual(p.problems, []);
     const readme = themePackReadme(p);
     assert.match(readme, /「导入主题包」/);

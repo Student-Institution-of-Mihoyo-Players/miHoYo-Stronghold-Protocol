@@ -13,18 +13,47 @@ import { acquireTargets } from '../../server/sim/ai.js';
 
 const ENEMIES = { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e9, speed: 0, mass: 0 }) };
 const CHESS = {
-  test_guard_a: chessRec({ id: 'test_guard_a', profession: 'WARRIOR', stats: { maxHp: 1e7, atk: 300, def: 0, res: 0 } }),
-  test_sniper_a: chessRec({ id: 'test_sniper_a', profession: 'SNIPER', stats: { maxHp: 2000, atk: 200, def: 0, res: 0 }, rangeGrid: [[0, 0], [0, 1], [0, 2], [0, 3]] }),
-  test_medic_a: chessRec({ id: 'test_medic_a', profession: 'MEDIC', subProf: 'physician', stats: { maxHp: 2000, atk: 100, def: 0, res: 0 }, rangeGrid: [[0, 0], [0, 1], [0, 2]] }),
+  test_guard_a: chessRec({
+    id: 'test_guard_a',
+    profession: 'WARRIOR',
+    stats: { maxHp: 1e7, atk: 300, def: 0, res: 0 },
+  }),
+  test_sniper_a: chessRec({
+    id: 'test_sniper_a',
+    profession: 'SNIPER',
+    stats: { maxHp: 2000, atk: 200, def: 0, res: 0 },
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+    ],
+  }),
+  test_medic_a: chessRec({
+    id: 'test_medic_a',
+    profession: 'MEDIC',
+    subProf: 'physician',
+    stats: { maxHp: 2000, atk: 100, def: 0, res: 0 },
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+    ],
+  }),
 };
 
 function field() {
   const h = makeBattle({
-    defs: { enemies: ENEMIES, chess: CHESS }, timeLimit: 600, autoFinish: false, seed: 3, hooks: ['damaged'], captureNoisy: true,
+    defs: { enemies: ENEMIES, chess: CHESS },
+    timeLimit: 600,
+    autoFinish: false,
+    seed: 3,
+    hooks: ['damaged'],
+    captureNoisy: true,
     units: [
-      { uid: 1, chessId: 'test_guard_a', row: 10, col: 4 },    // melee 1-1: (10, 4), (10, 5)
-      { uid: 2, chessId: 'test_guard_a', row: 10, col: 5 },    // the ally target
-      { uid: 3, chessId: 'test_sniper_a', row: 10, col: 2 },   // ranged: (10, 2) … (10, 5)
+      { uid: 1, chessId: 'test_guard_a', row: 10, col: 4 }, // melee 1-1: (10, 4), (10, 5)
+      { uid: 2, chessId: 'test_guard_a', row: 10, col: 5 }, // the ally target
+      { uid: 3, chessId: 'test_sniper_a', row: 10, col: 2 }, // ranged: (10, 2) … (10, 5)
       { uid: 4, chessId: 'test_medic_a', row: 10, col: 3 },
     ],
   });
@@ -38,18 +67,41 @@ test('ally targets: none registered ⇒ nobody selects an ally; registered ⇒ t
   assert.deepEqual(acquireTargets(h.b, guard, guard.profile), [], 'not registered: no target');
   assert.ok(h.b.setAllyTarget(target, true));
   assert.ok(h.b.isAllyTarget(target));
-  assert.deepEqual(h.b.allyTargetsInKeys(guard.rangeKeys, guard).map((u) => u.id), [target.id]);
+  assert.deepEqual(
+    h.b.allyTargetsInKeys(guard.rangeKeys, guard).map((u) => u.id),
+    [target.id],
+  );
   assert.deepEqual(h.b.allyTargetsInKeys(target.rangeKeys, target), [], 'never itself');
-  assert.deepEqual(acquireTargets(h.b, guard, guard.profile).map((u) => u.id), [target.id], 'no enemy: the ally target');
+  assert.deepEqual(
+    acquireTargets(h.b, guard, guard.profile).map((u) => u.id),
+    [target.id],
+    'no enemy: the ally target',
+  );
   assert.deepEqual(acquireTargets(h.b, medic, medic.profile), [], 'a healer never selects it');
   // an enemy in range comes first; all-in-range / two targets take both
   const e = h.spawn('enemy_dummy', { pos: [10, 5] });
   h.step();
-  assert.deepEqual(acquireTargets(h.b, guard, guard.profile).map((u) => u.id), [e.id], 'one target: the enemy');
-  assert.deepEqual(acquireTargets(h.b, guard, { ...guard.profile, maxTargets: 2 }).map((u) => u.id), [e.id, target.id], 'two: the enemy, then it');
-  assert.deepEqual(acquireTargets(h.b, guard, { ...guard.profile, allInRange: true }).map((u) => u.id), [e.id, target.id], 'all in range: both');
+  assert.deepEqual(
+    acquireTargets(h.b, guard, guard.profile).map((u) => u.id),
+    [e.id],
+    'one target: the enemy',
+  );
+  assert.deepEqual(
+    acquireTargets(h.b, guard, { ...guard.profile, maxTargets: 2 }).map((u) => u.id),
+    [e.id, target.id],
+    'two: the enemy, then it',
+  );
+  assert.deepEqual(
+    acquireTargets(h.b, guard, { ...guard.profile, allInRange: true }).map((u) => u.id),
+    [e.id, target.id],
+    'all in range: both',
+  );
   h.b.setAllyTarget(target, false);
-  assert.deepEqual(acquireTargets(h.b, guard, { ...guard.profile, maxTargets: 2 }).map((u) => u.id), [e.id], 'dropped: enemies only');
+  assert.deepEqual(
+    acquireTargets(h.b, guard, { ...guard.profile, maxTargets: 2 }).map((u) => u.id),
+    [e.id],
+    'dropped: enemies only',
+  );
   void sniper;
   checkInvariants(h.b);
 });
@@ -62,7 +114,10 @@ test('ally targets: attacks on it are real attacks (melee instant, ranged by pro
   assert.ok(by(guard).length >= 1, 'the guard hits it');
   assert.ok(by(sniper).length >= 1, 'the sniper hits it');
   let flew = false;
-  for (let i = 0; i < 90 && !flew; i++) { h.step(); flew = h.b.projectiles.list.some((p) => p.source === sniper && p.target === target); }
+  for (let i = 0; i < 90 && !flew; i++) {
+    h.step();
+    flew = h.b.projectiles.list.some((p) => p.source === sniper && p.target === target);
+  }
   assert.ok(flew, 'by projectile');
   h.b.retreat(target, { reason: 'retreat' });
   h.step();

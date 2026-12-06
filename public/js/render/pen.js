@@ -32,11 +32,36 @@ export const PER_TILE = 3;
 /** Cluster offsets (tiles; x = col, y = row) of 1–6 figures sharing a tile (deeper ones a bit to the right). */
 const CLUSTER = Object.freeze([
   Object.freeze([[0, 0]]),
-  Object.freeze([[-0.17, 0.13], [0.17, -0.13]]),
-  Object.freeze([[-0.22, 0.16], [0.2, 0.18], [-0.02, -0.2]]),
-  Object.freeze([[-0.22, 0.2], [0.22, 0.2], [-0.22, -0.2], [0.22, -0.2]]),
-  Object.freeze([[-0.25, 0.22], [0.25, 0.22], [0, 0], [-0.25, -0.22], [0.25, -0.22]]),
-  Object.freeze([[-0.27, 0.22], [0, 0.26], [0.27, 0.22], [-0.27, -0.22], [0, -0.26], [0.27, -0.22]]),
+  Object.freeze([
+    [-0.17, 0.13],
+    [0.17, -0.13],
+  ]),
+  Object.freeze([
+    [-0.22, 0.16],
+    [0.2, 0.18],
+    [-0.02, -0.2],
+  ]),
+  Object.freeze([
+    [-0.22, 0.2],
+    [0.22, 0.2],
+    [-0.22, -0.2],
+    [0.22, -0.2],
+  ]),
+  Object.freeze([
+    [-0.25, 0.22],
+    [0.25, 0.22],
+    [0, 0],
+    [-0.25, -0.22],
+    [0.25, -0.22],
+  ]),
+  Object.freeze([
+    [-0.27, 0.22],
+    [0, 0.26],
+    [0.27, 0.22],
+    [-0.27, -0.22],
+    [0, -0.26],
+    [0.27, -0.22],
+  ]),
 ]);
 
 const isObj = (v) => !!v && typeof v === 'object';
@@ -55,14 +80,20 @@ function rng(seed) {
 
 function hashStr(s) {
   let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
   return h >>> 0;
 }
 
 /** Parse a configBlackBoard rect "((r0,c0),(r1,c1))" → { r0, r1, c0, c1 } (null when malformed). */
 export function parsePenRect(v) {
   if (typeof v !== 'string') return null;
-  const n = v.replace(/[()\s]/g, '').split(',').map(Number);
+  const n = v
+    .replace(/[()\s]/g, '')
+    .split(',')
+    .map(Number);
   if (n.length !== 4 || !n.every(Number.isInteger)) return null;
   return { r0: Math.min(n[0], n[2]), r1: Math.max(n[0], n[2]), c0: Math.min(n[1], n[3]), c1: Math.max(n[1], n[3]) };
 }
@@ -84,13 +115,19 @@ export function penZones(stage) {
       const def = g ? legend[g] : null;
       if (rows) {
         if (!def) continue;
-        if (def.tileKey === 'tile_start') { anchors.push([r, c]); continue; }
+        if (def.tileKey === 'tile_start') {
+          anchors.push([r, c]);
+          continue;
+        }
         if (def.bb && def.bb.previewNotAlloed) continue;
         if (def.passable && def.passable !== 'ALL') continue;
         cand.push([r, c]);
       } else {
         // no stage: the official layout ((14,7),(18,13)), anchors (15,7) / (18,7), row 16 not allowed
-        if (c === rect.c0 && (r === rect.r0 + 1 || r === rect.r1)) { anchors.push([r, c]); continue; }
+        if (c === rect.c0 && (r === rect.r0 + 1 || r === rect.r1)) {
+          anchors.push([r, c]);
+          continue;
+        }
         if (r === rect.r0 + 2) continue;
         cand.push([r, c]);
       }
@@ -101,8 +138,15 @@ export function penZones(stage) {
   const zones = anchors.map((a) => ({ anchor: a, tiles: [] }));
   const dist = (a, t) => Math.abs(a[0] - t[0]) + Math.abs(a[1] - t[1]);
   for (const t of cand) {
-    let best = zones[0], bd = Infinity;
-    for (const z of zones) { const d = dist(z.anchor, t); if (d < bd) { bd = d; best = z; } }
+    let best = zones[0],
+      bd = Infinity;
+    for (const z of zones) {
+      const d = dist(z.anchor, t);
+      if (d < bd) {
+        bd = d;
+        best = z;
+      }
+    }
     best.tiles.push(t);
   }
   // row-major, as the client lists them (the candidates are collected row by row; kept explicit for custom rects)
@@ -118,8 +162,14 @@ export function penEntries(list) {
     if (!isObj(e) || typeof e.enemyKey !== 'string' || !e.enemyKey) return;
     const count = Math.max(1, Math.min(200, Math.trunc(Number(e.count) || 1)));
     out.push({
-      enemyKey: e.enemyKey, count, gate: e.gate === 'upper' ? 'upper' : 'lower', t: Number.isFinite(Number(e.t)) ? Number(e.t) : 0,
-      fly: !!e.fly, boss: !!e.boss || e.tag === 'boss', elite: !!e.elite || !!e.boss || e.tag === 'boss', i,
+      enemyKey: e.enemyKey,
+      count,
+      gate: e.gate === 'upper' ? 'upper' : 'lower',
+      t: Number.isFinite(Number(e.t)) ? Number(e.t) : 0,
+      fly: !!e.fly,
+      boss: !!e.boss || e.tag === 'boss',
+      elite: !!e.elite || !!e.boss || e.tag === 'boss',
+      i,
     });
   });
   out.sort((a, b) => a.t - b.t || a.i - b.i);
@@ -128,7 +178,9 @@ export function penEntries(list) {
 
 /** Signature of a preview list (unchanged signature ⇒ the pen is left as it is). */
 export function penSignature(list) {
-  return penEntries(list).map((e) => `${e.enemyKey}:${e.count}:${e.gate[0]}:${e.t}:${e.fly ? 1 : 0}${e.elite ? 1 : 0}${e.boss ? 1 : 0}`).join('|');
+  return penEntries(list)
+    .map((e) => `${e.enemyKey}:${e.count}:${e.gate[0]}:${e.t}:${e.fly ? 1 : 0}${e.elite ? 1 : 0}${e.boss ? 1 : 0}`)
+    .join('|');
 }
 
 /**
@@ -175,7 +227,7 @@ export function layoutPen(list, opts = {}) {
   // the index divisor of the client: totalShowCnt = min(MAX_PREVIEW_CNT, Σ count) (research 08 §4.2 step 2)
   const totalShowCnt = Math.max(1, Math.min(max, total));
   const rand = rng(hashStr(sig) || 1);
-  const load = new Map();              // "r,c" → figures on the tile
+  const load = new Map(); // "r,c" → figures on the tile
   const key = (t) => `${t[0]},${t[1]}`;
   const has = (t) => (load.get(key(t)) || 0) < perTile;
   const allTiles = [...Z.lower.tiles, ...Z.upper.tiles];
@@ -194,14 +246,21 @@ export function layoutPen(list, opts = {}) {
         idx = Math.max(0, Math.min(len - 1, idx));
         // a full tile passes the figure on (further along the zone list, then back towards its start)
         for (let d = 0; d < len && !tile; d++) {
-          for (const ii of d ? [idx + d, idx - d] : [idx]) if (ii >= 0 && ii < len && has(zone.tiles[ii])) { tile = zone.tiles[ii]; break; }
+          for (const ii of d ? [idx + d, idx - d] : [idx])
+            if (ii >= 0 && ii < len && has(zone.tiles[ii])) {
+              tile = zone.tiles[ii];
+              break;
+            }
         }
         // the whole zone is full: stack on its least-loaded tile nearest the index (never in the other gate's zone)
         if (!tile) {
           let best = Infinity;
           for (let ii = 0; ii < len; ii++) {
             const score = (load.get(key(zone.tiles[ii])) || 0) * len + Math.abs(ii - idx);
-            if (score < best) { best = score; tile = zone.tiles[ii]; }
+            if (score < best) {
+              best = score;
+              tile = zone.tiles[ii];
+            }
           }
         }
       }
@@ -218,12 +277,21 @@ export function layoutPen(list, opts = {}) {
     const slot = seen.get(kk) || 0;
     seen.set(kk, slot + 1);
     const off = CLUSTER[cnt - 1][slot % cnt] || [0, 0];
-    const jx = (rand() - 0.5) * 0.08, jy = (rand() - 0.5) * 0.08;
+    const jx = (rand() - 0.5) * 0.08,
+      jy = (rand() - 0.5) * 0.08;
     const e = p.entry;
     return {
-      key: `${idx}:${e.enemyKey}`, enemyKey: e.enemyKey, row: p.tile[0], col: p.tile[1],
-      x: p.tile[1] + off[0] + jx, y: p.tile[0] + off[1] + jy,
-      fly: e.fly, elite: e.elite, boss: e.boss, t: e.t, zone: p.zone,
+      key: `${idx}:${e.enemyKey}`,
+      enemyKey: e.enemyKey,
+      row: p.tile[0],
+      col: p.tile[1],
+      x: p.tile[1] + off[0] + jx,
+      y: p.tile[0] + off[1] + jy,
+      fly: e.fly,
+      elite: e.elite,
+      boss: e.boss,
+      t: e.t,
+      zone: p.zone,
     };
   });
   return { figures, total, shown, sig };
@@ -233,4 +301,3 @@ export function layoutPen(list, opts = {}) {
 export function inPen(row, col, rect = PEN_RECT) {
   return row >= rect.r0 && row <= rect.r1 && col >= rect.c0 && col <= rect.c1;
 }
-

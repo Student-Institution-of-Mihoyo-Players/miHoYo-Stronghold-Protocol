@@ -19,35 +19,59 @@
 import { evalCurve } from './curves.js';
 
 const COMP = { r: 0, g: 1, b: 2, a: 3, x: 0, y: 1, z: 2, w: 3 };
-const RENDERERS = new Set(['MeshRenderer', 'ParticleSystemRenderer', 'TrailRenderer', 'LineRenderer', 'SkinnedMeshRenderer', 'SpriteRenderer']);
+const RENDERERS = new Set([
+  'MeshRenderer',
+  'ParticleSystemRenderer',
+  'TrailRenderer',
+  'LineRenderer',
+  'SkinnedMeshRenderer',
+  'SpriteRenderer',
+]);
 
 /** Group a clip's curves by target. */
 export function compileClip(clip) {
   const length = Math.max(0, Number(clip?.length) || 0);
   const wrap = Number(clip?.wrapMode) || 0;
   const out = {
-    name: clip?.name || '', length, loop: !!clip?.loop || wrap === 2, pingPong: wrap === 4, legacy: !!clip?.legacy,
-    nodes: new Map(),  // node → { pos: [k|null ×3], rot: [k|null ×4], euler: [k|null ×3], scale: [k|null ×3] }
-    active: [],        // { node, keys }
-    material: [],      // { node, type, prop, comp, keys }
-    renderer: [],      // { node, type, path, keys }
-    system: [],        // { node, path, keys }
+    name: clip?.name || '',
+    length,
+    loop: !!clip?.loop || wrap === 2,
+    pingPong: wrap === 4,
+    legacy: !!clip?.legacy,
+    nodes: new Map(), // node → { pos: [k|null ×3], rot: [k|null ×4], euler: [k|null ×3], scale: [k|null ×3] }
+    active: [], // { node, keys }
+    material: [], // { node, type, prop, comp, keys }
+    renderer: [], // { node, type, path, keys }
+    system: [], // { node, path, keys }
   };
   for (const cv of Array.isArray(clip?.curves) ? clip.curves : []) {
     if (cv.node == null || !Array.isArray(cv.keys) || !cv.keys.length) continue;
     const p = String(cv.property || '');
     if (cv.type === 'Transform') {
-      const m = /^(localPosition|localRotation|localEulerAnglesRaw|localEulerAngles|localEulerAnglesBaked|localScale)\.([xyzw])$/.exec(p);
+      const m =
+        /^(localPosition|localRotation|localEulerAnglesRaw|localEulerAngles|localEulerAnglesBaked|localScale)\.([xyzw])$/.exec(
+          p,
+        );
       if (!m) continue;
       let t = out.nodes.get(cv.node);
-      if (!t) { t = { pos: [null, null, null], rot: [null, null, null, null], euler: [null, null, null], scale: [null, null, null] }; out.nodes.set(cv.node, t); }
-      const slot = m[1] === 'localPosition' ? t.pos : m[1] === 'localRotation' ? t.rot : m[1] === 'localScale' ? t.scale : t.euler;
+      if (!t) {
+        t = {
+          pos: [null, null, null],
+          rot: [null, null, null, null],
+          euler: [null, null, null],
+          scale: [null, null, null],
+        };
+        out.nodes.set(cv.node, t);
+      }
+      const slot =
+        m[1] === 'localPosition' ? t.pos : m[1] === 'localRotation' ? t.rot : m[1] === 'localScale' ? t.scale : t.euler;
       slot[COMP[m[2]]] = cv.keys;
     } else if (cv.type === 'GameObject' && p === 'm_IsActive') {
       out.active.push({ node: cv.node, keys: cv.keys });
     } else if (RENDERERS.has(cv.type) && p.startsWith('material.')) {
       const m = /^material\.([^.]+)(?:\.([rgbaxyzw]))?$/.exec(p);
-      if (m) out.material.push({ node: cv.node, type: cv.type, prop: m[1], comp: m[2] ? COMP[m[2]] : -1, keys: cv.keys });
+      if (m)
+        out.material.push({ node: cv.node, type: cv.type, prop: m[1], comp: m[2] ? COMP[m[2]] : -1, keys: cv.keys });
     } else if (RENDERERS.has(cv.type)) {
       out.renderer.push({ node: cv.node, type: cv.type, path: p, keys: cv.keys });
     } else if (cv.type === 'ParticleSystem') {
@@ -60,18 +84,27 @@ export function compileClip(clip) {
 /** The clip time sampled for an elapsed time t. */
 export function clipTime(c, t) {
   if (!(c.length > 0)) return 0;
-  if (c.pingPong) { const x = ((t % (2 * c.length)) + 2 * c.length) % (2 * c.length); return x > c.length ? 2 * c.length - x : x; }
+  if (c.pingPong) {
+    const x = ((t % (2 * c.length)) + 2 * c.length) % (2 * c.length);
+    return x > c.length ? 2 * c.length - x : x;
+  }
   if (c.loop) return ((t % c.length) + c.length) % c.length;
   return Math.min(Math.max(0, t), c.length);
 }
 
-const _pos = [NaN, NaN, NaN], _rot = [NaN, NaN, NaN, NaN], _eul = [NaN, NaN, NaN], _scl = [NaN, NaN, NaN];
+const _pos = [NaN, NaN, NaN],
+  _rot = [NaN, NaN, NaN, NaN],
+  _eul = [NaN, NaN, NaN],
+  _scl = [NaN, NaN, NaN];
 
 const fill = (dst, keysArr, t) => {
   let any = false;
   for (let i = 0; i < keysArr.length; i++) {
     const k = keysArr[i];
-    if (k) { dst[i] = evalCurve(k, t); any = true; } else dst[i] = NaN;
+    if (k) {
+      dst[i] = evalCurve(k, t);
+      any = true;
+    } else dst[i] = NaN;
   }
   return any;
 };
@@ -80,7 +113,10 @@ const fill = (dst, keysArr, t) => {
 export function sampleClip(c, t, sink) {
   const ct = clipTime(c, t);
   for (const [node, tr] of c.nodes) {
-    const hp = fill(_pos, tr.pos, ct), hr = fill(_rot, tr.rot, ct), he = fill(_eul, tr.euler, ct), hs = fill(_scl, tr.scale, ct);
+    const hp = fill(_pos, tr.pos, ct),
+      hr = fill(_rot, tr.rot, ct),
+      he = fill(_eul, tr.euler, ct),
+      hs = fill(_scl, tr.scale, ct);
     if (hr) {
       // a quaternion track: normalise the animated components with the node's own for the rest (done by the sink)
       sink.transform(node, hp ? _pos : null, _rot, hs ? _scl : null, null);
@@ -94,11 +130,16 @@ export function sampleClip(c, t, sink) {
 
 /** Unity's Euler angles (degrees) of quaternion q (rotation = Ry · Rx · Rz) into out [x, y, z]. */
 export function quatToEuler(q, out = [0, 0, 0]) {
-  const x = q[0], y = q[1], z = q[2], w = q[3];
+  const x = q[0],
+    y = q[1],
+    z = q[2],
+    w = q[3];
   // matrix elements of the rotation (column-vector convention)
   const m12 = 2 * (y * z - w * x);
-  const m02 = 2 * (x * z + w * y), m22 = 1 - 2 * (x * x + y * y);
-  const m10 = 2 * (x * y + w * z), m11 = 1 - 2 * (x * x + z * z);
+  const m02 = 2 * (x * z + w * y),
+    m22 = 1 - 2 * (x * x + y * y);
+  const m10 = 2 * (x * y + w * z),
+    m11 = 1 - 2 * (x * x + z * z);
   const sx = Math.max(-1, Math.min(1, -m12));
   const R = 180 / Math.PI;
   out[0] = Math.asin(sx) * R;
@@ -107,7 +148,8 @@ export function quatToEuler(q, out = [0, 0, 0]) {
     out[2] = Math.atan2(m10, m11) * R;
   } else {
     // gimbal lock: put the whole turn on y
-    const m00 = 1 - 2 * (y * y + z * z), m20 = 2 * (x * z - w * y);
+    const m00 = 1 - 2 * (y * y + z * z),
+      m20 = 2 * (x * z - w * y);
     out[1] = Math.atan2(-m20, m00) * R;
     out[2] = 0;
   }

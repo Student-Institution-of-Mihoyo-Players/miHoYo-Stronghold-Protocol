@@ -19,13 +19,21 @@ export default {
     const d = defOf(chess, def);
     const t0 = talentBb(d, 0);
     const tb = traitBb(d);
-    const tGrid = copyGrid(d.talents?.[0]?.rangeGrid) ?? [[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]];
+    const tGrid = copyGrid(d.talents?.[0]?.rangeGrid) ?? [
+      [1, 0],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [-1, 0],
+    ];
     const pullForce = num(bb['attack@force'], num(bb.force, 0));
     const endScale = num(bb.atk_scale, 0);
-    const keepDef = num(tb['soil_e_002[buff].def'], 0), keepRes = num(tb['soil_e_002[buff].magic_resistance'], 0);
+    const keepDef = num(tb['soil_e_002[buff].def'], 0),
+      keepRes = num(tb['soil_e_002[buff].magic_resistance'], 0);
     // every skill: PLX-X keeps part of the guard, 地质学者 taunt −1 while it runs, DEF aura only while it does not
     const guardOn = ({ battle, unit }) => {
-      if (keepDef || keepRes) battle.addBuff(unit, { key: 'trait:mint_keep', mods: { defPct: keepDef, resFlat: keepRes } });
+      if (keepDef || keepRes)
+        battle.addBuff(unit, { key: 'trait:mint_keep', mods: { defPct: keepDef, resFlat: keepRes } });
       battle.addBuff(unit, { key: 'talent:mint_taunt', mods: { taunt: num(t0.taunt_level, -1) } });
       unit.mem.mintAura?.();
     };
@@ -57,24 +65,39 @@ export default {
             // official 力度 − 重量 push distance (小力 vs weight 1: 0.44 tiles), never past her (Battle.push inward). Her
             // attack reaches air units (阵法术师 "攻击时可对空"), but the drones of the mode are 静态刚体 (PRTS 特殊机制): hit,
             // never dragged (player report after 0.1.0, "飞机可以被薄绿的技能拉走")
-            if (battle.push(target, pullForce, { from: unit, inward: true }) > 0) fx(battle, 'pull', target, { src: unit.id });
+            if (battle.push(target, pullForce, { from: unit, inward: true }) > 0)
+              fx(battle, 'pull', target, { src: unit.id });
           },
         },
         onStart: guardOn,
         onEnd(ctx) {
           const { battle, unit, reason } = ctx;
           if (reason !== 'death' && unit.alive && endScale > 0) {
-            for (const e of enemiesOn(battle, unit, unit.rangeKeys)) battle.dealDamage(unit, e, { amount: unit.s.atk * endScale, type: 'arts', isSkill: true, tags: ['skill', 'burst'] });
+            for (const e of enemiesOn(battle, unit, unit.rangeKeys))
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * endScale,
+                type: 'arts',
+                isSkill: true,
+                tags: ['skill', 'burst'],
+              });
             fx(battle, 'aoe', unit, { radius: 2, dmgType: 'arts', skill: 'mint_2' });
           }
           guardOff(ctx);
         },
       },
-      talents: [{ install(battle, unit) {
-        unit.mem.mintAura = aura(battle, unit, {
-          key: 'talent:mint_geo', side: 'ally', tiles: () => gridKeys(tGrid, unit), active: () => !unit.skill?.active, mods: { defPct: num(t0.def) },
-        });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            unit.mem.mintAura = aura(battle, unit, {
+              key: 'talent:mint_geo',
+              side: 'ally',
+              tiles: () => gridKeys(tGrid, unit),
+              active: () => !unit.skill?.active,
+              mods: { defPct: num(t0.def) },
+            });
+          },
+        },
+      ],
     };
   },
 };

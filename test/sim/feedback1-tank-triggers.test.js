@@ -30,12 +30,12 @@ const ds = getDefaultSource();
 
 /** [normal chess id, skill id] — both records (normal + elite) of each chess. */
 const DEVIATED = [
-  ['chess_char_1_04_a', 'skchr_udflow_2'],   // 深巡 S2 行动能力剥夺
-  ['chess_char_1_20_a', 'skchr_liskam_2'],   // 雷蛇 S2 反击电弧
-  ['chess_char_5_08_a', 'skchr_horn_2'],     // 号角 S2 暴风号令
-  ['chess_char_5_08_a', 'skchr_horn_3'],     // 号角 S3 终极防线
-  ['chess_char_2_18_a', 'skcom_atk_up[3]'],  // 灰毫 S1 攻击力强化·γ型
-  ['chess_char_2_18_a', 'skchr_ashlok_2'],   // 灰毫 S2 专注轰击
+  ['chess_char_1_04_a', 'skchr_udflow_2'], // 深巡 S2 行动能力剥夺
+  ['chess_char_1_20_a', 'skchr_liskam_2'], // 雷蛇 S2 反击电弧
+  ['chess_char_5_08_a', 'skchr_horn_2'], // 号角 S2 暴风号令
+  ['chess_char_5_08_a', 'skchr_horn_3'], // 号角 S3 终极防线
+  ['chess_char_2_18_a', 'skcom_atk_up[3]'], // 灰毫 S1 攻击力强化·γ型
+  ['chess_char_2_18_a', 'skchr_ashlok_2'], // 灰毫 S2 专注轰击
 ];
 /** The deviated skill whose running range strictly contains the own one: ACTIVE_RANGE on top (0.2.0). */
 const ACTIVE = new Set(['skchr_udflow_2']);
@@ -50,7 +50,8 @@ const SKILL_RANGE_DEVIATED = [['chess_char_6_03_a', 'skchr_yu_2']];
 const KIT_DEFAULT = [['chess_char_3_12_a', 'skchr_blemsh_3']];
 const isKitDefault = (c, skillId) => KIT_DEFAULT.some(([id, s]) => id === c.baseId && s === skillId);
 const both = (normalId) => [normalId, CHESS[normalId].goldenId];
-const isDeviated = (c, skillId) => [...DEVIATED, ...SKILL_RANGE_DEVIATED].some(([id, s]) => id === c.baseId && s === skillId);
+const isDeviated = (c, skillId) =>
+  [...DEVIATED, ...SKILL_RANGE_DEVIATED].some(([id, s]) => id === c.baseId && s === skillId);
 const ENEMY = 'enemy_1422_lrsldr';
 
 /**
@@ -61,25 +62,48 @@ const ENEMY = 'enemy_1422_lrsldr';
 function firstCast(chessId, skillId, { spawnAt = 0, seconds = 40 } = {}) {
   const index = CHESS[chessId].skills.find((s) => s.skillId === skillId).index;
   const h = makeBattle({
-    stageId: 'act2autochess_m01', seed: 3, timeLimit: 120, autoFinish: false,
+    stageId: 'act2autochess_m01',
+    seed: 3,
+    timeLimit: 120,
+    autoFinish: false,
     units: [{ chessId, row: 9, col: 5, dir: 'RIGHT', skillIndex: index, carryState: { sp: 999 } }],
     enemies: [{ key: ENEMY, route: 0, time: spawnAt }],
   });
   const u = h.unit(chessId);
   assert.equal(u.skill.id, skillId, `${chessId} runs ${skillId}`);
-  const out = { rule: u.skill.rule, cast: null, reason: null, enemyInRange: false, enemyInSkillRange: false, blocking: false, hurt: null };
-  h.b.on('damaged', (ctx) => { if (ctx.target === u && out.hurt == null) out.hurt = h.b.time; }, { priority: 1000 });
-  h.b.on('skillStart', (ctx) => {
-    if (ctx.unit !== u || out.cast != null) return;
-    out.cast = h.b.time;
-    out.reason = ctx.reason;
-    const keys = new Set(u.baseRangeKeys || u.rangeKeys);
-    // by the 0.1 collider, the engine's range test since 0.3.0
-    out.enemyInRange = h.b.enemies.some((e) => e.alive && e.deployed && bodyInRange(e, keys));
-    const sk = u.skill.triggerGrid ? new Set(absoluteRangeKeys(u.skill.triggerGrid, u.tileR, u.tileC, u.dir, 0)) : null;
-    out.enemyInSkillRange = !!sk && h.b.enemies.some((e) => e.alive && e.deployed && bodyInRange(e, sk));
-    out.blocking = u.blocking.length > 0;
-  }, { priority: 1000 });
+  const out = {
+    rule: u.skill.rule,
+    cast: null,
+    reason: null,
+    enemyInRange: false,
+    enemyInSkillRange: false,
+    blocking: false,
+    hurt: null,
+  };
+  h.b.on(
+    'damaged',
+    (ctx) => {
+      if (ctx.target === u && out.hurt == null) out.hurt = h.b.time;
+    },
+    { priority: 1000 },
+  );
+  h.b.on(
+    'skillStart',
+    (ctx) => {
+      if (ctx.unit !== u || out.cast != null) return;
+      out.cast = h.b.time;
+      out.reason = ctx.reason;
+      const keys = new Set(u.baseRangeKeys || u.rangeKeys);
+      // by the 0.1 collider, the engine's range test since 0.3.0
+      out.enemyInRange = h.b.enemies.some((e) => e.alive && e.deployed && bodyInRange(e, keys));
+      const sk = u.skill.triggerGrid
+        ? new Set(absoluteRangeKeys(u.skill.triggerGrid, u.tileR, u.tileC, u.dir, 0))
+        : null;
+      out.enemyInSkillRange = !!sk && h.b.enemies.some((e) => e.alive && e.deployed && bodyInRange(e, sk));
+      out.blocking = u.blocking.length > 0;
+    },
+    { priority: 1000 },
+  );
   h.runUntil(() => out.cast != null && out.hurt != null, seconds);
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
@@ -93,10 +117,16 @@ test('data: the six deviated 重装 skills are DEFAULT (深巡 S2: ACTIVE_RANGE 
       const s = CHESS[id].skills.find((x) => x.skillId === skillId);
       assert.ok(s, `${id} ${skillId}`);
       assert.equal(CHESS[id].profession, 'TANK');
-      const want = ACTIVE.has(skillId) ? { rule: 'ACTIVE_RANGE', rawRule: 'TAKE_DAMAGE', customRangeGrid: s.rangeGrid } : { rule: 'DEFAULT', rawRule: 'TAKE_DAMAGE', customRangeGrid: null };
+      const want = ACTIVE.has(skillId)
+        ? { rule: 'ACTIVE_RANGE', rawRule: 'TAKE_DAMAGE', customRangeGrid: s.rangeGrid }
+        : { rule: 'DEFAULT', rawRule: 'TAKE_DAMAGE', customRangeGrid: null };
       assert.deepEqual(s.trigger, want, `${id} ${skillId}`);
       // the sim's loadout def carries the data rule
-      assert.equal(ds.getChess(id, { skillIndex: s.index }).skill.trigger.rule, want.rule, `${id} ${skillId} loadout def`);
+      assert.equal(
+        ds.getChess(id, { skillIndex: s.index }).skill.trigger.rule,
+        want.rule,
+        `${id} ${skillId} loadout def`,
+      );
       n++;
     }
   }
@@ -106,7 +136,11 @@ test('data: the six deviated 重装 skills are DEFAULT (深巡 S2: ACTIVE_RANGE 
       const s = CHESS[id].skills.find((x) => x.skillId === skillId);
       assert.equal(CHESS[id].profession, 'TANK');
       assert.ok(s.rangeGrid?.length, `${id} ${skillId}: a 技能范围 of its own`);
-      assert.deepEqual(s.trigger, { rule: 'SKILL_RANGE', rawRule: 'TAKE_DAMAGE', customRangeGrid: s.rangeGrid }, `${id} ${skillId}`);
+      assert.deepEqual(
+        s.trigger,
+        { rule: 'SKILL_RANGE', rawRule: 'TAKE_DAMAGE', customRangeGrid: s.rangeGrid },
+        `${id} ${skillId}`,
+      );
       const def = ds.getChess(id, { skillIndex: s.index });
       assert.equal(def.skill.trigger.rule, 'SKILL_RANGE', `${id} ${skillId} loadout def`);
       assert.deepEqual(def.skill.trigger.grid, s.rangeGrid, `${id} ${skillId}: the trigger grid is its x-1`);
@@ -118,16 +152,29 @@ test('data: the six deviated 重装 skills are DEFAULT (深巡 S2: ACTIVE_RANGE 
     for (const s of c.skills || []) {
       if (isDeviated(c, s.skillId)) continue;
       if (s.trigger.rawRule === 'TAKE_DAMAGE') assert.equal(s.trigger.rule, 'TAKE_DAMAGE', `${c.chessId} ${s.skillId}`);
-      if (c.profession === 'TANK' && s.skillType === 'MANUAL' && s.trigger.rawRule !== 'CUSTOM_RANGE_SEARCH_ENEMY') assert.equal(s.trigger.rule, 'TAKE_DAMAGE', `${c.chessId} ${s.skillId}`);
+      if (c.profession === 'TANK' && s.skillType === 'MANUAL' && s.trigger.rawRule !== 'CUSTOM_RANGE_SEARCH_ENEMY')
+        assert.equal(s.trigger.rule, 'TAKE_DAMAGE', `${c.chessId} ${s.skillId}`);
     }
   }
-  for (const id of both('chess_char_1_04_a')) assert.equal(CHESS[id].skills.find((s) => s.skillId === 'skchr_udflow_1').trigger.rule, 'TAKE_DAMAGE', `${id} 深巡 S1`);
-  const others = Object.values(CHESS).filter((c) => c.baseId !== 'chess_char_2_18_a' && c.skills?.some((s) => s.skillId === 'skcom_atk_up[3]'));
+  for (const id of both('chess_char_1_04_a'))
+    assert.equal(
+      CHESS[id].skills.find((s) => s.skillId === 'skchr_udflow_1').trigger.rule,
+      'TAKE_DAMAGE',
+      `${id} 深巡 S1`,
+    );
+  const others = Object.values(CHESS).filter(
+    (c) => c.baseId !== 'chess_char_2_18_a' && c.skills?.some((s) => s.skillId === 'skcom_atk_up[3]'),
+  );
   assert.ok(others.length >= 10, 'skcom_atk_up[3] is shared');
-  for (const c of others) assert.deepEqual(c.skills.find((s) => s.skillId === 'skcom_atk_up[3]').trigger, { rule: 'DEFAULT', rawRule: 'DEFAULT', customRangeGrid: null }, c.chessId);
+  for (const c of others)
+    assert.deepEqual(
+      c.skills.find((s) => s.skillId === 'skcom_atk_up[3]').trigger,
+      { rule: 'DEFAULT', rawRule: 'DEFAULT', customRangeGrid: null },
+      c.chessId,
+    );
 });
 
-test('PR #12\'s kit line agrees with the data: 雷蛇 S2\'s spec says DEFAULT, the other deviated skills (深巡 S2 since 0.2.0) read the data', async () => {
+test("PR #12's kit line agrees with the data: 雷蛇 S2's spec says DEFAULT, the other deviated skills (深巡 S2 since 0.2.0) read the data", async () => {
   const { KITS } = await import('../../server/sim/content/index.js');
   for (const [normalId, skillId] of [...DEVIATED, ...SKILL_RANGE_DEVIATED]) {
     for (const id of both(normalId)) {
@@ -137,9 +184,17 @@ test('PR #12\'s kit line agrees with the data: 雷蛇 S2\'s spec says DEFAULT, t
       const kit = KITS[rec.baseId]?.(def.skill.bb, def.raw, def);
       const spec = s.isDefault ? kit?.skill : kit?.skills?.[skillId];
       const specRule = typeof spec?.trigger === 'string' ? spec.trigger : spec?.trigger?.rule;
-      assert.ok(specRule == null || specRule === s.trigger.rule, `${id} ${skillId}: kit ${specRule} vs data ${s.trigger.rule}`);
+      assert.ok(
+        specRule == null || specRule === s.trigger.rule,
+        `${id} ${skillId}: kit ${specRule} vs data ${s.trigger.rule}`,
+      );
       if (skillId === 'skchr_liskam_2') assert.equal(specRule, 'DEFAULT', `${id} ${skillId}: PR #12's trigger line`);
-      if (skillId === 'skchr_udflow_2') assert.equal(specRule, undefined, `${id} ${skillId}: reads the data's ACTIVE_RANGE (PR #12's line would keep the 2-2)`);
+      if (skillId === 'skchr_udflow_2')
+        assert.equal(
+          specRule,
+          undefined,
+          `${id} ${skillId}: reads the data's ACTIVE_RANGE (PR #12's line would keep the 2-2)`,
+        );
     }
   }
 });
@@ -154,7 +209,11 @@ test('real battle: each deviated skill casts with an enemy in range before anyth
       assert.ok(r.cast != null, `never cast — ${where}`);
       assert.ok(r.cast >= 3, `no cast before an enemy is on the field — ${where}`);
       assert.equal(r.reason, rule, where);
-      if (ACTIVE.has(skillId)) assert.ok(r.enemyInSkillRange && !r.enemyInRange, `an enemy on the 3-2, not yet on the 2-2, at the cast — ${where}`);
+      if (ACTIVE.has(skillId))
+        assert.ok(
+          r.enemyInSkillRange && !r.enemyInRange,
+          `an enemy on the 3-2, not yet on the 2-2, at the cast — ${where}`,
+        );
       else assert.ok(r.enemyInRange, `an enemy on its initial range at the cast — ${where}`);
       assert.ok(r.hurt == null || r.hurt > r.cast, `cast before the first hit — ${where}`);
     }
@@ -177,7 +236,7 @@ test('real battle: 余 S2 casts once the walker steps onto its x-1, before anyth
   }
 });
 
-test('real battle: 深巡 S1 and every other MANUAL 重装 skill still wait for a hit (TAKE_DAMAGE); 瑕光 S3 is the kit\'s DEFAULT', () => {
+test("real battle: 深巡 S1 and every other MANUAL 重装 skill still wait for a hit (TAKE_DAMAGE); 瑕光 S3 is the kit's DEFAULT", () => {
   let n = 0;
   for (const c of Object.values(CHESS)) {
     if (c.profession !== 'TANK' || c.isDiy) continue;

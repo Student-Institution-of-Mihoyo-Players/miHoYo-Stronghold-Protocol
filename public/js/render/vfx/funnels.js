@@ -58,7 +58,9 @@ const FUNNEL_SHOT = /MultiFunnelNormalAttack/;
 
 /** The keys of a SequenceEffectBehaviour group list ([{ effectsWhenHit: [...] }, …]) — empty groups dropped. */
 function groupsOf(list) {
-  return (Array.isArray(list) ? list : []).map((g) => (Array.isArray(g?.effectsWhenHit) ? g.effectsWhenHit.map(lc).filter(Boolean) : [])).filter((g) => g.length);
+  return (Array.isArray(list) ? list : [])
+    .map((g) => (Array.isArray(g?.effectsWhenHit) ? g.effectsWhenHit.map(lc).filter(Boolean) : []))
+    .filter((g) => g.length);
 }
 
 /**
@@ -78,7 +80,10 @@ export function projectileHits(proj) {
     if (b?.class === 'SequenceEffectBehaviour') {
       const g = groupsOf(f._effectGroups);
       if (g.length) seq = g;
-      if (f._enableOverloadEffect) { const o = groupsOf(f._overloadGroups); if (o.length) out.overload = o; }
+      if (f._enableOverloadEffect) {
+        const o = groupsOf(f._overloadGroups);
+        if (o.length) out.overload = o;
+      }
     } else if (b?.class === 'AttachToTarget') {
       out.attach = true;
       if (f._delayAfterReached) out.delay = Math.max(0, Math.min(3, Number(f._delayTime) || 0));
@@ -96,11 +101,19 @@ function funnelOf(ab, i, projs) {
   const proj = pk && isObj(projs[pk]) ? projs[pk] : null;
   const h = projectileHits(proj);
   return {
-    i, node: typeof ab.node === 'string' ? ab.node : null, mount: mountPointType(ab.mount), projectileKey: proj ? pk : null,
-    idle: first(em?.idleEffect), back: em?.useIdleBackEffect ? first(em?.idleBackEffect) : null,
+    i,
+    node: typeof ab.node === 'string' ? ab.node : null,
+    mount: mountPointType(ab.mount),
+    projectileKey: proj ? pk : null,
+    idle: first(em?.idleEffect),
+    back: em?.useIdleBackEffect ? first(em?.idleBackEffect) : null,
     overload: em?.useOverloadEffect ? first(em?.overloadIdleEffect) : null,
-    appear: first(em?.appearEffect), disappear: first(em?.disappearEffect),
-    hits: h.groups, overloadHits: h.overload, delay: h.delay, attach: h.attach,
+    appear: first(em?.appearEffect),
+    disappear: first(em?.disappearEffect),
+    hits: h.groups,
+    overloadHits: h.overload,
+    delay: h.delay,
+    attach: h.attach,
   };
 }
 
@@ -109,7 +122,8 @@ function castRows(ab) {
   const out = [];
   for (const u of Array.isArray(ab?.uses) ? ab.uses : []) {
     if (!isObj(u) || u.list !== 'cast') continue;
-    for (const k of Array.isArray(u.keys) ? u.keys : []) if (lc(k)) out.push({ key: lc(k), phase: castPhase(u), loop: u.oneshot === false });
+    for (const k of Array.isArray(u.keys) ? u.keys : [])
+      if (lc(k)) out.push({ key: lc(k), phase: castPhase(u), loop: u.oneshot === false });
   }
   return out;
 }
@@ -121,8 +135,13 @@ function movementOf(proj) {
     const f = isObj(b?.fields) ? b.fields : {};
     if (b?.class === 'AdvancedMovement') {
       const dyn = !!f._useDynamicSpeed;
-      const m = { v0: Number(f._speed) || 0, acc: dyn ? Number(f._deltaSpeedPerSec) || 0 : 0, max: dyn ? Number(f._finalSpeed) || 0 : Number(f._speed) || 0 };
-      if (f._awayFromSourceAsDirection) mv.spread = m; else mv.chase = m;
+      const m = {
+        v0: Number(f._speed) || 0,
+        acc: dyn ? Number(f._deltaSpeedPerSec) || 0 : 0,
+        max: dyn ? Number(f._finalSpeed) || 0 : Number(f._speed) || 0,
+      };
+      if (f._awayFromSourceAsDirection) mv.spread = m;
+      else mv.chase = m;
     } else if (b?.class === 'HoveringInPlaceMovement') {
       mv.hover = { r: Number(f._radius) || 0, v: Number(f._speed) || 0 };
     } else if (/MovementSwitchController/.test(b?.class || '')) {
@@ -161,8 +180,13 @@ function dispersedOf(ab, projs) {
     for (const k of Array.isArray(u.keys) ? u.keys : []) if (lc(k)) start.push({ key: lc(k), s });
   }
   return {
-    name: ab.name ?? null, node: ab.node ?? null, modes: Array.isArray(ab.modes) ? ab.modes : [], units, start,
-    marks: { trace: mv.trace, latched }, move: { spread: mv.spread, chase: mv.chase, hover: mv.hover, offset: mv.offset },
+    name: ab.name ?? null,
+    node: ab.node ?? null,
+    modes: Array.isArray(ab.modes) ? ab.modes : [],
+    units,
+    start,
+    marks: { trace: mv.trace, latched },
+    move: { spread: mv.spread, chase: mv.chase, hover: mv.hover, offset: mv.offset },
   };
 }
 
@@ -180,9 +204,17 @@ export function funnelPlan(idx, unitKey) {
   for (const m of Array.isArray(unit.modes) ? unit.modes : []) {
     const a = m?.attack;
     if (!isObj(a) || !FUNNEL_CLASS.test(a.class || '')) continue;
-    const funnels = (Array.isArray(a.abilities) ? a.abilities : []).map((ab, i) => funnelOf(ab, i, projs)).filter(Boolean);
+    const funnels = (Array.isArray(a.abilities) ? a.abilities : [])
+      .map((ab, i) => funnelOf(ab, i, projs))
+      .filter(Boolean);
     if (!funnels.length) continue;
-    modes[m.name] = { name: m.name, cls: a.class, body: lc(a.projectileKey), funnels, idle: funnels.some((f) => !!f.idle) };
+    modes[m.name] = {
+      name: m.name,
+      cls: a.class,
+      body: lc(a.projectileKey),
+      funnels,
+      idle: funnels.some((f) => !!f.idle),
+    };
   }
   const general = [];
   let dispersed = null;
@@ -190,11 +222,17 @@ export function funnelPlan(idx, unitKey) {
   for (const ab of abilities) {
     if (!isObj(ab) || !FUNNEL_CLASS.test(ab.class || '')) continue;
     if (FUNNEL_SHOT.test(ab.class)) {
-      const sub = (Array.isArray(ab.abilities) ? ab.abilities : []).find((x) => FUNNEL_SHOT.test(x?.class || '')) || null;
+      const sub =
+        (Array.isArray(ab.abilities) ? ab.abilities : []).find((x) => FUNNEL_SHOT.test(x?.class || '')) || null;
       const pk = lc(sub?.projectileKey) || (Array.isArray(ab.projectiles) ? lc(ab.projectiles[0]) : null);
       general.push({
-        name: ab.name ?? null, node: ab.node ?? null, modes: Array.isArray(ab.modes) && ab.modes.length ? ab.modes : ['Default'],
-        mount: mountPointType(sub?.mount), projectileKey: pk && isObj(projs[pk]) ? pk : null, cast: castRows(ab), idle: [],
+        name: ab.name ?? null,
+        node: ab.node ?? null,
+        modes: Array.isArray(ab.modes) && ab.modes.length ? ab.modes : ['Default'],
+        mount: mountPointType(sub?.mount),
+        projectileKey: pk && isObj(projs[pk]) ? pk : null,
+        cast: castRows(ab),
+        idle: [],
       });
     } else if (!dispersed) dispersed = dispersedOf(ab, projs);
   }
@@ -231,8 +269,13 @@ export function funnelPlan(idx, unitKey) {
 /** Every effect key a plan can play (its units' loops and transitions, hit groups, shots, casts; preloading). */
 export function planKeys(plan, projs = {}) {
   const out = new Set();
-  const add = (k) => { if (lc(k)) out.add(lc(k)); };
-  const proj = (pk) => { const p = pk && projs[pk]; if (p) for (const k of p.effects || []) add(k); };
+  const add = (k) => {
+    if (lc(k)) out.add(lc(k));
+  };
+  const proj = (pk) => {
+    const p = pk && projs[pk];
+    if (p) for (const k of p.effects || []) add(k);
+  };
   if (!plan) return [];
   for (const m of Object.values(plan.modes)) {
     for (const f of m.funnels) {
@@ -250,9 +293,15 @@ export function planKeys(plan, projs = {}) {
   for (const s of Object.values(plan.skills)) proj(s.projectileKey);
   const d = plan.dispersed;
   if (d) {
-    for (const u of d.units) { add(u.main); for (const g of u.hits) for (const k of g) add(k); proj(u.flight); proj(u.attach); }
+    for (const u of d.units) {
+      add(u.main);
+      for (const g of u.hits) for (const k of g) add(k);
+      proj(u.flight);
+      proj(u.attach);
+    }
     for (const e of d.start) add(e.key);
-    add(d.marks.trace); add(d.marks.latched);
+    add(d.marks.trace);
+    add(d.marks.latched);
   }
   return [...out];
 }

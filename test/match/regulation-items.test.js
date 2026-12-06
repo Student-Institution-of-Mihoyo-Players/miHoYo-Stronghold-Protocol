@@ -29,10 +29,22 @@ function setup(t, round = 9) {
   setGameData(data);
   const registry = registerBuiltins(new MetaRegistry(), data);
   const h = makeMatch({
-    data, mode: 'solo', difficulty: 'NORMAL', modeId: 'mode_single_12', seed: 3, seats: BOT, registry,
-  }).start().toPrep();
-  t.after(() => { assert.equal(h.m.errorCount, 0); h.m.dispose(); });
-  const m = h.m, ps = m.order[0];
+    data,
+    mode: 'solo',
+    difficulty: 'NORMAL',
+    modeId: 'mode_single_12',
+    seed: 3,
+    seats: BOT,
+    registry,
+  })
+    .start()
+    .toPrep();
+  t.after(() => {
+    assert.equal(h.m.errorCount, 0);
+    h.m.dispose();
+  });
+  const m = h.m,
+    ps = m.order[0];
   for (const p of ps.allChess()) ps.returnCopies(p);
   ps.board.clear();
   ps.hand.fill(null);
@@ -54,7 +66,11 @@ function setup(t, round = 9) {
 
 const deploy = (m, ps, id) => give(m, ps, id, 'board', legalTileFor(m, ps, id));
 const held = (ps, id) => [...ps.hand, ...ps.temp].some((p) => p && p.id === id);
-const drainBuy = (m, ps) => { for (const _ of buyLoopSteps(m, ps, { maxRefreshes: 0 })) { /* one shop pass */ } };
+const drainBuy = (m, ps) => {
+  for (const _ of buyLoopSteps(m, ps, { maxRefreshes: 0 })) {
+    /* one shop pass */
+  }
+};
 
 test('规程: a hammer in the equipment row is equipped on the deployed dealer', (t) => {
   const { m, ps } = setup(t);
@@ -62,7 +78,10 @@ test('规程: a hammer in the equipment row is equipped on the deployed dealer',
   const hammer = giveItem(m, ps, HAMMER, 'temp');
   assert.equal(ps.temp[0], hammer);
   equipItems(m, ps);
-  assert.ok((dealer.items || []).some((it) => it.uid === hammer.uid), 'worn by the dealer');
+  assert.ok(
+    (dealer.items || []).some((it) => it.uid === hammer.uid),
+    'worn by the dealer',
+  );
   assert.ok(!ps.temp.includes(hammer) && !ps.hand.includes(hammer));
 });
 
@@ -124,7 +143,11 @@ test('规程: 简易通讯机 prefers the operator whose first bond is the focus
   const comms = giveItem(m, ps, COMMS, 'temp');
   const target = itemTarget(m, ps, comms);
   const who = (p) => `${p.uid}:${m.gd.chess(p.id).name}:${(m.gd.chess(p.id).bonds || [])[0]}`;
-  assert.equal(m.gd.chess(target.id).bonds[0], 'sargonShip', `focus ${ps._botFocusId} picked ${who(target)} not a 萨尔贡-first operator (艾丝黛尔 ${who(focus)}, 卡涅利安 ${who(other)})`);
+  assert.equal(
+    m.gd.chess(target.id).bonds[0],
+    'sargonShip',
+    `focus ${ps._botFocusId} picked ${who(target)} not a 萨尔贡-first operator (艾丝黛尔 ${who(focus)}, 卡涅利安 ${who(other)})`,
+  );
 });
 
 test('规程: 卫戍推荐信 waits for a free slot instead of replacing a worn item', (t) => {
@@ -136,6 +159,8 @@ test('规程: 卫戍推荐信 waits for a free slot instead of replacing a worn 
   assert.equal(itemTarget(m, ps, letter), null);
   equipItems(m, ps);
   assert.equal(ps.temp.includes(letter), true, 'still in the equipment row');
-  assert.equal((dealer.items || []).some((it) => it.id === LETTER), false);
+  assert.equal(
+    (dealer.items || []).some((it) => it.id === LETTER),
+    false,
+  );
 });
-

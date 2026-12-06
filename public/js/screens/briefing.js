@@ -17,7 +17,15 @@ import { useState } from '../../vendor/hooks.module.js';
 import { html, Button, Icon } from '../ui/components.js';
 import { useGameData } from '../ui/gameComponents.js';
 import { StepHeader, ExitModal } from '../ui/matchChrome.js';
-import { MatchBondGroups, MatchBondRow, MatchLegend, BannedOperators, matchInfoModel, MatchBondDialog, regulationCoreAbsent } from '../ui/matchInfo.js';
+import {
+  MatchBondGroups,
+  MatchBondRow,
+  MatchLegend,
+  BannedOperators,
+  matchInfoModel,
+  MatchBondDialog,
+  regulationCoreAbsent,
+} from '../ui/matchInfo.js';
 import { MatchEnemies } from '../ui/matchEnemies.js';
 import { RegulationBriefing, regulationBriefingLayout } from '../ui/regulationBriefing.js';
 import { LoadoutButton } from './loadout.js';
@@ -50,7 +58,13 @@ export function BriefingScreen() {
   const readyN = players.filter((p) => p.ready).length;
   const mode = gd.config?.modes?.[pub.modeId];
   // (+ the own 自选 pieces this match leaves out of the shop: m.private.diyBanned)
-  const info = matchInfoModel(pub, { bonds: gd.list('bonds'), chess: gd.chess, mode, priv, diyData: { chess: data.get('chess'), backups: data.get('backups') } });
+  const info = matchInfoModel(pub, {
+    bonds: gd.list('bonds'),
+    chess: gd.chess,
+    mode,
+    priv,
+    diyData: { chess: data.get('chess'), backups: data.get('backups') },
+  });
 
   const ready = async () => {
     if (busy || me?.ready) return;
@@ -62,8 +76,11 @@ export function BriefingScreen() {
   const pickGroup = async (idx) => {
     if (busy || !me || pub.rerollVote) return;
     setBusy(true);
-    try { await actions.bondGroup(idx, pub.setupRevision ?? 0); }
-    finally { setBusy(false); }
+    try {
+      await actions.bondGroup(idx, pub.setupRevision ?? 0);
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (regulationBriefingLayout(gd.config)) {

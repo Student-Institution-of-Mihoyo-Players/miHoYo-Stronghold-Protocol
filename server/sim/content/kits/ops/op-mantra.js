@@ -71,11 +71,17 @@ const palsyImmune = (e) => !!e?.def?.immune?.has?.('palsy');
 /** 麻痹 stacks of an enemy — a 麻痹免疫 one keeps the ineffective stacks 真言 gave it in `mem.mantraPalsy`. */
 const palsyOf = (e) => (palsyImmune(e) ? (e.mem.mantraPalsy ?? 0) : (e.findBuff('palsy')?.stacks ?? 0));
 function setPalsy(battle, e, n) {
-  if (palsyImmune(e)) { e.mem.mantraPalsy = n; return; }
+  if (palsyImmune(e)) {
+    e.mem.mantraPalsy = n;
+    return;
+  }
   const b = e.findBuff('palsy');
   if (!b) return;
   if (n <= 0) battle.removeBuff(e, b);
-  else { b.stacks = n; e.markDirty(); }
+  else {
+    b.stacks = n;
+    e.markDirty();
+  }
 }
 // 【麻痹付与】 takes the enemy's tile (PRTS 备注: 格子判定), unlike the reveal and the overflow (碰撞判定: bodyInRange)
 const tileIn = (e, set) => set.has(Math.round(e.y) * COLS + Math.round(e.x));
@@ -85,17 +91,28 @@ function riders(battle, unit, t, dealt, share, elemScale) {
   if (!t || t.side !== 'enemy') return;
   if (share > 0 && dealt > 0) elementDmg(battle, unit, t, 'neural', dealt * share, ['skill', 'mantra']);
   if (elemScale > 0 && hasHp(t) && t.findBuff('neuralBurst')) {
-    battle.dealDamage(unit, t, { amount: unit.s.atk * elemScale, type: 'elemental', element: 'neural', canDodge: false, isSkill: true, tags: ['skill', 'mantra'] });
+    battle.dealDamage(unit, t, {
+      amount: unit.s.atk * elemScale,
+      type: 'elemental',
+      element: 'neural',
+      canDodge: false,
+      isSkill: true,
+      tags: ['skill', 'mantra'],
+    });
   }
 }
 
 /** The nearest enemy within `r` of (x, y) that `unit` can select, none of `skip`. */
 function nearestFoe(battle, unit, x, y, r, skip) {
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   for (const e of battle.enemiesInRadius(x, y, r)) {
     if (skip.has(e) || !canTargetEnemy(unit, e, ANY)) continue;
     const d = hypot(e.x - x, e.y - y);
-    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) { bd = d; best = e; }
+    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) {
+      bd = d;
+      best = e;
+    }
   }
   return best;
 }
@@ -103,8 +120,10 @@ function nearestFoe(battle, unit, x, y, r, skip) {
 export default {
   char_4204_mantra: (bb, chess) => {
     const t0 = talentBb(chess, 0);
-    const tb = traitBb(chess);   // PRI-X: damage_scale
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const tb = traitBb(chess); // PRI-X: damage_scale
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
     const s3On = (unit) => !!(unit.skill && unit.skill.active && unit.skill.id === S3 && unit.mem.mantraS3);
 
@@ -115,10 +134,22 @@ export default {
       if (!next) return;
       hit.add(next);
       battle.addProjectile({
-        from: { x: from.x, y: from.y }, target: next, speed: JUMP_SPEED, visual: 'bolt', source: unit, hitDead: true,
+        from: { x: from.x, y: from.y },
+        target: next,
+        speed: JUMP_SPEED,
+        visual: 'bolt',
+        source: unit,
+        hitDead: true,
         onHit: ({ target, x, y }) => {
           if (target && target.alive) {
-            const d = battle.dealDamage(unit, target, { amount: unit.s.atk * num(b2['attack@chain.atk_scale'], 1), type: 'arts', isAttack: true, isSkill: true, tags: ['chain'], attackId });
+            const d = battle.dealDamage(unit, target, {
+              amount: unit.s.atk * num(b2['attack@chain.atk_scale'], 1),
+              type: 'arts',
+              isAttack: true,
+              isSkill: true,
+              tags: ['chain'],
+              attackId,
+            });
             riders(battle, unit, target, d, num(b2['attack@ep_damage_ratio']), num(b2['attack@element_atk_scale']));
           }
           chain(battle, unit, target && target.alive ? target : { x, y }, hit, left - 1, attackId);
@@ -131,9 +162,20 @@ export default {
       const amount = unit.s.atk * num(b3.atk_scale);
       if (!(amount > 0)) return;
       const hit = new Set([holder]);
-      const elem = (t) => battle.dealDamage(unit, t, { amount, type: 'elemental', element: 'neural', canDodge: false, isSkill: true, tags: ['skill', 'mantraOverflow'] });
+      const elem = (t) =>
+        battle.dealDamage(unit, t, {
+          amount,
+          type: 'elemental',
+          element: 'neural',
+          canDodge: false,
+          isSkill: true,
+          tags: ['skill', 'mantraOverflow'],
+        });
       let left = Math.max(1, Math.floor(num(b3.max_target, 2)));
-      if (holder.alive && hasHp(holder)) { elem(holder); left--; }
+      if (holder.alive && hasHp(holder)) {
+        elem(holder);
+        left--;
+      }
       battle.fx('mantraArc', { x: holder.x, y: holder.y, id: unit.id, target: holder.id });
       const jump = (from, jumps) => {
         if (jumps <= 0 || left <= 0) return;
@@ -142,8 +184,15 @@ export default {
         hit.add(next);
         left--;
         battle.addProjectile({
-          from: { x: from.x, y: from.y }, target: next, speed: JUMP_SPEED, visual: 'bolt', source: unit,
-          onHit: ({ target }) => { if (target && target.alive) elem(target); if (target) jump(target, jumps - 1); },
+          from: { x: from.x, y: from.y },
+          target: next,
+          speed: JUMP_SPEED,
+          visual: 'bolt',
+          source: unit,
+          onHit: ({ target }) => {
+            if (target && target.alive) elem(target);
+            if (target) jump(target, jumps - 1);
+          },
         });
       };
       jump(holder, Math.max(0, Math.floor(num(b3.chain_times, 1))));
@@ -161,13 +210,19 @@ export default {
     function flush(battle, unit, e, rec) {
       let guard = 0;
       const limit = burstLimit(PALSY_MAX);
-      while (rec.over > 0 && guard++ < limit) { rec.over--; bounce(battle, unit, e); } // loop-cap: burstLimit palsy
+      while (rec.over > 0 && guard++ < limit) {
+        rec.over--;
+        bounce(battle, unit, e);
+      } // loop-cap: burstLimit palsy
       if (rec.over > 0) rec.over = 0;
     }
     /** 真言's own 麻痹 (S3 grants, 全局洞悉): a 麻痹免疫 enemy keeps them (ineffective) for the overflow count. */
     function givePalsy(battle, unit, e, n) {
       if (!e.alive || !(n > 0)) return;
-      if (!palsyImmune(e)) { battle.applyStatus(e, 'palsy', { value: n, source: unit }); return; }
+      if (!palsyImmune(e)) {
+        battle.applyStatus(e, 'palsy', { value: n, source: unit });
+        return;
+      }
       const owner = battle.allyUnits.find((a) => s3On(a) && a.mem.mantraS3.map.has(e));
       const cap = owner ? S3_CAP : PALSY_MAX;
       const cur = palsyOf(e);
@@ -193,7 +248,9 @@ export default {
           kind: num(skillRec(chess, S1)?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           attack: {
             atkScale: num(b1.atk_scale, 1),
-            onHit({ battle, unit, target, dealt }) { riders(battle, unit, target, dealt, num(b1.ep_damage_ratio), num(b1.element_atk_scale)); },
+            onHit({ battle, unit, target, dealt }) {
+              riders(battle, unit, target, dealt, num(b1.ep_damage_ratio), num(b1.element_atk_scale));
+            },
           },
         },
         [S2]: {
@@ -203,7 +260,14 @@ export default {
             atkScale: num(b2['attack@atk_scale'], 1),
             onEachHit({ battle, unit, target, dealt, kind, attackId }) {
               if (kind !== 'main' || !target) return;
-              riders(battle, unit, target, dealt, num(b2['attack@ep_damage_ratio']), num(b2['attack@element_atk_scale']));
+              riders(
+                battle,
+                unit,
+                target,
+                dealt,
+                num(b2['attack@ep_damage_ratio']),
+                num(b2['attack@element_atk_scale']),
+              );
               chain(battle, unit, target, new Set([target]), Math.max(0, Math.floor(num(b2.chain_times))), attackId);
             },
           },
@@ -215,7 +279,9 @@ export default {
           onStart({ battle, unit, skill }) {
             const n = skill.activations;
             unit.mem.mantraS3 = { grants: Math.max(0, Math.floor(num(b3.max_trigger_cnt))), map: new Map() };
-            battle.after(GRANT_DELAY, () => { if (skill.activations === n) grant(battle, unit); });
+            battle.after(GRANT_DELAY, () => {
+              if (skill.activations === n) grant(battle, unit);
+            });
           },
           onTick({ battle, unit, dt }) {
             const st = unit.mem.mantraS3;
@@ -232,14 +298,21 @@ export default {
                 rec = { over: 0, next: Infinity };
                 st.map.set(e, rec);
                 const cur = palsyOf(e);
-                if (cur > S3_CAP) { setPalsy(battle, e, S3_CAP); overflow(battle, unit, st, e, rec, cur - S3_CAP); }
+                if (cur > S3_CAP) {
+                  setPalsy(battle, e, S3_CAP);
+                  overflow(battle, unit, st, e, rec, cur - S3_CAP);
+                }
               } else if (rec.over > 0 && battle.time >= rec.next - 1e-9) {
                 rec.over--;
                 rec.next = battle.time + num(b3.interval_projectile_trigger, 1.5);
                 bounce(battle, unit, e);
               }
             }
-            for (const [e, rec] of [...st.map]) if (!seen.has(e)) { st.map.delete(e); flush(battle, unit, e, rec); }
+            for (const [e, rec] of [...st.map])
+              if (!seen.has(e)) {
+                st.map.delete(e);
+                flush(battle, unit, e, rec);
+              }
           },
           onEnd({ battle, unit }) {
             const st = unit.mem.mantraS3;
@@ -249,73 +322,120 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 噤声限域: her mark on every enemy she can select (0.5 s); a 麻痹 interrupt hits it
-          const scale = num(t0.atk_scale), prob = num(t0.prob);
-          if (!(scale > 0) && !(prob > 0)) return;
-          battle.every(MARK_IV, () => {
-            if (!up(unit)) return;
-            const all = s3On(unit);   // 三技能期间: 隐匿 / 沉睡 do not hide an enemy from the check
-            for (const e of battle.enemies) {
-              if (!e.alive || e.hidden || !e.deployed || e.s.flags.untargetable) continue;
-              if (!all && (e.s.flags.sleep || (e.s.flags.stealth && enemyStealthed(e)))) continue;
-              battle.addBuff(e, { key: MARK + unit.id, duration: MARK_IV + 0.1, source: unit, data: { scale, prob } });
-            }
-          }, { owner: unit, immediate: true });
-          once(battle, 'mantra:palsyTrigger', () => battle.on('palsyTrigger', (ctx) => {
-            const e = ctx.enemy;
-            let p = 0;
-            for (const m of e.buffs.slice()) {
-              if (typeof m.key !== 'string' || !m.key.startsWith(MARK) || !m.data) continue;
-              const src = m.source;
-              if (!up(src)) continue;
-              if (m.data.scale > 0 && hasHp(e)) {
-                battle.dealDamage(src, e, { amount: src.s.atk * m.data.scale, type: 'elemental', element: 'neural', canDodge: false, tags: ['talent', 'dot', 'mantraHush'] });
-              }
-              p = Math.max(p, m.data.prob);
-              if (!e.alive) return;
-            }
-            if (p > 0 && battle.rng.chance(p)) ctx.keep = true;
-          }));
-        } },
-        { install(battle, unit) { // 全局洞悉: the nearest 侵入点; its spawns get 1 麻痹 0.1 s later
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            let best = [], bd = Infinity;
-            for (const [r, c] of battle.grid.specialTiles('start')) {
-              const d = Math.abs(r - unit.tileR) + Math.abs(c - unit.tileC);
-              if (d < bd) { bd = d; best = [[r, c]]; } else if (d === bd) best.push([r, c]);
-            }
-            unit.mem.mantraGate = best.length > 1 ? battle.rng.pick(best) : best[0] ?? null;
-            if (unit.mem.mantraGate) battle.fx('mantraGate', { x: unit.mem.mantraGate[1], y: unit.mem.mantraGate[0], id: unit.id });
-          }, { owner: unit });
-          battle.on('enemySpawn', ({ enemy: e }) => {
-            const g = unit.mem.mantraGate;
-            if (!g || !up(unit) || Math.round(e.spawnY) !== g[0] || Math.round(e.spawnX) !== g[1]) return;
-            battle.after(SPAWN_DELAY, () => givePalsy(battle, unit, e, 1));
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 噤声限域: her mark on every enemy she can select (0.5 s); a 麻痹 interrupt hits it
+            const scale = num(t0.atk_scale),
+              prob = num(t0.prob);
+            if (!(scale > 0) && !(prob > 0)) return;
+            battle.every(
+              MARK_IV,
+              () => {
+                if (!up(unit)) return;
+                const all = s3On(unit); // 三技能期间: 隐匿 / 沉睡 do not hide an enemy from the check
+                for (const e of battle.enemies) {
+                  if (!e.alive || e.hidden || !e.deployed || e.s.flags.untargetable) continue;
+                  if (!all && (e.s.flags.sleep || (e.s.flags.stealth && enemyStealthed(e)))) continue;
+                  battle.addBuff(e, {
+                    key: MARK + unit.id,
+                    duration: MARK_IV + 0.1,
+                    source: unit,
+                    data: { scale, prob },
+                  });
+                }
+              },
+              { owner: unit, immediate: true },
+            );
+            once(battle, 'mantra:palsyTrigger', () =>
+              battle.on('palsyTrigger', (ctx) => {
+                const e = ctx.enemy;
+                let p = 0;
+                for (const m of e.buffs.slice()) {
+                  if (typeof m.key !== 'string' || !m.key.startsWith(MARK) || !m.data) continue;
+                  const src = m.source;
+                  if (!up(src)) continue;
+                  if (m.data.scale > 0 && hasHp(e)) {
+                    battle.dealDamage(src, e, {
+                      amount: src.s.atk * m.data.scale,
+                      type: 'elemental',
+                      element: 'neural',
+                      canDodge: false,
+                      tags: ['talent', 'dot', 'mantraHush'],
+                    });
+                  }
+                  p = Math.max(p, m.data.prob);
+                  if (!e.alive) return;
+                }
+                if (p > 0 && battle.rng.chance(p)) ctx.keep = true;
+              }),
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 全局洞悉: the nearest 侵入点; its spawns get 1 麻痹 0.1 s later
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                let best = [],
+                  bd = Infinity;
+                for (const [r, c] of battle.grid.specialTiles('start')) {
+                  const d = Math.abs(r - unit.tileR) + Math.abs(c - unit.tileC);
+                  if (d < bd) {
+                    bd = d;
+                    best = [[r, c]];
+                  } else if (d === bd) best.push([r, c]);
+                }
+                unit.mem.mantraGate = best.length > 1 ? battle.rng.pick(best) : (best[0] ?? null);
+                if (unit.mem.mantraGate)
+                  battle.fx('mantraGate', { x: unit.mem.mantraGate[1], y: unit.mem.mantraGate[0], id: unit.id });
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'enemySpawn',
+              ({ enemy: e }) => {
+                const g = unit.mem.mantraGate;
+                if (!g || !up(unit) || Math.round(e.spawnY) !== g[0] || Math.round(e.spawnX) !== g[1]) return;
+                battle.after(SPAWN_DELAY, () => givePalsy(battle, unit, e, 1));
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // PRI-X: ×damage_scale on enemies in an element burst
         burstDamageUp(battle, unit, num(tb.damage_scale));
         // 无言为真: the 麻痹 cap 2 on her range; the stacks above it become 溢出麻痹
-        battle.on('beforeStatus', (c) => {
-          if (c.status !== 'palsy' || !s3On(unit) || !c.target || c.target.side !== 'enemy') return;
-          const st = unit.mem.mantraS3;
-          const rec = st.map.get(c.target);
-          if (!rec) return;
-          const n = Math.max(1, Math.floor(Number.isFinite(c.value) ? c.value : 1));
-          const room = Math.max(0, S3_CAP - palsyOf(c.target));
-          if (n <= room) return;
-          if (room > 0) c.value = room; else c.cancel = true;
-          overflow(battle, unit, st, c.target, rec, n - room);
-        }, { owner: unit });
+        battle.on(
+          'beforeStatus',
+          (c) => {
+            if (c.status !== 'palsy' || !s3On(unit) || !c.target || c.target.side !== 'enemy') return;
+            const st = unit.mem.mantraS3;
+            const rec = st.map.get(c.target);
+            if (!rec) return;
+            const n = Math.max(1, Math.floor(Number.isFinite(c.value) ? c.value : 1));
+            const room = Math.max(0, S3_CAP - palsyOf(c.target));
+            if (n <= room) return;
+            if (room > 0) c.value = room;
+            else c.cancel = true;
+            overflow(battle, unit, st, c.target, rec, n - room);
+          },
+          { owner: unit },
+        );
         // 【麻痹付与】 when another operator on her range starts a skill
-        battle.on('skillStart', (ctx) => {
-          const u = ctx.unit;
-          if (u === unit || !u || u.kind !== 'op' || !s3On(unit) || !unit.rangeKeySet?.has(u.tileR * COLS + u.tileC)) return;
-          grant(battle, unit);
-        }, { owner: unit });
+        battle.on(
+          'skillStart',
+          (ctx) => {
+            const u = ctx.unit;
+            if (u === unit || !u || u.kind !== 'op' || !s3On(unit) || !unit.rangeKeySet?.has(u.tileR * COLS + u.tileC))
+              return;
+            grant(battle, unit);
+          },
+          { owner: unit },
+        );
       },
     };
   },

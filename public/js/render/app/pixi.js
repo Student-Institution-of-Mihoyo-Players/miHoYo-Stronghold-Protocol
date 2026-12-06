@@ -19,7 +19,10 @@ function loadScript(src) {
 
 /** Make sure PIXI and PIXI.spine exist (classic scripts; loaded once). */
 export function ensurePixi() {
-  if (globalThis.PIXI && globalThis.PIXI.spine) { installPixiNoEval(globalThis.PIXI); return Promise.resolve(globalThis.PIXI); }
+  if (globalThis.PIXI && globalThis.PIXI.spine) {
+    installPixiNoEval(globalThis.PIXI);
+    return Promise.resolve(globalThis.PIXI);
+  }
   if (!pixiPromise) {
     pixiPromise = (async () => {
       if (!globalThis.PIXI) await loadScript(VENDOR.pixi);
@@ -28,7 +31,9 @@ export function ensurePixi() {
       if (!globalThis.PIXI || !globalThis.PIXI.spine) throw new Error('PIXI / pixi-spine unavailable');
       return globalThis.PIXI;
     })();
-    pixiPromise.catch(() => { pixiPromise = null; });
+    pixiPromise.catch(() => {
+      pixiPromise = null;
+    });
   }
   return pixiPromise;
 }

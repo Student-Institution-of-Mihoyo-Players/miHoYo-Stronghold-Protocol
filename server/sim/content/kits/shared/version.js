@@ -14,7 +14,12 @@ export const resistValue = (v) => {
 /** "周围四格" of high ground: the four orthogonal neighbours. [ASSUMED] absolute tiles, not facing-relative. */
 export function highlandNear(battle, unit) {
   let n = 0;
-  for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  for (const [dr, dc] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]) {
     const t = battle.grid.tile(unit.tileR + dr, unit.tileC + dc);
     if (t && t.height === 'HIGH') n++;
   }
@@ -29,7 +34,14 @@ export function frontAlly(battle, unit) {
 }
 
 /** Largest element gauge (灼燃 / 神经 / 凋亡 / 坏死 / 侵蚀). */
-export const elemLoad = (a) => Math.max(a?.elem?.burn ?? 0, a?.elem?.neural ?? 0, a?.elem?.necrosis ?? 0, a?.elem?.apoptosis ?? 0, a?.elem?.erosion ?? 0);
+export const elemLoad = (a) =>
+  Math.max(
+    a?.elem?.burn ?? 0,
+    a?.elem?.neural ?? 0,
+    a?.elem?.necrosis ?? 0,
+    a?.elem?.apoptosis ?? 0,
+    a?.elem?.erosion ?? 0,
+  );
 
 /** Magazine written in a skill text ("装有9发子弹") when the flattened blackboard has no ammo key. 0 when the text has none. */
 export function ammoInText(desc) {
@@ -64,8 +76,11 @@ export const descOf = (rec) => rec?.desc ?? rec?.descRaw ?? rec?.description ?? 
 
 /** A copy of the skill's range, or of its trigger grid when the skill range itself is empty. */
 export function gridOf(rec) {
-  const g = (Array.isArray(rec?.rangeGrid) && rec.rangeGrid.length ? rec.rangeGrid : null)
-    || (Array.isArray(rec?.trigger?.customRangeGrid) && rec.trigger.customRangeGrid.length ? rec.trigger.customRangeGrid : null);
+  const g =
+    (Array.isArray(rec?.rangeGrid) && rec.rangeGrid.length ? rec.rangeGrid : null) ||
+    (Array.isArray(rec?.trigger?.customRangeGrid) && rec.trigger.customRangeGrid.length
+      ? rec.trigger.customRangeGrid
+      : null);
   return g ? g.map((p) => [p[0], p[1]]) : null;
 }
 
@@ -89,7 +104,7 @@ export function kitSkills(chess, def, build) {
     const rec = skillRec(chess, id);
     skills[id] = build(id, rec, rec?.bb ?? {});
   }
-  return { skills, skill: sid ? skills[sid] ?? null : null, sid };
+  return { skills, skill: sid ? (skills[sid] ?? null) : null, sid };
 }
 
 /**
@@ -117,24 +132,42 @@ export function inspireStat(battle, target, val, src, stat = 'atk') {
   const cur = target.findBuff(key);
   if (cur && cur.data && cur.data.src !== src.id && cur.data.val > val && cur.timeLeft > 0.1) return;
   const { add, mul } = aggregateMods(target.buffs.filter((b) => b.key !== key));
-  const f = stat === 'def' ? Math.max(0, 1 + (add.defPct ?? 0)) * (mul.defMul ?? 1)
-    : stat === 'hp' ? Math.max(0, 1 + (add.hpPct ?? 0)) * (mul.hpMul ?? 1)
-      : Math.max(0, 1 + (add.atkPct ?? 0)) * (mul.atkMul ?? 1);
+  const f =
+    stat === 'def'
+      ? Math.max(0, 1 + (add.defPct ?? 0)) * (mul.defMul ?? 1)
+      : stat === 'hp'
+        ? Math.max(0, 1 + (add.hpPct ?? 0)) * (mul.hpMul ?? 1)
+        : Math.max(0, 1 + (add.atkPct ?? 0)) * (mul.atkMul ?? 1);
   const flat = f > 1e-6 ? val / f : val;
   const mods = stat === 'def' ? { defFlat: flat } : stat === 'hp' ? { hpFlat: flat } : { atkFlat: flat };
-  battle.addBuff(target, { key, mods, duration: 0.75, refresh: 'replace', source: src, visible: true, data: { src: src.id, val } });
+  battle.addBuff(target, {
+    key,
+    mods,
+    duration: 0.75,
+    refresh: 'replace',
+    source: src,
+    visible: true,
+    data: { src: src.id, val },
+  });
 }
 
 /** Gradual DP: `per` every `interval` seconds, `packets` times, the rest when the skill ends on its duration. */
 export function beginDp(unit, key, interval, packets, per) {
-  unit.mem[key] = { acc: 0, got: 0, interval: Math.max(0.05, num(interval, 1)), packets: Math.floor(num(packets)), per: num(per, 1) };
+  unit.mem[key] = {
+    acc: 0,
+    got: 0,
+    interval: Math.max(0.05, num(interval, 1)),
+    packets: Math.floor(num(packets)),
+    per: num(per, 1),
+  };
 }
 export function tickDp(battle, unit, key, dt) {
   const m = unit.mem[key];
   if (!m) return;
   m.acc += dt;
   let guard = 0;
-  while (m.acc + 1e-9 >= m.interval && m.got < m.packets && guard++ < 64) { // loop-cap: one packet per interval, bounded by the packet count
+  while (m.acc + 1e-9 >= m.interval && m.got < m.packets && guard++ < 64) {
+    // loop-cap: one packet per interval, bounded by the packet count
     m.acc -= m.interval;
     m.got++;
     battle.addDp(unit.ownerId, m.per, unit);
@@ -150,12 +183,16 @@ export function endDp(battle, unit, key, reason) {
 export function installRangeSlow(battle, unit, moveSpeed) {
   const v = Math.abs(num(moveSpeed));
   if (!(v > 0)) return;
-  battle.every(0.25, () => {
-    if (!up(unit) || !unit.rangeKeys) return;
-    for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
-      battle.applyStatus(e, 'slow', { value: v, duration: 0.45, source: unit });
-    }
-  }, { owner: unit, immediate: true });
+  battle.every(
+    0.25,
+    () => {
+      if (!up(unit) || !unit.rangeKeys) return;
+      for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
+        battle.applyStatus(e, 'slow', { value: v, duration: 0.45, source: unit });
+      }
+    },
+    { owner: unit, immediate: true },
+  );
 }
 
 export { COLS };

@@ -4,7 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
 const [dir] = process.argv.slice(2);
-let last = 0, rejected = false, bought = false;
+let last = 0,
+  rejected = false,
+  bought = false;
 for (let i = 0; i < 3000; i++) {
   const file = path.join(dir, 'status.json');
   if (existsSync(file)) {
@@ -15,13 +17,18 @@ for (let i = 0; i < 3000; i++) {
       const d = JSON.parse(readFileSync(path.join(dir, `obs-${s.n}.json`), 'utf8'));
       let action;
       if (s.kind === 'band') action = [{ t: 'g.band', bandId: 'band_bldsk' }];
-      else if (!rejected && s.kind === 'prep') { action = [{ t: 'g.buy', slot: 15 }]; rejected = true; }
-      else if (!bought && s.kind === 'prep') {
-        action = [d.actions.find(a => a.intent.t === 'g.buy').id]; bought = true;
-      } else if (d.personalChoice) action = [d.actions.find(a => a.intent.t === 'g.choice').id];
+      else if (!rejected && s.kind === 'prep') {
+        action = [{ t: 'g.buy', slot: 15 }];
+        rejected = true;
+      } else if (!bought && s.kind === 'prep') {
+        action = [d.actions.find((a) => a.intent.t === 'g.buy').id];
+        bought = true;
+      } else if (d.personalChoice) action = [d.actions.find((a) => a.intent.t === 'g.choice').id];
       else if (s.kind === 'prep') action = { done: true };
-      else action = [d.actions.find(a => ['g.choice', 'g.offer'].includes(a.intent.t)).id];
-      const child = spawnSync(process.execPath, ['tools/ai/manual-act.mjs', dir, JSON.stringify(action)], { encoding: 'utf8' });
+      else action = [d.actions.find((a) => ['g.choice', 'g.offer'].includes(a.intent.t)).id];
+      const child = spawnSync(process.execPath, ['tools/ai/manual-act.mjs', dir, JSON.stringify(action)], {
+        encoding: 'utf8',
+      });
       if (child.status !== 0) throw new Error(child.stderr);
       last = s.n;
     }

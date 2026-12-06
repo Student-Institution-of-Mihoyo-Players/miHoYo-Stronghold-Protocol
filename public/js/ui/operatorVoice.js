@@ -42,13 +42,14 @@ function nativeLabel(audioManifest, charId) {
 export function operatorVoiceOptions(audioManifest, charId, saved) {
   const options = [{ value: '', label: t('跟随全局'), unavailable: false }];
   for (const lang of VOICE_LANGS) {
-    if (hasTree(audioManifest, charId, lang)) options.push({ value: lang, label: VOICE_LANG_NAMES[lang], unavailable: false });
+    if (hasTree(audioManifest, charId, lang))
+      options.push({ value: lang, label: VOICE_LANG_NAMES[lang], unavailable: false });
   }
   if (hasTree(audioManifest, charId, 'native')) {
     options.push({ value: 'native', label: nativeLabel(audioManifest, charId), unavailable: false });
   }
   if (saved && VOICE_PICKS.includes(saved) && !options.some((o) => o.value === saved)) {
-    const name = saved === 'native' ? t('本土语言') : (VOICE_LANG_NAMES[saved] || saved);
+    const name = saved === 'native' ? t('本土语言') : VOICE_LANG_NAMES[saved] || saved;
     options.push({ value: saved, label: `${name}${t('（此服务器没有）')}`, unavailable: true });
   }
   return options;

@@ -14,7 +14,11 @@ import { validateC2S } from '../shared/protocol.js';
 function clientPool(getUrl) {
   const open = new Set();
   return {
-    async connect() { const c = await TestClient.connect(getUrl()); open.add(c); return c; },
+    async connect() {
+      const c = await TestClient.connect(getUrl());
+      open.add(c);
+      return c;
+    },
     async player(name, token) {
       const c = await this.connect();
       const w = await c.hello(name, token);
@@ -32,8 +36,17 @@ const quietLog = () => {
   const errors = [];
   return { errors, log: { info() {}, warn() {}, debug() {}, error: (...a) => errors.push(a.map(String).join(' ')) } };
 };
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-const err = async (c, msg, code) => { const r = await c.request(msg); assert.equal(r.t, 'error', JSON.stringify(r)); assert.equal(r.code, code, JSON.stringify(r)); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
+const err = async (c, msg, code) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'error', JSON.stringify(r));
+  assert.equal(r.code, code, JSON.stringify(r));
+  return r;
+};
 const seatOf = (state, id) => state.seats.find((s) => s && s.playerId === id) || null;
 async function createRoom(c) {
   await ok(c, { t: 'room.create', mode: 'coop', difficulty: 'NORMAL' });
@@ -52,7 +65,9 @@ describe('room.kick (lobby)', () => {
     srv = await startServer({ port: 0, host: '127.0.0.1', log: cap.log, MatchClass: StubMatch, lobbyGraceMs: 60_000 });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { await pool.closeAll(); });
+  afterEach(async () => {
+    await pool.closeAll();
+  });
   after(async () => {
     await srv?.close();
     assert.deepEqual(cap.errors, [], 'no server errors logged');

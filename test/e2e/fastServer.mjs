@@ -49,20 +49,43 @@ if (!process.env.NODE_TEST_CONTEXT) {
   // test hook: AI seats buy and place nothing (they only ready up) — their battles are pure leaks, i.e. they last the
   // enemies' whole walk, so a human's quick battle ends first and the human can observe a still running AI field
   const idleBots = process.env.SP_IDLE_BOTS === '1';
-  const kitIds = String(process.env.SP_START_CHESS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  const kitItems = String(process.env.SP_START_ITEMS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  const kitShop = String(process.env.SP_START_SHOP || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const kitIds = String(process.env.SP_START_CHESS || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const kitItems = String(process.env.SP_START_ITEMS || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const kitShop = String(process.env.SP_START_SHOP || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
   let humanKits = [];
-  try { humanKits = JSON.parse(process.env.SP_START_KITS || '[]'); } catch { humanKits = []; }
-  const botChess = String(process.env.SP_BOT_CHESS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  try {
+    humanKits = JSON.parse(process.env.SP_START_KITS || '[]');
+  } catch {
+    humanKits = [];
+  }
+  const botChess = String(process.env.SP_BOT_CHESS || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
   const autoPlace = process.env.SP_AUTO_PLACE === '1';
-  const eliminate = String(process.env.SP_ELIMINATE || '').split(',').map((x) => x.trim()).filter(Boolean).map(Number);
+  const eliminate = String(process.env.SP_ELIMINATE || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map(Number);
   const seatPairs = process.env.SP_SEAT_PAIRS === '1';
   const forcedStage = String(process.env.SP_STAGE || '').trim();
   const startLevel = Math.max(0, Math.min(6, Number(process.env.SP_START_LEVEL) || 0));
   const finishAfter = Math.max(0, Number(process.env.SP_FINISH_AFTER) || 0);
-  const [slowIdx, slowFactor] = String(process.env.SP_SLOW_SPAWNS || '').split(':').map(Number);
-  const slowSpawns = Number.isInteger(slowIdx) && slowIdx >= 0 && slowFactor > 0 ? { idx: slowIdx, factor: slowFactor } : null;
+  const [slowIdx, slowFactor] = String(process.env.SP_SLOW_SPAWNS || '')
+    .split(':')
+    .map(Number);
+  const slowSpawns =
+    Number.isInteger(slowIdx) && slowIdx >= 0 && slowFactor > 0 ? { idx: slowIdx, factor: slowFactor } : null;
 
   class FastMatch extends Match {
     constructor(opts) {
@@ -77,17 +100,36 @@ if (!process.env.NODE_TEST_CONTEXT) {
     }
 
     startRound(r) {
-      if (this._jumped) { super.startRound(r); return; }
+      if (this._jumped) {
+        super.startRound(r);
+        return;
+      }
       this._jumped = true;
-      const target = startAt === 'boss' ? this.gd.bossRound : startAt === 'hidden' ? (this.gd.hiddenRound || this.gd.bossRound) : Number(startAt);
+      const target =
+        startAt === 'boss'
+          ? this.gd.bossRound
+          : startAt === 'hidden'
+            ? this.gd.hiddenRound || this.gd.bossRound
+            : Number(startAt);
       const humans = this.order.filter((ps) => !ps.isBot);
       for (const i of eliminate) {
         const ps = humans[i];
-        if (ps && ps.alive) { ps.lp = 0; ps.eliminate(r); ps.dirty(); }
+        if (ps && ps.alive) {
+          ps.lp = 0;
+          ps.eliminate(r);
+          ps.dirty();
+        }
       }
       super.startRound(Number.isInteger(target) && target > r ? target : r);
-      humans.forEach((ps, i) => { if (ps.alive) this._starterKit(ps, Array.isArray(humanKits[i]) ? humanKits[i] : null); });
-      if (botChess.length) for (const ps of this.alivePlayers()) if (ps.isBot) { this._give(ps, botChess); ps.recompute(); }
+      humans.forEach((ps, i) => {
+        if (ps.alive) this._starterKit(ps, Array.isArray(humanKits[i]) ? humanKits[i] : null);
+      });
+      if (botChess.length)
+        for (const ps of this.alivePlayers())
+          if (ps.isBot) {
+            this._give(ps, botChess);
+            ps.recompute();
+          }
       if (autoPlace) this._placeRound = this.round;
     }
 
@@ -107,7 +149,13 @@ if (!process.env.NODE_TEST_CONTEXT) {
         const rec = this.data.chess?.[id];
         const slot = ps.hand.findIndex((x) => x == null);
         if (!rec || slot < 0) continue;
-        try { ps.hand[slot] = ps.newPiece('chess', id, { poolCopies: this.pool.take(this.gd.baseIdOf(id), rec.isGolden ? this.gd.goldenCopies : 1) }); } catch { /* best effort */ }
+        try {
+          ps.hand[slot] = ps.newPiece('chess', id, {
+            poolCopies: this.pool.take(this.gd.baseIdOf(id), rec.isGolden ? this.gd.goldenCopies : 1),
+          });
+        } catch {
+          /* best effort */
+        }
       }
     }
 
@@ -123,7 +171,11 @@ if (!process.env.NODE_TEST_CONTEXT) {
         if (Array.isArray(kit) && kit.length === 0) continue; // "no operators": a band's gift stays in the hand
         const pieces = ps.hand.filter((p) => p && p.kind === 'chess');
         let plan = null;
-        try { plan = planLayout(this, ps, pieces); } catch { plan = null; }
+        try {
+          plan = planLayout(this, ps, pieces);
+        } catch {
+          plan = null;
+        }
         for (const piece of pieces) {
           const key = plan && plan.get(piece.uid);
           if (key) {
@@ -144,7 +196,10 @@ if (!process.env.NODE_TEST_CONTEXT) {
     }
 
     afterSettle() {
-      if (finishAfter && this.round >= finishAfter && !this.ended) { this.finish({ victory: false, reason: 'defeat' }); return; }
+      if (finishAfter && this.round >= finishAfter && !this.ended) {
+        this.finish({ victory: false, reason: 'defeat' });
+        return;
+      }
       super.afterSettle();
     }
 
@@ -162,7 +217,10 @@ if (!process.env.NODE_TEST_CONTEXT) {
     }
 
     scheduleBotPrep(ps, i = 0) {
-      if (!idleBots) { super.scheduleBotPrep(ps, i); return; }
+      if (!idleBots) {
+        super.scheduleBotPrep(ps, i);
+        return;
+      }
       const round = this.round;
       this.later(this.scaled(400 + i * 100), () => {
         if (this.phase !== 'PREP' || this.round !== round || !ps.alive || ps.ready || !ps.botControlled) return;
@@ -174,8 +232,9 @@ if (!process.env.NODE_TEST_CONTEXT) {
     /** A few cheap operators in the hand + funds (a test hook: the rounds before were skipped). `own`: this human's kit. */
     _starterKit(ps, own = null) {
       const ids = own || kitIds;
-      const all = Object.values(this.data.chess || {}).filter((c) => c && c.visible && !c.isGolden && c.tier <= 3)
-        .sort((a, b) => (a.tier - b.tier) || String(a.chessId).localeCompare(String(b.chessId)));
+      const all = Object.values(this.data.chess || {})
+        .filter((c) => c && c.visible && !c.isGolden && c.tier <= 3)
+        .sort((a, b) => a.tier - b.tier || String(a.chessId).localeCompare(String(b.chessId)));
       const melee = all.filter((c) => c.position === 'MELEE');
       const ranged = all.filter((c) => c.position !== 'MELEE');
       const picks = ids.map((id) => this.data.chess?.[id]).filter(Boolean);
@@ -190,12 +249,18 @@ if (!process.env.NODE_TEST_CONTEXT) {
           const taken = this.pool.take(this.gd.baseIdOf(rec.chessId), rec.isGolden ? this.gd.goldenCopies : 1);
           if (!taken && !ids.length) continue; // an explicit SP_START_CHESS piece is handed out even when this match bans it
           ps.hand[slot] = ps.newPiece('chess', rec.chessId, { poolCopies: taken });
-        } catch { /* keep going: the kit is best effort */ }
+        } catch {
+          /* keep going: the kit is best effort */
+        }
       }
       for (const itemId of kitItems) {
         const slot = ps.hand.findIndex((x) => x == null);
         if (slot < 0 || !this.gd.item(itemId)) continue;
-        try { ps.hand[slot] = ps.newPiece('item', itemId); } catch { /* best effort */ }
+        try {
+          ps.hand[slot] = ps.newPiece('item', itemId);
+        } catch {
+          /* best effort */
+        }
       }
       if (startLevel > 0) {
         ps.shop.level = Math.min(startLevel, this.gd.maxShopLevel);
@@ -203,17 +268,27 @@ if (!process.env.NODE_TEST_CONTEXT) {
         ps.rollShop({ keepFrozen: false });
       }
       kitShop.forEach((id, i) => {
-        if (i < ps.shop.slots.length && this.gd.chess(id)) ps.shop.slots[i] = { kind: 'chess', id, basePrice: this.gd.chessPrice(id), frozen: false, sold: false };
+        if (i < ps.shop.slots.length && this.gd.chess(id))
+          ps.shop.slots[i] = { kind: 'chess', id, basePrice: this.gd.chessPrice(id), frozen: false, sold: false };
       });
       ps.addFunds(20, { reason: 'income' });
       ps.recompute();
     }
   }
 
-  const srv = await startServer({ port: Number(process.env.PORT) || 0, host: process.env.HOST || '127.0.0.1', quiet: true, MatchClass: FastMatch,
-    ...(process.env.SP_PLUGINS_DIR ? { pluginsDir: process.env.SP_PLUGINS_DIR } : {}) });
-  console.log(`fast server on ${srv.url} (timers ×${timerScale}, combat ${combatSpeed}×${startAt ? `, first round ${startAt}` : ''})`);
-  const stop = () => { srv.close().finally(() => process.exit(0)); };
+  const srv = await startServer({
+    port: Number(process.env.PORT) || 0,
+    host: process.env.HOST || '127.0.0.1',
+    quiet: true,
+    MatchClass: FastMatch,
+    ...(process.env.SP_PLUGINS_DIR ? { pluginsDir: process.env.SP_PLUGINS_DIR } : {}),
+  });
+  console.log(
+    `fast server on ${srv.url} (timers ×${timerScale}, combat ${combatSpeed}×${startAt ? `, first round ${startAt}` : ''})`,
+  );
+  const stop = () => {
+    srv.close().finally(() => process.exit(0));
+  };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
 }

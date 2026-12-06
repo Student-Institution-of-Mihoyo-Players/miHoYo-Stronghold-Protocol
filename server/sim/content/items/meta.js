@@ -47,7 +47,8 @@ const int = (v, d = 0) => (Number.isFinite(v) ? Math.trunc(v) : d);
 /** Params `{ ...bb, ...bbStr }` of the concrete record's buff with official key `key` (null when absent). */
 function buffP(ctx, itemId, key) {
   const rec = itemId ? ctx.gd.item(itemId) : null;
-  for (const b of (rec && Array.isArray(rec.buffs) ? rec.buffs : [])) if (b && b.key === key) return { ...(b.bb || {}), ...(b.bbStr || {}) };
+  for (const b of rec && Array.isArray(rec.buffs) ? rec.buffs : [])
+    if (b && b.key === key) return { ...(b.bb || {}), ...(b.bbStr || {}) };
   return null;
 }
 
@@ -62,7 +63,10 @@ function pieceIsMember(ctx, piece, bondId) {
 const OFFER_SIZE = 3;
 /** cards.bounty entries matching `test` whose enemy can appear in this mode. */
 function bountyCards(ctx, test) {
-  const all = ctx.data && ctx.data.choices && ctx.data.choices.cards && Array.isArray(ctx.data.choices.cards.bounty) ? ctx.data.choices.cards.bounty : [];
+  const all =
+    ctx.data && ctx.data.choices && ctx.data.choices.cards && Array.isArray(ctx.data.choices.cards.bounty)
+      ? ctx.data.choices.cards.bounty
+      : [];
   const inactive = ctx.gd.inactiveEnemies instanceof Set ? ctx.gd.inactiveEnemies : new Set();
   return all.filter((c) => c && test(c) && ctx.gd.enemy(c.enemyKey) && !inactive.has(c.enemyKey));
 }
@@ -82,13 +86,29 @@ function wrap(registry, key, hooks) {
  * (use_equip_add_goods_rule_with_refresh_shop), not this pick of one of `refresh_cnt`: on that build `pager` binds nothing.
  */
 const OVERRIDES = Object.freeze({
-  dispatchTicket: Object.freeze({ effectId: 'eff_acarm115', buff: 'use_equip_reward_random_char_chess_in_shop', key: 'chess_item_2_02_e' }),
-  pager: Object.freeze({ effectId: 'eff_acarm075', buff: 'use_equip_reward_special_goods_char_chess', key: 'chess_item_4_01_e' }),
+  dispatchTicket: Object.freeze({
+    effectId: 'eff_acarm115',
+    buff: 'use_equip_reward_random_char_chess_in_shop',
+    key: 'chess_item_2_02_e',
+  }),
+  pager: Object.freeze({
+    effectId: 'eff_acarm075',
+    buff: 'use_equip_reward_special_goods_char_chess',
+    key: 'chess_item_4_01_e',
+  }),
   pointer: Object.freeze({ effectId: 'eff_acchal', buff: 'trap_create_self_choice', key: 'chess_item_6_03_m' }),
-  customerBounty: Object.freeze({ effectId: 'eff_acdisney', buff: 'trap_create_self_choice', key: 'chess_item_6_01_m' }),
+  customerBounty: Object.freeze({
+    effectId: 'eff_acdisney',
+    buff: 'trap_create_self_choice',
+    key: 'chess_item_6_01_m',
+  }),
   scroll: Object.freeze({ effectId: 'eff_accopy', buff: 'trap_copy_front_char', key: 'chess_item_6_02_m' }),
   customerDestroy: Object.freeze({ effectId: 'eff_acdisney', buff: 'trap_disney_special', key: 'chess_item_6_01_m' }),
-  cauldron: Object.freeze({ effectId: 'eff_acarm077', buff: 'equip_with_another_gain_coin_when_gain_char', key: 'chess_item_6_03_e' }),
+  cauldron: Object.freeze({
+    effectId: 'eff_acarm077',
+    buff: 'equip_with_another_gain_coin_when_gain_char',
+    key: 'chess_item_6_03_e',
+  }),
 });
 
 const carriesBuff = (id, buff) => (itemRecord(id)?.buffs ?? []).some((b) => b && b.key === buff);
@@ -99,7 +119,13 @@ const carriesBuff = (id, buff) => (itemRecord(id)?.buffs ?? []).some((b) => b &&
  */
 function keysOf(o) {
   if (!isVersionData()) return [o.key];
-  return [...new Set(itemIdsWithEffect(o.effectId, { normalOnly: true }).filter((id) => carriesBuff(id, o.buff)).map((id) => itemKeyOf(id)))];
+  return [
+    ...new Set(
+      itemIdsWithEffect(o.effectId, { normalOnly: true })
+        .filter((id) => carriesBuff(id, o.buff))
+        .map((id) => itemKeyOf(id)),
+    ),
+  ];
 }
 
 /** wrap() on every item key override `o` binds in the loaded data (keysOf). */
@@ -109,7 +135,13 @@ function wrapEffect(registry, o, hooks) {
 
 /** Tests: each override (OVERRIDES, registration order) with the item keys of the loaded data it binds to. */
 export function itemMetaBindings() {
-  return Object.entries(OVERRIDES).map(([name, o]) => ({ name, effectId: o.effectId, buff: o.buff, defaultKey: o.key, keys: keysOf(o) }));
+  return Object.entries(OVERRIDES).map(([name, o]) => ({
+    name,
+    effectId: o.effectId,
+    buff: o.buff,
+    defaultKey: o.key,
+    keys: keysOf(o),
+  }));
 }
 
 export function registerMeta(registry) {
@@ -121,12 +153,17 @@ export function registerMeta(registry) {
       const tried = new Set();
       for (let k = 0; k < n; k++) {
         const slots = ctx.shopSlots();
-        const idx = slots.map((s, i) => (s && s.kind === 'chess' && !s.sold && !tried.has(i) ? i : -1)).filter((i) => i >= 0);
+        const idx = slots
+          .map((s, i) => (s && s.kind === 'chess' && !s.sold && !tried.has(i) ? i : -1))
+          .filter((i) => i >= 0);
         if (!idx.length) break;
         const i = ctx.rng.pick(idx);
         const got = ctx.grantChess(slots[i].id);
         if (got) ctx.setShopSlot(i, null);
-        else { tried.add(i); k--; }
+        else {
+          tried.add(i);
+          k--;
+        }
       }
     },
   }));
@@ -138,7 +175,10 @@ export function registerMeta(registry) {
       const n = Math.max(1, int(p.refresh_cnt, 3));
       const bonds = new Set(ctx.pieceBonds(ev.target.uid));
       const maxTier = ctx.shopLevel();
-      const shares = (id) => { const c = ctx.gd.chess(id); return !!(c && Array.isArray(c.bonds) && c.bonds.some((b) => bonds.has(b))); };
+      const shares = (id) => {
+        const c = ctx.gd.chess(id);
+        return !!(c && Array.isArray(c.bonds) && c.bonds.some((b) => bonds.has(b)));
+      };
       const ids = [];
       for (let k = 0; k < n; k++) {
         // never the same operator twice (user playtest #6 item 19): fewer cards when the pool has no other one
@@ -155,7 +195,10 @@ export function registerMeta(registry) {
   wrapEffect(registry, OVERRIDES.pointer, () => ({
     onArt(ctx, ev) {
       const result = ctx.offerBountyChoice(bountyCards(ctx, isTraining), ev.item.id);
-      if (!result.ok) { ev.error = result.error; ev.detail = result.detail; }
+      if (!result.ok) {
+        ev.error = result.error;
+        ev.detail = result.detail;
+      }
     },
   }));
 
@@ -163,10 +206,16 @@ export function registerMeta(registry) {
   wrapEffect(registry, OVERRIDES.customerBounty, (base) => ({
     onArt(ctx, ev) {
       const cards = bountyCards(ctx, isBandBounty);
-      if (!cards.length) { if (typeof base.onArt === 'function') base.onArt.call(base, ctx, ev); return; }
+      if (!cards.length) {
+        if (typeof base.onArt === 'function') base.onArt.call(base, ctx, ev);
+        return;
+      }
       const offer = ctx.rng.shuffle(cards.slice()).slice(0, OFFER_SIZE);
       const card = ctx.rng.pick(offer);
-      if (!card || !ctx.addBounty(card)) { ev.error = 'BAD_TARGET'; ev.detail = 'no bounty available'; }
+      if (!card || !ctx.addBounty(card)) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'no bounty available';
+      }
     },
   }));
 
@@ -181,13 +230,20 @@ export function registerMeta(registry) {
   wrapEffect(registry, OVERRIDES.scroll, () => ({
     onArt(ctx, ev) {
       const target = (ev.targets || []).find((p) => p && p.kind === 'chess');
-      if (!target) { ev.error = 'BAD_TARGET'; ev.detail = 'no operator in range'; return; }
+      if (!target) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'no operator in range';
+        return;
+      }
       // snapshot before the gain: a gain that completes a merge consumes the target and empties `target.items`, and an
       // item merge detaches the original's copy from `target.items` while we iterate (the built-in's live loop then
       // skipped the next item)
       const itemIds = (target.items || []).map((it) => it.id);
       const copy = ctx.grantChess(target.id, { requirePool: false, source: 'item:chess_item_6_02_m' });
-      if (!copy) { ev.error = 'HAND_FULL'; return; }
+      if (!copy) {
+        ev.error = 'HAND_FULL';
+        return;
+      }
       for (const itemId of itemIds) ctx.grantItem(itemId, { source: 'item:chess_item_6_02_m' });
     },
   }));
@@ -203,7 +259,10 @@ export function registerMeta(registry) {
       const mates = ctx.teammates();
       if (!mates.length || !item) return;
       const seat = Number.isInteger(ctx.seat) ? ctx.seat : 0;
-      const dist = (t) => { const s = Number.isInteger(t.seat) ? t.seat : 0; return ((s - seat) % 64 + 64) % 64 || 64; };
+      const dist = (t) => {
+        const s = Number.isInteger(t.seat) ? t.seat : 0;
+        return (((s - seat) % 64) + 64) % 64 || 64;
+      };
       const next = mates.slice().sort((a, b) => dist(a) - dist(b))[0];
       if (next) next.grantItem(item.id, { source: 'item' });
     },
@@ -219,7 +278,10 @@ export function registerMeta(registry) {
       const p = buffP(ctx, piece.id, 'equip_with_another_gain_coin_when_gain_char');
       if (!p) return;
       const bond = typeof p.bond === 'string' && p.bond ? p.bond : 'yanShip';
-      const others = String(p.other_equip || '').split(',').map((s) => itemKeyOf(s.trim())).filter(Boolean);
+      const others = String(p.other_equip || '')
+        .split(',')
+        .map((s) => itemKeyOf(s.trim()))
+        .filter(Boolean);
       const fresh = ctx.piece(holder.uid) || holder;
       const carries = (fresh.items || []).some((it) => it && it.uid !== piece.uid && others.includes(itemKeyOf(it.id)));
       if (!carries || !pieceIsMember(ctx, fresh, bond)) return;

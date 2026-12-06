@@ -41,8 +41,22 @@ import { DEFAULT_VERSION, versionOfData } from '../../../shared/versions.js';
 
 /** A worker thread (parentPort), else a child process (its IPC channel). */
 const viaWorker = !!parentPort;
-const rawPost = viaWorker ? (m) => parentPort.postMessage(m) : (m) => { if (process.connected) process.send(m); };
-const post = (m) => { try { rawPost(m); } catch (e) { try { rawPost({ type: 'log', level: 'error', text: `[host] a message could not be posted: ${e?.message || e}` }); } catch { /* gone */ } } };
+const rawPost = viaWorker
+  ? (m) => parentPort.postMessage(m)
+  : (m) => {
+      if (process.connected) process.send(m);
+    };
+const post = (m) => {
+  try {
+    rawPost(m);
+  } catch (e) {
+    try {
+      rawPost({ type: 'log', level: 'error', text: `[host] a message could not be posted: ${e?.message || e}` });
+    } catch {
+      /* gone */
+    }
+  }
+};
 /** The content set and the options: a worker's workerData now, a child process's first message (init). */
 let cs = null;
 let hashInput = null;
@@ -53,11 +67,30 @@ let sandbox = false;
 /** PLUGIN API v2: the content set's interaction windows (docs/PLUGINS.md §10b) — data, injected into every match. */
 let offers = [];
 let options = {};
-const adopt = (init) => { ({ cs, hashInput, files, bounds = null, scripts = [], sandbox = false, offers = [] } = init || {}); options = (init && init.options) || {}; };
+const adopt = (init) => {
+  ({ cs, hashInput, files, bounds = null, scripts = [], sandbox = false, offers = [] } = init || {});
+  options = (init && init.options) || {};
+};
 if (viaWorker) adopt(workerData);
 // a child process whose parent is gone has nothing left to do
 if (!viaWorker) process.on('disconnect', () => process.exit(0));
-const text = (a) => a.map((x) => (x instanceof Error ? (x.stack || x.message) : typeof x === 'string' ? x : (() => { try { return JSON.stringify(x); } catch { return String(x); } })())).join(' ').slice(0, 4000);
+const text = (a) =>
+  a
+    .map((x) =>
+      x instanceof Error
+        ? x.stack || x.message
+        : typeof x === 'string'
+          ? x
+          : (() => {
+              try {
+                return JSON.stringify(x);
+              } catch {
+                return String(x);
+              }
+            })(),
+    )
+    .join(' ')
+    .slice(0, 4000);
 const log = {
   info: (...a) => post({ type: 'log', level: 'info', text: text(a) }),
   warn: (...a) => post({ type: 'log', level: 'warn', text: text(a) }),
@@ -65,7 +98,9 @@ const log = {
   debug: () => {},
 };
 let beat = null;
-const startBeat = () => { if (!beat) beat = setInterval(() => post({ type: 'hb' }), Math.max(50, Number(options.heartbeatMs) || 1000)); };
+const startBeat = () => {
+  if (!beat) beat = setInterval(() => post({ type: 'hb' }), Math.max(50, Number(options.heartbeatMs) || 1000));
+};
 if (viaWorker) startBeat();
 
 /** @type {any[]} messages that came before the boot finished */
@@ -83,12 +118,19 @@ let started = viaWorker;
 const onMessage = (m) => {
   if (!started) {
     // a child process: the first message is the content set (init); the boot starts then
-    if (m && m.type === 'init') { started = true; adopt(m); startBeat(); run(); }
+    if (m && m.type === 'init') {
+      started = true;
+      adopt(m);
+      startBeat();
+      run();
+    }
     return;
   }
-  if (!booted) queue.push(m); else handle(m);
+  if (!booted) queue.push(m);
+  else handle(m);
 };
-if (viaWorker) parentPort.on('message', onMessage); else process.on('message', onMessage);
+if (viaWorker) parentPort.on('message', onMessage);
+else process.on('message', onMessage);
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -115,7 +157,10 @@ async function installPrepDsl(data) {
     for (const spec of specs) {
       registerDslMeta(registry, spec, { pluginId });
       const key = spec && spec.meta && spec.meta.key;
-      if (typeof key === 'string' && !seen.has(key)) { seen.add(key); grants.push({ key }); }
+      if (typeof key === 'string' && !seen.has(key)) {
+        seen.add(key);
+        grants.push({ key });
+      }
     }
   }
   return grants;
@@ -135,13 +180,17 @@ function grantPrepDsl(match, grants) {
 }
 
 async function boot() {
-  if (!hashInput || typeof hashInput !== 'object' || !hashInput.data || !files) throw new Error('no content set was given');
+  if (!hashInput || typeof hashInput !== 'object' || !hashInput.data || !files)
+    throw new Error('no content set was given');
   if (sandbox) for (const name of Object.keys(files)) files[name] = Uint8Array.from(files[name]);
   for (const [name, h] of Object.entries(hashInput.data)) {
     // (a child process receives the bytes as a Uint8Array: the IPC channel's structured clone)
     const b = files[name];
     if (!b) throw new Error(`data/${name}.json is missing`);
-    if (sha256(b) !== h) throw new Error(`data/${name}.json does not match its hash in the content set (changed on disk since the server started?)`);
+    if (sha256(b) !== h)
+      throw new Error(
+        `data/${name}.json does not match its hash in the content set (changed on disk since the server started?)`,
+      );
   }
   if (contentHashOf(hashInput) !== cs) throw new Error('the content set does not hash to its cs');
   const decoder = new TextDecoder('utf-8');
@@ -150,7 +199,7 @@ async function boot() {
   for (const name of Object.keys(hashInput.data)) data[name] = JSON.parse(decoder.decode(files[name]));
   setData(data);
   installOfficialBounds(bounds && bounds.v === 1 ? bounds : null);
-  if (Object.values(data.garrisons ?? {}).some(g => g.operatorTrait)) {
+  if (Object.values(data.garrisons ?? {}).some((g) => g.operatorTrait)) {
     const { installServerOperatorTraits } = await import('../../plugins/operatorTraits.js');
     await installServerOperatorTraits(data);
   }
@@ -159,7 +208,8 @@ async function boot() {
     verifyScripts(scripts, hashInput);
     if (sandbox !== (scriptExecution(scripts) === 'sandbox')) throw new Error('script execution mode mismatch');
     if (sandbox) {
-      if (viaWorker || !process.permission || process.env.SP_PLUGIN_SCRIPTS !== 'sandbox') throw new Error('PLUGIN_SANDBOX_DISABLED');
+      if (viaWorker || !process.permission || process.env.SP_PLUGIN_SCRIPTS !== 'sandbox')
+        throw new Error('PLUGIN_SANDBOX_DISABLED');
       const sandboxModule = await import('../../../shared/plugins/sandbox.js');
       await sandboxModule.initializeSandbox({ loadSES: () => import('ses') });
       await import('../../sim/spec.js');
@@ -169,7 +219,11 @@ async function boot() {
   }
   // After setData, before Match: Match reads opts.registry || getDefaultRegistry(), the same singleton.
   dslGrants = await installPrepDsl(data);
-  const mod = await import(typeof options.matchModule === 'string' && options.matchModule ? pathToFileURL(options.matchModule).href : '../Match.js');
+  const mod = await import(
+    typeof options.matchModule === 'string' && options.matchModule
+      ? pathToFileURL(options.matchModule).href
+      : '../Match.js'
+  );
   const Inner = mod.Match || mod.default;
   if (typeof Inner !== 'function') throw new Error('the match module exports no Match');
   // [ASSUMED] Grant the prep EffectRefs after super(), once players exist (DESIGN §32.7).
@@ -197,18 +251,38 @@ function fallback(match, method, args) {
 /** A plain copy of a match's answer that a MessagePort can carry. */
 function plain(r) {
   if (r == null || typeof r !== 'object') return r ?? { ok: true };
-  try { return JSON.parse(JSON.stringify(r)); } catch { return { error: ERR_INTERNAL }; }
+  try {
+    return JSON.parse(JSON.stringify(r));
+  } catch {
+    return { error: ERR_INTERNAL };
+  }
 }
 
 /** The diagnostics of a match (tests): its phase, errors, verify counters and fields. */
 function diag(match) {
   return {
-    phase: match.phase ?? null, round: match.round ?? null, ended: !!match.ended, cs: match.cs ?? null, modeId: match.modeId ?? null,
+    phase: match.phase ?? null,
+    round: match.round ?? null,
+    ended: !!match.ended,
+    cs: match.cs ?? null,
+    modeId: match.modeId ?? null,
     version: versionOfData(installed),
-    errorCount: match.errorCount ?? 0, errors: (match.errors || []).slice(0, 3).map((e) => String(e?.label || e?.message || e).slice(0, 200)),
-    verifyStats: match.verifyStats ? { ...match.verifyStats } : null, simErrors: match.simErrors ?? 0,
-    fields: Array.isArray(match.fields) ? match.fields.map((f) => ({ fieldId: f.fieldId, kind: f.kind, players: Array.isArray(f.players) ? [...f.players] : [], mode: f.mode ?? null,
-      authority: f.authority ?? null, done: !!f.done, resultSource: f.resultSource ?? null, battleId: f.battleId ?? null })) : [],
+    errorCount: match.errorCount ?? 0,
+    errors: (match.errors || []).slice(0, 3).map((e) => String(e?.label || e?.message || e).slice(0, 200)),
+    verifyStats: match.verifyStats ? { ...match.verifyStats } : null,
+    simErrors: match.simErrors ?? 0,
+    fields: Array.isArray(match.fields)
+      ? match.fields.map((f) => ({
+          fieldId: f.fieldId,
+          kind: f.kind,
+          players: Array.isArray(f.players) ? [...f.players] : [],
+          mode: f.mode ?? null,
+          authority: f.authority ?? null,
+          done: !!f.done,
+          resultSource: f.resultSource ?? null,
+          battleId: f.battleId ?? null,
+        }))
+      : [],
   };
 }
 
@@ -231,7 +305,10 @@ function create(matchId, opts) {
       // the match names itself in its lines ([match <code>] …), as in the server process (the host adds [cs:<8 hex>])
       log,
       now: Date.now,
-      send: (playerId, msg) => { post({ type: 'send', matchId, playerId, msg }); return true; },
+      send: (playerId, msg) => {
+        post({ type: 'send', matchId, playerId, msg });
+        return true;
+      },
       broadcast: (msg) => post({ type: 'broadcast', matchId, msg }),
       onEnd: (summary) => post({ type: 'end', matchId, summary: plain(summary) }),
       ...(sched ? { scheduler: sched } : {}),
@@ -242,10 +319,16 @@ function create(matchId, opts) {
     return;
   }
   matches.set(matchId, match);
-  try { match.start(); } catch (e) {
+  try {
+    match.start();
+  } catch (e) {
     log.error(`[host] match ${matchId} failed to start`, e);
     matches.delete(matchId);
-    try { match.dispose?.(); } catch { /* ignore */ }
+    try {
+      match.dispose?.();
+    } catch {
+      /* ignore */
+    }
     post({ type: 'failed', matchId, error: String(e?.message || e).slice(0, 300) });
     return;
   }
@@ -265,14 +348,27 @@ function pump(match, sched) {
   };
   setImmediate(slice);
 }
-const findId = (match) => { for (const [id, m] of matches) if (m === match) return id; return null; };
+const findId = (match) => {
+  for (const [id, m] of matches) if (m === match) return id;
+  return null;
+};
 
 function handle(m) {
   if (!m || typeof m !== 'object') return;
-  if (m.type === 'create') { if (!matches.has(m.matchId)) create(m.matchId, m.opts || {}); return; }
+  if (m.type === 'create') {
+    if (!matches.has(m.matchId)) create(m.matchId, m.opts || {});
+    return;
+  }
   const match = matches.get(m.matchId);
   if (m.type === 'dispose') {
-    if (match) { matches.delete(m.matchId); try { match.dispose?.(); } catch (e) { log.error(`[host] match ${m.matchId} dispose threw`, e); } }
+    if (match) {
+      matches.delete(m.matchId);
+      try {
+        match.dispose?.();
+      } catch (e) {
+        log.error(`[host] match ${m.matchId} dispose threw`, e);
+      }
+    }
     return;
   }
   if (m.type === 'call') {
@@ -284,7 +380,10 @@ function handle(m) {
         // aiHandoverView / acceptAiHandover are ordinary match calls. Their reply is { ok } | { error, detail },
         // the same frame as handle (aiHandoverView also carries the eligibility snapshot).
         const fn = match[m.method];
-        result = typeof fn === 'function' ? fn.apply(match, Array.isArray(m.args) ? m.args : []) : fallback(match, m.method, m.args || []);
+        result =
+          typeof fn === 'function'
+            ? fn.apply(match, Array.isArray(m.args) ? m.args : [])
+            : fallback(match, m.method, m.args || []);
       } catch (e) {
         log.error(`[host] match ${m.matchId} ${m.method} threw`, e);
         result = { error: ERR_INTERNAL };
@@ -295,15 +394,18 @@ function handle(m) {
 }
 
 function run() {
-  boot().then(async () => {
-    installed = getData();
-    booted = true;
-    post({ type: 'ready' });
-    for (const m of queue.splice(0)) handle(m);
-  }, (e) => {
-    post({ type: 'boot-error', error: String(e?.message || e).slice(0, 300) });
-    log.error('[host] the content set did not boot', e);
-    setTimeout(() => process.exit(1), 50);
-  });
+  boot().then(
+    async () => {
+      installed = getData();
+      booted = true;
+      post({ type: 'ready' });
+      for (const m of queue.splice(0)) handle(m);
+    },
+    (e) => {
+      post({ type: 'boot-error', error: String(e?.message || e).slice(0, 300) });
+      log.error('[host] the content set did not boot', e);
+      setTimeout(() => process.exit(1), 50);
+    },
+  );
 }
 if (viaWorker) run();

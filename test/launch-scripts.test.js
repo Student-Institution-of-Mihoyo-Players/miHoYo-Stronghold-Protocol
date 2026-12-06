@@ -19,7 +19,10 @@ test('--scripts sets SP_PLUGIN_SCRIPTS for the server; off removes an inherited 
     assert.deepEqual(o.setupArgs, [], 'not passed on to setup');
     assert.equal(serverEnv(o, {}).SP_PLUGIN_SCRIPTS, 'sandbox');
   }
-  assert.equal(serverEnv(parseArgs(['--scripts', 'off']), { SP_PLUGIN_SCRIPTS: 'sandbox' }).SP_PLUGIN_SCRIPTS, undefined);
+  assert.equal(
+    serverEnv(parseArgs(['--scripts', 'off']), { SP_PLUGIN_SCRIPTS: 'sandbox' }).SP_PLUGIN_SCRIPTS,
+    undefined,
+  );
   assert.equal(serverEnv(parseArgs([]), { SP_PLUGIN_SCRIPTS: 'trusted' }).SP_PLUGIN_SCRIPTS, 'trusted');
   const env = serverEnv(parseArgs(['--port', '3001', '--scripts', 'trusted-force', '--no-assets']), {});
   assert.deepEqual([env.PORT, env.SP_PLUGIN_SCRIPTS], ['3001', 'trusted-force']);
@@ -47,8 +50,11 @@ test('start-windows-sandbox.bat is start-windows.bat --scripts sandbox (CRLF, ot
 
 test('bare --test-mode enables local mode without swallowing another launcher option', () => {
   const o = parseArgs(['--test-mode', '--host', '127.0.0.1', '--no-open', '--no-setup']);
-  assert.equal(o.testMode, '1'); assert.equal(o.host, '127.0.0.1');
-  assert.equal(o.open, false); assert.equal(o.setup, false); assert.deepEqual(o.setupArgs, []);
+  assert.equal(o.testMode, '1');
+  assert.equal(o.host, '127.0.0.1');
+  assert.equal(o.open, false);
+  assert.equal(o.setup, false);
+  assert.deepEqual(o.setupArgs, []);
   assert.equal(serverEnv(o, {}).SP_TEST_MODE, '1');
   assert.equal(parseArgs(['--test-mode=']).testMode, '');
   assert.equal(TEST_MODE_FLAGS.includes(parseArgs(['--test-mode', 'invalid']).testMode), false);

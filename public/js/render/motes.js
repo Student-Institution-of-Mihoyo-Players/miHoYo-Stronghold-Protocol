@@ -33,7 +33,10 @@ export const MOTE_SKELETON_PER_TILE = 320;
 /** 环绕半径（格）：T1 的 `range_radius` 与 S2 的 `outside_radius`。 */
 export const MOTE_ORBIT_TILES = Object.freeze({ normal: 1.15, wide: 2 });
 /** 环绕半径（骨架单位：环挂在她的 spine 容器里，坐标与模型同一套）。 */
-export const MOTE_ORBIT = Object.freeze({ normal: MOTE_ORBIT_TILES.normal * MOTE_SKELETON_PER_TILE, wide: MOTE_ORBIT_TILES.wide * MOTE_SKELETON_PER_TILE });
+export const MOTE_ORBIT = Object.freeze({
+  normal: MOTE_ORBIT_TILES.normal * MOTE_SKELETON_PER_TILE,
+  wide: MOTE_ORBIT_TILES.wide * MOTE_SKELETON_PER_TILE,
+});
 /** 官方微尘的区域（`C_Eff_Moire_B`）与它在她身上的高度（骨架单位，y 从脚下算起）。 */
 export const MOTE_ART = Object.freeze({ slot: 'C_Eff_Moire_B', name: 'C_Eff_Moire_B', w: 121, h: 172, y: 168 });
 
@@ -87,7 +90,10 @@ export class MoteRing {
   setState(n, wide = 0) {
     const want = Math.max(0, Math.min(MOTE_MAX, Math.floor(Number(n) || 0)));
     this.wide = wide ? 1 : 0;
-    if (want !== this.n) { this.n = want; this._resize(); }
+    if (want !== this.n) {
+      this.n = want;
+      this._resize();
+    }
     this._place();
   }
 
@@ -114,14 +120,25 @@ export class MoteRing {
     this._texture();
     while (this.sprites.length < this.n) {
       const s = new this.P.Sprite(this.texture || this.P.Texture.EMPTY);
-      if (!this.fallback) { s.width = MOTE_ART.w; s.height = MOTE_ART.h; }
+      if (!this.fallback) {
+        s.width = MOTE_ART.w;
+        s.height = MOTE_ART.h;
+      }
       this.sprites.push(s);
       this.root.addChild(s);
     }
     while (this.sprites.length > this.n) {
       const s = this.sprites.pop();
-      try { this.root.removeChild(s); } catch { /* ignore */ }
-      try { s.destroy?.(); } catch { /* ignore */ }
+      try {
+        this.root.removeChild(s);
+      } catch {
+        /* ignore */
+      }
+      try {
+        s.destroy?.();
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -131,17 +148,29 @@ export class MoteRing {
       const s = this.sprites[i];
       if (!s) continue;
       s.position.set(pts[i][0], -(pts[i][1] + MOTE_ART.y)); // Spine display coordinates have y down.
-      s.rotation = 0;                    // the motes stay upright while the ring turns
+      s.rotation = 0; // the motes stay upright while the ring turns
       s.alpha = 1;
     }
   }
 
-  get visible() { return this.n > 0; }
+  get visible() {
+    return this.n > 0;
+  }
 
   destroy() {
-    for (const s of this.sprites) { try { s.destroy?.(); } catch { /* ignore */ } }
+    for (const s of this.sprites) {
+      try {
+        s.destroy?.();
+      } catch {
+        /* ignore */
+      }
+    }
     this.sprites = [];
     this.n = 0;
-    try { this.root.destroy?.({ children: true }); } catch { /* ignore */ }
+    try {
+      this.root.destroy?.({ children: true });
+    } catch {
+      /* ignore */
+    }
   }
 }

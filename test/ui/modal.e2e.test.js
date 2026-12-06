@@ -14,9 +14,16 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
     const { startServer } = await import('../../server/index.js');
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--no-proxy-server'],
+    });
   });
-  after(async () => { await browser?.close(); await srv?.close(); });
+  after(async () => {
+    await browser?.close();
+    await srv?.close();
+  });
   const active = (page) => page.evaluate(() => document.activeElement.id);
   const tab = async (page, reverse = false) => {
     if (reverse) await page.keyboard.down('Shift');
@@ -32,11 +39,16 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       const { useState } = await import('/vendor/hooks.module.js');
       const { html, Modal, DialogHost, confirmDialog } = await import('/js/ui/components.js');
       function Fixture() {
-        const [outer, setOuter] = useState(false), [inner, setInner] = useState(false), [empty, setEmpty] = useState(false);
+        const [outer, setOuter] = useState(false),
+          [inner, setInner] = useState(false),
+          [empty, setEmpty] = useState(false);
         return html`<div>
           <button id="open" onClick=${() => setOuter(true)}>Open</button>
           <button id="empty-open" onClick=${() => setEmpty(true)}>Empty</button>
-          <button id="confirm" onClick=${async () => { const ok = await confirmDialog({ text: 'Confirm?' }); document.querySelector('#result').textContent = String(ok); }}>Confirm</button>
+          <button id="confirm" onClick=${async () => {
+            const ok = await confirmDialog({ text: 'Confirm?' });
+            document.querySelector('#result').textContent = String(ok);
+          }}>Confirm</button>
           <output id="result"></output>
           <${Modal} open=${outer} onClose=${() => setOuter(false)}>
             <textarea id="first"></textarea>
@@ -89,7 +101,9 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       await page.waitForFunction(() => document.activeElement.id === 'first');
       await tab(page, true);
       assert.equal(await active(page), 'last', 'reopening does not leave stale listeners');
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('clipboard fallback stays in the active dialog, copies its payload, restores focus and cleans up on failure', async () => {
@@ -118,16 +132,32 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
           };
           const ok = await copyText('导出设置：\n{"language":"zh"}');
           const restored = document.activeElement === prev;
-          document.execCommand = () => { throw new Error('denied'); };
+          document.execCommand = () => {
+            throw new Error('denied');
+          };
           const denied = await copyText('denied');
           document.execCommand = original;
-          return { ok, copied, restored, denied, cleaned: document.querySelectorAll('textarea').length === count,
-            stillFocused: document.activeElement === prev };
+          return {
+            ok,
+            copied,
+            restored,
+            denied,
+            cleaned: document.querySelectorAll('textarea').length === count,
+            stillFocused: document.activeElement === prev,
+          };
         });
-        assert.deepEqual(result, { ok: true, copied: '导出设置：\n{"language":"zh"}', restored: true,
-          denied: false, cleaned: true, stillFocused: true });
+        assert.deepEqual(result, {
+          ok: true,
+          copied: '导出设置：\n{"language":"zh"}',
+          restored: true,
+          denied: false,
+          cleaned: true,
+          stillFocused: true,
+        });
       }
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('no controls: focus the dialog itself; imperative confirm retains autofocus and native Enter', async () => {
@@ -148,7 +178,9 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.querySelector('#result').textContent === 'true');
       assert.equal(await active(page), 'confirm');
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('title settings: Tab cycles and leaves hotkey capture; Esc cancels capture before closing', async () => {
@@ -161,8 +193,16 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       await page.waitForSelector('.title-settings');
       await page.click('.title-settings');
       await page.waitForFunction(() => document.querySelector('.modal__box')?.contains(document.activeElement));
-      const assertInside = async () => assert.equal(await page.evaluate(() => document.querySelector('.modal__box').contains(document.activeElement)), true);
-      for (const reverse of [false, true]) for (let i = 0; i < 25; i++) { await tab(page, reverse); await assertInside(); }
+      const assertInside = async () =>
+        assert.equal(
+          await page.evaluate(() => document.querySelector('.modal__box').contains(document.activeElement)),
+          true,
+        );
+      for (const reverse of [false, true])
+        for (let i = 0; i < 25; i++) {
+          await tab(page, reverse);
+          await assertInside();
+        }
       await page.focus('.set-key[data-action="retreat"]');
       await page.keyboard.press('Enter');
       await page.waitForSelector('.set-key.is-waiting');
@@ -180,7 +220,9 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       await page.waitForSelector('.modal', { hidden: true });
       assert.equal(await page.evaluate(() => document.activeElement.matches('.title-settings')), true);
       assert.ok(await page.$('.title-screen'), 'the background start button was not activated');
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('settings lets the higher guide keep keyboard focus and resumes after it closes', async () => {
@@ -192,7 +234,13 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       await page.waitForSelector('.title-settings');
       await page.click('.title-settings');
       await page.waitForSelector('.set-guide');
-      await page.waitForFunction(() => !document.querySelector('.modal__box').getAnimations().some((a) => a.playState === 'running'));
+      await page.waitForFunction(
+        () =>
+          !document
+            .querySelector('.modal__box')
+            .getAnimations()
+            .some((a) => a.playState === 'running'),
+      );
       await page.click('.set-guide');
       await page.waitForSelector('.guide');
       await page.waitForFunction(() => document.querySelector('.guide').contains(document.activeElement));
@@ -202,9 +250,14 @@ describe('Modal keyboard focus', { skip: !ENABLED && 'set SP_E2E=1 and have Chro
       await page.waitForSelector('.guide', { hidden: true });
       assert.ok(await page.$('.modal'), 'closing the guide keeps settings');
       await tab(page);
-      assert.equal(await page.evaluate(() => document.querySelector('.modal__box').contains(document.activeElement)), true);
+      assert.equal(
+        await page.evaluate(() => document.querySelector('.modal__box').contains(document.activeElement)),
+        true,
+      );
       await page.click('.modal__actions button:last-child');
       await page.waitForSelector('.modal', { hidden: true });
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 });

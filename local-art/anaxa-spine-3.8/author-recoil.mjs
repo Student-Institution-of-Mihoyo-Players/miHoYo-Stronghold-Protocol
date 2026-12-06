@@ -35,11 +35,15 @@ const angles = {
 };
 const bones = {};
 for (const [name, offsets] of Object.entries(angles)) {
-  assert.ok(rig.bones.some((bone) => bone.name === name), `Missing recoil bone ${name}`);
+  assert.ok(
+    rig.bones.some((bone) => bone.name === name),
+    `Missing recoil bone ${name}`,
+  );
   const idleAngle = idel.bones[name]?.rotate?.[0]?.angle ?? 0;
   bones[name] = {
     rotate: frames.map((frame, i) => ({
-      time: time(frame), angle: idleAngle + offsets[i],
+      time: time(frame),
+      angle: idleAngle + offsets[i],
       ...(frame !== release && frame !== frames.at(-1) ? { curve: 0.33, c2: 0, c3: 0.67, c4: 1 } : {}),
     })),
   };
@@ -51,10 +55,12 @@ rig.animations = {
   Attack: {
     bones,
     slots: {
-      'anaxa-pistol': { attachment: [{ name: null }, { time: time(2), name: 'anaxa-pistol' }, { time: time(18), name: null }] },
-      'anaxa-muzzle': { attachment: [
-        { name: null }, { time: time(release), name: 'anaxa-muzzle' }, { time: time(7), name: null },
-      ] },
+      'anaxa-pistol': {
+        attachment: [{ name: null }, { time: time(2), name: 'anaxa-pistol' }, { time: time(18), name: null }],
+      },
+      'anaxa-muzzle': {
+        attachment: [{ name: null }, { time: time(release), name: 'anaxa-muzzle' }, { time: time(7), name: null }],
+      },
     },
     events: [{ time: time(release), name: 'OnAttack' }],
   },

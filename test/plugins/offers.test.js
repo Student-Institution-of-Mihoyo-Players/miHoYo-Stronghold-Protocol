@@ -11,8 +11,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  OFFER_EFFECTS, OFFER_QUORUM, OFFER_TIMEOUT, OFFER_WHEN, OFFER_FILE_VERSION, OFFER_ROUND_MAX,
-  offerAt, offersAt, readOfferFile, readRounds, roundsMatch, roundsText,
+  OFFER_EFFECTS,
+  OFFER_QUORUM,
+  OFFER_TIMEOUT,
+  OFFER_WHEN,
+  OFFER_FILE_VERSION,
+  OFFER_ROUND_MAX,
+  offerAt,
+  offersAt,
+  readOfferFile,
+  readRounds,
+  roundsMatch,
+  roundsText,
 } from '../../shared/plugins/offers.js';
 import { PLUGIN_OFFERS_MAX_WINDOW_SEC, PLUGIN_OFFER_SLOTS } from '../../shared/plugins/limits.js';
 import { readPluginFolder } from '../../server/plugins/registry.js';
@@ -28,7 +38,12 @@ const window = (extra = {}) => ({
   offer: OFFER_FILE_VERSION,
   id: 'early-pick',
   when: { at: ['prep'], rounds: [3, 9] },
-  windowSec: 30, quorum: 'all', onTimeout: 'auto', defer: [], slots: 3, refresh: { perSlot: 1 },
+  windowSec: 30,
+  quorum: 'all',
+  onTimeout: 'auto',
+  defer: [],
+  slots: 3,
+  refresh: { perSlot: 1 },
   options: { source: 'lib/cards.json' },
   ...extra,
 });
@@ -65,11 +80,27 @@ test('the conservative defaults: windowSec 0 opens no window, quorum none waits 
 });
 
 test('the round expression: a list, "any", { every: N } and { from, to }; absent is every round', () => {
-  assert.deepEqual(readRounds([3, 9, 3]), { kind: 'list', rounds: [3, 9] }, 'duplicates drop, the order is the round order');
+  assert.deepEqual(
+    readRounds([3, 9, 3]),
+    { kind: 'list', rounds: [3, 9] },
+    'duplicates drop, the order is the round order',
+  );
   assert.deepEqual(readRounds('any'), { kind: 'list', rounds: [] });
   assert.deepEqual(readRounds({ every: 2 }), { kind: 'every', every: 2 });
   assert.deepEqual(readRounds({ from: 4, to: 12 }), { kind: 'range', from: 4, to: 12 });
-  for (const bad of [[], [0], [1, 1.5], [OFFER_ROUND_MAX + 1], 'every', '', { every: 0 }, { every: 33 }, { from: 5, to: 4 }, { from: 0, to: 3 }, { every: 2, from: 1, to: 3 }]) {
+  for (const bad of [
+    [],
+    [0],
+    [1, 1.5],
+    [OFFER_ROUND_MAX + 1],
+    'every',
+    '',
+    { every: 0 },
+    { every: 33 },
+    { from: 5, to: 4 },
+    { from: 0, to: 3 },
+    { every: 2, from: 1, to: 3 },
+  ]) {
     assert.equal(readRounds(bad), null, JSON.stringify(bad));
   }
   // "any" is the empty list: matches every round, including one a mode never reaches
@@ -89,13 +120,15 @@ test('a window opens before any round it names — the official schedule is not 
   const w = read(window()).offer;
   // R3 and R9 are declared; every other round is not — and nothing here knows which rounds are official
   for (const round of [3, 9]) assert.equal(offerAt(w, { at: 'prep', round }), true, `R${round}`);
-  for (const round of [1, 2, 6, 11]) assert.equal(offerAt(w, { at: 'prep', round }), false, `R${round} is not declared`);
+  for (const round of [1, 2, 6, 11])
+    assert.equal(offerAt(w, { at: 'prep', round }), false, `R${round} is not declared`);
   const three = read(window({ when: { at: ['prep'], rounds: [1, 3, 9] } })).offer;
   for (const round of [1, 3, 9]) assert.equal(offerAt(three, { at: 'prep', round }), true, `R${round}`);
   assert.equal(offerAt(three, { at: 'prep', round: 2 }), false);
   assert.equal(offerAt(three, { at: 'battleCheck', round: 3 }), false, 'the moment must be declared too');
   const every = read(window({ when: { at: ['battleCheck', 'prep'], rounds: { every: 2 } } })).offer;
-  for (const round of [2, 4, 6, 8]) assert.equal(offerAt(every, { at: 'battleCheck', round }), true, `R${round} (even)`);
+  for (const round of [2, 4, 6, 8])
+    assert.equal(offerAt(every, { at: 'battleCheck', round }), true, `R${round} (even)`);
   for (const round of [1, 3, 5, 7]) assert.equal(offerAt(every, { at: 'prep', round }), false, `R${round} (odd)`);
 });
 
@@ -104,22 +137,43 @@ test('offersAt answers per round for the two shapes a set uses: a plugin with it
     { id: 'a', offers: [read(window({ id: 'a-early', when: { at: ['prep'], rounds: [3] } })).offer] },
     { id: 'b', offers: [read(window({ id: 'b-every', when: { at: ['prep'], rounds: { every: 2 } } })).offer] },
   ];
-  assert.deepEqual(offersAt(plugins, { at: 'prep', round: 3 }).map((x) => x.offer.id), ['a-early'], 'the even-round window skips R3');
-  assert.deepEqual(offersAt(plugins, { at: 'prep', round: 4 }).map((x) => x.offer.id), ['b-every']);
+  assert.deepEqual(
+    offersAt(plugins, { at: 'prep', round: 3 }).map((x) => x.offer.id),
+    ['a-early'],
+    'the even-round window skips R3',
+  );
+  assert.deepEqual(
+    offersAt(plugins, { at: 'prep', round: 4 }).map((x) => x.offer.id),
+    ['b-every'],
+  );
   assert.deepEqual(offersAt(plugins, { at: 'prep', round: 5 }), []);
   // a round several plugins declare opens all of them, in the plugins' order
-  const both = [{ id: 'a', offers: [read(window({ id: 'a', when: { at: ['prep'], rounds: [3] } })).offer] },
-    { id: 'b', offers: [read(window({ id: 'b', when: { at: ['prep'], rounds: { from: 1, to: 5 } } })).offer] }];
-  assert.deepEqual(offersAt(both, { at: 'prep', round: 3 }).map((x) => `${x.pluginId}:${x.offer.id}`), ['a:a', 'b:b']);
+  const both = [
+    { id: 'a', offers: [read(window({ id: 'a', when: { at: ['prep'], rounds: [3] } })).offer] },
+    { id: 'b', offers: [read(window({ id: 'b', when: { at: ['prep'], rounds: { from: 1, to: 5 } } })).offer] },
+  ];
+  assert.deepEqual(
+    offersAt(both, { at: 'prep', round: 3 }).map((x) => `${x.pluginId}:${x.offer.id}`),
+    ['a:a', 'b:b'],
+  );
   // the shape a content set builds: every window tagged with its plugin (`pluginId`), the window's own id in `offer.id`
-  const tagged = [{ pluginId: 'demo', ...read(window({ id: 'early-pick', when: { at: ['prep'], rounds: [3, 9] } })).offer }];
-  assert.deepEqual(offersAt(tagged, { at: 'prep', round: 3 }).map((x) => `${x.pluginId}:${x.offer.id}`), ['demo:early-pick']);
+  const tagged = [
+    { pluginId: 'demo', ...read(window({ id: 'early-pick', when: { at: ['prep'], rounds: [3, 9] } })).offer },
+  ];
+  assert.deepEqual(
+    offersAt(tagged, { at: 'prep', round: 3 }).map((x) => `${x.pluginId}:${x.offer.id}`),
+    ['demo:early-pick'],
+  );
   assert.deepEqual(offersAt(tagged, { at: 'prep', round: 4 }), []);
   assert.deepEqual(offersAt([], { at: 'prep', round: 3 }), [], 'no part at all: no window is ever built');
-  assert.deepEqual(offersAt([{ id: 'a' }], { at: 'prep', round: 3 }), [], 'a plugin without the part carries no window');
+  assert.deepEqual(
+    offersAt([{ id: 'a' }], { at: 'prep', round: 3 }),
+    [],
+    'a plugin without the part carries no window',
+  );
 });
 
-test('the limits: slots and refresh share the host\'s own caps, windowSec is bounded, the round count is finite', () => {
+test("the limits: slots and refresh share the host's own caps, windowSec is bounded, the round count is finite", () => {
   assert.deepEqual(read(window({ slots: PLUGIN_OFFER_SLOTS })).problems, []);
   assert.deepEqual(codes(read(window({ slots: PLUGIN_OFFER_SLOTS + 1 }))), ['PLUGIN_OFFER_SHAPE']);
   assert.deepEqual(codes(read(window({ slots: 0 }))), ['PLUGIN_OFFER_SHAPE']);
@@ -130,9 +184,15 @@ test('the limits: slots and refresh share the host\'s own caps, windowSec is bou
   assert.deepEqual(read(window({ windowSec: PLUGIN_OFFERS_MAX_WINDOW_SEC })).problems, []);
   assert.deepEqual(codes(read(window({ windowSec: PLUGIN_OFFERS_MAX_WINDOW_SEC + 1 }))), ['PLUGIN_OFFER_SHAPE']);
   assert.deepEqual(codes(read(window({ windowSec: -1 }))), ['PLUGIN_OFFER_SHAPE']);
-  assert.deepEqual(codes(read(window({ when: { at: ['prep'], rounds: [OFFER_ROUND_MAX + 1] } }))), ['PLUGIN_OFFER_ROUNDS']);
+  assert.deepEqual(codes(read(window({ when: { at: ['prep'], rounds: [OFFER_ROUND_MAX + 1] } }))), [
+    'PLUGIN_OFFER_ROUNDS',
+  ]);
   assert.deepEqual(codes(read(window({ when: { at: ['prep'], rounds: { every: 0 } } }))), ['PLUGIN_OFFER_ROUNDS']);
-  assert.deepEqual(codes(read(window({ when: { at: ['combat'] } }))), ['PLUGIN_OFFER_SHAPE'], 'only the host\'s own moments');
+  assert.deepEqual(
+    codes(read(window({ when: { at: ['combat'] } }))),
+    ['PLUGIN_OFFER_SHAPE'],
+    "only the host's own moments",
+  );
   assert.deepEqual(codes(read(window({ quorum: 'some' }))), ['PLUGIN_OFFER_SHAPE']);
   assert.deepEqual(codes(read(window({ onTimeout: 'random' }))), ['PLUGIN_OFFER_SHAPE']);
   assert.deepEqual(codes(read(window({ defer: ['combat'] }))), ['PLUGIN_OFFER_SHAPE']);
@@ -146,16 +206,31 @@ test('the limits: slots and refresh share the host\'s own caps, windowSec is bou
 
 test('unsupported shared pools are refused and effects stay declarative', () => {
   assert.deepEqual(codes(read(window({ shared: { enemy: { slots: 3 } } }))), ['PLUGIN_OFFER_SHAPE']);
-  for (const apply of OFFER_EFFECTS.map((k) => ({ [k]: k === 'layers' ? { bond: 'b', count: 1 } : k === 'item' || k === 'chess' ? 'x' : k === 'effect' ? { id: 'x' } : 1 }))) {
+  for (const apply of OFFER_EFFECTS.map((k) => ({
+    [k]:
+      k === 'layers' ? { bond: 'b', count: 1 } : k === 'item' || k === 'chess' ? 'x' : k === 'effect' ? { id: 'x' } : 1,
+  }))) {
     assert.deepEqual(read(window({ apply })).problems, [], JSON.stringify(apply));
   }
-  assert.deepEqual(codes(read(window({ apply: { funds: 1, layers: { bond: 'b', count: 1 } } }))), ['PLUGIN_OFFER_SHAPE'], 'one primitive per pick');
+  assert.deepEqual(
+    codes(read(window({ apply: { funds: 1, layers: { bond: 'b', count: 1 } } }))),
+    ['PLUGIN_OFFER_SHAPE'],
+    'one primitive per pick',
+  );
   assert.deepEqual(codes(read(window({ apply: { run() {} } }))), ['PLUGIN_OFFER_SHAPE'], 'never code');
 });
 
 test('the options source is a .json inside the plugin folder (never a path out of it, never code)', () => {
   assert.deepEqual(read(window({ options: { source: 'lib/cards.json' } })).problems, []);
-  for (const source of ['../cards.json', 'lib/../../x.json', '/etc/passwd', 'lib\\cards.json', 'C:/x.json', 'lib/cards.js', '']) {
+  for (const source of [
+    '../cards.json',
+    'lib/../../x.json',
+    '/etc/passwd',
+    'lib\\cards.json',
+    'C:/x.json',
+    'lib/cards.js',
+    '',
+  ]) {
     assert.deepEqual(codes(read(window({ options: { source } }))), ['PLUGIN_OFFER_SHAPE'], source);
   }
   // a field this build does not read is a warning, not a problem: a level-2 manifest stays loadable
@@ -172,12 +247,29 @@ test('the part is read off a plugin folder like every other part, and a bad wind
   const dir = path.join(tmpdir('folder'), 'demo');
   fs.mkdirSync(dir, { recursive: true });
   const manifest = (extra = {}) => ({
-    manifest: 2, id: 'demo', name: { zh: '窗口', en: 'Windows' }, version: '1.0.0', app: '*', api: 2,
-    class: 'content', scope: ['room'], permissions: ['offers'], offers: ['offers/early-pick.json'], ...extra,
+    manifest: 2,
+    id: 'demo',
+    name: { zh: '窗口', en: 'Windows' },
+    version: '1.0.0',
+    app: '*',
+    api: 2,
+    class: 'content',
+    scope: ['room'],
+    permissions: ['offers'],
+    offers: ['offers/early-pick.json'],
+    ...extra,
   });
   put(dir, 'plugin.json', manifest());
   put(dir, 'offers/early-pick.json', window());
-  put(dir, 'lib/cards.json', { cards: Array.from({length: 4}, (_, i) => ({ id: `c-${i}`, name: `Card ${i}`, desc: 'Three funds', icon: 'funds', apply: { funds: 3 } })) });
+  put(dir, 'lib/cards.json', {
+    cards: Array.from({ length: 4 }, (_, i) => ({
+      id: `c-${i}`,
+      name: `Card ${i}`,
+      desc: 'Three funds',
+      icon: 'funds',
+      apply: { funds: 3 },
+    })),
+  });
   const good = readPluginFolder(dir, { app: '0.3.0' });
   assert.deepEqual(good.problems, [], JSON.stringify(good.problems));
   assert.equal(good.plugin.offers.length, 1);
@@ -195,7 +287,10 @@ test('the part is read off a plugin folder like every other part, and a bad wind
   put(dir, 'offers/second.json', window({ id: 'early-pick' }));
   const dup = readPluginFolder(dir, { app: '0.3.0', where: 'x', vanilla: { manifest: null, sha256: null } });
   assert.equal(dup.plugin, null);
-  assert.ok(dup.issues.some((i) => i.code === 'PLUGIN_OFFER_SHAPE' && /named once/.test(i.text)), JSON.stringify(dup.issues.map((i) => i.text)));
+  assert.ok(
+    dup.issues.some((i) => i.code === 'PLUGIN_OFFER_SHAPE' && /named once/.test(i.text)),
+    JSON.stringify(dup.issues.map((i) => i.text)),
+  );
 });
 
 test('the part belongs to the data classes and needs the offers permission (manifest.js PARTS / PERMISSIONS)', async () => {
@@ -217,7 +312,12 @@ test('the schema names the part and the level, and the frozen API table carries 
   const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/plugin.schema.json'), 'utf8'));
   assert.equal(schema.properties.api.maximum, 2);
   const api = fs.readFileSync(path.join(ROOT, 'docs/PLUGIN-API.md'), 'utf8');
-  for (const row of ['manifest.field.offers', 'permission.offers', 'error.PLUGIN_OFFER_SHAPE', 'error.PLUGIN_OFFER_ROUNDS']) {
+  for (const row of [
+    'manifest.field.offers',
+    'permission.offers',
+    'error.PLUGIN_OFFER_SHAPE',
+    'error.PLUGIN_OFFER_ROUNDS',
+  ]) {
     assert.match(api, new RegExp(`\\| \`${row.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\` \\|`), row);
   }
   // and the document that explains it exists where the catalogue points
@@ -226,18 +326,32 @@ test('the schema names the part and the level, and the frozen API table carries 
 });
 
 function offerFolder(t, { apply = { funds: 3 }, cards, data } = {}) {
-  const parent = tmpdir('checked'), dir = path.join(parent, 'demo');
+  const parent = tmpdir('checked'),
+    dir = path.join(parent, 'demo');
   t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
-  put(dir, 'plugin.json', { manifest: 2, id: 'demo', version: '1.0.0', api: 2, app: '*',
-    class: 'content', scope: ['room'], permissions: ['offers', ...(data ? ['data.add'] : [])],
-    offers: ['offers/early-pick.json'], ...(data ? { data: ['data.json'] } : {}) });
+  put(dir, 'plugin.json', {
+    manifest: 2,
+    id: 'demo',
+    version: '1.0.0',
+    api: 2,
+    app: '*',
+    class: 'content',
+    scope: ['room'],
+    permissions: ['offers', ...(data ? ['data.add'] : [])],
+    offers: ['offers/early-pick.json'],
+    ...(data ? { data: ['data.json'] } : {}),
+  });
   put(dir, 'offers/early-pick.json', window({ apply }));
-  put(dir, 'lib/cards.json', cards || ['a', 'b', 'c', 'd'].map(id => ({ id, name: id, desc: 'Grant', icon: 'funds' })));
+  put(
+    dir,
+    'lib/cards.json',
+    cards || ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, desc: 'Grant', icon: 'funds' })),
+  );
   if (data) put(dir, 'data.json', data);
   return dir;
 }
 
-test('registry reads and hashes both the declaration and transitive option source', t => {
+test('registry reads and hashes both the declaration and transitive option source', (t) => {
   const dir = offerFolder(t);
   const a = readPluginFolder(dir).plugin;
   assert.equal(a.offers[0].cards.length, 4);
@@ -252,14 +366,25 @@ test('registry reads and hashes both the declaration and transitive option sourc
   assert.deepEqual(a.offers[0].cards[0].effect, { funds: 3 }, 'old snapshot stays immutable');
 });
 
-test('registry rejects invalid option payloads, scripts, missing sources and escaping links', t => {
-  for (const cards of [[], [{ id: 'a' }], Array(129).fill({ id: 'a' }),
-    ['a', 'b', 'c'].map(id => ({ id, name: id, desc: 'Grant', icon: 'https://invalid.test/image', apply: { funds: 1 } }))]) {
+test('registry rejects invalid option payloads, scripts, missing sources and escaping links', (t) => {
+  for (const cards of [
+    [],
+    [{ id: 'a' }],
+    Array(129).fill({ id: 'a' }),
+    ['a', 'b', 'c'].map((id) => ({
+      id,
+      name: id,
+      desc: 'Grant',
+      icon: 'https://invalid.test/image',
+      apply: { funds: 1 },
+    })),
+  ]) {
     const r = readPluginFolder(offerFolder(t, { cards }));
     assert.equal(r.plugin, null);
-    assert.ok(r.issues.some(i => i.code === 'PLUGIN_OFFER_SHAPE'));
+    assert.ok(r.issues.some((i) => i.code === 'PLUGIN_OFFER_SHAPE'));
   }
-  const dir = offerFolder(t), source = path.join(dir, 'lib/cards.json');
+  const dir = offerFolder(t),
+    source = path.join(dir, 'lib/cards.json');
   fs.unlinkSync(source);
   assert.equal(readPluginFolder(dir).plugin, null);
   put(path.dirname(dir), 'outside.json', []);
@@ -267,49 +392,87 @@ test('registry rejects invalid option payloads, scripts, missing sources and esc
   assert.equal(readPluginFolder(dir).plugin, null);
 });
 
-test('all numeric primitives reject nonfinite, negative, fractional and oversized grants at discovery', t => {
-  for (const apply of [{ funds: 1001 }, { funds: -1 }, { funds: 0.5 }, { funds: null }, { pendingFunds: 1001 },
-    { freeRefresh: 7 }, { layers: { bond: 'deputShip', count: 1000 } }, { effect: { id: 'unknown' } }]) {
+test('all numeric primitives reject nonfinite, negative, fractional and oversized grants at discovery', (t) => {
+  for (const apply of [
+    { funds: 1001 },
+    { funds: -1 },
+    { funds: 0.5 },
+    { funds: null },
+    { pendingFunds: 1001 },
+    { freeRefresh: 7 },
+    { layers: { bond: 'deputShip', count: 1000 } },
+    { effect: { id: 'unknown' } },
+  ]) {
     const r = readPluginFolder(offerFolder(t, { apply }));
     assert.equal(r.plugin, null, JSON.stringify(apply));
-    assert.ok(r.issues.some(i => i.code === 'PLUGIN_OFFER_SHAPE'));
+    assert.ok(r.issues.some((i) => i.code === 'PLUGIN_OFFER_SHAPE'));
   }
 });
 
-test('unknown, foreign, prototype and undeclared own references fail with PLUGIN_OFFER_REFERENCE', t => {
-  for (const apply of [{ item: 'constructor' }, { chess: '__proto__' }, { layers: { bond: 'missing', count: 1 } },
-    { item: 'item_x_foreign_token' }, { item: 'item_x_demo_missing' }, { chess: 'chess_x_demo_missing_a' }]) {
+test('unknown, foreign, prototype and undeclared own references fail with PLUGIN_OFFER_REFERENCE', (t) => {
+  for (const apply of [
+    { item: 'constructor' },
+    { chess: '__proto__' },
+    { layers: { bond: 'missing', count: 1 } },
+    { item: 'item_x_foreign_token' },
+    { item: 'item_x_demo_missing' },
+    { chess: 'chess_x_demo_missing_a' },
+  ]) {
     const r = readPluginFolder(offerFolder(t, { apply }));
     assert.equal(r.plugin, null, JSON.stringify(apply));
-    assert.ok(r.issues.some(i => i.code === 'PLUGIN_OFFER_REFERENCE'));
+    assert.ok(r.issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'));
   }
 });
 
-test('official references and actual own records are accepted; foreign effects on individual cards are checked', t => {
-  for (const apply of [{ item: 'chess_item_4_01_e_a' }, { layers: { bond: 'deputShip', count: 1 } }, { chess: 'chess_char_1_01_a' }]) {
+test('official references and actual own records are accepted; foreign effects on individual cards are checked', (t) => {
+  for (const apply of [
+    { item: 'chess_item_4_01_e_a' },
+    { layers: { bond: 'deputShip', count: 1 } },
+    { chess: 'chess_char_1_01_a' },
+  ]) {
     const r = readPluginFolder(offerFolder(t, { apply }));
     assert.deepEqual(r.problems, [], JSON.stringify(apply));
   }
-  const data = { records: 1, entries: [{ file: 'items', id: 'item_x_demo_token', base: 'chess_item_4_01_e_a', set: { name: 'Token' } }] };
+  const data = {
+    records: 1,
+    entries: [{ file: 'items', id: 'item_x_demo_token', base: 'chess_item_4_01_e_a', set: { name: 'Token' } }],
+  };
   assert.deepEqual(readPluginFolder(offerFolder(t, { apply: { item: 'item_x_demo_token' }, data })).problems, []);
-  const cards = ['a', 'b', 'c'].map(id => ({ id, name: id, desc: 'Grant', icon: 'item', apply: { item: 'item_x_other_token' } }));
-  assert.ok(readPluginFolder(offerFolder(t, { cards })).issues.some(i => i.code === 'PLUGIN_OFFER_REFERENCE'));
+  const cards = ['a', 'b', 'c'].map((id) => ({
+    id,
+    name: id,
+    desc: 'Grant',
+    icon: 'item',
+    apply: { item: 'item_x_other_token' },
+  }));
+  assert.ok(readPluginFolder(offerFolder(t, { cards })).issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'));
 });
 
-test('offers require API 2; existing API 1 manifests still load without offers', t => {
-  const dir = offerFolder(t), file = path.join(dir, 'plugin.json'), m = JSON.parse(fs.readFileSync(file));
-  m.api = 1; put(dir, 'plugin.json', m);
-  assert.ok(readPluginFolder(dir).issues.some(i => i.code === 'PLUGIN_API'));
-  delete m.offers; m.permissions = []; put(dir, 'plugin.json', m);
+test('offers require API 2; existing API 1 manifests still load without offers', (t) => {
+  const dir = offerFolder(t),
+    file = path.join(dir, 'plugin.json'),
+    m = JSON.parse(fs.readFileSync(file));
+  m.api = 1;
+  put(dir, 'plugin.json', m);
+  assert.ok(readPluginFolder(dir).issues.some((i) => i.code === 'PLUGIN_API'));
+  delete m.offers;
+  m.permissions = [];
+  put(dir, 'plugin.json', m);
   const read = readPluginFolder(dir);
   assert.deepEqual(read.problems, []);
-  assert.deepEqual(Object.keys(read.plugin.content.files), ['plugin.json'], 'unused offer files never enter old plugin identity');
+  assert.deepEqual(
+    Object.keys(read.plugin.content.files),
+    ['plugin.json'],
+    'unused offer files never enter old plugin identity',
+  );
 });
 
-
-test('unresolved official DIY placeholders are not grantable offer references', t => {
+test('unresolved official DIY placeholders are not grantable offer references', (t) => {
   for (const chess of ['chess_char_5_diy1_a', 'chess_char_5_diy1_b']) {
     const r = readPluginFolder(offerFolder(t, { apply: { chess } }));
-    assert.ok(r.issues.some(i => i.code === 'PLUGIN_OFFER_REFERENCE'), chess);
+    assert.ok(
+      r.issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'),
+      chess,
+    );
   }
 });

@@ -78,19 +78,51 @@ import { isHpLoss, reserveTransfer } from '../../../attack.js';
 import { BOSS_ROW_OFFSET } from '../../../constants.js';
 import { GEO } from '../../../../../shared/constants.js';
 import {
-  num, bondRecord, buffParams, bondTier, bondLayers, isMember, isElite, isGroundOp, onField, playerOps, passiveBuff,
-  fxOn, N4, N8, directMods, COLS, isFirstPeriod,
+  num,
+  bondRecord,
+  buffParams,
+  bondTier,
+  bondLayers,
+  isMember,
+  isElite,
+  isGroundOp,
+  onField,
+  playerOps,
+  passiveBuff,
+  fxOn,
+  N4,
+  N8,
+  directMods,
+  COLS,
+  isFirstPeriod,
 } from '../../support/index.js';
 import { installArcaneExtra, arcaneRider } from '../regulation.js';
 
 export const ID = Object.freeze({
-  preci: 'preciShip', swift: 'swiftShip', skillful: 'skillfulShip', arcane: 'arcaneShip', stead: 'steadShip',
-  deput: 'deputShip', raid: 'raidShip', indom: 'indomShip', empty: 'emptyShip', solo: 'soloShip', sunt: 'suntShip',
+  preci: 'preciShip',
+  swift: 'swiftShip',
+  skillful: 'skillfulShip',
+  arcane: 'arcaneShip',
+  stead: 'steadShip',
+  deput: 'deputShip',
+  raid: 'raidShip',
+  indom: 'indomShip',
+  empty: 'emptyShip',
+  solo: 'soloShip',
+  sunt: 'suntShip',
 });
 export const KEY = Object.freeze({
-  preci: 'bond:preciShip', stead: 'bond:steadShip', deput: 'bond:deputShip', skillful: 'bond:skillfulShip',
-  raid: 'bond:raidShip', raidAspd: 'bond:raidShip:aspd', empty: 'bond:emptyShip', emptyDmg: 'bond:emptyShip:dmg',
-  solo: 'bond:soloShip', sunt: 'bond:suntShip', arcane: 'bond:arcaneShip',
+  preci: 'bond:preciShip',
+  stead: 'bond:steadShip',
+  deput: 'bond:deputShip',
+  skillful: 'bond:skillfulShip',
+  raid: 'bond:raidShip',
+  raidAspd: 'bond:raidShip:aspd',
+  empty: 'bond:emptyShip',
+  emptyDmg: 'bond:emptyShip:dmg',
+  solo: 'bond:soloShip',
+  sunt: 'bond:suntShip',
+  arcane: 'bond:arcaneShip',
 });
 /** Bonds whose battle values depend on layers (recomputed on in-battle gains). */
 const LAYERED = new Set([ID.preci, ID.swift, ID.skillful, ID.arcane, ID.stead, ID.deput, ID.raid, ID.indom]);
@@ -138,9 +170,17 @@ function applyPassives(battle, st) {
     const bb = st.bb[ID.preci];
     const wide = t[ID.preci] >= 2;
     const mods = directMods({ atk: num(bb.base_atk) + num(bb.atk_per_stack) * L(battle, st, ID.preci) });
-    if (wide) { mods.defIgnorePct = num(bb.power_def_penetrate); mods.resIgnorePct = num(bb.power_magic_resist_penetrate); }
+    if (wide) {
+      mods.defIgnorePct = num(bb.power_def_penetrate);
+      mods.resIgnorePct = num(bb.power_magic_resist_penetrate);
+    }
     for (const u of st.ops) {
-      if (isFirstPeriod() ? u.def?.position === 'RANGED' : st.members[ID.preci].has(u) || (wide && u.def?.position === 'RANGED')) passiveBuff(battle, u, KEY.preci, mods);
+      if (
+        isFirstPeriod()
+          ? u.def?.position === 'RANGED'
+          : st.members[ID.preci].has(u) || (wide && u.def?.position === 'RANGED')
+      )
+        passiveBuff(battle, u, KEY.preci, mods);
     }
   }
   if (t[ID.stead]) {
@@ -150,7 +190,10 @@ function applyPassives(battle, st) {
   }
   if (t[ID.deput]) {
     const bb = st.bb[ID.deput];
-    const mods = directMods({ def: num(bb.base_def) + num(bb.def_per_stack) * L(battle, st, ID.deput) }, { redeployMul: Math.max(0, 1 + num(bb.respawn_time)) });
+    const mods = directMods(
+      { def: num(bb.base_def) + num(bb.def_per_stack) * L(battle, st, ID.deput) },
+      { redeployMul: Math.max(0, 1 + num(bb.respawn_time)) },
+    );
     for (const u of st.ops) passiveBuff(battle, u, KEY.deput, mods);
   }
   if (t[ID.raid]) {
@@ -162,12 +205,22 @@ function applyPassives(battle, st) {
       if (bb.power_cost_scale != null) mods.costMul = num(bb.power_cost_scale, 1);
       if (bb.power_respawn_time != null) mods.redeployMul = num(bb.power_respawn_time, 1);
       for (const u of st.ops) passiveBuff(battle, u, KEY.raidAspd, mods);
-      if (!st.raidMilestone) { st.raidMilestone = true; for (const u of st.members[ID.raid]) if (onField(u)) { fxOn(battle, 'bondMilestone', u, KEY.raid, 'aspd'); break; } }
+      if (!st.raidMilestone) {
+        st.raidMilestone = true;
+        for (const u of st.members[ID.raid])
+          if (onField(u)) {
+            fxOn(battle, 'bondMilestone', u, KEY.raid, 'aspd');
+            break;
+          }
+      }
     }
     st.raidMods = raidMods(bb, lv);
     for (const u of st.members[ID.raid]) {
       const b = u.findBuff(KEY.raid);
-      if (b) { b.mods = st.raidMods; u.markDirty(); }
+      if (b) {
+        b.mods = st.raidMods;
+        u.markDirty();
+      }
     }
   }
   if (t[ID.arcane]) {
@@ -208,7 +261,9 @@ function applyStatic(battle, st) {
     for (const u of st.ops) {
       passiveBuff(battle, u, KEY.empty, { physTakenMul: taken, artsTakenMul: taken });
       if (isFirstPeriod() || st.members[ID.empty].has(u)) {
-        passiveBuff(battle, u, KEY.emptyDmg, { dmgDealtMul: num(isElite(u) ? bb.damage_scale_extra : bb.damage_scale_normal, 1) });
+        passiveBuff(battle, u, KEY.emptyDmg, {
+          dmgDealtMul: num(isElite(u) ? bb.damage_scale_extra : bb.damage_scale_normal, 1),
+        });
       }
     }
   }
@@ -261,7 +316,10 @@ function updateAura(battle, st) {
   for (const u of next) {
     const b = u.findBuff(KEY.skillful);
     if (!b) battle.addBuff(u, { key: KEY.skillful, mods });
-    else if (b.mods !== mods) { b.mods = mods; u.markDirty(); }
+    else if (b.mods !== mods) {
+      b.mods = mods;
+      u.markDirty();
+    }
   }
   st.aura = next;
   st.auraNext = cur;
@@ -284,7 +342,8 @@ function updateAura(battle, st) {
 function raidReach(u) {
   const d = normDir(u.dir);
   const out = [];
-  for (const [dr, dc] of extendedGrid(u.rangeGrid || [[0, 0]], num(u.s.rangeExtend))) out.push(...rotateOffset(dr, dc, d));
+  for (const [dr, dc] of extendedGrid(u.rangeGrid || [[0, 0]], num(u.s.rangeExtend)))
+    out.push(...rotateOffset(dr, dc, d));
   return out;
 }
 
@@ -293,9 +352,14 @@ function raidReach(u) {
  */
 function raidBoard(battle, r, c) {
   if (battle.onFieldBoard(r, c)) return true;
-  return battle.modeId?.startsWith('mode_multi_') && (battle.kind === 'boss' || battle.kind === 'hidden')
-    && r >= GEO.FIELD.r0 + BOSS_ROW_OFFSET && r <= GEO.FIELD.r1 + BOSS_ROW_OFFSET
-    && c >= GEO.FIELD.c0 && c <= COLS - 1 - GEO.FIELD.c0;
+  return (
+    battle.modeId?.startsWith('mode_multi_') &&
+    (battle.kind === 'boss' || battle.kind === 'hidden') &&
+    r >= GEO.FIELD.r0 + BOSS_ROW_OFFSET &&
+    r <= GEO.FIELD.r1 + BOSS_ROW_OFFSET &&
+    c >= GEO.FIELD.c0 &&
+    c <= COLS - 1 - GEO.FIELD.c0
+  );
 }
 
 /**
@@ -326,32 +390,59 @@ function raidBoard(battle, r, c) {
  * are looked at, so a search that finds nothing stays cheap.
  */
 function raidTile(battle, u, e, reach) {
-  const er = Math.round(e.y), ec = Math.round(e.x);
+  const er = Math.round(e.y),
+    ec = Math.round(e.x);
   const ranged = u.def?.position === 'RANGED';
   const body = bodyKeys(e);
   // The window is measured to the tiles the enemy occupies, never to the tile its position rounds to: a huge unit's
   // hitArea offset and its route anchor split the same body differently (enemy_9021_acduml dx 0 from col 10 and
   // enemy_9021_acduml_2 dx 1 from col 9 are one body, cols 8–12), and the anchor-relative window dropped every landing
   // on the far side of that body — the hidden round's leader then stopped being jumped to at all.
-  let bR0 = Infinity, bR1 = -1, bC0 = Infinity, bC1 = -1;
+  let bR0 = Infinity,
+    bR1 = -1,
+    bC0 = Infinity,
+    bC1 = -1;
   for (const k of body) {
-    const br = Math.floor(k / COLS), bc = k - br * COLS;
-    bR0 = Math.min(bR0, br); bR1 = Math.max(bR1, br); bC0 = Math.min(bC0, bc); bC1 = Math.max(bC1, bc);
+    const br = Math.floor(k / COLS),
+      bc = k - br * COLS;
+    bR0 = Math.min(bR0, br);
+    bR1 = Math.max(bR1, br);
+    bC0 = Math.min(bC0, bc);
+    bC1 = Math.max(bC1, bc);
   }
   const path = !ranged && u.s.blockCnt > 0 ? battle.groundPathTiles() : null;
-  let best = null, bp = 2, bd = Infinity, bo = null;
+  let best = null,
+    bp = 2,
+    bd = Infinity,
+    bo = null;
   for (const k of body) {
-    const br = Math.floor(k / COLS), bc = k - br * COLS;
+    const br = Math.floor(k / COLS),
+      bc = k - br * COLS;
     for (let i = 0; i < reach.length; i += 2) {
-      const r = br - reach[i], c = bc - reach[i + 1], dr = r - er, dc = c - ec;
-      const wr = Math.min(Math.max(r, bR0), bR1) - r, wc = Math.min(Math.max(c, bC0), bC1) - c;   // gap to the body
+      const r = br - reach[i],
+        c = bc - reach[i + 1],
+        dr = r - er,
+        dc = c - ec;
+      const wr = Math.min(Math.max(r, bR0), bR1) - r,
+        wc = Math.min(Math.max(c, bC0), bC1) - c; // gap to the body
       if (Math.abs(wr) > RAID_SEARCH || Math.abs(wc) > RAID_SEARCH) continue;
-      if (!battle.grid.inRect(r, c) || !raidBoard(battle, r, c) || !battle.grid.canStand(r, c, { ranged }) || battle.isReservedTile(r, c)) continue;
+      if (
+        !battle.grid.inRect(r, c) ||
+        !raidBoard(battle, r, c) ||
+        !battle.grid.canStand(r, c, { ranged }) ||
+        battle.isReservedTile(r, c)
+      )
+        continue;
       const t = r * COLS + c;
-      const p = path && battle.grid.tile(r, c).pass === 'ALL' && (path.has(t) || body.includes(t)) ? 0 : 1;   // its block applies
+      const p = path && battle.grid.tile(r, c).pass === 'ALL' && (path.has(t) || body.includes(t)) ? 0 : 1; // its block applies
       const d = Math.max(Math.abs(dr), Math.abs(dc)) + 0.01 * (Math.abs(dr) + Math.abs(dc));
       const o = localOrder(dr, dc, u.dir);
-      if (p < bp || (p === bp && (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && localBefore(o, bo))))) { best = [r, c]; bp = p; bd = d; bo = o; }
+      if (p < bp || (p === bp && (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && localBefore(o, bo))))) {
+        best = [r, c];
+        bp = p;
+        bd = d;
+        bo = o;
+      }
     }
   }
   return best;
@@ -377,7 +468,8 @@ function raidGroundEnemy(u, e) {
 function raidStealthInRange(battle, u) {
   const keys = u.rangeKeySet || u.rangeKeys;
   if (!keys) return false;
-  for (const e of battle.enemies) if (e.alive && enemyStealthed(e) && raidGroundEnemy(u, e) && bodyInRange(e, keys)) return true;
+  for (const e of battle.enemies)
+    if (e.alive && enemyStealthed(e) && raidGroundEnemy(u, e) && bodyInRange(e, keys)) return true;
   return false;
 }
 
@@ -388,7 +480,8 @@ function raidStealthInRange(battle, u) {
  * highest taunt, then that distance, then id. The two orders are not one shared list.
  */
 function raidTargets(battle, u, pid, { taunt = false } = {}) {
-  const own = [], other = [];
+  const own = [],
+    other = [];
   for (const e of battle.enemies) {
     if (!raidGroundEnemy(u, e)) continue;
     (e.ownerId === pid ? own : other).push(e);
@@ -416,7 +509,8 @@ function raidPoll(battle, st) {
   const bb = st.bb[ID.raid];
   const idle = num(bb.no_attack_duration, isFirstPeriod() ? Infinity : 10);
   // Ordinary and post-revive orders stay separate: one poll can hold a member of each.
-  let plain = null, taunted = null;
+  let plain = null,
+    taunted = null;
   for (const u of st.members[ID.raid]) {
     if (!onField(u) || !u.canAct) continue;
     // Maintainer 2026-10-10: one fresh target check after revival when unblocked, even with enemies in attack range.
@@ -442,8 +536,11 @@ function raidPoll(battle, st) {
     const idleOk = battle.time - since >= idle - 1e-9;
     if (!(revived || ready || idleOk)) continue;
     // 「若范围内没有敌人」: a targetable enemy, or a 隐匿 ground one (the owner's decision of 2026-10-08, raidGroundEnemy)
-    if (!revived && (battle.enemiesInKeys(u.rangeKeys || [], u, u.profile).length || raidStealthInRange(battle, u))) continue;
-    const list = revived ? (taunted ??= raidTargets(battle, u, st.pid, { taunt: true })) : (plain ??= raidTargets(battle, u, st.pid));
+    if (!revived && (battle.enemiesInKeys(u.rangeKeys || [], u, u.profile).length || raidStealthInRange(battle, u)))
+      continue;
+    const list = revived
+      ? (taunted ??= raidTargets(battle, u, st.pid, { taunt: true }))
+      : (plain ??= raidTargets(battle, u, st.pid));
     if (!list.length) continue;
     // either trigger: raidTile only offers tiles with the target in range (without that a ready skill that finds no
     // target would redeploy — firing every 部署时 effect — at every poll; the idle trigger, which lacked it up to
@@ -493,7 +590,11 @@ export function install(battle) {
   }
   if (!states.length) return;
   const byPid = Object.create(null);
-  for (const st of states) { byPid[st.pid] = st; applyPassives(battle, st); applyStatic(battle, st); }
+  for (const st of states) {
+    byPid[st.pid] = st;
+    applyPassives(battle, st);
+    applyStatic(battle, st);
+  }
   const has = (id, tier = 1) => states.some((st) => (st.tiers[id] ?? 0) >= tier);
 
   if (states.some((st) => st.tiers[ID.preci] >= 2 && num(st.bb[ID.preci]?.silence) > 0)) {
@@ -501,7 +602,10 @@ export function install(battle) {
       const st = attacker && byPid[attacker.ownerId];
       if (!st || st.tiers[ID.preci] < 2 || attacker.def?.position !== 'RANGED') return;
       const duration = num(st.bb[ID.preci]?.silence);
-      if (duration > 0) for (const target of targets) if (target?.side === 'enemy' && target.alive) battle.applyStatus(target, 'silence', { duration, source: attacker });
+      if (duration > 0)
+        for (const target of targets)
+          if (target?.side === 'enemy' && target.alive)
+            battle.applyStatus(target, 'silence', { duration, source: attacker });
     });
   }
 
@@ -522,10 +626,16 @@ export function install(battle) {
   // 灵巧 aura (deploy / death immediately, relocations through a cheap poll)
   if (has(ID.skillful)) {
     const aura = states.filter((st) => st.tiers[ID.skillful]);
-    const refresh = (pid) => { for (const st of aura) if (pid == null || st.pid === pid) updateAura(battle, st); };
+    const refresh = (pid) => {
+      for (const st of aura) if (pid == null || st.pid === pid) updateAura(battle, st);
+    };
     battle.on('battleStart', () => refresh(null));
-    battle.on('deploy', (c) => { if (c.unit && c.unit.kind === 'op' && byPid[c.unit.ownerId]?.tiers[ID.skillful]) refresh(c.unit.ownerId); });
-    battle.on('death', (c) => { if (c.unit && c.unit.kind === 'op' && byPid[c.unit.ownerId]?.tiers[ID.skillful]) refresh(c.unit.ownerId); });
+    battle.on('deploy', (c) => {
+      if (c.unit && c.unit.kind === 'op' && byPid[c.unit.ownerId]?.tiers[ID.skillful]) refresh(c.unit.ownerId);
+    });
+    battle.on('death', (c) => {
+      if (c.unit && c.unit.kind === 'op' && byPid[c.unit.ownerId]?.tiers[ID.skillful]) refresh(c.unit.ownerId);
+    });
     battle.every(AURA_POLL, () => refresh(null));
   }
 
@@ -540,7 +650,9 @@ export function install(battle) {
         if (!u || c.initial || c.move || u.removeReason !== 'killed' || !(u.respawnAt > battle.time + 1e-9)) return;
         if (raid.some((st) => st.members[ID.raid].has(u))) u.mem.raidReviveSeq = u.deploySeq;
       });
-      battle.every(RAID_POLL, () => { for (const st of raid) raidPoll(battle, st); });
+      battle.every(RAID_POLL, () => {
+        for (const st of raid) raidPoll(battle, st);
+      });
     }
   }
 
@@ -556,7 +668,8 @@ export function install(battle) {
       const p = prob(bb, lv);
       let gained = 0;
       if (st.members[ID.swift].has(u) && battle.rng() < p) gained += u.skill.gainSp(num(bb.normal_sp), 'bond');
-      if (lv >= num(bb.power_bond_stack_cnt, Infinity) && battle.rng() < p) gained += u.skill.gainSp(num(bb.power_sp), 'bond');
+      if (lv >= num(bb.power_bond_stack_cnt, Infinity) && battle.rng() < p)
+        gained += u.skill.gainSp(num(bb.power_sp), 'bond');
       if (gained > 0) fxOn(battle, 'sp', u, 'bond:swiftShip', 'proc', { n: gained });
     });
   }
@@ -591,53 +704,76 @@ export function install(battle) {
   // ranged operator on a melee tile does not — community report 「不屈盟约效果高台干员也错误的吃到了」, 0.1.3).
   if (has(ID.indom)) {
     const INDOM_EXITS = new Set(['killed', 'retreat', 'merchant']);
-    const stOf = (u) => { const st = isGroundOp(u) ? byPid[u.ownerId] : null; return st && st.tiers[ID.indom] ? st : null; };
-    battle.on('death', (c) => {
-      const u = c.unit;
-      const banked = !!(u && u.mem && u.mem.indomFreeDeploy);
-      if (!INDOM_EXITS.has(c.reason) || !(stOf(u) || (banked && u.kind === 'op'))) return;
-      const st = stOf(u);
-      const bb = st ? st.bb[ID.indom] : null;
-      if (st && c.reason === 'killed' && st.tiers[ID.indom] >= 2) {
-        const sp = num(bb.sp);
-        if (sp > 0) for (const o of st.ops) if (onField(o) && o.skill) o.skill.gainSp(sp, 'bond');
-      }
-      if (u.alive || u.removed || u.mem[ID.indom] === battle.time) return;
-      if (banked || (st && battle.rng() < prob(bb, L(battle, st, ID.indom)))) {
-        u.mem[ID.indom] = battle.time;
-        if (battle.redeploy(u, { free: true })) fxOn(battle, 'revive', u, 'bond:indomShip', 'redeploy');
-      }
-    }, { priority: 10 });
+    const stOf = (u) => {
+      const st = isGroundOp(u) ? byPid[u.ownerId] : null;
+      return st && st.tiers[ID.indom] ? st : null;
+    };
+    battle.on(
+      'death',
+      (c) => {
+        const u = c.unit;
+        const banked = !!(u && u.mem && u.mem.indomFreeDeploy);
+        if (!INDOM_EXITS.has(c.reason) || !(stOf(u) || (banked && u.kind === 'op'))) return;
+        const st = stOf(u);
+        const bb = st ? st.bb[ID.indom] : null;
+        if (st && c.reason === 'killed' && st.tiers[ID.indom] >= 2) {
+          const sp = num(bb.sp);
+          if (sp > 0) for (const o of st.ops) if (onField(o) && o.skill) o.skill.gainSp(sp, 'bond');
+        }
+        if (u.alive || u.removed || u.mem[ID.indom] === battle.time) return;
+        if (banked || (st && battle.rng() < prob(bb, L(battle, st, ID.indom)))) {
+          u.mem[ID.indom] = battle.time;
+          if (battle.redeploy(u, { free: true })) fxOn(battle, 'revive', u, 'bond:indomShip', 'redeploy');
+        }
+      },
+      { priority: 10 },
+    );
     battle.on('dollSwap', ({ unit: u }) => {
       const st = stOf(u);
       if (!st || !u.alive || u.mem.indomFreeDeploy) return;
       if (battle.rng() < prob(st.bb[ID.indom], L(battle, st, ID.indom))) u.mem.indomFreeDeploy = true;
     });
     // the zeroed deployment is the next one, whatever brings it (this redeploy, the 阿戈尔 revive, the 突袭 jump …)
-    battle.on('deploy', ({ unit: u }) => { if (u && u.mem && u.mem.indomFreeDeploy) u.mem.indomFreeDeploy = false; });
+    battle.on('deploy', ({ unit: u }) => {
+      if (u && u.mem && u.mem.indomFreeDeploy) u.mem.indomFreeDeploy = false;
+    });
   }
 
   // 坚守 (tier 2) redirect + thorns, 奥术 vulnerability
   const stead = has(ID.stead, 2);
   const arcane = has(ID.arcane);
   if (stead) {
-    battle.on('hpDamage', (c) => {
-      const t = c.target, dmg = c.dmg;
-      if (!t || t.side !== 'ally' || t.kind !== 'op' || dmg.tags?.includes('bond:stead:share')) return;
-      const st = byPid[t.ownerId];
-      if (!st || (st.tiers[ID.stead] ?? 0) < 2 || st.members[ID.stead].has(t)) return;
-      const members = [...st.members[ID.stead]].filter(onField);
-      if (!members.length) return;
-      const ratio = Math.max(0, Math.min(1, num(st.bb[ID.stead].damage_resistance)));
-      reserveTransfer(c, ratio, 'bond:stead:share', (amount, tags) => {
-        for (const m of members) battle.dealDamage({ source: null, target: m, amount: amount / members.length,
-          type: 'true', dodgeMode: 'ignore', calculation: 'resolved', tags });
-      });
-    }, { priority: -2000 }); // [ASSUMED] existing parallel-share contract with Skadi; research 12.
+    battle.on(
+      'hpDamage',
+      (c) => {
+        const t = c.target,
+          dmg = c.dmg;
+        if (!t || t.side !== 'ally' || t.kind !== 'op' || dmg.tags?.includes('bond:stead:share')) return;
+        const st = byPid[t.ownerId];
+        if (!st || (st.tiers[ID.stead] ?? 0) < 2 || st.members[ID.stead].has(t)) return;
+        const members = [...st.members[ID.stead]].filter(onField);
+        if (!members.length) return;
+        const ratio = Math.max(0, Math.min(1, num(st.bb[ID.stead].damage_resistance)));
+        reserveTransfer(c, ratio, 'bond:stead:share', (amount, tags) => {
+          for (const m of members)
+            battle.dealDamage({
+              source: null,
+              target: m,
+              amount: amount / members.length,
+              type: 'true',
+              dodgeMode: 'ignore',
+              calculation: 'resolved',
+              tags,
+            });
+        });
+      },
+      { priority: -2000 },
+    ); // [ASSUMED] existing parallel-share contract with Skadi; research 12.
   }
   if (stead || arcane) {
     battle.on('damaged', (c) => {
-      const t = c.target, dmg = c.dmg;
+      const t = c.target,
+        dmg = c.dmg;
       if (!t || !dmg) return;
       if (t.side === 'ally') {
         if (!stead || t.kind !== 'op') return;
@@ -645,7 +781,14 @@ export function install(battle) {
         if (!st || (st.tiers[ID.stead] ?? 0) < 2) return;
         // a 流失 never uses a thorn chance (PRTS 作战机制 "生命流失不会触发反伤"); 无来源 damage does, hitting nobody (备注
         // "可被无来源伤害消耗反伤机会")
-        if (dmg.tags?.includes('bond:stead:share') || dmg.steadThorn || c.type === 'element' || isHpLoss(dmg) || !st.members[ID.stead].has(t)) return;
+        if (
+          dmg.tags?.includes('bond:stead:share') ||
+          dmg.steadThorn ||
+          c.type === 'element' ||
+          isHpLoss(dmg) ||
+          !st.members[ID.stead].has(t)
+        )
+          return;
         const bb = st.bb[ID.stead];
         // Season one has damage sharing, without a retaliation clause: emit no zero-damage hit either.
         if (bb.base_damage_value == null && bb.damage_value_per_stack == null) return;
@@ -657,10 +800,20 @@ export function install(battle) {
         // "伤害来源受到(850+10×L)点法术伤害": 无来源 (no attacker multipliers, hooks see no source) but credited to the
         // member hit — its player's stats and shared-pool tally count it, like an element burst (v2.5: no credit at all,
         // up to 19 % of a co-op leader's pool and 88 % of a solo one went unattributed, DESIGN §20.10)
-        const d = battle.makeDamage({ amount: num(bb.base_damage_value) + num(bb.damage_value_per_stack) * L(battle, st, ID.stead), type: 'arts', canDodge: false, sourceless: true });
+        const d = battle.makeDamage({
+          amount: num(bb.base_damage_value) + num(bb.damage_value_per_stack) * L(battle, st, ID.stead),
+          type: 'arts',
+          canDodge: false,
+          sourceless: true,
+        });
         d.steadThorn = true;
         battle.dealDamage(t, src, d);
-        if (src.alive && bb.damage_scale != null) battle.applyStatus(src, 'fragile', { duration: num(bb['weak[limit]'], 5), value: num(bb.damage_scale, 1) - 1, source: t });
+        if (src.alive && bb.damage_scale != null)
+          battle.applyStatus(src, 'fragile', {
+            duration: num(bb['weak[limit]'], 5),
+            value: num(bb.damage_scale, 1) - 1,
+            source: t,
+          });
         return;
       }
       if (!arcane || t.side !== 'enemy' || !t.alive) return;
@@ -673,7 +826,12 @@ export function install(battle) {
         if (c.type !== 'arts') return;
         const low = st.tiers[ID.arcane] >= 2 && t.hpRatio < num(bb.hp_ratio);
         // one 奥术 instance per target, the strongest (both players of a pair field included): see the header
-        battle.applyStrongest(t, KEY.arcane, { duration: num(bb.weak_duration, 3), value: low ? st.arcaneLowMul : st.arcaneMul, mods: arcaneMods, source: src });
+        battle.applyStrongest(t, KEY.arcane, {
+          duration: num(bb.weak_duration, 3),
+          value: low ? st.arcaneLowMul : st.arcaneMul,
+          mods: arcaneMods,
+          source: src,
+        });
         return;
       }
       arcaneRider(battle, c, bb);

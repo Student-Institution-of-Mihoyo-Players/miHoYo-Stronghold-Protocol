@@ -8,43 +8,46 @@ import { clamp, easeOut } from './limits.js';
 
 const MAX_NUMBERS = 90;
 
-const NUM_RISE = 0.45;        // tiles a damage number rises over NUM_RISE_T (easeOut), then it stays
+const NUM_RISE = 0.45; // tiles a damage number rises over NUM_RISE_T (easeOut), then it stays
 
-const NUM_RISE_T = 0.9;       // seconds of the rise
+const NUM_RISE_T = 0.9; // seconds of the rise
 
-const NUM_LIFE = 0.9;         // seconds a number lives (a merged running total lives longer, ≤ NUM_MAX_LIFE)
+const NUM_LIFE = 0.9; // seconds a number lives (a merged running total lives longer, ≤ NUM_MAX_LIFE)
 
 const NUM_MAX_LIFE = 1.8;
 
-const NUM_FADE_T = 0.27;      // fade-out at the end of its life
+const NUM_FADE_T = 0.27; // fade-out at the end of its life
 
-const NUM_LINE_EM = 0.95;     // vertical room of one line of digits, in em of the 24 px bitmap font
+const NUM_LINE_EM = 0.95; // vertical room of one line of digits, in em of the 24 px bitmap font
 
-const NUM_MAX_LINES = 5;      // a number starts at most this many lines above the head
+const NUM_MAX_LINES = 5; // a number starts at most this many lines above the head
 
-const NUM_DIGIT_EM = 0.66;    // advance of one digit of the damage font, in em (Bender 700: 0.56–0.66, the widest kept)
+const NUM_DIGIT_EM = 0.66; // advance of one digit of the damage font, in em (Bender 700: 0.56–0.66, the widest kept)
 
-const NUM_POP = 1.35;         // birth / merge pop scale (the layout reserves the popped size)
+const NUM_POP = 1.35; // birth / merge pop scale (the layout reserves the popped size)
 
-const NUM_GAP_PX = 7;         // horizontal gap between two numbers side by side (never read as one number)
+const NUM_GAP_PX = 7; // horizontal gap between two numbers side by side (never read as one number)
 
-const NUM_MERGE_GAP = 0.3;    // s: same-style hits on one unit closer than this join its running total
+const NUM_MERGE_GAP = 0.3; // s: same-style hits on one unit closer than this join its running total
 
-const NUM_PER_TARGET = 4;     // live numbers per unit (then hits join / the oldest fades)
+const NUM_PER_TARGET = 4; // live numbers per unit (then hits join / the oldest fades)
 
-const NUM_CROWD = 6;          // more live numbers than this around a spot → shorter lives there
+const NUM_CROWD = 6; // more live numbers than this around a spot → shorter lives there
 
-const NUM_LANES = Object.freeze([0, -1, 1, -2, 2]);   // lane order (lane widths from the unit's head)
+const NUM_LANES = Object.freeze([0, -1, 1, -2, 2]); // lane order (lane widths from the unit's head)
 
 /** Screen scale of a number's text (24 px font) at `s` px per tile. */
-const numScale = (s, big, style) => clamp(s / 115, 0.42, 1.05) * (big ? 1.35 : 1) * (style === 'heal' ? 0.9 : ['cost', 'costLoss', 'sp'].includes(style) ? 0.8 : 1);
+const numScale = (s, big, style) =>
+  clamp(s / 115, 0.42, 1.05) *
+  (big ? 1.35 : 1) *
+  (style === 'heal' ? 0.9 : ['cost', 'costLoss', 'sp'].includes(style) ? 0.8 : 1);
 
 /** Characters of a damage number as drawn (heals get a '+'; a yellow MISS is four letters). */
 const numChars = (v, style) => (style === 'miss' ? 4 : String(Math.round(v)).length + (style === 'heal' ? 1 : 0));
 
 // [ASSUMED] PRTS says a red number sits at a random spot in a range above the model and gives no pixels.
-const OFFICIAL_JITTER_X = 0.7;   // tiles, full width (±0.35)
-const OFFICIAL_LIFT_MIN = 0.15;  // tiles above the head
+const OFFICIAL_JITTER_X = 0.7; // tiles, full width (±0.35)
+const OFFICIAL_LIFT_MIN = 0.15; // tiles above the head
 const OFFICIAL_LIFT_SPAN = 0.4;
 
 /** Sub-professions whose attacks splash around the struck target (the 阵法术师 / 轰击术师 strike every enemy in range). */
@@ -61,13 +64,22 @@ export class FxNumbers {
     if (!view) return;
     const style = dmgStyleKey(type);
     const p = this._chest(view);
-    const px = p.x, py = p.y, s = p.s;
+    const px = p.x,
+      py = p.y,
+      s = p.s;
     const tint = HIT_TINT[style] || 0xffffff;
     const big = view.maxHp > 0 && amount >= view.maxHp * 0.18;
     const melee = !!srcView && this._slashAt === srcView.id;
     if (melee) this._slashAt = null;
     if (!o?.noSpark) {
-      this.particle('glow', px, py, { tint, life: 0.18, s0: (s / 128) * (big ? 1.0 : 0.6), s1: (s / 128) * (big ? 1.5 : 0.9), a0: 0.9, a1: 0 });
+      this.particle('glow', px, py, {
+        tint,
+        life: 0.18,
+        s0: (s / 128) * (big ? 1.0 : 0.6),
+        s1: (s / 128) * (big ? 1.5 : 0.9),
+        a0: 0.9,
+        a1: 0,
+      });
       if (melee) this._slash(view, srcView, px, py, s, style, big);
       this.burst(px, py, s, big ? 8 : melee ? 6 : 4, tint, { speed: melee ? 2.8 : 2.4, size: big ? 0.6 : 0.46 });
     }
@@ -93,14 +105,31 @@ export class FxNumbers {
    */
   _slash(view, src, px, py, s, style, big) {
     const q = this._chest(src, this._q);
-    const dx = px - q.x, dy = py - q.y;
-    const ang = Math.abs(dx) + Math.abs(dy) > 1 ? Math.atan2(dy, dx) : (src.x > view.x ? Math.PI : 0);
+    const dx = px - q.x,
+      dy = py - q.y;
+    const ang = Math.abs(dx) + Math.abs(dy) > 1 ? Math.atan2(dy, dx) : src.x > view.x ? Math.PI : 0;
     const rot = ang + Math.PI / 2 + (Math.random() - 0.5) * 0.9;
     const flip = Math.random() < 0.5 ? -1 : 1;
     const k = big ? 1.25 : 1;
-    const a = this.particle('slash', px, py, { tint: style === 'phys' ? 0xffe2b0 : HIT_TINT[style] || 0xffffff, life: 0.2, s0: (s / 128) * 1.05 * k, s1: (s / 128) * 1.3 * k, a0: 1, a1: 0, rot });
+    const a = this.particle('slash', px, py, {
+      tint: style === 'phys' ? 0xffe2b0 : HIT_TINT[style] || 0xffffff,
+      life: 0.2,
+      s0: (s / 128) * 1.05 * k,
+      s1: (s / 128) * 1.3 * k,
+      a0: 1,
+      a1: 0,
+      rot,
+    });
     a.sx = flip;
-    const b = this.particle('slash', px, py, { tint: 0xffffff, life: 0.12, s0: (s / 128) * 0.8 * k, s1: (s / 128) * 1.0 * k, a0: 0.85, a1: 0, rot });
+    const b = this.particle('slash', px, py, {
+      tint: 0xffffff,
+      life: 0.12,
+      s0: (s / 128) * 0.8 * k,
+      s1: (s / 128) * 1.0 * k,
+      a0: 0.85,
+      a1: 0,
+      rot,
+    });
     b.sx = flip;
   }
 
@@ -109,13 +138,29 @@ export class FxNumbers {
     if (!view) return;
     const p = this._chest(view);
     const s = p.s;
-    if (!o?.noSpark) this.particle('glow', p.x, p.y, { tint: 0x62f08a, life: 0.3, s0: (s / 128) * 0.5, s1: (s / 128) * 0.9, a0: 0.55, a1: 0 });
+    if (!o?.noSpark)
+      this.particle('glow', p.x, p.y, {
+        tint: 0x62f08a,
+        life: 0.3,
+        s0: (s / 128) * 0.5,
+        s1: (s / 128) * 0.9,
+        a0: 0.55,
+        a1: 0,
+      });
     for (let i = 0; i < (o?.noSpark ? 0 : this.quality === 'low' ? 1 : 3); i++) {
       this.particle('plus', p.x + (Math.random() - 0.5) * s * 0.5, p.y + (Math.random() - 0.2) * s * 0.3, {
-        tint: 0x7dffa8, vy: -s * 0.9, life: 0.7, s0: s / 64 * 0.32, s1: s / 64 * 0.2, a0: 0.95, a1: 0, fadeIn: 0.08,
+        tint: 0x7dffa8,
+        vy: -s * 0.9,
+        life: 0.7,
+        s0: (s / 64) * 0.32,
+        s1: (s / 64) * 0.2,
+        a0: 0.95,
+        a1: 0,
+        fadeIn: 0.08,
       });
     }
-    if (this.ctx.settings?.damageNumbers !== false && !this.ctx.settings?.officialDamageNumbers) this.number(view, amount, 'heal', false);
+    if (this.ctx.settings?.damageNumbers !== false && !this.ctx.settings?.officialDamageNumbers)
+      this.number(view, amount, 'heal', false);
   }
 
   resourceNumber(view, event) {
@@ -136,7 +181,9 @@ export class FxNumbers {
     const cam = this.ctx.cam();
     const base = (view.z || 0) + (view.hover || 0) + (view._headTiles || 1.2) * 0.8;
     const a = cam.project(view.x, view.y, base, this._p);
-    const ax = a.x, ay = a.y, s = a.s > 0 ? a.s : 100;
+    const ax = a.x,
+      ay = a.y,
+      s = a.s > 0 ? a.s : 100;
     const pxPerZ = ay - cam.project(view.x, view.y, base + 1, this._q).y;
     const tile = pxPerZ > 1e-3 ? pxPerZ : s;
     const cx = label ? ax : ax + (Math.random() - 0.5) * OFFICIAL_JITTER_X * tile;
@@ -151,9 +198,28 @@ export class FxNumbers {
     t.text.alpha = 1;
     t.text.text = label || (miss ? 'MISS' : String(n));
     Object.assign(t, {
-      unit: view, style, value: n, life: 0, end: NUM_LIFE, born: now, lastHit: now, pop: 1, big: false, fading: false,
-      official: true, label, ox: cx - ax, oy: cy - ay, x0: view.x, y0: view.y, z0: base,
-      risePx: NUM_RISE * tile * 0.5, _x: cx, _y: cy, _w: w, _h: h,
+      unit: view,
+      style,
+      value: n,
+      life: 0,
+      end: NUM_LIFE,
+      born: now,
+      lastHit: now,
+      pop: 1,
+      big: false,
+      fading: false,
+      official: true,
+      label,
+      ox: cx - ax,
+      oy: cy - ay,
+      x0: view.x,
+      y0: view.y,
+      z0: base,
+      risePx: NUM_RISE * tile * 0.5,
+      _x: cx,
+      _y: cy,
+      _w: w,
+      _h: h,
     });
     this.nums.push(t);
   }
@@ -179,29 +245,41 @@ export class FxNumbers {
     const cam = this.ctx.cam();
     const base = (view.z || 0) + (view.hover || 0) + (view._headTiles || 1.2) * 0.8;
     const a = cam.project(view.x, view.y, base, this._p);
-    const ax = a.x, ay = a.y, s = a.s > 0 ? a.s : 100;
+    const ax = a.x,
+      ay = a.y,
+      s = a.s > 0 ? a.s : 100;
     const pxPerZ = ay - cam.project(view.x, view.y, base + 1, this._q).y;
     const risePx = NUM_RISE * (pxPerZ > 1e-3 ? pxPerZ : s * 0.5);
     // the live boxes only change between frames: laid out once per frame / camera, not once per hit (a heavy AoE
     // lands dozens of hits in one frame — re-projecting every live number for each was O(hits × numbers))
     this._layoutNumsOnce(cam);
     // 1. merge into this unit's running total of the same style
-    let mine = 0, youngest = null, oldest = null;
+    let mine = 0,
+      youngest = null,
+      oldest = null;
     for (const t of this.nums) {
       if (t.unit !== view || t.fading || t.official) continue;
       mine++;
       if (!oldest || t.born < oldest.born) oldest = t;
       if (t.style === style && (!youngest || t.born > youngest.born)) youngest = t;
     }
-    const merge = youngest && now - youngest.lastHit < NUM_MERGE_GAP && youngest.life < NUM_RISE_T * 0.55 ? youngest
-      : (mine >= NUM_PER_TARGET && youngest ? youngest : null);
+    const merge =
+      youngest && now - youngest.lastHit < NUM_MERGE_GAP && youngest.life < NUM_RISE_T * 0.55
+        ? youngest
+        : mine >= NUM_PER_TARGET && youngest
+          ? youngest
+          : null;
     if (merge && this._growFits(merge, n, big)) {
       merge.value += n;
       merge.text.text = (style === 'heal' ? '+' : '') + merge.value;
       merge.pop = 1;
       merge.big = merge.big || big;
       merge.lastHit = now;
-      merge.end = Math.min(merge.life + NUM_LIFE * 0.75, Math.max(merge.end, merge.life + NUM_LIFE * 0.6), NUM_MAX_LIFE);
+      merge.end = Math.min(
+        merge.life + NUM_LIFE * 0.75,
+        Math.max(merge.end, merge.life + NUM_LIFE * 0.6),
+        NUM_MAX_LIFE,
+      );
       this._sizeNum(merge);
       return;
     }
@@ -217,7 +295,7 @@ export class FxNumbers {
       const cy = this._numSlotPx(cx, ay, w, h, risePx);
       const lift = ay - cy;
       if (!best || lift < best.lift - 0.5) best = { cx, cy, lift, k };
-      if (lift <= h * 1.2) break;              // low enough: keep the nearest lane
+      if (lift <= h * 1.2) break; // low enough: keep the nearest lane
     }
     const cap = h * NUM_MAX_LINES;
     let { cx, cy } = best;
@@ -225,7 +303,8 @@ export class FxNumbers {
       // over capacity (a knot of units under fire): join this unit's latest same-style total when it fits, else take
       // the capped spot and drop whatever is there (crowded numbers give way at once)
       let same = null;
-      for (const t of this.nums) if (t.unit === view && t.style === style && !t.fading && (!same || t.born > same.born)) same = t;
+      for (const t of this.nums)
+        if (t.unit === view && t.style === style && !t.fading && (!same || t.born > same.born)) same = t;
       if (same && this._growFits(same, n, big)) {
         same.value += n;
         same.text.text = (style === 'heal' ? '+' : '') + same.value;
@@ -237,10 +316,14 @@ export class FxNumbers {
       }
       // (released at once, not merely ended: they would vanish before the next render anyway, and as obstacles they
       // made every further hit of the same frame search a crowd that is no longer there — a knot under AoE)
-      cx = ax; cy = ay - cap;
+      cx = ax;
+      cy = ay - cap;
       let keep = 0;
       for (const t of this.nums) {
-        if (Math.abs(t._x - cx) < (t._w + w) / 2 && t._y > cy - h && t._y - t._h < cy) { this._releaseNum(t); continue; }
+        if (Math.abs(t._x - cx) < (t._w + w) / 2 && t._y > cy - h && t._y - t._h < cy) {
+          this._releaseNum(t);
+          continue;
+        }
         this.nums[keep++] = t;
       }
       this.nums.length = keep;
@@ -256,8 +339,27 @@ export class FxNumbers {
     t.text.alpha = 1;
     t.text.text = (style === 'heal' ? '+' : '') + n;
     Object.assign(t, {
-      unit: view, style, label: null, value: n, life: 0, end: life, born: now, lastHit: now, pop: 1, big: !!big, fading: false,
-      ox: cx - ax, oy: cy - ay, x0: view.x, y0: view.y, z0: base, risePx, _x: cx, _y: cy, _w: w, _h: h,
+      unit: view,
+      style,
+      label: null,
+      value: n,
+      life: 0,
+      end: life,
+      born: now,
+      lastHit: now,
+      pop: 1,
+      big: !!big,
+      fading: false,
+      ox: cx - ax,
+      oy: cy - ay,
+      x0: view.x,
+      y0: view.y,
+      z0: base,
+      risePx,
+      _x: cx,
+      _y: cy,
+      _w: w,
+      _h: h,
     });
     this.nums.push(t);
   }
@@ -283,12 +385,13 @@ export class FxNumbers {
     for (let pass = 0; pass <= this.nums.length; pass++) {
       let moved = false;
       for (const t of this.nums) {
-        if (t.fading && t.text.alpha < 0.3) continue;   // almost gone
+        if (t.fading && t.text.alpha < 0.3) continue; // almost gone
         if (Math.abs(t._x - x) >= (t._w + w) / 2) continue;
-        const top = t._y - t._h, bottom = t._y;
+        const top = t._y - t._h,
+          bottom = t._y;
         const risen = t.risePx * easeOut(Math.min(1, t.life / NUM_RISE_T));
-        if (y <= top) continue;                                   // entirely above it (bottom at or over its top)
-        if (y - h >= bottom + risen) continue;                    // below it, for good
+        if (y <= top) continue; // entirely above it (bottom at or over its top)
+        if (y - h >= bottom + risen) continue; // below it, for good
         y = top;
         moved = true;
       }
@@ -302,7 +405,10 @@ export class FxNumbers {
     const p = this._p;
     for (const t of this.nums) {
       const u = t.unit;
-      if (u && !u.destroyed) { t.x0 = u.x; t.y0 = u.y; }
+      if (u && !u.destroyed) {
+        t.x0 = u.x;
+        t.y0 = u.y;
+      }
       cam.project(t.x0, t.y0, t.z0, p);
       t._s = p.s;
       const k = Math.min(1, t.life / NUM_RISE_T);
@@ -358,8 +464,9 @@ export class FxNumbers {
     t.unit = null;
     const pool = this._numPools || (this._numPools = new Map());
     let list = pool.get(t.font);
-    if (!list) pool.set(t.font, list = []);
-    if (list.length < 30) list.push(t); else t.text.destroy();
+    if (!list) pool.set(t.font, (list = []));
+    if (list.length < 30) list.push(t);
+    else t.text.destroy();
   }
 
   _updateNums(dt) {
@@ -367,7 +474,10 @@ export class FxNumbers {
     let w = 0;
     for (const t of this.nums) {
       t.life += dt;
-      if (t.life >= t.end) { this._releaseNum(t); continue; }
+      if (t.life >= t.end) {
+        this._releaseNum(t);
+        continue;
+      }
       t.pop = Math.max(0, t.pop - dt * 6);
       this.nums[w++] = t;
     }
@@ -381,7 +491,10 @@ export class FxNumbers {
       for (let j = i + 1; j < L.length; j++) {
         const b = L[j];
         if (b.fading) continue;
-        if (Math.abs(a._x - b._x) < (a._w + b._w) / 2 - NUM_GAP_PX * 0.5 && Math.abs((a._y - a._h / 2) - (b._y - b._h / 2)) < (a._h + b._h) / 2 * 0.9) {
+        if (
+          Math.abs(a._x - b._x) < (a._w + b._w) / 2 - NUM_GAP_PX * 0.5 &&
+          Math.abs(a._y - a._h / 2 - (b._y - b._h / 2)) < ((a._h + b._h) / 2) * 0.9
+        ) {
           this._fadeNum(a.born <= b.born ? a : b, 0.06);
           if (a.fading) break;
         }
@@ -402,7 +515,10 @@ export class FxNumbers {
   /** Floating label ('!', '+10') at a screen point, using the damage-number pool. */
   numberAt(x, y, label, tint, life = 0.8) {
     const P = this.P;
-    if (this.labels.length >= 24) { const o = this.labels.shift(); o.t.destroy(); }
+    if (this.labels.length >= 24) {
+      const o = this.labels.shift();
+      o.t.destroy();
+    }
     const t = new P.BitmapText(String(label), { fontName: DMG_STYLE.true.font, fontSize: 26, align: 'center' });
     t.anchor.set(0.5, 1);
     t.tint = tint;
@@ -415,7 +531,10 @@ export class FxNumbers {
     let w = 0;
     for (const l of this.labels) {
       l.life += dt;
-      if (l.life >= l.max) { l.t.destroy(); continue; }
+      if (l.life >= l.max) {
+        l.t.destroy();
+        continue;
+      }
       const k = l.life / l.max;
       l.t.position.y = l.y0 - 22 * easeOut(k);
       l.t.alpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;

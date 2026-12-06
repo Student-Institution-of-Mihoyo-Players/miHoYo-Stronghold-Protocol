@@ -57,7 +57,13 @@ const S2 = 'skchr_weedy_2';
 const S3 = 'skchr_weedy_3';
 export const CANNON = 'token_10009_weedy_cannon';
 /** S3's / the cannon skill's 4-1 when the data carries no grid. */
-const GRID_4_1 = Object.freeze([[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]);
+const GRID_4_1 = Object.freeze([
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [0, 4],
+]);
 /** PRTS S3 备注 "液氮炮溅射范围半径1.2". */
 export const NITRO_SPLASH = 1.2;
 /** PRTS S2 备注 "溅射范围为0.9半径". */
@@ -74,7 +80,8 @@ const TAG_NITRO = 'weedy:nitro';
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** First talent of a normalised token def whose blackboard holds `key` (token talents keep no index). */
-const tokTalent = (def, key, not = null) => (def?.talents ?? []).find((t) => t && t.bb && t.bb[key] != null && (not == null || t.bb[not] == null)) ?? null;
+const tokTalent = (def, key, not = null) =>
+  (def?.talents ?? []).find((t) => t && t.bb && t.bb[key] != null && (not == null || t.bb[not] == null)) ?? null;
 /** Push direction along a unit's facing (knockback[dir]). */
 const along = (u) => ({ x: u.fwd[1], y: u.fwd[0] });
 /** On one of the 4 tiles around (周围4格). */
@@ -94,22 +101,42 @@ export function rupture(battle, src, e, { duration, perTile, interval }) {
     return;
   }
   const st = { x: e.x, y: e.y, moved: 0, acc: 0 };
-  const step = (u) => { st.moved += hypot(u.x - st.x, u.y - st.y); st.x = u.x; st.y = u.y; };
+  const step = (u) => {
+    st.moved += hypot(u.x - st.x, u.y - st.y);
+    st.x = u.x;
+    st.y = u.y;
+  };
   const flush = (u) => {
     const m = st.moved;
     st.moved = 0;
     if (!(m > 1e-9) || m > RUPTURE_MAX_STEP || !u.alive) return;
-    battle.dealDamage(src, u, { amount: m * perTile, type: 'true', canDodge: false, isSkill: true, tags: ['skill', 'dot', RUPTURE_KEY] });
+    battle.dealDamage(src, u, {
+      amount: m * perTile,
+      type: 'true',
+      canDodge: false,
+      isSkill: true,
+      tags: ['skill', 'dot', RUPTURE_KEY],
+    });
   };
   const iv = interval > 0 ? interval : 0.066;
   battle.addBuff(e, {
-    key: RUPTURE_KEY, duration, source: src, tags: ['skill'], data: st,
+    key: RUPTURE_KEY,
+    duration,
+    source: src,
+    tags: ['skill'],
+    data: st,
     onTick: ({ unit, dt }) => {
       step(unit);
       st.acc += dt;
-      if (st.acc + 1e-9 >= iv) { st.acc -= iv; flush(unit); }
+      if (st.acc + 1e-9 >= iv) {
+        st.acc -= iv;
+        flush(unit);
+      }
     },
-    onExpire: ({ unit }) => { step(unit); flush(unit); },
+    onExpire: ({ unit }) => {
+      step(unit);
+      flush(unit);
+    },
   });
 }
 
@@ -124,47 +151,83 @@ export function liquidNitrogen(battle, { shooter, src, atk, sbb, grid, force, pi
   const cands = battle.enemiesInKeys(keys, shooter, { canHitFly: true });
   if (!cands.length) return false;
   const key = pick === 'nearest' ? (e) => hypot(e.x - shooter.x, e.y - shooter.y) : (e) => battle.remainingDistance(e);
-  let target = null, best = Infinity;
+  let target = null,
+    best = Infinity;
   for (const e of cands) {
     const v = key(e);
-    if (v < best - 1e-9 || (Math.abs(v - best) <= 1e-9 && target && e.spawnSeq < target.spawnSeq)) { best = v; target = e; }
+    if (v < best - 1e-9 || (Math.abs(v - best) <= 1e-9 && target && e.spawnSeq < target.spawnSeq)) {
+      best = v;
+      target = e;
+    }
   }
-  const x = target.x, y = target.y;
-  battle.fx('frostNova', { x, y, r: NITRO_SPLASH, id: shooter.id, src: shooter.id, target: target.id, dmgType: 'arts', skill: 'weedy_3' });
+  const x = target.x,
+    y = target.y;
+  battle.fx('frostNova', {
+    x,
+    y,
+    r: NITRO_SPLASH,
+    id: shooter.id,
+    src: shooter.id,
+    target: target.id,
+    dmgType: 'arts',
+    skill: 'weedy_3',
+  });
   const amount = atk * num(sbb.atk_scale, 1);
-  const rup = { duration: num(sbb.duration), perTile: num(sbb.value) * num(sbb.dist, 1), interval: num(sbb.interval, 0.066) };
+  const rup = {
+    duration: num(sbb.duration),
+    perTile: num(sbb.value) * num(sbb.dist, 1),
+    interval: num(sbb.interval, 0.066),
+  };
   const dir = along(shooter);
   for (const e of battle.foesInRadius(x, y, NITRO_SPLASH, true)) {
     if (!e.alive) continue;
     battle.dealDamage(src, e, { amount, type: 'arts', isSkill: true, tags: ['skill', TAG_NITRO] });
     if (!e.alive) continue;
-    rupture(battle, src, e, rup);   // before the push: the push's displacement counts
+    rupture(battle, src, e, rup); // before the push: the push's displacement counts
     battle.push(e, force, { from: shooter, dir });
   }
   return true;
 }
 
 /** 温蒂's deployed cannons. */
-const cannonsOf = (battle, unit) => battle.allyUnits.filter((a) => a.kind === 'token' && a.defId === CANNON && a.ownerUnit === unit && a.alive && a.deployed);
+const cannonsOf = (battle, unit) =>
+  battle.allyUnits.filter(
+    (a) => a.kind === 'token' && a.defId === CANNON && a.ownerUnit === unit && a.alive && a.deployed,
+  );
 
 /** The cannon's kit: its attack push, its skill, 蓄水炮强化 on 温蒂, its life and its redeploys. `owner` = 温蒂. */
 function cannonKit(t, owner) {
   const def = t.def;
   const life = num(tokTalent(def, 'duration')?.bb?.duration, LIFE_FALLBACK);
-  const boost = tokTalent(def, 'base_force_level')?.bb ?? {};                 // 蓄水炮强化: base_force_level, interval, sp
+  const boost = tokTalent(def, 'base_force_level')?.bb ?? {}; // 蓄水炮强化: base_force_level, interval, sp
   const forceUp = num(boost.base_force_level);
-  const every = stepOf('interval', num(boost.interval), 1), sp = num(boost.sp);
-  const atkUp = num(tokTalent(def, 'atk', 'base_force_level')?.bb?.atk);      // PUS-X stage 2+: 温蒂 ATK +atk beside it
+  const every = stepOf('interval', num(boost.interval), 1),
+    sp = num(boost.sp);
+  const atkUp = num(tokTalent(def, 'atk', 'base_force_level')?.bb?.atk); // PUS-X stage 2+: 温蒂 ATK +atk beside it
   const sk = def.skill ?? null;
   const sbb = sk?.bb ?? {};
-  const AHEAD = [[0, 1], [0, 2], [0, 3]];
+  const AHEAD = [
+    [0, 1],
+    [0, 2],
+    [0, 3],
+  ];
   return {
-    skill: sk ? {
-      kind: 'instant',
-      onStart({ battle, unit }) {
-        liquidNitrogen(battle, { shooter: unit, src: owner, atk: owner.s.atk, sbb, grid: sk.rangeGrid ?? GRID_4_1, force: num(sbb.force) + forceUp, pick: 'nearest' });
-      },
-    } : null,
+    skill: sk
+      ? {
+          kind: 'instant',
+          onStart({ battle, unit }) {
+            liquidNitrogen(battle, {
+              shooter: unit,
+              src: owner,
+              atk: owner.s.atk,
+              sbb,
+              grid: sk.rangeGrid ?? GRID_4_1,
+              force: num(sbb.force) + forceUp,
+              pick: 'nearest',
+            });
+          },
+        }
+      : null,
     trait: {
       priority: 'nearest',
       // "能攻击单个敌人并将其小力度地推开，该位移效果仅对前方三格内的地面敌方单位生效"
@@ -176,56 +239,89 @@ function cannonKit(t, owner) {
       },
     },
     install(battle, unit) {
-      battle.addBuff(unit, { key: 'trait:weedyCannon', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
+      battle.addBuff(unit, { key: 'trait:weedyCannon', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
       // 部署后20秒自动撤退 — a countdown summon (content/tokens.js startCountdown): 无敌 [ASSUMED], 禁疗, its bar = the life left
-      battle.on('deploy', (ctx) => {
-        if (ctx.unit !== unit || !(life > 0)) return;
-        startCountdown(battle, unit, life);
-        const seq = unit.deploySeq;
-        battle.after(life, () => { if (unit.alive && unit.deploySeq === seq) battle.retreat(unit, { reason: 'expired', permanent: true }); }, { owner: unit });
-      }, { owner: unit });
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit !== unit || !(life > 0)) return;
+          startCountdown(battle, unit, life);
+          const seq = unit.deploySeq;
+          battle.after(
+            life,
+            () => {
+              if (unit.alive && unit.deploySeq === seq) battle.retreat(unit, { reason: 'expired', permanent: true });
+            },
+            { owner: unit },
+          );
+        },
+        { owner: unit },
+      );
       // back on its tile after its redeploy time, paying its cost, while 温蒂 is on the field (the piece is kept)
-      battle.on('death', (ctx) => {
-        if (ctx.unit !== unit || battle.finished) return;
-        unit.removed = false;
-        const at = battle.time + Math.max(0, num(unit.base.respawnTime));
-        battle.every(RETRY, (b, sched) => {
-          if (unit.alive || unit.removed) { sched.cancel(); return; }
-          if (b.time + 1e-9 < at || !up(owner)) return;
-          if (b.redeploy(unit, { free: false })) sched.cancel();
-        }, { owner: unit });
-      }, { owner: unit, priority: -10 });
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit !== unit || battle.finished) return;
+          unit.removed = false;
+          const at = battle.time + Math.max(0, num(unit.base.respawnTime));
+          battle.every(
+            RETRY,
+            (b, sched) => {
+              if (unit.alive || unit.removed) {
+                sched.cancel();
+                return;
+              }
+              if (b.time + 1e-9 < at || !up(owner)) return;
+              if (b.redeploy(unit, { free: false })) sched.cancel();
+            },
+            { owner: unit },
+          );
+        },
+        { owner: unit, priority: -10 },
+      );
       // 蓄水炮强化 on 温蒂: +sp SP every `interval` s beside her; PUS-X stage 2+: her ATK +atk meanwhile
       let acc = 0;
       const atkKey = `talent:weedy:cannonAtk:${unit.id}`;
-      battle.on('tick', ({ dt }) => {
-        const on = up(unit) && up(owner) && beside(unit, owner);
-        if (!on) {
-          acc = 0;
-          if (atkUp && owner.findBuff(atkKey)) battle.removeBuff(owner, atkKey);
-          return;
-        }
-        if (atkUp && !owner.findBuff(atkKey)) battle.addBuff(owner, { key: atkKey, mods: { atkPct: atkUp }, source: unit, tags: ['talent'] });
-        if (!(every > 0) || !(sp > 0)) return;
-        acc += dt;
-        let guard = 0;
-        while (acc + 1e-9 >= every && guard++ < STEP_PER_TICK) { acc -= every; giveSp(owner, sp); } // loop-cap: stepOf interval
-      }, { owner: unit });
+      battle.on(
+        'tick',
+        ({ dt }) => {
+          const on = up(unit) && up(owner) && beside(unit, owner);
+          if (!on) {
+            acc = 0;
+            if (atkUp && owner.findBuff(atkKey)) battle.removeBuff(owner, atkKey);
+            return;
+          }
+          if (atkUp && !owner.findBuff(atkKey))
+            battle.addBuff(owner, { key: atkKey, mods: { atkPct: atkUp }, source: unit, tags: ['talent'] });
+          if (!(every > 0) || !(sp > 0)) return;
+          acc += dt;
+          let guard = 0;
+          while (acc + 1e-9 >= every && guard++ < STEP_PER_TICK) {
+            acc -= every;
+            giveSp(owner, sp);
+          } // loop-cap: stepOf interval
+        },
+        { owner: unit },
+      );
     },
   };
 }
 
 export default {
   char_400_weedy: (bb, chess) => {
-    const tb = traitBb(chess);                         // PUS-X: value; PUS-Y: cnt / base_force_level
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const tb = traitBb(chess); // PUS-X: value; PUS-Y: cnt / base_force_level
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
-    const blockCnt = num(tb.cnt), blockForce = num(tb.base_force_level);
+    const blockCnt = num(tb.cnt),
+      blockForce = num(tb.base_force_level);
     /**
      * PUS-Y: +base_force_level while she blocks ≥ cnt enemies — counted when the attack starts (`weedyBlocked`, set at
      * `beforeAttack`: the first push of an attack frees an enemy before the second is pushed) or when S3 is cast.
      */
-    const bonus = (u, n = u.mem.weedyBlocked ?? u.blocking.length) => (blockForce && blockCnt > 0 && n >= blockCnt ? blockForce : 0);
+    const bonus = (u, n = u.mem.weedyBlocked ?? u.blocking.length) =>
+      blockForce && blockCnt > 0 && n >= blockCnt ? blockForce : 0;
     return {
       skills: {
         [S1]: {
@@ -245,7 +341,12 @@ export default {
           mods: { atkPct: num(b2.atk), batPct: num(b2.base_attack_time) },
           targeting: { rangeExtend: num(b2.ability_range_forward_extend) },
           attack: {
-            attack: 'ranged', projectile: 'bomb', splashRadius: WATER_SPLASH, canHitFly: true, hitAllBlocked: false, maxTargets: 1,
+            attack: 'ranged',
+            projectile: 'bomb',
+            splashRadius: WATER_SPLASH,
+            canHitFly: true,
+            hitAllBlocked: false,
+            maxTargets: 1,
             // every enemy the shot hits is pushed once the hit is resolved (a push of the main target inside the hit would
             // move the splash centre: ai.js resolveHit centres it on the target after the main hit's callbacks)
             onEachHit({ unit, target }) {
@@ -262,14 +363,30 @@ export default {
         [S3]: {
           kind: 'instant',
           onStart({ battle, unit }) {
-            liquidNitrogen(battle, { shooter: unit, src: unit, atk: unit.s.atk, sbb: b3, grid: s3?.rangeGrid ?? GRID_4_1, force: num(b3.force) + bonus(unit, unit.blocking.length), pick: 'path' });
+            liquidNitrogen(battle, {
+              shooter: unit,
+              src: unit,
+              atk: unit.s.atk,
+              sbb: b3,
+              grid: s3?.rangeGrid ?? GRID_4_1,
+              force: num(b3.force) + bonus(unit, unit.blocking.length),
+              pick: 'path',
+            });
             // "如果蓄水炮在周围4格内的话也会同样进行发射" (its own skill numbers and force, her ATK)
             for (const c of cannonsOf(battle, unit)) {
               if (!beside(c, unit)) continue;
               const cs = c.def.skill ?? null;
               const cbb = cs?.bb ?? b3;
               const up1 = num(tokTalent(c.def, 'base_force_level')?.bb?.base_force_level);
-              liquidNitrogen(battle, { shooter: c, src: unit, atk: unit.s.atk, sbb: cbb, grid: cs?.rangeGrid ?? GRID_4_1, force: num(cbb.force) + up1, pick: 'nearest' });
+              liquidNitrogen(battle, {
+                shooter: c,
+                src: unit,
+                atk: unit.s.atk,
+                sbb: cbb,
+                grid: cs?.rangeGrid ?? GRID_4_1,
+                force: num(cbb.force) + up1,
+                pick: 'nearest',
+              });
             }
           },
         },
@@ -277,26 +394,39 @@ export default {
       talents: [
         // 工程蓄水炮 (and 蓄水炮强化, the cannon's own talent): her cannon pieces run the cannon's kit — set up here, before the
         // battle starts (Battle._setupUnit with a kit, as op-bgsnow.js does for its 打字机)
-        { install(battle, unit) {
-          for (const t of battle.allyUnits) {
-            if (t.kind !== 'token' || t.defId !== CANNON || t.ownerUnit !== unit || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, cannonKit(t, unit));
-          }
-        } },
-        { install() {} },   // 蓄水炮强化 — the cannon's talent (cannonKit)
+        {
+          install(battle, unit) {
+            for (const t of battle.allyUnits) {
+              if (t.kind !== 'token' || t.defId !== CANNON || t.ownerUnit !== unit || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, cannonKit(t, unit));
+            }
+          },
+        },
+        { install() {} }, // 蓄水炮强化 — the cannon's talent (cannonKit)
       ],
       install(battle, unit) {
-        if (blockForce) battle.on('beforeAttack', (ctx) => { if (ctx.attacker === unit) unit.mem.weedyBlocked = unit.blocking.length; }, { owner: unit, priority: 100 });
+        if (blockForce)
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker === unit) unit.mem.weedyBlocked = unit.blocking.length;
+            },
+            { owner: unit, priority: 100 },
+          );
         // PUS-X: "可以放置于远程位，并返还该次部署费用的一半" — a redeployment on a ranged tile (unit.ground false)
         const back = num(tb.value);
         if (back > 0) {
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit || ctx.initial || unit.ground) return;
-            const n = unit.base.cost * back;
-            battle.addDp(unit.ownerId, n);
-            battle.fx('dp', { x: unit.x, y: unit.y, n, id: unit.id });
-          }, { owner: unit });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit !== unit || ctx.initial || unit.ground) return;
+              const n = unit.base.cost * back;
+              battle.addDp(unit.ownerId, n);
+              battle.fx('dp', { x: unit.x, y: unit.y, n, id: unit.id });
+            },
+            { owner: unit },
+          );
         }
       },
     };

@@ -11,7 +11,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  BANNER_KEYS, DEFAULT_SKIN_COLORS, UNWIRED_IMAGE_SLOTS, VOICE_TRIGGERS, WIRED_IMAGE_SLOTS,
+  BANNER_KEYS,
+  DEFAULT_SKIN_COLORS,
+  UNWIRED_IMAGE_SLOTS,
+  VOICE_TRIGGERS,
+  WIRED_IMAGE_SLOTS,
 } from '../shared/uiTheme.js';
 
 /** The starter manifest. Every slot, banner and trigger is listed and empty. */
@@ -71,26 +75,51 @@ export function zipStored(entries) {
     const data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data || []);
     const crc = crc32(data);
     const local = new Uint8Array([
-      ...bytesOf(0x04034b50, 4), ...bytesOf(20, 2), ...bytesOf(0, 2), ...bytesOf(0, 2),
-      ...bytesOf(0, 2), ...bytesOf(0, 2), ...bytesOf(crc, 4), ...bytesOf(data.length, 4),
-      ...bytesOf(data.length, 4), ...bytesOf(name.length, 2), ...bytesOf(0, 2),
+      ...bytesOf(0x04034b50, 4),
+      ...bytesOf(20, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(crc, 4),
+      ...bytesOf(data.length, 4),
+      ...bytesOf(data.length, 4),
+      ...bytesOf(name.length, 2),
+      ...bytesOf(0, 2),
     ]);
     locals.push(local, name, data);
     const central = new Uint8Array([
-      ...bytesOf(0x02014b50, 4), ...bytesOf(20, 2), ...bytesOf(20, 2), ...bytesOf(0, 2),
-      ...bytesOf(0, 2), ...bytesOf(0, 2), ...bytesOf(0, 2), ...bytesOf(crc, 4),
-      ...bytesOf(data.length, 4), ...bytesOf(data.length, 4), ...bytesOf(name.length, 2),
-      ...bytesOf(0, 2), ...bytesOf(0, 2), ...bytesOf(0, 2), ...bytesOf(0, 2),
-      ...bytesOf(0, 4), ...bytesOf(offset, 4),
+      ...bytesOf(0x02014b50, 4),
+      ...bytesOf(20, 2),
+      ...bytesOf(20, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(crc, 4),
+      ...bytesOf(data.length, 4),
+      ...bytesOf(data.length, 4),
+      ...bytesOf(name.length, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 2),
+      ...bytesOf(0, 4),
+      ...bytesOf(offset, 4),
     ]);
     centrals.push(central, name);
     offset += local.length + name.length + data.length;
   }
   const cd = concat(centrals);
   const eocd = new Uint8Array([
-    ...bytesOf(0x06054b50, 4), ...bytesOf(0, 2), ...bytesOf(0, 2),
-    ...bytesOf(entries.length, 2), ...bytesOf(entries.length, 2),
-    ...bytesOf(cd.length, 4), ...bytesOf(offset, 4), ...bytesOf(0, 2),
+    ...bytesOf(0x06054b50, 4),
+    ...bytesOf(0, 2),
+    ...bytesOf(0, 2),
+    ...bytesOf(entries.length, 2),
+    ...bytesOf(entries.length, 2),
+    ...bytesOf(cd.length, 4),
+    ...bytesOf(offset, 4),
+    ...bytesOf(0, 2),
   ]);
   return concat([...locals, cd, eocd]);
 }

@@ -6,8 +6,8 @@
  */
 export function reserveTransfer(ctx, ratio, tag, apply) {
   if (!(ctx.amount > 0) || !(ratio > 0) || typeof apply !== 'function') return 0;
-  const group = ctx.transfers ??= { base: ctx.amount, entries: [] };
-  if (group.entries.some(e => e.tag === tag)) return 0;
+  const group = (ctx.transfers ??= { base: ctx.amount, entries: [] });
+  if (group.entries.some((e) => e.tag === tag)) return 0;
   const amount = Math.min(ctx.amount, group.base * Math.min(1, ratio));
   ctx.amount -= amount;
   group.entries.push({ amount, tag, apply });
@@ -16,8 +16,12 @@ export function reserveTransfer(ctx, ratio, tag, apply) {
 
 export function applyTransfers(battle, ctx) {
   const entries = ctx.transfers?.entries ?? [];
-  const tags = [...new Set([...(ctx.dmg.tags ?? []), ...entries.map(e => e.tag)])];
+  const tags = [...new Set([...(ctx.dmg.tags ?? []), ...entries.map((e) => e.tag)])];
   for (const entry of entries) {
-    try { entry.apply(entry.amount, tags); } catch (error) { battle._internalError('transfer', error); }
+    try {
+      entry.apply(entry.amount, tags);
+    } catch (error) {
+      battle._internalError('transfer', error);
+    }
   }
 }

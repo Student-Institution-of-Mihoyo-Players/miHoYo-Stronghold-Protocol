@@ -13,17 +13,36 @@ import { powi } from '../../../detmath.js';
 /** S3 雷暴区域: PRTS 备注 「以其判定中心所在格为中心生成一个x-1的雷暴区域」 — range x-1 (range_table: the diamond of radius 2,
  *  13 tiles) around the tile of the target's centre (GitHub #322, PR #329). Until 0.2.2 a 1.5-tile circle around the
  *  target's exact position [ASSUMED]. The chain of each strike bounces on its own radius, inside or outside the zone. */
-const STORM_GRID = Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]);
+const STORM_GRID = Object.freeze([
+  [2, 0],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
 /** The storm fx's ring radius (tiles): the diamond's reach — drawn only, the zone is STORM_GRID. */
 const STORM_FX_RADIUS = 2;
 
 function pasngr(bb, chess, def) {
-  const t0 = tbb(def, 0), t1 = tbb(def, 1), tb = def?.traitBb || {};
+  const t0 = tbb(def, 0),
+    t1 = tbb(def, 1),
+    tb = def?.traitBb || {};
   const skillGrid = def?.skill?.rangeGrid?.length ? def.skill.rangeGrid : null;
   const strike = (battle, unit, first, scale) => {
     const ch0 = unit.profile?.chain || { count: 4, falloff: 0.15, radius: CHAIN_RADIUS };
     // elite module (电磁调节器) upgrades the skill's chain too: skill@chain.atk_scale / skill@sluggish
-    const ch = { ...ch0, falloff: tb['skill@chain.atk_scale'] != null ? 1 - num(tb['skill@chain.atk_scale']) : num(ch0.falloff, 0.15) };
+    const ch = {
+      ...ch0,
+      falloff: tb['skill@chain.atk_scale'] != null ? 1 - num(tb['skill@chain.atk_scale']) : num(ch0.falloff, 0.15),
+    };
     const count = Math.max(1, Math.floor(num(bb['chain.max_target'], ch.count || 4)));
     const slug = num(tb['skill@sluggish'], num(bb.sluggish, ch.sluggish ?? 0));
     const hit = new Set();
@@ -31,19 +50,32 @@ function pasngr(bb, chess, def) {
     for (let i = 0; i < count && prev; i++) {
       hit.add(prev.id);
       battle.fx('lightning', { x: prev.x, y: prev.y, id: prev.id, src: unit.id });
-      battle.dealDamage(unit, prev, { amount: unit.s.atk * scale * powi(1 - num(ch.falloff, 0.15), i), type: 'arts', isSkill: true, isAttack: true, tags: ['skill', 'storm'] });
+      battle.dealDamage(unit, prev, {
+        amount: unit.s.atk * scale * powi(1 - num(ch.falloff, 0.15), i),
+        type: 'arts',
+        isSkill: true,
+        isAttack: true,
+        tags: ['skill', 'storm'],
+      });
       if (slug > 0 && prev.alive) battle.applyStatus(prev, 'sluggish', { duration: slug, source: unit });
-      let best = null, bd = Infinity;
+      let best = null,
+        bd = Infinity;
       for (const x of battle.foesInRadius(prev.x, prev.y, ch.radius || CHAIN_RADIUS)) {
         if (hit.has(x.id) || !canTargetEnemy(unit, x, ANY)) continue;
         const d = bodyDist(x, prev.x, prev.y);
-        if (d < bd - 1e-9) { bd = d; best = x; }
+        if (d < bd - 1e-9) {
+          bd = d;
+          best = x;
+        }
       }
       prev = best;
     }
   };
   // the chain of her profile (trait / module: bounce count, falloff, 停顿) with skill overrides
-  const chainOf = (unit, o) => ({ ...(unit.profile?.chain || { count: 4, falloff: 0.15, radius: CHAIN_RADIUS, sluggish: 0.5 }), ...o });
+  const chainOf = (unit, o) => ({
+    ...(unit.profile?.chain || { count: 4, falloff: 0.15, radius: CHAIN_RADIUS, sluggish: 0.5 }),
+    ...o,
+  });
   const skills = {
     // S1 电能之触: next attack at atk_scale × ATK, bouncing over max_target enemies with a sluggish-s 停顿 (the module's
     // skill@pasngr_s_1.chain.atk_scale sets its falloff)
@@ -62,7 +94,9 @@ function pasngr(bb, chess, def) {
       mods: { atkPct: num(bb.atk), batPct: batOf(bb.base_attack_time, def, true) },
       targeting: { rangeExtend: num(bb.ability_range_forward_extend) },
       attack: {},
-      onStart({ unit, skill }) { skill.spec.attack.chain = chainOf(unit, { count: Math.max(1, Math.floor(num(bb['attack@max_target'], 5))) }); },
+      onStart({ unit, skill }) {
+        skill.spec.attack.chain = chainOf(unit, { count: Math.max(1, Math.floor(num(bb['attack@max_target'], 5))) });
+      },
     },
   };
   return {
@@ -70,46 +104,77 @@ function pasngr(bb, chess, def) {
     skill: {
       kind: 'charges',
       onStart({ battle, unit }) {
-        const keys = skillGrid ? absoluteRangeKeys(skillGrid, unit.tileR, unit.tileC, unit.dir, unit.s.rangeExtend) : unit.rangeKeys;
+        const keys = skillGrid
+          ? absoluteRangeKeys(skillGrid, unit.tileR, unit.tileC, unit.dir, unit.s.rangeExtend)
+          : unit.rangeKeys;
         const cands = enemiesIn(battle, unit, keys);
         if (!cands.length) return;
         const tgt = cands.reduce((a, b) => (b.hp > a.hp ? b : a));
         // 判定中心所在格: the tile of the target's centre (the rounding of body.js posKey); fixed for the storm's 4 s
-        const cx = Math.round(tgt.x), cy = Math.round(tgt.y);
+        const cx = Math.round(tgt.x),
+          cy = Math.round(tgt.y);
         const zoneKeys = absoluteRangeKeys(STORM_GRID, cy, cx, 1, 0);
-        const dur = num(bb.duration, 4), iv = Math.max(0.1, num(bb.interval, 0.5)), scale = num(bb.atk_scale, 1);
+        const dur = num(bb.duration, 4),
+          iv = Math.max(0.1, num(bb.interval, 0.5)),
+          scale = num(bb.atk_scale, 1);
         const n = Math.max(1, Math.round(dur / iv));
         battle.fx('storm', { x: cx, y: cy, id: unit.id, duration: dur, r: STORM_FX_RADIUS });
         let k = 0;
         const seq = unit.deploySeq;
-        const h = battle.every(iv, () => {
-          if (!live(unit) || unit.deploySeq !== seq) { h.cancel(); return; } // the storm ends when she leaves the field
-          if (++k >= n) h.cancel();
-          const zone = enemiesIn(battle, unit, zoneKeys);   // every enemy she can select whose body is on the 13 tiles
-          const e = battle.rng.pick(zone);
-          if (e) strike(battle, unit, e, scale);
-        }, { owner: unit });
+        const h = battle.every(
+          iv,
+          () => {
+            if (!live(unit) || unit.deploySeq !== seq) {
+              h.cancel();
+              return;
+            } // the storm ends when she leaves the field
+            if (++k >= n) h.cancel();
+            const zone = enemiesIn(battle, unit, zoneKeys); // every enemy she can select whose body is on the 13 tiles
+            const e = battle.rng.pick(zone);
+            if (e) strike(battle, unit, e, scale);
+          },
+          { owner: unit },
+        );
       },
     },
     talents: [
-      { install(battle, unit) { // 机理分析
-        const thr = num(t0.hp_ratio, 0.8), ds = bv(t0, 'damage_scale', 1), dur = bv(t0, 'duration', 3);
-        const key = `pasngr:enhance:${unit.id}`;
-        battle.on('hit', (ctx) => {
-          const t = ctx.target;
-          if (ctx.source !== unit || !t || t.side !== 'enemy' || ctx.dmg.type === 'element') return;
-          if (ctx.dmg.isAttack && t.hpRatio >= thr - 1e-9) battle.addBuff(t, { key, duration: dur, refresh: 'replace', source: unit });
-          if (t.findBuff(key)) ctx.dmg.mul *= ds;
-        }, { owner: unit });
-      } },
-      { install(battle, unit) { // 孤卒: no enemy on the 4 surrounding tiles
-        const atk = num(t1.atk), spr = num(t1.sp_recovery_per_sec);
-        aura(battle, unit, 0.25, () => {
-          const near = new Set(absoluteRangeKeys(N4, unit.tileR, unit.tileC, 1, 0));
-          if (battle.enemies.some((e) => e.alive && !e.hidden && bodyInRange(e, near))) return;
-          battle.addBuff(unit, { key: 'pasngr:lone', mods: { atkPct: atk, spRecoveryFlat: spr }, duration: 0.4, refresh: 'replace' });
-        });
-      } },
+      {
+        install(battle, unit) {
+          // 机理分析
+          const thr = num(t0.hp_ratio, 0.8),
+            ds = bv(t0, 'damage_scale', 1),
+            dur = bv(t0, 'duration', 3);
+          const key = `pasngr:enhance:${unit.id}`;
+          battle.on(
+            'hit',
+            (ctx) => {
+              const t = ctx.target;
+              if (ctx.source !== unit || !t || t.side !== 'enemy' || ctx.dmg.type === 'element') return;
+              if (ctx.dmg.isAttack && t.hpRatio >= thr - 1e-9)
+                battle.addBuff(t, { key, duration: dur, refresh: 'replace', source: unit });
+              if (t.findBuff(key)) ctx.dmg.mul *= ds;
+            },
+            { owner: unit },
+          );
+        },
+      },
+      {
+        install(battle, unit) {
+          // 孤卒: no enemy on the 4 surrounding tiles
+          const atk = num(t1.atk),
+            spr = num(t1.sp_recovery_per_sec);
+          aura(battle, unit, 0.25, () => {
+            const near = new Set(absoluteRangeKeys(N4, unit.tileR, unit.tileC, 1, 0));
+            if (battle.enemies.some((e) => e.alive && !e.hidden && bodyInRange(e, near))) return;
+            battle.addBuff(unit, {
+              key: 'pasngr:lone',
+              mods: { atkPct: atk, spRecoveryFlat: spr },
+              duration: 0.4,
+              refresh: 'replace',
+            });
+          });
+        },
+      },
     ],
   };
 }

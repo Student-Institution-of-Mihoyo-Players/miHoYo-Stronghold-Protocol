@@ -33,13 +33,20 @@ function prep({ loadout = null, stageId = 'act2autochess_m04', seed = 11 } = {})
   return { h, m: h.m, ps };
 }
 
-const tokensOf = (ps, id) => [...ps.hand, ...ps.temp, ...ps.board.values()].filter((p) => p && p.kind === 'token' && p.id === id);
+const tokensOf = (ps, id) =>
+  [...ps.hand, ...ps.temp, ...ps.board.values()].filter((p) => p && p.kind === 'token' && p.id === id);
 const stackOf = (ps, id) => ps.hand.find((p) => p && p.kind === 'token' && p.id === id) ?? null;
 const move = (m, uid, to, dir) => m.handle('p_0', { t: 'g.move', uid, to, ...(dir ? { dir } : {}) });
 
 test('tokens.json: the manually deployable summons are hand pieces — 医疗探机, 诅咒娃娃, 爬行号·防护单元 with the talent ones', () => {
-  const placeable = Object.values(DATA.tokens).filter((t) => t.placeable).map((t) => t.tokenId).sort();
-  assert.deepEqual(placeable, [DRONE, DOLL, 'token_10017_skadi2_dedant', 'token_10028_vigil_wolf', 'token_10030_mlyss_wtrman', DEVICE].sort());
+  const placeable = Object.values(DATA.tokens)
+    .filter((t) => t.placeable)
+    .map((t) => t.tokenId)
+    .sort();
+  assert.deepEqual(
+    placeable,
+    [DRONE, DOLL, 'token_10017_skadi2_dedant', 'token_10028_vigil_wolf', 'token_10030_mlyss_wtrman', DEVICE].sort(),
+  );
   // HIDDEN shop-state tokens stay battle-only (PRTS: 新约能天使 with 使命必达！ provides no 投递坐标 card)
   for (const t of Object.values(DATA.tokens)) if (t.displayType === 'HIDDEN') assert.equal(t.placeable, false, t.name);
   assert.equal(DATA.tokens.token_10056_angel2_target.placeable, false);
@@ -66,7 +73,11 @@ test('#2 赫默 on the board sends a 医疗探机 card to the hand; it is placed
   assert.equal(piece.dir, 'UP');
   assert.equal(ps.deployCount, deployed, 'summons use no deploy slot (PRTS 医疗探机 部署占用数 0)');
   const input = ps.battleInput({ side: 'L', colOffset: 0 });
-  assert.ok(input.units.some((u) => u.kind === 'token' && u.tokenId === DRONE && u.ownerUid === hm.uid && u.row === t[0] && u.col === t[1]));
+  assert.ok(
+    input.units.some(
+      (u) => u.kind === 'token' && u.tokenId === DRONE && u.ownerUid === hm.uid && u.row === t[0] && u.col === t[1],
+    ),
+  );
   checkInvariants(m);
   m.dispose();
   // S1 治疗强化·γ型 makes no drone: no card
@@ -124,8 +135,11 @@ test('moving an owner on the board sends its placed summons back to its card (PR
   m.dispose();
 });
 
-test('bots place the summon cards: 赫默\'s drone and 凯瑟琳\'s devices end up on the board, each device facing an operator', () => {
-  for (const [owner, token] of [[SILENCE, DRONE], [CATHY, DEVICE]]) {
+test("bots place the summon cards: 赫默's drone and 凯瑟琳's devices end up on the board, each device facing an operator", () => {
+  for (const [owner, token] of [
+    [SILENCE, DRONE],
+    [CATHY, DEVICE],
+  ]) {
     const h = makeMatch({ mode: 'coop', humans: 1, bots: 1, seed: 21 }).start();
     h.toPrep(2);
     const bp = h.ps('ai_0');
@@ -133,7 +147,7 @@ test('bots place the summon cards: 赫默\'s drone and 凯瑟琳\'s devices end 
     bp.board.clear();
     bp.hand.fill(null);
     bp.recompute();
-    give(h.m, bp, 'chess_char_1_10_a');   // 古米: a blocker for the devices to face
+    give(h.m, bp, 'chess_char_1_10_a'); // 古米: a blocker for the devices to face
     give(h.m, bp, owner);
     botPrep(h.m, bp);
     const placed = [...bp.board.entries()].filter(([, p]) => p.kind === 'token' && p.id === token);
@@ -154,7 +168,14 @@ test('bots re-aim placed devices with every layout: a device left facing an oper
   // the bot arranges twice (before and after its items) and may switch to the rehearsed plan: operators moved without
   // their summons left 凯瑟琳's devices facing an empty tile (3.5–8.6 % of devices in QA's bot matches)
   const D = { RIGHT: [0, 1], LEFT: [0, -1], UP: [1, 0], DOWN: [-1, 0] };
-  const others = ['chess_char_1_10_a', 'chess_char_2_02_a', 'chess_char_1_01_a', 'chess_char_1_02_a', 'chess_char_1_03_a', 'chess_char_1_04_a'];
+  const others = [
+    'chess_char_1_10_a',
+    'chess_char_2_02_a',
+    'chess_char_1_01_a',
+    'chess_char_1_02_a',
+    'chess_char_1_03_a',
+    'chess_char_1_04_a',
+  ];
   let devices = 0;
   for (const seed of [21, 22, 23, 24, 25, 26, 27, 28]) {
     const h = makeMatch({ mode: 'coop', humans: 1, bots: 1, seed }).start();
@@ -172,10 +193,16 @@ test('bots re-aim placed devices with every layout: a device left facing an oper
     }
     const [fk] = [...bp.board.entries()].find(([, p]) => p.kind === 'chess' && p.id !== CATHY);
     const [fr, fc] = fk.split(',').map(Number);
-    for (const [dr, dc, dir] of [[0, -1, 'RIGHT'], [1, 0, 'DOWN'], [-1, 0, 'UP'], [0, 1, 'LEFT']]) {
+    for (const [dr, dc, dir] of [
+      [0, -1, 'RIGHT'],
+      [1, 0, 'DOWN'],
+      [-1, 0, 'UP'],
+      [0, 1, 'LEFT'],
+    ]) {
       const stack = stackOf(bp, DEVICE);
       if (!stack) break;
-      if (!bp.board.has(`${fr + dr},${fc + dc}`)) bp.move(stack.uid, { area: 'board', row: fr + dr, col: fc + dc }, dir);
+      if (!bp.board.has(`${fr + dr},${fc + dc}`))
+        bp.move(stack.uid, { area: 'board', row: fr + dr, col: fc + dc }, dir);
     }
     botPrep(h.m, bp);
     for (const [k, p] of bp.board) {
@@ -211,7 +238,7 @@ test('a summon card needs its owner on the board; the owner withdrawn takes its 
   m.dispose();
 });
 
-test('a summon dragged onto an operator swaps it away: that operator\'s other placed summons go back onto their card', () => {
+test("a summon dragged onto an operator swaps it away: that operator's other placed summons go back onto their card", () => {
   const { m, ps } = prep();
   const cat = give(m, ps, CATHY);
   const hm = give(m, ps, SILENCE);
@@ -226,9 +253,9 @@ test('a summon dragged onto an operator swaps it away: that operator\'s other pl
   assert.deepEqual(move(m, devA.uid, { area: 'board', row: 10, col: 7 }), { ok: true });
   assert.equal(ps.board.get('10,3')?.uid, hm.uid);
   assert.equal(ps.board.get('10,7')?.uid, devA.uid, 'the dragged device is where it was dropped');
-  assert.equal(ps.board.get('10,8'), undefined, '赫默\'s placed drone left the board');
+  assert.equal(ps.board.get('10,8'), undefined, "赫默's placed drone left the board");
   assert.equal(stackOf(ps, DRONE)?.count, 1, '… back onto her card');
-  assert.equal(ps.board.get('11,4')?.id, DEVICE, '凯瑟琳\'s other device stays');
+  assert.equal(ps.board.get('11,4')?.id, DEVICE, "凯瑟琳's other device stays");
   // the other device (11,4) dropped onto its own owner (10,4): 凯瑟琳 takes 11,4; the dropped device stays at 10,4, her
   // remaining placed device (10,7) goes back onto her card
   const devB = ps.board.get('11,4');
@@ -237,13 +264,20 @@ test('a summon dragged onto an operator swaps it away: that operator\'s other pl
   assert.equal(ps.board.get('10,4')?.uid, devB.uid);
   assert.equal(ps.board.get('10,7'), undefined);
   assert.equal(stackOf(ps, DEVICE)?.count, 1);
-  assert.equal(tokensOf(ps, DEVICE).reduce((n, p) => n + (p.count || 1), 0), 2, 'still 2 devices in all');
+  assert.equal(
+    tokensOf(ps, DEVICE).reduce((n, p) => n + (p.count || 1), 0),
+    2,
+    'still 2 devices in all',
+  );
   checkInvariants(m);
   m.dispose();
 });
 
 /** Plain equipment (no equip / merge side effects) to fill the hand. */
-const PLAIN = Object.values(DATA.items).filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive').map((i) => i.itemId ?? i.id).filter(Boolean);
+const PLAIN = Object.values(DATA.items)
+  .filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive')
+  .map((i) => i.itemId ?? i.id)
+  .filter(Boolean);
 
 test('a summon stack left in temp at the prep deadline comes back next round (PRTS "干员所属召唤物会于下一回合返还")', () => {
   // co-op of 2 humans: a timed prep whose deadline resolves temp (PlayerState.resolveTemp), FakeBattle
@@ -281,7 +315,10 @@ test('a summon stack left in temp at the prep deadline comes back next round (PR
   assert.ok(ps.tempEmpty, 'placing both cleared temp');
   // a later round start grants nothing more: both devices are on the board
   h.drive(() => m.phase === PHASE.PREP && m.round === 3);
-  assert.equal(tokensOf(ps, DEVICE).reduce((n, p) => n + (p.count || 1), 0), 2);
+  assert.equal(
+    tokensOf(ps, DEVICE).reduce((n, p) => n + (p.count || 1), 0),
+    2,
+  );
   checkInvariants(m);
   m.dispose();
 });

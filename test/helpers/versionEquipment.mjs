@@ -15,10 +15,17 @@ const firstLevel = version.startsWith('act1') ? 5 : 1;
 const results = [];
 const draftsChecked = { supply: 0, shop: 0 };
 
-for (const md of Object.values(data.config.modes).filter(m => m.inScope)) {
+for (const md of Object.values(data.config.modes).filter((m) => m.inScope)) {
   const solo = md.type === 'SINGLE';
-  const h = makeMatch({ data, mode: solo ? 'solo' : 'coop', difficulty: md.difficulty,
-    humans: solo ? 1 : 4, bots: 0, seed: 53, fake: true }).start();
+  const h = makeMatch({
+    data,
+    mode: solo ? 'solo' : 'coop',
+    difficulty: md.difficulty,
+    humans: solo ? 1 : 4,
+    bots: 0,
+    seed: 53,
+    fake: true,
+  }).start();
   try {
     h.toPrep(1);
     assert.equal(h.m.gd.config.version.id, version);
@@ -42,7 +49,7 @@ for (const md of Object.values(data.config.modes).filter(m => m.inScope)) {
         assert.deepEqual(ps.privateView().shop.layout, { chess, item });
         assert.deepEqual(h.m.handle(ps.playerId, { t: 'g.refresh' }), { ok: true });
         assert.equal(ps.shop.slots.length, chess + item);
-        assert.equal(ps.shop.slots.filter(s => s?.kind === 'item').length, item);
+        assert.equal(ps.shop.slots.filter((s) => s?.kind === 'item').length, item);
         if (!item) continue;
         const slot = ps.shop.slots[chess];
         assert.ok(isShopItem(data.items[slot.id]));
@@ -62,22 +69,36 @@ for (const md of Object.values(data.config.modes).filter(m => m.inScope)) {
     h.invariants();
     assert.deepEqual(h.logs.error, []);
     results.push({ mode: md.modeId, players: h.m.players.size, levels });
-  } finally { h.m.dispose(); }
+  } finally {
+    h.m.dispose();
+  }
 
   // A fresh match for each equipment draft: no stock depletion or earlier reward can mask a broken surface.
   for (const family of ['supply', 'shop']) {
-    const d = makeMatch({ data, mode: solo ? 'solo' : 'coop', difficulty: md.difficulty,
-      humans: solo ? 1 : 4, bots: 0, seed: 53, fake: true }).start();
+    const d = makeMatch({
+      data,
+      mode: solo ? 'solo' : 'coop',
+      difficulty: md.difficulty,
+      humans: solo ? 1 : 4,
+      bots: 0,
+      seed: 53,
+      fake: true,
+    }).start();
     try {
       d.toPrep(1);
       for (const round of md.spRounds) {
         const schedule = data.choices.schedule[md.modeId].rounds[round];
-        if (!schedule.families.some(f => f.family === family && f.weight > 0)) continue;
+        if (!schedule.families.some((f) => f.family === family && f.weight > 0)) continue;
         let draft;
         for (let seed = 1; seed <= 200; seed++) {
-          const candidate = generateDraft(d.m.gd, createRng(seed), round,
-            { stageId: d.m.stageId, itemAvailable: id => d.m.itemPool.canGain(id) });
-          if (candidate?.family === family) { draft = candidate; break; }
+          const candidate = generateDraft(d.m.gd, createRng(seed), round, {
+            stageId: d.m.stageId,
+            itemAvailable: (id) => d.m.itemPool.canGain(id),
+          });
+          if (candidate?.family === family) {
+            draft = candidate;
+            break;
+          }
         }
         assert.ok(draft, `${md.modeId} R${round}: ${family} is reachable`);
         assert.equal(draft.cards.length, solo ? 3 : 6);
@@ -95,7 +116,9 @@ for (const md of Object.values(data.config.modes).filter(m => m.inScope)) {
       }
       d.invariants();
       assert.deepEqual(d.logs.error, []);
-    } finally { d.m.dispose(); }
+    } finally {
+      d.m.dispose();
+    }
   }
 }
 for (const [family, count] of Object.entries(draftsChecked)) assert.ok(count > 0, `${family} checked in this version`);
@@ -105,7 +128,7 @@ try {
   h.toPrep(1);
   const ps = h.ps('p_0');
   for (const [pool, spec] of Object.entries(data.choices.pools).filter(([, p]) => p.kind === 'equip')) {
-    for (const id of [...(spec.items || []), ...(spec.weighted || []).map(p => p[0]), ...(spec.also || [])]) {
+    for (const id of [...(spec.items || []), ...(spec.weighted || []).map((p) => p[0]), ...(spec.also || [])]) {
       assert.equal(data.items[id]?.itemType, 'EQUIP', `${pool}: explicit ids belong to this version`);
     }
     for (const shopLevel of [1, 6]) {
@@ -119,11 +142,13 @@ try {
   const ids = h.m.gd.shopItemsByTier[1].slice(0, 3);
   const offer = ps.pushItemOffer(ids, { label: 'equipment regression' });
   assert.equal(offer.slots.length, 3);
-  assert.ok(ps.privateView().shop.rewardOffer.slots.every(s => s.kind === 'item' && s.price === 0));
+  assert.ok(ps.privateView().shop.rewardOffer.slots.every((s) => s.kind === 'item' && s.price === 0));
   assert.deepEqual(h.m.handle(ps.playerId, { t: 'g.reward', idx: 0 }), { ok: true });
   assert.equal(h.m.itemPool.held(ids[0]), 1);
   assert.equal(ps.privateView().shop.rewardOffer, null);
   h.invariants();
   assert.deepEqual(h.logs.error, []);
-} finally { h.m.dispose(); }
+} finally {
+  h.m.dispose();
+}
 console.log(JSON.stringify(results));

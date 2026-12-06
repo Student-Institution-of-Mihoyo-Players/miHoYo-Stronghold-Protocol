@@ -72,7 +72,13 @@ const SUM_Y = 'uniequip_002_ling';
 /** skchr_ling_2 Recycle `_preDelay` 1.2 s: the recall of the summons below hp_ratio after the cast. */
 export const RECYCLE_DELAY = 1.2;
 /** S3's area around each summon (ling_s3[aoe] range_id x-5: its tile and the four next to it). */
-const X5 = Object.freeze([[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]]);
+const X5 = Object.freeze([
+  [1, 0],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, 0],
+]);
 const TAG_S2 = 'ling:s2';
 const TAG_S3 = 'ling:s3';
 /** S3's pulses: ground enemies only ("不可对空"). */
@@ -93,10 +99,15 @@ function syncSoul(battle, owner, t, { b1, b3 }) {
 function evolve(battle, t) {
   const tb = t.def.skill?.bb ?? {};
   battle.addBuff(t, {
-    key: 'ling:soul3:advanced', tags: ['token'],
+    key: 'ling:soul3:advanced',
+    tags: ['token'],
     mods: {
-      hpPct: num(tb['2.max_hp']), atkPct: num(tb['2.atk']), defPct: num(tb['2.def']), resMul: 1 + num(tb['2.magic_resistance']),
-      batPct: batMod(tb['2.base_attack_time'], { stats: t.def.stats }), blockCnt: num(tb['2.block_cnt']),
+      hpPct: num(tb['2.max_hp']),
+      atkPct: num(tb['2.atk']),
+      defPct: num(tb['2.def']),
+      resMul: 1 + num(tb['2.magic_resistance']),
+      batPct: batMod(tb['2.base_attack_time'], { stats: t.def.stats }),
+      blockCnt: num(tb['2.block_cnt']),
     },
   });
   t.mem.lingAdvanced = true;
@@ -111,32 +122,57 @@ function soulKit(t, owner, opts) {
     talents: [],
     trait: t.defId === SOUL3 ? { hitAllBlocked: true } : null,
     install(battle, s) {
-      battle.addBuff(s, { key: 'ling:soul:abnormal', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
-      battle.on('deploy', (c) => {
-        if (c.unit !== s) return;
-        s.mem.lingAdvanced = false;
-        s.mem.lingAoeAt = null;
-        syncSoul(battle, owner, s, opts);
-        if (s.defId === SOUL3) merge(battle, owner, s);
-      }, { owner: s });
+      battle.addBuff(s, { key: 'ling:soul:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== s) return;
+          s.mem.lingAdvanced = false;
+          s.mem.lingAoeAt = null;
+          syncSoul(battle, owner, s, opts);
+          if (s.defId === SOUL3) merge(battle, owner, s);
+        },
+        { owner: s },
+      );
       // S1: arts attacks; 高级形态: arts attacks
-      battle.on('hit', (c) => {
-        if (c.source !== s || !c.dmg || !c.dmg.isAttack || c.dmg.type === 'element') return;
-        if (s.mem.lingAdvanced || skillOn(owner, S1)) c.dmg.type = 'arts';
-      }, { owner: s, priority: 50 });
+      battle.on(
+        'hit',
+        (c) => {
+          if (c.source !== s || !c.dmg || !c.dmg.isAttack || c.dmg.type === 'element') return;
+          if (s.mem.lingAdvanced || skillOn(owner, S1)) c.dmg.type = 'arts';
+        },
+        { owner: s, priority: 50 },
+      );
       // S3: every interval s from the moment it covers this summon, atk_scale × 令's ATK arts on the ground enemies of its x-5
       const iv = num(opts.b3.interval, 0.5);
-      battle.on('tick', () => {
-        if (!up(s) || !skillOn(owner, S3) || !(iv > 0)) { s.mem.lingAoeAt = null; return; }
-        if (s.mem.lingAoeAt == null) { s.mem.lingAoeAt = battle.time + iv; return; }
-        if (battle.time + 1e-9 < s.mem.lingAoeAt) return;
-        s.mem.lingAoeAt += iv;
-        const keys = absoluteRangeKeys(X5, s.tileR, s.tileC, s.dir, 0);
-        for (const e of battle.enemiesInKeys(keys, s, GROUND)) {
-          if (!e.alive) continue;
-          battle.dealDamage(owner, e, { amount: owner.s.atk * num(opts.b3.atk_scale), type: 'arts', isSkill: true, isSplash: true, canDodge: false, tags: ['skill', TAG_S3] });
-        }
-      }, { owner: s });
+      battle.on(
+        'tick',
+        () => {
+          if (!up(s) || !skillOn(owner, S3) || !(iv > 0)) {
+            s.mem.lingAoeAt = null;
+            return;
+          }
+          if (s.mem.lingAoeAt == null) {
+            s.mem.lingAoeAt = battle.time + iv;
+            return;
+          }
+          if (battle.time + 1e-9 < s.mem.lingAoeAt) return;
+          s.mem.lingAoeAt += iv;
+          const keys = absoluteRangeKeys(X5, s.tileR, s.tileC, s.dir, 0);
+          for (const e of battle.enemiesInKeys(keys, s, GROUND)) {
+            if (!e.alive) continue;
+            battle.dealDamage(owner, e, {
+              amount: owner.s.atk * num(opts.b3.atk_scale),
+              type: 'arts',
+              isSkill: true,
+              isSplash: true,
+              canDodge: false,
+              tags: ['skill', TAG_S3],
+            });
+          }
+        },
+        { owner: s },
+      );
     },
   };
 }
@@ -147,7 +183,11 @@ function merge(battle, owner, t) {
   if (!deck || !t.rangeKeySet) return;
   const mates = deck.standing().filter((o) => o !== t && o.defId === SOUL3 && !o.mem.lingAdvanced);
   const target = mates.find((o) => t.rangeKeySet.has(tileOf(o)));
-  if (target) { evolve(battle, target); deck.withdraw(t, 'absorb'); return; }
+  if (target) {
+    evolve(battle, target);
+    deck.withdraw(t, 'absorb');
+    return;
+  }
   const holders = mates.filter((o) => o.rangeKeySet && o.rangeKeySet.has(tileOf(t)));
   if (!holders.length) return;
   const material = holders.reduce((a, b) => (b.deploySeq > a.deploySeq ? b : a));
@@ -162,7 +202,7 @@ function syncedStrike(battle, t, { b2 }) {
   const dur = num(tb['2.duration'], num(b2['ling_s2_unmovable.duration']));
   const n = Math.max(1, Math.floor(num(b2.value, 2)));
   const targets = acquireTargets(battle, t, { ...t.profile, maxTargets: n, allInRange: false });
-  t.atkCd = t.s.interval;   // InterruptCharacterAttack (resetCD): its attack starts over
+  t.atkCd = t.s.interval; // InterruptCharacterAttack (resetCD): its attack starts over
   const strike = (e) => {
     if (!e || !e.alive) return;
     battle.dealDamage(t, e, { amount: t.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', TAG_S2] });
@@ -170,17 +210,26 @@ function syncedStrike(battle, t, { b2 }) {
   };
   for (const e of targets.slice(0, n)) {
     if (t.profile.attack === 'ranged') {
-      battle.addProjectile({ from: t, target: e, speed: PROJECTILE_SPEEDS.bolt, visual: 'bolt', source: t, onHit: (c) => strike(c.target) });
+      battle.addProjectile({
+        from: t,
+        target: e,
+        speed: PROJECTILE_SPEEDS.bolt,
+        visual: 'bolt',
+        source: t,
+        onHit: (c) => strike(c.target),
+      });
     } else strike(e);
   }
 }
 
 export default {
   char_2023_ling: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
-    const t0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0);   // 挑灯问梦: cnt
-    const t1 = talentBb(chess, 1);                                               // 随付笺咏醉屠苏: sp, atk, max_stack_cnt
+    const t0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0); // 挑灯问梦: cnt
+    const t1 = talentBb(chess, 1); // 随付笺咏醉屠苏: sp, atk, max_stack_cnt
     const sumY = moduleOn(chess) && chess.module.id === SUM_Y ? Math.max(0, Math.floor(num(traitBb(chess).cnt))) : 0;
     const picked = chess?.skill?.skillId ?? null;
     const tokenId = skillRec(chess, picked)?.overrideTokenKey ?? null;
@@ -189,8 +238,11 @@ export default {
     return {
       skills: {
         [S1]: {
-          kind: 'duration', mods: { atkPct: num(b1.atk), aspd: num(b1.attack_speed) },
-          onStart({ unit }) { gain(unit, num(b1.cnt, 1)); },   // 技能开启时获得1个召唤物
+          kind: 'duration',
+          mods: { atkPct: num(b1.atk), aspd: num(b1.attack_speed) },
+          onStart({ unit }) {
+            gain(unit, num(b1.cnt, 1));
+          }, // 技能开启时获得1个召唤物
         },
         [S2]: {
           kind: num(s2?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
@@ -199,7 +251,8 @@ export default {
             atkScale: num(b2.atk_scale, 1),
             onEachHit({ battle, unit, target, kind }) {
               const d = num(b2['ling_s2_unmovable.duration']);
-              if (kind === 'main' && target && target.alive && d > 0) battle.applyStatus(target, 'bind', { duration: d, source: unit });
+              if (kind === 'main' && target && target.alive && d > 0)
+                battle.applyStatus(target, 'bind', { duration: d, source: unit });
             },
           },
           onStart({ battle, unit }) {
@@ -208,47 +261,69 @@ export default {
             for (const t of deck.standing()) syncedStrike(battle, t, opts);
             // 技能结束时回收生命值低于一半的召唤物 (Recycle, 1.2 s after the cast)
             const hp = num(b2.hp_ratio, 0.5);
-            battle.after(RECYCLE_DELAY, () => {
-              if (!up(unit)) return;
-              for (const t of deck.standing()) if (t.hpRatio < hp - 1e-9) deck.recall(t);
-            }, { owner: unit });
+            battle.after(
+              RECYCLE_DELAY,
+              () => {
+                if (!up(unit)) return;
+                for (const t of deck.standing()) if (t.hpRatio < hp - 1e-9) deck.recall(t);
+              },
+              { owner: unit },
+            );
           },
         },
         [S3]: {
-          kind: 'duration', mods: { atkPct: num(b3.atk), defPct: num(b3.def) },
-          onEnd({ unit, reason }) { if (reason !== 'death') gain(unit, num(b3.cnt, 1)); },   // 技能结束时获得1个召唤物
+          kind: 'duration',
+          mods: { atkPct: num(b3.atk), defPct: num(b3.def) },
+          onEnd({ unit, reason }) {
+            if (reason !== 'death') gain(unit, num(b3.cnt, 1));
+          }, // 技能结束时获得1个召唤物
         },
       },
       talents: [
-        { install(battle, unit) { // 挑灯问梦: the deck of her summon pieces and their kit
-          const cnt = Math.max(0, Math.floor(num(t0.cnt)));
-          const sp = num(t1.sp), atk = num(t1.atk), stacks = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
-          summonDeck(battle, unit, {
-            tokenIds: SOULS,
-            charge: cnt,
-            start: sumY,
-            cap: num(tokenId ? tokenStat(battle, unit, tokenId, 'deckStack') : cnt, cnt),
-            maxDeployed: num(tokenId ? tokenStat(battle, unit, tokenId, 'deployLimit') : 1, 1),
-            kit: (t) => soulKit(t, unit, opts),
-            // 随付笺咏醉屠苏: knocked out / absorbed / recalled ⇒ +sp SP and a stack of ATK +atk (not when they leave with her)
-            onLeave(t, kind) {
-              if (!(kind === 'killed' || kind === 'absorb' || kind === 'recall') || !up(unit)) return;
-              if (sp > 0 && giveSp(unit, sp) > 0) battle.fx('spGain', { x: unit.x, y: unit.y, id: unit.id, n: sp });
-              if (atk) battle.addBuff(unit, { key: 'ling:t2', mods: { atkPct: atk }, refresh: 'stack', maxStacks: stacks, tags: ['talent'] });
-            },
-          });
-          const sync = (c) => {
-            if (c.unit !== unit) return;
-            for (const t of unit.mem.summonDeck.standing()) syncSoul(battle, unit, t, opts);
-          };
-          battle.on('skillStart', sync, { owner: unit });
-          battle.on('skillEnd', sync, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 挑灯问梦: the deck of her summon pieces and their kit
+            const cnt = Math.max(0, Math.floor(num(t0.cnt)));
+            const sp = num(t1.sp),
+              atk = num(t1.atk),
+              stacks = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
+            summonDeck(battle, unit, {
+              tokenIds: SOULS,
+              charge: cnt,
+              start: sumY,
+              cap: num(tokenId ? tokenStat(battle, unit, tokenId, 'deckStack') : cnt, cnt),
+              maxDeployed: num(tokenId ? tokenStat(battle, unit, tokenId, 'deployLimit') : 1, 1),
+              kit: (t) => soulKit(t, unit, opts),
+              // 随付笺咏醉屠苏: knocked out / absorbed / recalled ⇒ +sp SP and a stack of ATK +atk (not when they leave with her)
+              onLeave(t, kind) {
+                if (!(kind === 'killed' || kind === 'absorb' || kind === 'recall') || !up(unit)) return;
+                if (sp > 0 && giveSp(unit, sp) > 0) battle.fx('spGain', { x: unit.x, y: unit.y, id: unit.id, n: sp });
+                if (atk)
+                  battle.addBuff(unit, {
+                    key: 'ling:t2',
+                    mods: { atkPct: atk },
+                    refresh: 'stack',
+                    maxStacks: stacks,
+                    tags: ['talent'],
+                  });
+              },
+            });
+            const sync = (c) => {
+              if (c.unit !== unit) return;
+              for (const t of unit.mem.summonDeck.standing()) syncSoul(battle, unit, t, opts);
+            };
+            battle.on('skillStart', sync, { owner: unit });
+            battle.on('skillEnd', sync, { owner: unit });
+          },
+        },
         // 随付笺咏醉屠苏 lives in the deck's onLeave above
       ],
       install(battle, unit) {
         // S3's cast: a ground enemy on a standing summon's x-5 too (the owner's larger-range rule, 2026-10-06)
-        summonTriggerArea(battle, unit, S3, (t) => ({ keys: absoluteRangeKeys(X5, t.tileR, t.tileC, t.dir, 0), profile: GROUND }));
+        summonTriggerArea(battle, unit, S3, (t) => ({
+          keys: absoluteRangeKeys(X5, t.tileR, t.tileC, t.dir, 0),
+          profile: GROUND,
+        }));
       },
     };
   },

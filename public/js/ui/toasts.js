@@ -30,11 +30,22 @@ let toasts = [];
 const listeners = new Set();
 const timers = new Map();
 
-const emit = () => { for (const fn of [...listeners]) { try { fn(toasts); } catch (err) { console.error(err); } } };
+const emit = () => {
+  for (const fn of [...listeners]) {
+    try {
+      fn(toasts);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+};
 
 function schedule(t) {
   clearTimeout(timers.get(t.id));
-  timers.set(t.id, setTimeout(() => dismissToast(t.id), t.ttl));
+  timers.set(
+    t.id,
+    setTimeout(() => dismissToast(t.id), t.ttl),
+  );
 }
 
 /**
@@ -46,7 +57,9 @@ function schedule(t) {
  */
 export function toast(text, kind = 'info', opts = {}) {
   const k = TOAST_KINDS.includes(kind) ? kind : 'info';
-  const msg = String(text ?? '').slice(0, 200).trim();
+  const msg = String(text ?? '')
+    .slice(0, 200)
+    .trim();
   if (!msg) return -1;
   const now = Date.now();
   const ttl = Number.isFinite(opts.ttl) && opts.ttl > 0 ? opts.ttl : DEFAULT_MS[k];
@@ -82,11 +95,14 @@ export function dismissToast(id) {
   if (t.leaving) return;
   toasts = toasts.map((x) => (x.id === id ? { ...x, leaving: true } : x));
   emit();
-  timers.set(id, setTimeout(() => {
-    timers.delete(id);
-    toasts = toasts.filter((x) => x.id !== id);
-    emit();
-  }, 200));
+  timers.set(
+    id,
+    setTimeout(() => {
+      timers.delete(id);
+      toasts = toasts.filter((x) => x.id !== id);
+      emit();
+    }, 200),
+  );
 }
 
 /**
@@ -100,18 +116,34 @@ export function describeError(err) {
   if (typeof err === 'string') return t(Object.hasOwn(ERR_TEXT, err) ? ERR_TEXT[err] : err);
   if (err.code === 'PLUGIN_RULE_CONFLICT') {
     // Existing wire detail is bounded to 120 characters. The ids precede the longer developer explanation.
-    const match = typeof err.detail === 'string' && /^PLUGIN_RULE_CONFLICT (\w+): ([a-z0-9-]{2,32}) and ([a-z0-9-]{2,32}) set /.exec(err.detail);
-    const labels = { shopBias: N_('商店装备偏向'), prepLoadout: N_('休整期调配'), morphPairing: N_('变形同构体配对'), unequip: N_('卸下装备') };
+    const match =
+      typeof err.detail === 'string' &&
+      /^PLUGIN_RULE_CONFLICT (\w+): ([a-z0-9-]{2,32}) and ([a-z0-9-]{2,32}) set /.exec(err.detail);
+    const labels = {
+      shopBias: N_('商店装备偏向'),
+      prepLoadout: N_('休整期调配'),
+      morphPairing: N_('变形同构体配对'),
+      unequip: N_('卸下装备'),
+    };
     if (match && Object.hasOwn(labels, match[1])) {
-      const name = id => { const p = catalog.get().plugins.find(p => p.id === id); return p ? pluginName(p) : id; };
-      return t('「{a}」和「{b}」的规则开关「{rule}」选项冲突', { a: name(match[2]), b: name(match[3]), rule: t(labels[match[1]]) });
+      const name = (id) => {
+        const p = catalog.get().plugins.find((p) => p.id === id);
+        return p ? pluginName(p) : id;
+      };
+      return t('「{a}」和「{b}」的规则开关「{rule}」选项冲突', {
+        a: name(match[2]),
+        b: name(match[3]),
+        rule: t(labels[match[1]]),
+      });
     }
   }
   // the per-seat 重刷本局 cooldown (PR #860, DESIGN §28.21): say which limit it is, not the generic RATE text
-  if (err.code === 'RATE' && err.detail === 'setup reroll cooldown') return t('每人 {s} 秒内只能发起一次重刷投票', { s: SETUP_REROLL_COOLDOWN_MS / 1000 });
+  if (err.code === 'RATE' && err.detail === 'setup reroll cooldown')
+    return t('每人 {s} 秒内只能发起一次重刷投票', { s: SETUP_REROLL_COOLDOWN_MS / 1000 });
   // room.spectate role change: these two refusals name themselves. A solo room's ROOM_FULL ('solo room') and a start
   // blocked by NOT_READY keep the generic texts.
-  if (err.code === 'NOT_READY' && err.detail === 'at least one player must remain seated') return t('至少保留一名参赛博士');
+  if (err.code === 'NOT_READY' && err.detail === 'at least one player must remain seated')
+    return t('至少保留一名参赛博士');
   if (err.code === 'ROOM_FULL' && err.detail === 'no free spectator seat') return t('观战席已满');
   if (err.code && Object.hasOwn(ERR_TEXT, err.code)) return t(ERR_TEXT[err.code]);
   if (typeof err.message === 'string' && err.message) return t(err.message);
@@ -133,7 +165,8 @@ const ICONS = {
   info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z',
   success: 'M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z',
   warn: 'M1 21h22L12 2 1 21Zm12-3h-2v-2h2v2Zm0-4h-2v-4h2v4Z',
-  error: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm5 13.6L15.6 17 12 13.4 8.4 17 7 15.6 10.6 12 7 8.4 8.4 7 12 10.6 15.6 7 17 8.4 13.4 12 17 15.6Z',
+  error:
+    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm5 13.6L15.6 17 12 13.4 8.4 17 7 15.6 10.6 12 7 8.4 8.4 7 12 10.6 15.6 7 17 8.4 13.4 12 17 15.6Z',
 };
 
 /** Renders the toast stack. Mount once. */
@@ -145,12 +178,14 @@ export function ToastHost() {
   }, []);
   return html`
     <div class="toast-host" role="status" aria-live="polite">
-      ${toasts.map((t) => html`
+      ${toasts.map(
+        (t) => html`
         <div key=${t.id} class=${`toast toast--${t.kind}${t.leaving ? ' is-leaving' : ''}`}
              onClick=${() => dismissToast(t.id)}>
           <svg class="toast__icon" viewBox="0 0 24 24" aria-hidden="true"><path d=${ICONS[t.kind]} /></svg>
           <span class="toast__text">${t.text}</span>
           ${t.count > 1 ? html`<span class="toast__count">×${t.count}</span>` : null}
-        </div>`)}
+        </div>`,
+      )}
     </div>`;
 }

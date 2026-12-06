@@ -68,7 +68,11 @@ export function bandFor(kind) {
  * cameras add the pen (6–18: it looks the same in both, only the lit rect moves); the boss field 0–6.
  */
 export function fieldRows(kind) {
-  return kind === 'boss' || kind === 'hidden' || kind === 'bossPrep' ? [0, 6] : kind === 'pen' || kind === 'prep' ? [6, 18] : [6, 13];
+  return kind === 'boss' || kind === 'hidden' || kind === 'bossPrep'
+    ? [0, 6]
+    : kind === 'pen' || kind === 'prep'
+      ? [6, 18]
+      : [6, 13];
 }
 
 /**
@@ -78,7 +82,8 @@ export function fieldRows(kind) {
  * render/app.js enterBattle), not at the end of the flight. A flight away from the pen camera itself keeps it while it
  * lasts (the camera starts there), and the next prep's flight brings it back at once.
  */
-export const penShown = (vk, prevVk = null) => showsPen(vk) || prevVk === 'pen' || (prevVk === 'prep' && !BATTLE_VIEWS.has(vk));
+export const penShown = (vk, prevVk = null) =>
+  showsPen(vk) || prevVk === 'pen' || (prevVk === 'prep' && !BATTLE_VIEWS.has(vk));
 
 /** Is the prep's leader on the boss field shown for a view kind (a flight shows it when either end is the boss-field prep)? */
 export const leaderShown = (vk, prevVk = null) => vk === 'bossPrep' || prevVk === 'bossPrep';
@@ -101,22 +106,29 @@ export function restView(vk) {
  */
 export function flightView(prevVk, vk) {
   const pen = penShown(vk, prevVk);
-  const from = restView(prevVk), to = restView(vk);
+  const from = restView(prevVk),
+    to = restView(vk);
   const noPen = (r) => [r[0], Math.min(r[1], 13)];
   const fromArea = pen ? from.area : from.area.filter((a) => a.r1 <= 13);
-  const fb = pen ? from.band : noPen(from.band), ff = pen ? from.field : noPen(from.field);
+  const fb = pen ? from.band : noPen(from.band),
+    ff = pen ? from.field : noPen(from.field);
   return {
     area: unionAreas(fromArea, to.area),
     band: [Math.min(fb[0], to.band[0]), Math.max(fb[1], to.band[1])],
     field: [Math.min(ff[0], to.field[0]), Math.max(ff[1], to.field[1])],
-    pen, leader: leaderShown(vk, prevVk),
+    pen,
+    leader: leaderShown(vk, prevVk),
   };
 }
 
 /** '2d' | '3d' | 'auto' board preference: `?board=` in the page URL (dev), else the view option. */
 export function boardPreference(opt) {
   let q = null;
-  try { q = new URLSearchParams(globalThis.location?.search || '').get('board'); } catch { /* no location */ }
+  try {
+    q = new URLSearchParams(globalThis.location?.search || '').get('board');
+  } catch {
+    /* no location */
+  }
   const v = q || opt;
   return v === '2d' || v === '3d' ? v : 'auto';
 }
@@ -128,13 +140,28 @@ export function boardPreference(opt) {
  * update instead of leaving the crate on a dead scene. `mesh` is the Pixi mesh (null in 3D: nothing to add to Pixi).
  */
 export function switchableBox({ board, pixi, spec }) {
-  let inner = null, owner;
-  const drop = () => { try { inner?.destroy(); } catch { /* ignore */ } inner = null; owner = undefined; };
+  let inner = null,
+    owner;
+  const drop = () => {
+    try {
+      inner?.destroy();
+    } catch {
+      /* ignore */
+    }
+    inner = null;
+    owner = undefined;
+  };
   return {
-    get mesh() { return inner ? inner.mesh || null : null; },
-    get inner() { return inner; },
+    get mesh() {
+      return inner ? inner.mesh || null : null;
+    },
+    get inner() {
+      return inner;
+    },
     // Resolve before DeviceView computes size / HP height, including the first frame after a board switch.
-    get spec() { return board()?.deviceSpec(spec) || spec; },
+    get spec() {
+      return board()?.deviceSpec(spec) || spec;
+    },
     update(cam, b) {
       const scene = board() || null;
       if (!inner || owner !== scene || inner.destroyed) {

@@ -38,9 +38,13 @@ export const DECK_RETRY = 0.25;
  */
 export function holdBuff(battle, u, key, want, mods, extra = null) {
   const has = u.findBuff(key);
-  if (!want) { if (has) battle.removeBuff(u, key); return; }
+  if (!want) {
+    if (has) battle.removeBuff(u, key);
+    return;
+  }
   const cur = has?.mods ?? {};
-  if (has && Object.keys(mods).length === Object.keys(cur).length && Object.keys(mods).every((k) => cur[k] === mods[k])) return;
+  if (has && Object.keys(mods).length === Object.keys(cur).length && Object.keys(mods).every((k) => cur[k] === mods[k]))
+    return;
   battle.addBuff(u, { key, mods, tags: ['skill'], ...extra });
 }
 
@@ -87,7 +91,7 @@ export function tokenStat(battle, owner, tokenId, key) {
   const v = atPotential(raw?.variants?.[owner?.def?.tokenOwner] ?? null, owner?.def?.loadout?.potential);
   const mod = owner?.def?.loadout?.diy?.uniEquipId ?? owner?.def?.loadout?.moduleId ?? null;
   const st = (mod && v?.byModule?.[mod]?.stats) || v?.stats || raw?.stats || null;
-  return st && Number.isFinite(st[key]) ? st[key] : (Number.isFinite(raw?.[key]) ? raw[key] : null);
+  return st && Number.isFinite(st[key]) ? st[key] : Number.isFinite(raw?.[key]) ? raw[key] : null;
 }
 
 /**
@@ -98,7 +102,11 @@ export function tokenStat(battle, owner, tokenId, key) {
  *   kit?: ((piece: object) => object) | null, onLeave?: ((piece: object, kind: string, ctx: object) => void) | null }} opts
  * @returns {object} the deck: { held, cap, charge, maxDeployed, pieces(), standing(), gain(n), recall(t), withdraw(t, kind) }
  */
-export function summonDeck(battle, owner, { tokenIds, charge, start = 0, cap, maxDeployed = Infinity, kit = null, onLeave = null }) {
+export function summonDeck(
+  battle,
+  owner,
+  { tokenIds, charge, start = 0, cap, maxDeployed = Infinity, kit = null, onLeave = null },
+) {
   const ids = new Set(tokenIds);
   const c = Math.max(0, Math.floor(num(cap, 0)));
   const deck = {
@@ -111,7 +119,9 @@ export function summonDeck(battle, owner, { tokenIds, charge, start = 0, cap, ma
     /** The pieces on the field. */
     standing: () => deck.pieces().filter(up),
     /** "获得N个召唤物": +n held, at most the cap. */
-    gain(n = 1) { deck.held = Math.min(deck.cap, deck.held + Math.max(0, Math.floor(num(n, 0)))); },
+    gain(n = 1) {
+      deck.held = Math.min(deck.cap, deck.held + Math.max(0, Math.floor(num(n, 0))));
+    },
     /** Take a standing piece off the field for `kind` (it comes back like any piece that left). */
     withdraw(t, kind) {
       if (!up(t)) return false;
@@ -132,41 +142,62 @@ export function summonDeck(battle, owner, { tokenIds, charge, start = 0, cap, ma
   /** The piece comes back on its tile once the conditions are met (see the header); one waiting loop per leave. */
   const waitAndReturn = (t) => {
     const seq = (t.mem.deckSeq = (t.mem.deckSeq ?? 0) + 1);
-    battle.every(DECK_RETRY, (b, sched) => {
-      if (t.mem.deckSeq !== seq || t.alive || t.removed || b.finished) { sched.cancel(); return; }
-      if (!up(owner) || b.time + 1e-9 < t.mem.deckReadyAt || deck.held < 1) return;
-      if (deck.standing().length >= deck.maxDeployed) return;
-      if (b.redeploy(t, { free: false })) {
-        deck.held = Math.max(0, deck.held - 1);
-        sched.cancel();
-      }
-    }, { owner: t });
+    battle.every(
+      DECK_RETRY,
+      (b, sched) => {
+        if (t.mem.deckSeq !== seq || t.alive || t.removed || b.finished) {
+          sched.cancel();
+          return;
+        }
+        if (!up(owner) || b.time + 1e-9 < t.mem.deckReadyAt || deck.held < 1) return;
+        if (deck.standing().length >= deck.maxDeployed) return;
+        if (b.redeploy(t, { free: false })) {
+          deck.held = Math.max(0, deck.held - 1);
+          sched.cancel();
+        }
+      },
+      { owner: t },
+    );
   };
 
   for (const t of deck.pieces()) {
     if (t.alive || t.deployed) continue;
     if (kit) {
-      if (t.kit) battle.offOwner(t);   // a piece set up before its owner: drop its generic kit's hooks
+      if (t.kit) battle.offOwner(t); // a piece set up before its owner: drop its generic kit's hooks
       battle._setupUnit(t, kit(t));
     }
     // a piece that left stays its tile's piece (`removed` false: Battle.redeploy accepts it, its hooks are kept)
-    battle.on('death', (ctx) => {
-      if (ctx.unit !== t || battle.finished) return;
-      const kind = t.mem.deckLeave ?? (ctx.reason === 'killed' ? 'killed' : ctx.reason);
-      t.mem.deckLeave = null;
-      t.removed = false;
-      t.mem.deckReadyAt = battle.time + Math.max(0, num(t.base.respawnTime));
-      if (onLeave) battle._safe(() => onLeave(t, kind, ctx), 'summonDeck.onLeave', t);
-      waitAndReturn(t);
-    }, { owner: t, priority: -10 });
+    battle.on(
+      'death',
+      (ctx) => {
+        if (ctx.unit !== t || battle.finished) return;
+        const kind = t.mem.deckLeave ?? (ctx.reason === 'killed' ? 'killed' : ctx.reason);
+        t.mem.deckLeave = null;
+        t.removed = false;
+        t.mem.deckReadyAt = battle.time + Math.max(0, num(t.base.respawnTime));
+        if (onLeave) battle._safe(() => onLeave(t, kind, ctx), 'summonDeck.onLeave', t);
+        waitAndReturn(t);
+      },
+      { owner: t, priority: -10 },
+    );
   }
 
   // charge_token[born]: +charge at every deployment of the owner (the battle start's included)
-  battle.on('deploy', (ctx) => { if (ctx.unit === owner) deck.gain(deck.charge); }, { owner, priority: 100 });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === owner) deck.gain(deck.charge);
+    },
+    { owner, priority: 100 },
+  );
   // die_to_kill_token: "干员离场后，附属的召唤物随之消失"
-  battle.on('death', (ctx) => {
-    if (ctx.unit !== owner) return;
-    for (const t of deck.standing()) deck.withdraw(t, 'owner');
-  }, { owner, priority: 50 });
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit !== owner) return;
+      for (const t of deck.standing()) deck.withdraw(t, 'owner');
+    },
+    { owner, priority: 50 },
+  );
   return deck;
 }

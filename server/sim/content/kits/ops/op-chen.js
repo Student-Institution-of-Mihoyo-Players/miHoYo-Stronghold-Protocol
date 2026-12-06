@@ -48,8 +48,31 @@ const S3 = 'skchr_chen_3';
 const S3_SLASH_AT = Object.freeze([0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.833]);
 const S3_CLIP = 2.933;
 /** The skill ranges when a record carries none (data: 3-12 and x-1). */
-const R3_12 = Object.freeze([[1, 0], [1, 1], [0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-1, 1]]);
-const X_1 = Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]);
+const R3_12 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-1, 1],
+]);
+const X_1 = Object.freeze([
+  [2, 0],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
 const AIR = Object.freeze({ canHitFly: true });
 const GROUND = Object.freeze({ canHitFly: false });
 
@@ -73,21 +96,30 @@ function guardActivation(battle, unit, grid) {
   const activate = sk.activate;
   const ok = () => battle.unitsInGrid(unit, grid, { side: 'enemy' }).some((e) => !e.isFlying);
   Object.defineProperty(sk, 'activate', {
-    configurable: true, writable: true, enumerable: false,
-    value(reason, opts) { return ok() ? activate.call(this, reason, opts) : false; },
+    configurable: true,
+    writable: true,
+    enumerable: false,
+    value(reason, opts) {
+      return ok() ? activate.call(this, reason, opts) : false;
+    },
   });
 }
 
 export default {
   char_010_chen: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const mod = activeModule(chess);
     // SWO-X stage 3 "自身额外回复1点技力": the hidden part of the 呵斥 change (its own interval / sp)
     const self0 = mod?.talentChanges?.find((t) => t && t.talentIndex === 0 && t.hidden)?.bb ?? {};
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
-    const grid2 = s2?.rangeGrid ?? R3_12, grid3 = s3?.rangeGrid ?? X_1;
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
+    const grid2 = s2?.rangeGrid ?? R3_12,
+      grid3 = s3?.rangeGrid ?? X_1;
     const times3 = Math.min(S3_SLASH_AT.length, Math.max(1, Math.floor(num(b3.times, 10))));
 
     /** S3: the slash target — the current one while it stays a ground target of the skill range, else the nearest. */
@@ -108,7 +140,8 @@ export default {
             atkScale: num(b1.atk_scale, 1),
             hits: 1, // one sheath strike (Skill clip: one OnAttack), not the trait's two
             onHit({ battle, unit, target }) {
-              if (target && target.alive && target.side === 'enemy' && num(b1.stun) > 0) battle.applyStatus(target, 'stun', { duration: num(b1.stun), source: unit });
+              if (target && target.alive && target.side === 'enemy' && num(b1.stun) > 0)
+                battle.applyStatus(target, 'stun', { duration: num(b1.stun), source: unit });
             },
           },
         },
@@ -127,7 +160,8 @@ export default {
             for (const e of v) {
               // "先造成法术伤害，后造成物理伤害" (PRTS 备注)
               battle.dealDamage(unit, e, { amount: amount(), type: 'arts', isSkill: true, tags: ['skill'] });
-              if (e.alive) battle.dealDamage(unit, e, { amount: amount(), type: 'phys', isSkill: true, tags: ['skill'] });
+              if (e.alive)
+                battle.dealDamage(unit, e, { amount: amount(), type: 'phys', isSkill: true, tags: ['skill'] });
             }
           },
         },
@@ -149,56 +183,113 @@ export default {
             if (!m) return;
             m.t += dt;
             // "若斩击次数未到10次之前技能范围内没有目标，立刻中止技能" (after the last slash the clip runs out)
-            if (m.n < times3 && !slashTarget(battle, unit, m)) { skill.end('noTarget'); return; }
-            while (m.n < times3 && m.t + 1e-9 >= S3_SLASH_AT[m.n]) { // loop-cap: fixed slash-time table
+            if (m.n < times3 && !slashTarget(battle, unit, m)) {
+              skill.end('noTarget');
+              return;
+            }
+            while (m.n < times3 && m.t + 1e-9 >= S3_SLASH_AT[m.n]) {
+              // loop-cap: fixed slash-time table
               const e = slashTarget(battle, unit, m);
-              if (!e) { skill.end('noTarget'); return; }
+              if (!e) {
+                skill.end('noTarget');
+                return;
+              }
               m.n++;
               battle.fx('slash', { x: e.x, y: e.y, id: unit.id, n: 1, skill: 'chen:shadowless' });
-              battle.dealDamage(unit, e, { amount: unit.s.atk * num(b3.atk_scale, 1), type: 'phys', isSkill: true, tags: ['skill', 'slash'] });
-              if (m.n === times3 && e.alive && num(b3.stun) > 0) battle.applyStatus(e, 'stun', { duration: num(b3.stun), source: unit });
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * num(b3.atk_scale, 1),
+                type: 'phys',
+                isSkill: true,
+                tags: ['skill', 'slash'],
+              });
+              if (m.n === times3 && e.alive && num(b3.stun) > 0)
+                battle.applyStatus(e, 'stun', { duration: num(b3.stun), source: unit });
               if (!unit.alive || !skill.active) return;
             }
           },
-          onEnd({ unit }) { unit.mem.chenS3 = null; },
+          onEnd({ unit }) {
+            unit.mem.chenS3 = null;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 呵斥: every `interval` s on the field, +sp attack / hurt SP to every ally; SWO-X stage 3: +1 more for her
-          const iv = num(t0.interval), sp = num(t0.sp);
-          const selfIv = num(self0.interval, iv), selfSp = num(self0.sp);
-          if (!(iv > 0) || !(sp > 0)) return;
-          const mates = (b) => b.alliesFor(unit).filter((a) => a.skill && !a.skill.noSkill && (a.skill.spType === 'attack' || a.skill.spType === 'hurt'));
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            const seq = unit.deploySeq;
-            const here = () => unit.alive && unit.deployed && unit.deploySeq === seq;
-            battle.every(iv, (b, sc) => {
-              if (!here()) { sc.cancel(); return; }
-              for (const a of mates(b)) giveSp(a, sp);
-            }, { owner: unit });
-            if (selfSp > 0 && selfIv > 0) {
-              battle.every(selfIv, (b, sc) => {
-                if (!here()) { sc.cancel(); return; }
-                giveSp(unit, selfSp);
-              }, { owner: unit });
-            }
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 持刀格斗术: ATK / DEF / 物理闪避 (SWO-Y stage 3: the module numbers)
-          statBuff(battle, unit, 'talent:chen:knife', { atkPct: num(t1.atk), defPct: num(t1.def), dodgePhys: num(t1.prob) });
-        } },
+        {
+          install(battle, unit) {
+            // 呵斥: every `interval` s on the field, +sp attack / hurt SP to every ally; SWO-X stage 3: +1 more for her
+            const iv = num(t0.interval),
+              sp = num(t0.sp);
+            const selfIv = num(self0.interval, iv),
+              selfSp = num(self0.sp);
+            if (!(iv > 0) || !(sp > 0)) return;
+            const mates = (b) =>
+              b
+                .alliesFor(unit)
+                .filter(
+                  (a) => a.skill && !a.skill.noSkill && (a.skill.spType === 'attack' || a.skill.spType === 'hurt'),
+                );
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                const seq = unit.deploySeq;
+                const here = () => unit.alive && unit.deployed && unit.deploySeq === seq;
+                battle.every(
+                  iv,
+                  (b, sc) => {
+                    if (!here()) {
+                      sc.cancel();
+                      return;
+                    }
+                    for (const a of mates(b)) giveSp(a, sp);
+                  },
+                  { owner: unit },
+                );
+                if (selfSp > 0 && selfIv > 0) {
+                  battle.every(
+                    selfIv,
+                    (b, sc) => {
+                      if (!here()) {
+                        sc.cancel();
+                        return;
+                      }
+                      giveSp(unit, selfSp);
+                    },
+                    { owner: unit },
+                  );
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 持刀格斗术: ATK / DEF / 物理闪避 (SWO-Y stage 3: the module numbers)
+            statBuff(battle, unit, 'talent:chen:knife', {
+              atkPct: num(t1.atk),
+              defPct: num(t1.def),
+              dodgePhys: num(t1.prob),
+            });
+          },
+        },
       ],
       install(battle, unit) {
         // SWO-Y “往昔时光”: 攻击时无视敌人70点的防御力
         statBuff(battle, unit, 'trait:chen:pierce', { defIgnoreFlat: num(tb.def_penetrate_fixed) });
         // SWO-X “罗德岛制式剑”: 技能期间造成的伤害提升10% (PRTS 修正)
         const skillMul = num(tb.damage_scale, 1);
-        if (skillMul !== 1) onHitBy(battle, unit, ({ dmg }) => { if (dmg.isSkill || unit.skill?.active) dmg.mul *= skillMul; });
+        if (skillMul !== 1)
+          onHitBy(battle, unit, ({ dmg }) => {
+            if (dmg.isSkill || unit.skill?.active) dmg.mul *= skillMul;
+          });
         // S3: 眩晕免疫, 冻结免疫 while the slashes run
-        battle.on('beforeStatus', (c) => {
-          if (c.target === unit && unit.mem.chenS3 && (c.status === 'stun' || c.status === 'freeze')) c.cancel = true;
-        }, { owner: unit });
+        battle.on(
+          'beforeStatus',
+          (c) => {
+            if (c.target === unit && unit.mem.chenS3 && (c.status === 'stun' || c.status === 'freeze')) c.cancel = true;
+          },
+          { owner: unit },
+        );
         if (unit.skill?.id === S3) guardActivation(battle, unit, grid3);
       },
     };

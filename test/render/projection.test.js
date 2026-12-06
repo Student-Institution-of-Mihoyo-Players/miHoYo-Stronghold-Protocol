@@ -6,8 +6,22 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  Camera, fitCamera, presetCamera, lerpCamera, pickTile, tileQuad, normRect, CAMERA_PRESETS, easeInOutCubic,
-  OFFICIAL, OFFICIAL_PARAMS, officialCamera, parseCameraParam, threeCameraParams, syncThreeCamera, clearHud,
+  Camera,
+  fitCamera,
+  presetCamera,
+  lerpCamera,
+  pickTile,
+  tileQuad,
+  normRect,
+  CAMERA_PRESETS,
+  easeInOutCubic,
+  OFFICIAL,
+  OFFICIAL_PARAMS,
+  officialCamera,
+  parseCameraParam,
+  threeCameraParams,
+  syncThreeCamera,
+  clearHud,
 } from '../../public/js/render/projection.js';
 import * as THREE from 'three';
 
@@ -19,7 +33,9 @@ describe('Camera', () => {
       for (const dist of [8, 16, 40]) {
         const cam = new Camera({ tx: 7, ty: 10, tilt, dist, scale: 70, cx: 640, cy: 360 });
         for (let i = 0; i < 200; i++) {
-          const x = -2 + (i * 7.31) % 24, y = -1 + (i * 3.77) % 20, z = [0, 0.18, 0.42, 1.3][i % 4];
+          const x = -2 + ((i * 7.31) % 24),
+            y = -1 + ((i * 3.77) % 20),
+            z = [0, 0.18, 0.42, 1.3][i % 4];
           if (cam.depthOf(x, y, z) < 0.5) continue; // behind / at the camera: not invertible (depth is clamped)
           const p = cam.project(x, y, z);
           const w = cam.unproject(p.x, p.y, z);
@@ -55,7 +71,8 @@ describe('Camera', () => {
 
   test('top-down (tilt 0) is an orthographic-like square grid at the target depth', () => {
     const cam = new Camera({ tx: 0, ty: 0, tilt: 0, dist: 10, scale: 40, cx: 0, cy: 0 });
-    const a = cam.project(1, 0, 0), b = cam.project(0, 1, 0);
+    const a = cam.project(1, 0, 0),
+      b = cam.project(0, 1, 0);
     assert.ok(near(a.x, 40) && near(a.y, 0));
     assert.ok(near(b.x, 0) && near(b.y, -40));
   });
@@ -89,29 +106,54 @@ describe('framing', () => {
   const vp = { width: 1920, height: 1080 };
 
   function bounds(cam, rect, margin = 0, headroom = 0) {
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const x of [rect.c0 - 0.5 - margin, rect.c1 + 0.5 + margin]) for (const y of [rect.r0 - 0.5 - margin, rect.r1 + 0.5 + margin]) for (const z of [0, headroom]) {
-      const p = cam.project(x, y, z);
-      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-    }
+    let minX = Infinity,
+      maxX = -Infinity,
+      minY = Infinity,
+      maxY = -Infinity;
+    for (const x of [rect.c0 - 0.5 - margin, rect.c1 + 0.5 + margin])
+      for (const y of [rect.r0 - 0.5 - margin, rect.r1 + 0.5 + margin])
+        for (const z of [0, headroom]) {
+          const p = cam.project(x, y, z);
+          minX = Math.min(minX, p.x);
+          maxX = Math.max(maxX, p.x);
+          minY = Math.min(minY, p.y);
+          maxY = Math.max(maxY, p.y);
+        }
     return { minX, maxX, minY, maxY };
   }
 
   test('fitCamera keeps the rect (+headroom) inside the padded viewport and touches one axis', () => {
-    for (const [w, h] of [[1920, 1080], [1280, 720], [800, 1200], [3440, 1440]]) {
+    for (const [w, h] of [
+      [1920, 1080],
+      [1280, 720],
+      [800, 1200],
+      [3440, 1440],
+    ]) {
       for (const kind of Object.keys(CAMERA_PRESETS)) {
         const P = CAMERA_PRESETS[kind];
         const pad = { top: 90, bottom: 180, left: 120, right: 40 };
-        const cam = fitCamera(P.rect, { width: w, height: h, padding: pad }, { margin: P.margin, headroom: P.headroom, tilt: P.tilt, dist: P.dist });
+        const cam = fitCamera(
+          P.rect,
+          { width: w, height: h, padding: pad },
+          { margin: P.margin, headroom: P.headroom, tilt: P.tilt, dist: P.dist },
+        );
         const b = bounds(cam, P.rect, P.margin, P.headroom);
         const tol = 0.5;
-        assert.ok(b.minX >= pad.left - tol && b.maxX <= w - pad.right + tol, `${kind} ${w}x${h} x ${b.minX}..${b.maxX}`);
-        assert.ok(b.minY >= pad.top - tol && b.maxY <= h - pad.bottom + tol, `${kind} ${w}x${h} y ${b.minY}..${b.maxY}`);
+        assert.ok(
+          b.minX >= pad.left - tol && b.maxX <= w - pad.right + tol,
+          `${kind} ${w}x${h} x ${b.minX}..${b.maxX}`,
+        );
+        assert.ok(
+          b.minY >= pad.top - tol && b.maxY <= h - pad.bottom + tol,
+          `${kind} ${w}x${h} y ${b.minY}..${b.maxY}`,
+        );
         const fillX = (b.maxX - b.minX) / (w - pad.left - pad.right);
         const fillY = (b.maxY - b.minY) / (h - pad.top - pad.bottom);
-        if (cam.scale < 360) assert.ok(Math.max(fillX, fillY) > 0.99, `${kind} ${w}x${h} fills one axis (${fillX}, ${fillY})`);
+        if (cam.scale < 360)
+          assert.ok(Math.max(fillX, fillY) > 0.99, `${kind} ${w}x${h} fills one axis (${fillX}, ${fillY})`);
         // centred on the free axis
-        const cxMid = (b.minX + b.maxX) / 2, cyMid = (b.minY + b.maxY) / 2;
+        const cxMid = (b.minX + b.maxX) / 2,
+          cyMid = (b.minY + b.maxY) / 2;
         assert.ok(near(cxMid, pad.left + (w - pad.left - pad.right) / 2, 1e-6));
         assert.ok(near(cyMid, pad.top + (h - pad.top - pad.bottom) / 2, 1e-6));
       }
@@ -119,9 +161,15 @@ describe('framing', () => {
   });
 
   test('presets (official framing): unite is wider than normal; boss shows its field; prep includes the hand row', () => {
-    const n = presetCamera('normal', vp), u = presetCamera('unite', vp), b = presetCamera('boss', vp), p = presetCamera('prep', vp);
+    const n = presetCamera('normal', vp),
+      u = presetCamera('unite', vp),
+      b = presetCamera('boss', vp),
+      p = presetCamera('prep', vp);
     assert.ok(u.scale < n.scale);
-    const inView = (cam, x, y) => { const q = cam.project(x, y, 0); return q.x >= 0 && q.x <= vp.width && q.y >= 0 && q.y <= vp.height; };
+    const inView = (cam, x, y) => {
+      const q = cam.project(x, y, 0);
+      return q.x >= 0 && q.x <= vp.width && q.y >= 0 && q.y <= vp.height;
+    };
     // 全景 of the boss field: the playable rows 1–5 × cols 2–18 (the official view crops the outer bench corners)
     for (let c = 2; c <= 18; c++) for (let r = 1; r <= 5; r++) assert.ok(inView(b, c, r), `boss ${r},${c}`);
     // 联防 全景 = mid_battle_camera_param (0,0,−4.22) exactly like the official client: at 16:9 the view ends at col
@@ -153,15 +201,27 @@ describe('framing', () => {
     // act1autochess_m06 (上半, same configBlackBoard), shop panel open → left_shop_camera_param; seams measured by
     // eye on the official screenshot (bahamut a7a712…): (x = col boundary, y = row boundary) → screen px
     const cam = presetCamera('prep', { width: 1920, height: 1079 });
-    const seams = [[6.5, 11.5, 1099.3, 326], [7.5, 11.5, 1199.3, 326], [8.5, 11.5, 1299.3, 326], [6.5, 10.5, 1101.7, 408],
-      [7.5, 10.5, 1205, 409], [8.5, 10.5, 1306.7, 410], [4.5, 9.5, 888, 501], [6.5, 9.5, 1104, 501], [3.5, 9.5, 776, 501]];
+    const seams = [
+      [6.5, 11.5, 1099.3, 326],
+      [7.5, 11.5, 1199.3, 326],
+      [8.5, 11.5, 1299.3, 326],
+      [6.5, 10.5, 1101.7, 408],
+      [7.5, 10.5, 1205, 409],
+      [8.5, 10.5, 1306.7, 410],
+      [4.5, 9.5, 888, 501],
+      [6.5, 9.5, 1104, 501],
+      [3.5, 9.5, 776, 501],
+    ];
     let sq = 0;
-    for (const [x, y, sx, sy] of seams) { const p = cam.project(x, y, 0); sq += (p.x - sx) ** 2 + (p.y - sy) ** 2; }
+    for (const [x, y, sx, sy] of seams) {
+      const p = cam.project(x, y, 0);
+      sq += (p.x - sx) ** 2 + (p.y - sy) ** 2;
+    }
     const rms = Math.sqrt(sq / seams.length);
     assert.ok(rms < 5, `rms ${rms.toFixed(2)} px`);
     // the camera itself: pitch 30°, vertical FOV 40°, principal point at the centre, standard view + shop param
     assert.equal(cam.tilt, OFFICIAL.pitch);
-    assert.ok(near(2 * Math.atan(1079 / 2 / (cam.scale * cam.dist)) / (Math.PI / 180), OFFICIAL.fovY, 1e-9));
+    assert.ok(near((2 * Math.atan(1079 / 2 / (cam.scale * cam.dist))) / (Math.PI / 180), OFFICIAL.fovY, 1e-9));
     assert.deepEqual([cam.cx, cam.cy], [960, 539.5]);
     const pos = cam.position();
     assert.ok(near(pos.x, 5.17, 1e-9) && near(pos.y, 2.44, 1e-9) && near(pos.z, 11.53, 1e-9), JSON.stringify(pos));
@@ -182,8 +242,10 @@ describe('framing', () => {
     assert.ok(tall.scale < wide.scale && tall.position().z > wide.position().z);
     // portrait: the fitted fallback keeps the whole field on screen
     const port = presetCamera('normal', { width: 700, height: 1400 });
-    for (let c = 0; c <= 10; c++) assert.ok(port.project(c, 9, 0).x > 0 && port.project(c, 9, 0).x < 700, `portrait col ${c}`);
-    for (const v of Object.values(officialCamera('garbage', { width: NaN, height: 0 }).params())) assert.ok(Number.isFinite(v));
+    for (let c = 0; c <= 10; c++)
+      assert.ok(port.project(c, 9, 0).x > 0 && port.project(c, 9, 0).x < 700, `portrait col ${c}`);
+    for (const v of Object.values(officialCamera('garbage', { width: NaN, height: 0 }).params()))
+      assert.ok(Number.isFinite(v));
   });
 
   test('tiny / degenerate viewports never produce NaN', () => {
@@ -197,14 +259,19 @@ describe('framing', () => {
   });
 
   test('lerpCamera endpoints and midpoint; ease', () => {
-    const a = presetCamera('prep', vp), b = presetCamera('boss', vp);
-    const s0 = lerpCamera(a, b, 0).params(), ap = a.params();
+    const a = presetCamera('prep', vp),
+      b = presetCamera('boss', vp);
+    const s0 = lerpCamera(a, b, 0).params(),
+      ap = a.params();
     for (const k of Object.keys(ap)) assert.ok(near(s0[k], ap[k], 1e-9), k);
-    const e = lerpCamera(a, b, 1).params(), bp = b.params();
+    const e = lerpCamera(a, b, 1).params(),
+      bp = b.params();
     for (const k of Object.keys(bp)) assert.ok(near(e[k], bp[k], 1e-9), k);
     const m = lerpCamera(a, b, 0.5);
     assert.ok(near(m.scale, Math.sqrt(a.scale * b.scale), 1e-9), 'scale lerps in log space');
-    assert.equal(easeInOutCubic(0), 0); assert.equal(easeInOutCubic(1), 1); assert.ok(near(easeInOutCubic(0.5), 0.5));
+    assert.equal(easeInOutCubic(0), 0);
+    assert.equal(easeInOutCubic(1), 1);
+    assert.ok(near(easeInOutCubic(0.5), 0.5));
     assert.ok(easeInOutCubic(0.25) < 0.25 && easeInOutCubic(0.75) > 0.75);
   });
 });
@@ -215,13 +282,14 @@ describe('pickTile / tileQuad', () => {
   const levels = [0.42, 0.18, 0];
 
   test('centres of every tile pick back the same tile (low, bench and raised)', () => {
-    for (let r = 7; r <= 12; r++) for (let c = 0; c <= 10; c++) {
-      const z = heights(r, c);
-      const p = cam.project(c, r, z);
-      const t = pickTile(cam, p.x, p.y, heights, levels);
-      assert.ok(t, `tile ${r},${c}`);
-      assert.deepEqual([t.row, t.col], [r, c], `pick ${r},${c}`);
-    }
+    for (let r = 7; r <= 12; r++)
+      for (let c = 0; c <= 10; c++) {
+        const z = heights(r, c);
+        const p = cam.project(c, r, z);
+        const t = pickTile(cam, p.x, p.y, heights, levels);
+        assert.ok(t, `tile ${r},${c}`);
+        assert.deepEqual([t.row, t.col], [r, c], `pick ${r},${c}`);
+      }
   });
 
   test('the top face of a raised tile wins over the ground tile behind it', () => {
@@ -241,7 +309,8 @@ describe('pickTile / tileQuad', () => {
 
   test('tileQuad is a trapezoid narrower at the far edge', () => {
     const q = tileQuad(cam, 10, 5);
-    const nearW = q[1].x - q[0].x, farW = q[2].x - q[3].x;
+    const nearW = q[1].x - q[0].x,
+      farW = q[2].x - q[3].x;
     assert.ok(nearW > farW && farW > 0);
     assert.ok(q[3].y < q[0].y);
   });
@@ -262,16 +331,53 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
   // Xperia 21:9, 924×424, 740×360, and the user's Android: its screenshot is 2772×1272 px with the page drawn right of
   // a 141 px black cutout band, i.e. 2631×1272 px at DPR ≈ 3.48 → 756×366 (its exit and 准备就绪 buttons match
   // to ±1 px there), and 798×366 if the page also covered the cutout
-  const PHONES = [[844, 390], [932, 430], [915, 412], [914, 411], [800, 360], [960, 411], [756, 366], [798, 366], [924, 424], [740, 360]];
-  const DESKTOPS = [[1920, 1080], [1680, 1050], [1280, 720], [1366, 768], [1440, 900], [1536, 864], [1600, 900], [2560, 1440],
-    [3840, 2160], [2560, 1080], [3440, 1440], [1600, 1200], [1180, 820], [1024, 768], [1920, 1200]];
-  const cams = (kind, w, h, hud) => (kind === 'bossPrep' ? ['L', 'R'] : ['L']).map((side) => [side, presetCamera(kind, { width: w, height: h }, { side, hud })]);
+  const PHONES = [
+    [844, 390],
+    [932, 430],
+    [915, 412],
+    [914, 411],
+    [800, 360],
+    [960, 411],
+    [756, 366],
+    [798, 366],
+    [924, 424],
+    [740, 360],
+  ];
+  const DESKTOPS = [
+    [1920, 1080],
+    [1680, 1050],
+    [1280, 720],
+    [1366, 768],
+    [1440, 900],
+    [1536, 864],
+    [1600, 900],
+    [2560, 1440],
+    [3840, 2160],
+    [2560, 1080],
+    [3440, 1440],
+    [1600, 1200],
+    [1180, 820],
+    [1024, 768],
+    [1920, 1200],
+  ];
+  const cams = (kind, w, h, hud) =>
+    (kind === 'bossPrep' ? ['L', 'R'] : ['L']).map((side) => [
+      side,
+      presetCamera(kind, { width: w, height: h }, { side, hud }),
+    ]);
 
-  test('reproduction: the official shop camera puts the bench under the shop bar on phones (844×390: ~11 px, 800×360: ~19 px, 756×366 as on the user\'s Android: ~17 px)', () => {
-    for (const [w, h] of [[844, 390], [800, 360], [756, 366]]) {
+  test("reproduction: the official shop camera puts the bench under the shop bar on phones (844×390: ~11 px, 800×360: ~19 px, 756×366 as on the user's Android: ~17 px)", () => {
+    for (const [w, h] of [
+      [844, 390],
+      [800, 360],
+      [756, 366],
+    ]) {
       for (const kind of ['prep', 'bossPrep']) {
         const b = band(presetCamera(kind, { width: w, height: h }), kind);
-        assert.ok(b.near > h - hudAt(w, h).bottom + 8, `${kind} ${w}×${h}: bench edge ${b.near} vs shop bar ${h - hudAt(w, h).bottom}`);
+        assert.ok(
+          b.near > h - hudAt(w, h).bottom + 8,
+          `${kind} ${w}×${h}: bench edge ${b.near} vs shop bar ${h - hudAt(w, h).bottom}`,
+        );
       }
     }
   });
@@ -279,11 +385,13 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
   test('with the HUD bands the bench clears the shop bar and the back row the bond strip, as large as fits', () => {
     for (const [w, h] of PHONES) {
       const hud = hudAt(w, h);
-      const top = hud.top, bottom = h - hud.bottom;
+      const top = hud.top,
+        bottom = h - hud.bottom;
       for (const kind of ['prep', 'bossPrep']) {
         for (const [side, cam] of cams(kind, w, h, hud)) {
           const off = presetCamera(kind, { width: w, height: h }, { side });
-          const b = band(cam, kind), b0 = band(off, kind);
+          const b = band(cam, kind),
+            b0 = band(off, kind);
           const tag = `${kind}/${side} ${w}×${h}`;
           assert.ok(b.near <= bottom + 1e-6, `${tag}: bench edge ${b.near} above the shop bar ${bottom}`);
           assert.ok(b.far >= top - 1e-6, `${tag}: back row ${b.far} below the bond strip ${top}`);
@@ -302,7 +410,11 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
   test('desktop viewports keep the official prep camera (16:9 is flush: bench on the shop bar, back row under the strip)', () => {
     for (const [w, h] of DESKTOPS) {
       const hud = hudAt(w, h);
-      assert.deepEqual(presetCamera('prep', { width: w, height: h }, { hud }).params(), presetCamera('prep', { width: w, height: h }).params(), `prep ${w}×${h}`);
+      assert.deepEqual(
+        presetCamera('prep', { width: w, height: h }, { hud }).params(),
+        presetCamera('prep', { width: w, height: h }).params(),
+        `prep ${w}×${h}`,
+      );
       // the Final Assault bench sits up to 1.2 px lower (under the bar's top edge at 16:9): nudged up < 3 px, no zoom
       for (const [side, cam] of cams('bossPrep', w, h, hud)) {
         const off = presetCamera('bossPrep', { width: w, height: h }, { side });
@@ -312,9 +424,17 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
     }
     // other camera kinds ignore the HUD bands; the fitted (portrait) prep camera too
     for (const kind of ['normal', 'unite', 'boss', 'pen']) {
-      assert.deepEqual(presetCamera(kind, { width: 844, height: 390 }, { hud: hudAt(844, 390) }).params(), presetCamera(kind, { width: 844, height: 390 }).params(), kind);
+      assert.deepEqual(
+        presetCamera(kind, { width: 844, height: 390 }, { hud: hudAt(844, 390) }).params(),
+        presetCamera(kind, { width: 844, height: 390 }).params(),
+        kind,
+      );
     }
-    assert.deepEqual(presetCamera('prep', { width: 390, height: 844 }, { hud: hudAt(390, 844) }).params(), presetCamera('prep', { width: 390, height: 844 }).params(), 'portrait');
+    assert.deepEqual(
+      presetCamera('prep', { width: 390, height: 844 }, { hud: hudAt(390, 844) }).params(),
+      presetCamera('prep', { width: 390, height: 844 }).params(),
+      'portrait',
+    );
   });
 
   test('clearHud: unchanged when clear, pan when the band fits, zoom about the centre when it does not; garbage-safe', () => {
@@ -323,8 +443,16 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
     const cam = presetCamera('prep', vp);
     const b0 = band(cam, 'prep');
     const bandH = b0.near - b0.far;
-    assert.equal(clearHud(cam, { top: b0.far - 10, bottom: vp.height - b0.near - 10 }, keep, vp), cam, 'clear → same object');
-    assert.equal(clearHud(cam, { top: b0.far + 0.4, bottom: vp.height - b0.near + 0.4 }, keep, vp), cam, '≤ 0.5 px overlap is clear');
+    assert.equal(
+      clearHud(cam, { top: b0.far - 10, bottom: vp.height - b0.near - 10 }, keep, vp),
+      cam,
+      'clear → same object',
+    );
+    assert.equal(
+      clearHud(cam, { top: b0.far + 0.4, bottom: vp.height - b0.near + 0.4 }, keep, vp),
+      cam,
+      '≤ 0.5 px overlap is clear',
+    );
     // the bottom band reaches 30 px over the bench, 60 px free above: pan up by 31 px (1 px gap), no zoom
     const pan = clearHud(cam, { top: b0.far - 60, bottom: vp.height - b0.near + 30 }, keep, vp);
     assert.equal(pan.scale, cam.scale);
@@ -344,7 +472,8 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
     assert.ok(near(z.scale / cam.scale, f, 1e-9), `zoom ${z.scale / cam.scale}`);
     const bz = band(z, 'prep');
     assert.ok(near(bz.far, hud.top + 1, 1e-6) && near(bz.near, vp.height - hud.bottom - 1, 1e-6));
-    const c0 = cam.project(0, 9, 0), c1 = z.project(0, 9, 0);
+    const c0 = cam.project(0, 9, 0),
+      c1 = z.project(0, 9, 0);
     assert.ok(near(c1.x - vp.width / 2, f * (c0.x - vp.width / 2), 1e-6), 'x shrinks towards the centre');
     assert.ok(near(c1.s, f * c0.s, 1e-9), 'px per tile scales by f');
     // no usable space / bad input: the official camera
@@ -358,22 +487,27 @@ describe('HUD clearance of the prep views (user playtest #5 item 9)', () => {
 
   test('an adjusted camera picks, projects and lerps like any other (bench, raised and low tiles; three.js too)', () => {
     const heights = (r, c) => (r === 7 ? 0.16 : r === 12 && c === 4 ? 0.42 : 0);
-    for (const [w, h] of [[844, 390], [800, 360]]) {
+    for (const [w, h] of [
+      [844, 390],
+      [800, 360],
+    ]) {
       const cam = presetCamera('prep', { width: w, height: h }, { hud: hudAt(w, h) });
-      for (let r = 7; r <= 12; r++) for (let c = 0; c <= 10; c++) {
-        const p = cam.project(c, r, heights(r, c));
-        const t = pickTile(cam, p.x, p.y, heights, [0.42, 0.16, 0]);
-        assert.deepEqual([t.row, t.col], [r, c], `${w}×${h} pick ${r},${c}`);
-      }
+      for (let r = 7; r <= 12; r++)
+        for (let c = 0; c <= 10; c++) {
+          const p = cam.project(c, r, heights(r, c));
+          const t = pickTile(cam, p.x, p.y, heights, [0.42, 0.16, 0]);
+          assert.deepEqual([t.row, t.col], [r, c], `${w}×${h} pick ${r},${c}`);
+        }
       const three = syncThreeCamera(cam, new THREE.PerspectiveCamera(), w, h);
       const v = new THREE.Vector3();
       let worst = 0;
-      for (let r = 0; r < 19; r++) for (let c = 0; c < 21; c++) {
-        if (cam.depthOf(c, r, 0) < 0.5) continue;
-        const p = cam.project(c, r, 0);
-        v.set(c, r, 0).project(three);
-        worst = Math.max(worst, Math.abs((v.x + 1) / 2 * w - p.x), Math.abs((1 - v.y) / 2 * h - p.y));
-      }
+      for (let r = 0; r < 19; r++)
+        for (let c = 0; c < 21; c++) {
+          if (cam.depthOf(c, r, 0) < 0.5) continue;
+          const p = cam.project(c, r, 0);
+          v.set(c, r, 0).project(three);
+          worst = Math.max(worst, Math.abs(((v.x + 1) / 2) * w - p.x), Math.abs(((1 - v.y) / 2) * h - p.y));
+        }
       assert.ok(worst < 1e-6, `${w}×${h} three.js: ${worst} px`);
       const m = lerpCamera(presetCamera('normal', { width: w, height: h }), cam, 1).params();
       for (const [k, x] of Object.entries(cam.params())) assert.ok(near(m[k], x, 1e-9), k);
@@ -385,32 +519,50 @@ describe('three.js PerspectiveCamera equivalence (the 3D board layer)', () => {
   const kinds = ['prep', 'normal', 'unite', 'boss', 'pen', 'bossPrep'];
 
   test('every tile centre (ground and raised) projects to the same pixel through Camera and THREE', () => {
-    for (const [W, H] of [[1920, 1080], [1280, 720], [1600, 1000], [900, 1300]]) {
+    for (const [W, H] of [
+      [1920, 1080],
+      [1280, 720],
+      [1600, 1000],
+      [900, 1300],
+    ]) {
       for (const kind of kinds) {
-        const cam = presetCamera(kind, { width: W, height: H, padding: { top: 90, bottom: 180, left: 120, right: 40 } });
+        const cam = presetCamera(kind, {
+          width: W,
+          height: H,
+          padding: { top: 90, bottom: 180, left: 120, right: 40 },
+        });
         const three = syncThreeCamera(cam, new THREE.PerspectiveCamera(), W, H);
         let worst = 0;
         const v = new THREE.Vector3();
-        for (let r = 0; r < 19; r++) for (let c = 0; c < 21; c++) for (const z of [0, 0.16, 0.42]) {
-          if (cam.depthOf(c, r, z) < 0.5) continue;
-          const p = cam.project(c, r, z);
-          v.set(c, r, z).project(three);
-          const sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H;
-          worst = Math.max(worst, Math.abs(sx - p.x), Math.abs(sy - p.y));
-        }
+        for (let r = 0; r < 19; r++)
+          for (let c = 0; c < 21; c++)
+            for (const z of [0, 0.16, 0.42]) {
+              if (cam.depthOf(c, r, z) < 0.5) continue;
+              const p = cam.project(c, r, z);
+              v.set(c, r, z).project(three);
+              const sx = ((v.x + 1) / 2) * W,
+                sy = ((1 - v.y) / 2) * H;
+              worst = Math.max(worst, Math.abs(sx - p.x), Math.abs(sy - p.y));
+            }
         assert.ok(worst < 1e-6, `${kind} ${W}×${H}: ${worst} px`);
       }
     }
   });
 
   test('screen → world agrees too (three ray vs Camera.unproject), lens shift included', () => {
-    const W = 1280, H = 720;
+    const W = 1280,
+      H = 720;
     const cam = fitCamera({ r0: 9, r1: 12, c0: 0, c1: 10 }, { width: W, height: H, padding: { top: 200, left: 300 } });
     const three = syncThreeCamera(cam, new THREE.PerspectiveCamera(), W, H);
     const ray = new THREE.Raycaster();
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const hit = new THREE.Vector3();
-    for (const [sx, sy] of [[640, 360], [100, 600], [1200, 150], [333, 444]]) {
+    for (const [sx, sy] of [
+      [640, 360],
+      [100, 600],
+      [1200, 150],
+      [333, 444],
+    ]) {
       ray.setFromCamera(new THREE.Vector2((sx / W) * 2 - 1, 1 - (sy / H) * 2), three);
       assert.ok(ray.ray.intersectPlane(plane, hit));
       const w = cam.unproject(sx, sy, 0);
@@ -425,7 +577,10 @@ describe('three.js PerspectiveCamera equivalence (the 3D board layer)', () => {
     assert.ok(near(p.aspect, 1920 / 1080));
     assert.deepEqual(p.view, { fullWidth: 1920, fullHeight: 1080, offsetX: 0, offsetY: 0, width: 1920, height: 1080 });
     const pos = cam.position();
-    assert.deepEqual(p.position.map((x) => Math.round(x * 1e9) / 1e9), [pos.x, pos.y, pos.z].map((x) => Math.round(x * 1e9) / 1e9));
+    assert.deepEqual(
+      p.position.map((x) => Math.round(x * 1e9) / 1e9),
+      [pos.x, pos.y, pos.z].map((x) => Math.round(x * 1e9) / 1e9),
+    );
     assert.ok(p.near > 0 && p.far > p.near);
   });
 });

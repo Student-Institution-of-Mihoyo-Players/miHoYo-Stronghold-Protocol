@@ -62,8 +62,14 @@ const CONTENT_OF = (g) => g !== '#' && g !== 'X';
  * row-6 wall under the bench is built in these views too (in leftNormal), with the boss field's blowers standing on it.
  */
 export const AREAS = Object.freeze({
-  normal: Object.freeze([Object.freeze({ r0: 6, r1: 13, c0: 0, c1: 10 }), Object.freeze({ r0: 13, r1: 18, c0: 6, c1: 14 })]),
-  unite: Object.freeze([Object.freeze({ r0: 6, r1: 13, c0: 0, c1: 20 }), Object.freeze({ r0: 13, r1: 18, c0: 6, c1: 14 })]),
+  normal: Object.freeze([
+    Object.freeze({ r0: 6, r1: 13, c0: 0, c1: 10 }),
+    Object.freeze({ r0: 13, r1: 18, c0: 6, c1: 14 }),
+  ]),
+  unite: Object.freeze([
+    Object.freeze({ r0: 6, r1: 13, c0: 0, c1: 20 }),
+    Object.freeze({ r0: 13, r1: 18, c0: 6, c1: 14 }),
+  ]),
   boss: Object.freeze([Object.freeze({ r0: 0, r1: 6, c0: 0, c1: 20 })]),
   all: Object.freeze([Object.freeze({ r0: 0, r1: 18, c0: 0, c1: 20 })]),
 });
@@ -79,7 +85,14 @@ export function areaFor(kind) {
 export function unionAreas(...sets) {
   const out = [];
   const seen = new Set();
-  for (const s of sets) for (const a of s || []) { const k = `${a.r0},${a.r1},${a.c0},${a.c1}`; if (!seen.has(k)) { seen.add(k); out.push(a); } }
+  for (const s of sets)
+    for (const a of s || []) {
+      const k = `${a.r0},${a.r1},${a.c0},${a.c1}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(a);
+      }
+    }
   return out;
 }
 
@@ -88,7 +101,8 @@ function sameAreas(a, b) {
   if (a === b) return true;
   if (!a || !b || a.length !== b.length) return false;
   const key = (x) => `${x.r0},${x.r1},${x.c0},${x.c1}`;
-  const ka = a.map(key).sort(), kb = b.map(key).sort();
+  const ka = a.map(key).sort(),
+    kb = b.map(key).sort();
   return ka.every((k, i) => k === kb[i]);
 }
 const hash2 = (r, c) => ((r * 73856093) ^ (c * 19349663)) >>> 0;
@@ -96,7 +110,14 @@ const hash2 = (r, c) => ((r * 73856093) ^ (c * 19349663)) >>> 0;
 // ---- geometry accumulator ----------------------------------------------------------------------------------
 
 export class Geom {
-  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.col = []; this.idx = []; this.n = 0; }
+  constructor() {
+    this.pos = [];
+    this.nrm = [];
+    this.uv = [];
+    this.col = [];
+    this.idx = [];
+    this.n = 0;
+  }
   /**
    * Quad from 4 corners in counter-clockwise order seen from the front (BL, BR, TR, TL), `uv` = 8 numbers in the
    * same corner order, `nrm` one [x,y,z] (flat) or 4, `col` one [r,g,b] or 4.
@@ -131,24 +152,37 @@ export class Geom {
     this.n += 3;
     return this;
   }
-  get vertexCount() { return this.n; }
-  get triangleCount() { return this.idx.length / 3; }
+  get vertexCount() {
+    return this.n;
+  }
+  get triangleCount() {
+    return this.idx.length / 3;
+  }
   /** Typed arrays for a BufferGeometry. */
   finish() {
     return {
-      position: new Float32Array(this.pos), normal: new Float32Array(this.nrm), uv: new Float32Array(this.uv),
-      color: new Float32Array(this.col), index: this.n > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx),
-      vertexCount: this.n, triangleCount: this.idx.length / 3,
+      position: new Float32Array(this.pos),
+      normal: new Float32Array(this.nrm),
+      uv: new Float32Array(this.uv),
+      color: new Float32Array(this.col),
+      index: this.n > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx),
+      vertexCount: this.n,
+      triangleCount: this.idx.length / 3,
     };
   }
 }
 
-const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+const norm3 = (x, y, z) => {
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+};
 
 /** Bilinear UV at fractions (fx right, fy far) of a face whose corner UVs are [BL, BR, TR, TL] (8 numbers). */
 export function uvAt(uv, fx, fy) {
-  const bu = uv[0] + (uv[2] - uv[0]) * fx, bv = uv[1] + (uv[3] - uv[1]) * fx;
-  const tu = uv[6] + (uv[4] - uv[6]) * fx, tv = uv[7] + (uv[5] - uv[7]) * fx;
+  const bu = uv[0] + (uv[2] - uv[0]) * fx,
+    bv = uv[1] + (uv[3] - uv[1]) * fx;
+  const tu = uv[6] + (uv[4] - uv[6]) * fx,
+    tv = uv[7] + (uv[5] - uv[7]) * fx;
   return [bu + (tu - bu) * fy, bv + (tv - bv) * fy];
 }
 
@@ -173,67 +207,163 @@ export function classifyStage(stage, area = null) {
       if (!GLYPH[g]) g = TILEKEY_GLYPH[legend[g]?.tileKey] || (legend[g]?.height === 'HIGH' ? '#' : 'R');
       const def = GLYPH[g];
       const inArea = !area || area.some((a) => r >= a.r0 && r <= a.r1 && c >= a.c0 && c <= a.c1);
-      row.push({ r, c, glyph: g, content: inArea && CONTENT_OF(g), inArea, drawn: false, h: def.h ? TILE_H[def.h] : 0, raised: !!def.h });
+      row.push({
+        r,
+        c,
+        glyph: g,
+        content: inArea && CONTENT_OF(g),
+        inArea,
+        drawn: false,
+        h: def.h ? TILE_H[def.h] : 0,
+        raised: !!def.h,
+      });
     }
     grid.push(row);
   }
   // the island: content tiles + the forbidden / separator ring around them (Chebyshev 1)
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const t = grid[r][c];
-    if (t.content) { t.drawn = true; continue; }
-    if (!t.inArea) continue;
-    let near = false;
-    for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) {
-      const n = grid[r + dr]?.[c + dc];
-      if (n && n.content) { near = true; break; }
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const t = grid[r][c];
+      if (t.content) {
+        t.drawn = true;
+        continue;
+      }
+      if (!t.inArea) continue;
+      let near = false;
+      for (let dr = -1; dr <= 1 && !near; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          const n = grid[r + dr]?.[c + dc];
+          if (n && n.content) {
+            near = true;
+            break;
+          }
+        }
+      t.drawn = near;
     }
-    t.drawn = near;
-  }
   const at = (r, c) => grid[r]?.[c] || null;
-  for (const row of grid) for (const t of row) {
-    t.tint = [1, 1, 1];
-    t.surf = 'concrete';
-    t.rot = 0; t.flipX = false;
-    const h = hash2(t.r, t.c);
-    switch (t.glyph) {
-      case 'r': t.rot = (h % 4) * 90; t.flipX = ((h >> 3) & 1) === 1; break;
-      case 'R': t.surf = 'concreteStripe'; t.rot = (h & 1) ? 180 : 0; break;
-      case 'f': case 'p':
-        t.surf = 'hatch'; t.rot = (h % 4) * 90; if (t.glyph === 'p') t.tint = [0.9, 0.92, 0.95];
-        t.glass = t.r >= pen.r0 && t.r <= pen.r1 && t.c >= pen.c0 && t.c <= pen.c1;
-        break;
-      case 'b': t.rot = (h % 4) * 90; break;
-      case 'S': t.surf = 'concreteArrow'; break;
-      case 'E': t.surf = 'ringHatch'; break;
-      case 'I': case 'O': t.surf = 'lift'; t.rot = t.glyph === 'O' ? 180 : 0; break;
-      case 'g': t.surf = 'slats'; t.tint = [0.72, 0.76, 0.78]; break;
-      case 'w': t.surf = 'concrete'; t.tint = [0.55, 0.85, 0.85]; break;
-      case 'm': t.rot = (h % 4) * 90; t.tint = [0.78, 0.8, 0.7]; break;
-      case 'i': t.rot = (h % 4) * 90; t.tint = [0.95, 0.88, 0.86]; break;
-      case 'd': t.surf = 'concrete'; t.tint = [0.35, 0.42, 0.46]; break;
-      // the own bench (rows 7–8): REINFORCEMENTS / EQUIPMENTS pads; the Final Assault benches (rows 0–1) are plain
-      // 2×2-slab concrete plates in the official boss field
-      case 'a': t.surf = t.r <= 1 ? 'concrete' : 'padReinf'; t.side = 'benchRail'; if (t.r <= 1) { t.tint = [0.3, 0.32, 0.35]; t.panels = true; } break;
-      case 'A': t.surf = t.r <= 1 ? 'concrete' : 'padEquip'; t.side = 'benchRail'; if (t.r <= 1) { t.tint = [0.3, 0.32, 0.35]; t.panels = true; } break;
-      case 'h': t.side = 'goldSide'; break;
-      // forbidden blocks and separators: the dark hatched ("▨") blocks of the official boss field / arena rows
-      case '#': t.surf = 'hatch'; t.rot = (h & 1) ? 90 : 0; t.tint = [0.34, 0.36, 0.39]; t.side = 'graySide'; t.sideTint = [0.52, 0.55, 0.58]; break;
-      case 'X': t.surf = 'hatch'; t.tint = [0.36, 0.38, 0.41]; t.side = (t.c % 5 === 2) ? 'evacPanel' : 'restPanel'; t.sideTint = [0.8, 0.82, 0.86]; break;
-      default: break;
+  for (const row of grid)
+    for (const t of row) {
+      t.tint = [1, 1, 1];
+      t.surf = 'concrete';
+      t.rot = 0;
+      t.flipX = false;
+      const h = hash2(t.r, t.c);
+      switch (t.glyph) {
+        case 'r':
+          t.rot = (h % 4) * 90;
+          t.flipX = ((h >> 3) & 1) === 1;
+          break;
+        case 'R':
+          t.surf = 'concreteStripe';
+          t.rot = h & 1 ? 180 : 0;
+          break;
+        case 'f':
+        case 'p':
+          t.surf = 'hatch';
+          t.rot = (h % 4) * 90;
+          if (t.glyph === 'p') t.tint = [0.9, 0.92, 0.95];
+          t.glass = t.r >= pen.r0 && t.r <= pen.r1 && t.c >= pen.c0 && t.c <= pen.c1;
+          break;
+        case 'b':
+          t.rot = (h % 4) * 90;
+          break;
+        case 'S':
+          t.surf = 'concreteArrow';
+          break;
+        case 'E':
+          t.surf = 'ringHatch';
+          break;
+        case 'I':
+        case 'O':
+          t.surf = 'lift';
+          t.rot = t.glyph === 'O' ? 180 : 0;
+          break;
+        case 'g':
+          t.surf = 'slats';
+          t.tint = [0.72, 0.76, 0.78];
+          break;
+        case 'w':
+          t.surf = 'concrete';
+          t.tint = [0.55, 0.85, 0.85];
+          break;
+        case 'm':
+          t.rot = (h % 4) * 90;
+          t.tint = [0.78, 0.8, 0.7];
+          break;
+        case 'i':
+          t.rot = (h % 4) * 90;
+          t.tint = [0.95, 0.88, 0.86];
+          break;
+        case 'd':
+          t.surf = 'concrete';
+          t.tint = [0.35, 0.42, 0.46];
+          break;
+        // the own bench (rows 7–8): REINFORCEMENTS / EQUIPMENTS pads; the Final Assault benches (rows 0–1) are plain
+        // 2×2-slab concrete plates in the official boss field
+        case 'a':
+          t.surf = t.r <= 1 ? 'concrete' : 'padReinf';
+          t.side = 'benchRail';
+          if (t.r <= 1) {
+            t.tint = [0.3, 0.32, 0.35];
+            t.panels = true;
+          }
+          break;
+        case 'A':
+          t.surf = t.r <= 1 ? 'concrete' : 'padEquip';
+          t.side = 'benchRail';
+          if (t.r <= 1) {
+            t.tint = [0.3, 0.32, 0.35];
+            t.panels = true;
+          }
+          break;
+        case 'h':
+          t.side = 'goldSide';
+          break;
+        // forbidden blocks and separators: the dark hatched ("▨") blocks of the official boss field / arena rows
+        case '#':
+          t.surf = 'hatch';
+          t.rot = h & 1 ? 90 : 0;
+          t.tint = [0.34, 0.36, 0.39];
+          t.side = 'graySide';
+          t.sideTint = [0.52, 0.55, 0.58];
+          break;
+        case 'X':
+          t.surf = 'hatch';
+          t.tint = [0.36, 0.38, 0.41];
+          t.side = t.c % 5 === 2 ? 'evacPanel' : 'restPanel';
+          t.sideTint = [0.8, 0.82, 0.86];
+          break;
+        default:
+          break;
+      }
     }
-  }
   // high-ground plates by connectivity (texture top = the tile's far edge)
-  const wall = (r, c) => { const n = at(r, c); return !!n && n.glyph === 'h'; };
-  for (const row of grid) for (const t of row) {
-    if (t.glyph !== 'h') continue;
-    const L = wall(t.r, t.c - 1), R = wall(t.r, t.c + 1);
-    if (L || R) { t.surf = L && R ? 'plateM' : R ? 'plateL' : 'plateR'; continue; }
-    const near = wall(t.r - 1, t.c), far = wall(t.r + 1, t.c);
-    if (near && far) { t.surf = 'plateM'; t.rot = 90; }
-    else if (far) { t.surf = 'plateL'; t.rot = 270; }
-    else if (near) { t.surf = 'plateL'; t.rot = 90; }
-    else t.surf = 'plateS';
-  }
+  const wall = (r, c) => {
+    const n = at(r, c);
+    return !!n && n.glyph === 'h';
+  };
+  for (const row of grid)
+    for (const t of row) {
+      if (t.glyph !== 'h') continue;
+      const L = wall(t.r, t.c - 1),
+        R = wall(t.r, t.c + 1);
+      if (L || R) {
+        t.surf = L && R ? 'plateM' : R ? 'plateL' : 'plateR';
+        continue;
+      }
+      const near = wall(t.r - 1, t.c),
+        far = wall(t.r + 1, t.c);
+      if (near && far) {
+        t.surf = 'plateM';
+        t.rot = 90;
+      } else if (far) {
+        t.surf = 'plateL';
+        t.rot = 270;
+      } else if (near) {
+        t.surf = 'plateL';
+        t.rot = 90;
+      } else t.surf = 'plateS';
+    }
   return grid;
 }
 
@@ -245,16 +375,45 @@ export function heightOf(grid, r, c) {
 
 // ---- builder ----------------------------------------------------------------------------------------------------
 
-const DIRS = [['S', 0, -1], ['E', 1, 0], ['N', 0, 1], ['W', -1, 0]];
+const DIRS = [
+  ['S', 0, -1],
+  ['E', 1, 0],
+  ['N', 0, 1],
+  ['W', -1, 0],
+];
 const NRM = { S: [0, -1, 0], E: [1, 0, 0], N: [0, 1, 0], W: [-1, 0, 0] };
 
 /** Corners (BL, BR, TR, TL seen from outside) of the side face `dir` of box [x0,x1]×[y0,y1] between zb and zt. */
 export function sideCorners(dir, x0, x1, y0, y1, zb, zt) {
   switch (dir) {
-    case 'S': return [[x0, y0, zb], [x1, y0, zb], [x1, y0, zt], [x0, y0, zt]];
-    case 'N': return [[x1, y1, zb], [x0, y1, zb], [x0, y1, zt], [x1, y1, zt]];
-    case 'E': return [[x1, y0, zb], [x1, y1, zb], [x1, y1, zt], [x1, y0, zt]];
-    default: return [[x0, y1, zb], [x0, y0, zb], [x0, y0, zt], [x0, y1, zt]];
+    case 'S':
+      return [
+        [x0, y0, zb],
+        [x1, y0, zb],
+        [x1, y0, zt],
+        [x0, y0, zt],
+      ];
+    case 'N':
+      return [
+        [x1, y1, zb],
+        [x0, y1, zb],
+        [x0, y1, zt],
+        [x1, y1, zt],
+      ];
+    case 'E':
+      return [
+        [x1, y0, zb],
+        [x1, y1, zb],
+        [x1, y1, zt],
+        [x1, y0, zt],
+      ];
+    default:
+      return [
+        [x0, y1, zb],
+        [x0, y0, zb],
+        [x0, y0, zt],
+        [x0, y1, zt],
+      ];
   }
 }
 
@@ -266,36 +425,64 @@ const scl = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
  * `ao` = corner occlusion [NL, NR, FR, FL] (1 = open).
  */
 function bevelTop(g, uvTable, t, zt, inset, drop, ao, tint) {
-  const x0 = t.c - 0.5, x1 = t.c + 0.5, y0 = t.r - 0.5, y1 = t.r + 0.5;
+  const x0 = t.c - 0.5,
+    x1 = t.c + 0.5,
+    y0 = t.r - 0.5,
+    y1 = t.r + 0.5;
   const surf = uvTable[t.surf] || uvTable.concrete;
   const uv = surfaceUV({ ...surf, rot: ((surf.rot | 0) + (t.rot | 0)) % 360, flipX: !!surf.flipX !== !!t.flipX });
-  const b = inset, zo = zt - drop;
+  const b = inset,
+    zo = zt - drop;
   const f = (fx, fy) => uvAt(uv, fx, fy);
   const colAt = (fx, fy) => {
     // bilinear corner AO
-    const a = ao[0] + (ao[1] - ao[0]) * fx, d = ao[3] + (ao[2] - ao[3]) * fx;
+    const a = ao[0] + (ao[1] - ao[0]) * fx,
+      d = ao[3] + (ao[2] - ao[3]) * fx;
     return scl(tint, a + (d - a) * fy);
   };
-  const ib = b, ie = 1 - b;
+  const ib = b,
+    ie = 1 - b;
   // inner flat top
   const P = (fx, fy, z) => [x0 + fx, y0 + fy, z];
-  g.quad([P(ib, ib, zt), P(ie, ib, zt), P(ie, ie, zt), P(ib, ie, zt)],
-    [...f(ib, ib), ...f(ie, ib), ...f(ie, ie), ...f(ib, ie)], [0, 0, 1],
-    [colAt(ib, ib), colAt(ie, ib), colAt(ie, ie), colAt(ib, ie)]);
+  g.quad(
+    [P(ib, ib, zt), P(ie, ib, zt), P(ie, ie, zt), P(ib, ie, zt)],
+    [...f(ib, ib), ...f(ie, ib), ...f(ie, ie), ...f(ib, ie)],
+    [0, 0, 1],
+    [colAt(ib, ib), colAt(ie, ib), colAt(ie, ie), colAt(ib, ie)],
+  );
   if (drop <= 0) return;
-  const ns = norm3(0, -drop, b), nn = norm3(0, drop, b), ne = norm3(drop, 0, b), nw = norm3(-drop, 0, b);
+  const ns = norm3(0, -drop, b),
+    nn = norm3(0, drop, b),
+    ne = norm3(drop, 0, b),
+    nw = norm3(-drop, 0, b);
   // south strip (outer edge y0)
-  g.quad([P(0, 0, zo), P(1, 0, zo), P(ie, ib, zt), P(ib, ib, zt)], [...f(0, 0), ...f(1, 0), ...f(ie, ib), ...f(ib, ib)], ns,
-    [colAt(0, 0), colAt(1, 0), colAt(ie, ib), colAt(ib, ib)]);
+  g.quad(
+    [P(0, 0, zo), P(1, 0, zo), P(ie, ib, zt), P(ib, ib, zt)],
+    [...f(0, 0), ...f(1, 0), ...f(ie, ib), ...f(ib, ib)],
+    ns,
+    [colAt(0, 0), colAt(1, 0), colAt(ie, ib), colAt(ib, ib)],
+  );
   // north strip (outer edge y1), seen from the north: BL = (1,1)
-  g.quad([P(1, 1, zo), P(0, 1, zo), P(ib, ie, zt), P(ie, ie, zt)], [...f(1, 1), ...f(0, 1), ...f(ib, ie), ...f(ie, ie)], nn,
-    [colAt(1, 1), colAt(0, 1), colAt(ib, ie), colAt(ie, ie)]);
+  g.quad(
+    [P(1, 1, zo), P(0, 1, zo), P(ib, ie, zt), P(ie, ie, zt)],
+    [...f(1, 1), ...f(0, 1), ...f(ib, ie), ...f(ie, ie)],
+    nn,
+    [colAt(1, 1), colAt(0, 1), colAt(ib, ie), colAt(ie, ie)],
+  );
   // east strip (outer edge x1), seen from the east: BL = (1,0)
-  g.quad([P(1, 0, zo), P(1, 1, zo), P(ie, ie, zt), P(ie, ib, zt)], [...f(1, 0), ...f(1, 1), ...f(ie, ie), ...f(ie, ib)], ne,
-    [colAt(1, 0), colAt(1, 1), colAt(ie, ie), colAt(ie, ib)]);
+  g.quad(
+    [P(1, 0, zo), P(1, 1, zo), P(ie, ie, zt), P(ie, ib, zt)],
+    [...f(1, 0), ...f(1, 1), ...f(ie, ie), ...f(ie, ib)],
+    ne,
+    [colAt(1, 0), colAt(1, 1), colAt(ie, ie), colAt(ie, ib)],
+  );
   // west strip (outer edge x0), seen from the west: BL = (0,1)
-  g.quad([P(0, 1, zo), P(0, 0, zo), P(ib, ib, zt), P(ib, ie, zt)], [...f(0, 1), ...f(0, 0), ...f(ib, ib), ...f(ib, ie)], nw,
-    [colAt(0, 1), colAt(0, 0), colAt(ib, ib), colAt(ib, ie)]);
+  g.quad(
+    [P(0, 1, zo), P(0, 0, zo), P(ib, ib, zt), P(ib, ie, zt)],
+    [...f(0, 1), ...f(0, 0), ...f(ib, ib), ...f(ib, ie)],
+    nw,
+    [colAt(0, 1), colAt(0, 0), colAt(ib, ib), colAt(ib, ie)],
+  );
 }
 
 /** Final Assault bench plate: a 2×2 grid of light concrete panels on the dark-rimmed top (the official boss field). */
@@ -303,18 +490,39 @@ export const PANEL = Object.freeze({ rim: 0.085, seam: 0.05, lift: 0.004 });
 function benchPanels(g, uvTable, t, zt, ao) {
   const surf = uvTable.concrete || uvTable.steel;
   if (!surf) return;
-  const x0 = t.c - 0.5, y0 = t.r - 0.5, z = zt + PANEL.lift;
-  const a = PANEL.rim, h = PANEL.seam / 2;
+  const x0 = t.c - 0.5,
+    y0 = t.r - 0.5,
+    z = zt + PANEL.lift;
+  const a = PANEL.rim,
+    h = PANEL.seam / 2;
   const light = [0.9, 0.92, 0.94];
-  const span = [[a, 0.5 - h], [0.5 + h, 1 - a]];
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-    const [fx0, fx1] = span[i], [fy0, fy1] = span[j];
-    // each panel shows a quarter of the concrete slab (texture v runs down: the far edge is the top of the crop)
-    const uv = surfaceUV(surf, [i * 0.5, (1 - j) * 0.5, i * 0.5 + 0.5, (1 - j) * 0.5 + 0.5]);
-    const col = (fx, fy) => { const s0 = ao[0] + (ao[1] - ao[0]) * fx, s1 = ao[3] + (ao[2] - ao[3]) * fx; return scl(light, s0 + (s1 - s0) * fy); };
-    g.quad([[x0 + fx0, y0 + fy0, z], [x0 + fx1, y0 + fy0, z], [x0 + fx1, y0 + fy1, z], [x0 + fx0, y0 + fy1, z]], uv, [0, 0, 1],
-      [col(fx0, fy0), col(fx1, fy0), col(fx1, fy1), col(fx0, fy1)]);
-  }
+  const span = [
+    [a, 0.5 - h],
+    [0.5 + h, 1 - a],
+  ];
+  for (let i = 0; i < 2; i++)
+    for (let j = 0; j < 2; j++) {
+      const [fx0, fx1] = span[i],
+        [fy0, fy1] = span[j];
+      // each panel shows a quarter of the concrete slab (texture v runs down: the far edge is the top of the crop)
+      const uv = surfaceUV(surf, [i * 0.5, (1 - j) * 0.5, i * 0.5 + 0.5, (1 - j) * 0.5 + 0.5]);
+      const col = (fx, fy) => {
+        const s0 = ao[0] + (ao[1] - ao[0]) * fx,
+          s1 = ao[3] + (ao[2] - ao[3]) * fx;
+        return scl(light, s0 + (s1 - s0) * fy);
+      };
+      g.quad(
+        [
+          [x0 + fx0, y0 + fy0, z],
+          [x0 + fx1, y0 + fy0, z],
+          [x0 + fx1, y0 + fy1, z],
+          [x0 + fx0, y0 + fy1, z],
+        ],
+        uv,
+        [0, 0, 1],
+        [col(fx0, fy0), col(fx1, fy0), col(fx1, fy1), col(fx0, fy1)],
+      );
+    }
 }
 
 /** A panelled side face from zb to zt; the panel texture keeps its aspect (repeats along the face if needed). */
@@ -338,116 +546,208 @@ export function buildBoard(stage, opts = {}) {
   const grid = classifyStage(stage, opts.area || null);
   const at = (r, c) => grid[r]?.[c] || null;
   const topZ = (t) => (t.glyph === 'd' ? -BASIN : t.h);
-  const board = new Geom(), decal = new Geom(), pipe = new Geom(), glass = new Geom();
-  const raised = new Geom(), raisedDecal = new Geom();
-  const gates = [], terrain = { water: [], mire: [], smog: [], infection: [], duelGrass: [] };
+  const board = new Geom(),
+    decal = new Geom(),
+    pipe = new Geom(),
+    glass = new Geom();
+  const raised = new Geom(),
+    raisedDecal = new Geom();
+  const gates = [],
+    terrain = { water: [], mire: [], smog: [], infection: [], duelGrass: [] };
   // S / E gates come from the whole grid, not from the drawn tiles: the enemy half's start gate sits outside the
   // current area and the `t.drawn` filter below would drop it, so watching one half lost the other side's red gate.
   // A boss field is framed on its own arena, where the other gates would sit on top of the arena's own, so there
   // only the gates inside `AREAS.boss` are collected.
   const areaSet = opts.area || null;
   const bossField = !!areaSet && sameAreas(areaSet, AREAS.boss);
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const g = grid[r][c].glyph;
-    if (g !== 'S' && g !== 'E') continue;
-    if (bossField && !areaSet.some((a) => r >= a.r0 && r <= a.r1 && c >= a.c0 && c <= a.c1)) continue;
-    gates.push({ r, c, kind: g === 'S' ? 'start' : 'end', z: 0 });
-  }
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const g = grid[r][c].glyph;
+      if (g !== 'S' && g !== 'E') continue;
+      if (bossField && !areaSet.some((a) => r >= a.r0 && r <= a.r1 && c >= a.c0 && c <= a.c1)) continue;
+      gates.push({ r, c, kind: g === 'S' ? 'start' : 'end', z: 0 });
+    }
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
 
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const t = grid[r][c];
-    if (!t.drawn) continue;
-    minX = Math.min(minX, c - 0.5); maxX = Math.max(maxX, c + 0.5); minY = Math.min(minY, r - 0.5); maxY = Math.max(maxY, r + 0.5);
-    const zt = topZ(t);
-    const x0 = c - 0.5, x1 = c + 0.5, y0 = r - 0.5, y1 = r + 0.5;
-    const tint = t.tint;
-    // corner occlusion: a corner touching a taller neighbour darkens (NL, NR, FR, FL)
-    const occl = (dx, dy) => {
-      let hi = false;
-      for (const [ax, ay] of [[0, 0], [dx, 0], [0, dy], [dx, dy]]) {
-        const n = at(r + ay, c + ax);
-        if (n && n.drawn && topZ(n) > zt + 0.05) hi = true;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const t = grid[r][c];
+      if (!t.drawn) continue;
+      minX = Math.min(minX, c - 0.5);
+      maxX = Math.max(maxX, c + 0.5);
+      minY = Math.min(minY, r - 0.5);
+      maxY = Math.max(maxY, r + 0.5);
+      const zt = topZ(t);
+      const x0 = c - 0.5,
+        x1 = c + 0.5,
+        y0 = r - 0.5,
+        y1 = r + 0.5;
+      const tint = t.tint;
+      // corner occlusion: a corner touching a taller neighbour darkens (NL, NR, FR, FL)
+      const occl = (dx, dy) => {
+        let hi = false;
+        for (const [ax, ay] of [
+          [0, 0],
+          [dx, 0],
+          [0, dy],
+          [dx, dy],
+        ]) {
+          const n = at(r + ay, c + ax);
+          if (n && n.drawn && topZ(n) > zt + 0.05) hi = true;
+        }
+        return hi ? 0.66 : 1;
+      };
+      const ao = [occl(-1, -1), occl(1, -1), occl(1, 1), occl(-1, 1)];
+      const [inset, drop] = t.raised ? BEVEL.block : BEVEL.low;
+      bevelTop(t.glass ? glass : board, UVT, t, zt, inset, t.glyph === 'd' ? 0 : drop, ao, tint);
+      if (t.panels) benchPanels(board, UVT, t, zt, ao);
+      const zEdge = zt - (t.glyph === 'd' ? 0 : drop);
+      // sides: towards lower drawn neighbours (block sides / basin walls) and the island edge (cliffs)
+      for (const [dir, dx, dy] of DIRS) {
+        const n = at(r + dy, c + dx);
+        const nDrawn = !!(n && n.drawn);
+        const nz = nDrawn ? topZ(n) - (n.glyph === 'd' ? 0 : n.raised ? BEVEL.block[1] : BEVEL.low[1]) : -CLIFF;
+        if (!nDrawn) {
+          // island edge: the tile's own side (if raised) then the platform's panelled cliff
+          const sideTint = t.sideTint || [1, 1, 1];
+          if (zEdge > 0.001)
+            sideFace(board, UVT, t.side || 'graySide', dir, x0, x1, y0, y1, 0, zEdge, scl(sideTint, 0.7), sideTint);
+          sideFace(
+            board,
+            UVT,
+            'pipePanel',
+            dir,
+            x0,
+            x1,
+            y0,
+            y1,
+            -CLIFF,
+            Math.min(0, zEdge),
+            [0.16, 0.18, 0.2],
+            [0.62, 0.66, 0.7],
+            1,
+          );
+          continue;
+        }
+        if (zEdge > nz + 1e-4) {
+          const surf = t.glyph === 'd' ? 'graySide' : t.side || 'graySide';
+          const st = t.sideTint || (t.glyph === 'd' ? [0.45, 0.5, 0.55] : [1, 1, 1]);
+          sideFace(board, UVT, surf, dir, x0, x1, y0, y1, nz, zEdge, scl(st, 0.62), st);
+        }
       }
-      return hi ? 0.66 : 1;
-    };
-    const ao = [occl(-1, -1), occl(1, -1), occl(1, 1), occl(-1, 1)];
-    const [inset, drop] = t.raised ? BEVEL.block : BEVEL.low;
-    bevelTop(t.glass ? glass : board, UVT, t, zt, inset, t.glyph === 'd' ? 0 : drop, ao, tint);
-    if (t.panels) benchPanels(board, UVT, t, zt, ao);
-    const zEdge = zt - (t.glyph === 'd' ? 0 : drop);
-    // sides: towards lower drawn neighbours (block sides / basin walls) and the island edge (cliffs)
-    for (const [dir, dx, dy] of DIRS) {
-      const n = at(r + dy, c + dx);
-      const nDrawn = !!(n && n.drawn);
-      const nz = nDrawn ? topZ(n) - (n.glyph === 'd' ? 0 : (n.raised ? BEVEL.block[1] : BEVEL.low[1])) : -CLIFF;
-      if (!nDrawn) {
-        // island edge: the tile's own side (if raised) then the platform's panelled cliff
-        const sideTint = t.sideTint || [1, 1, 1];
-        if (zEdge > 0.001) sideFace(board, UVT, t.side || 'graySide', dir, x0, x1, y0, y1, 0, zEdge, scl(sideTint, 0.7), sideTint);
-        sideFace(board, UVT, 'pipePanel', dir, x0, x1, y0, y1, -CLIFF, Math.min(0, zEdge), [0.16, 0.18, 0.2], [0.62, 0.66, 0.7], 1);
-        continue;
-      }
-      if (zEdge > nz + 1e-4) {
-        const surf = t.glyph === 'd' ? 'graySide' : (t.side || 'graySide');
-        const st = t.sideTint || (t.glyph === 'd' ? [0.45, 0.5, 0.55] : [1, 1, 1]);
-        sideFace(board, UVT, surf, dir, x0, x1, y0, y1, nz, zEdge, scl(st, 0.62), st);
+      // per-glyph extras
+      switch (t.glyph) {
+        // S / E were collected over the whole grid above (the area filter must not drop the other half's gate).
+        case 'I':
+        case 'O': {
+          const surf = UVT[t.glyph === 'I' ? 'arrowDown' : 'arrowUp'];
+          if (surf) {
+            const a = 0.3,
+              z = zt + 0.004;
+            decal.quad(
+              [
+                [c - a, r - a, z],
+                [c + a, r - a, z],
+                [c + a, r + a, z],
+                [c - a, r + a, z],
+              ],
+              surfaceUV(surf),
+              [0, 0, 1],
+              [1, 1, 1],
+            );
+          }
+          break;
+        }
+        case 'd':
+          terrain.water.push([r, c]);
+          break;
+        case 'm':
+          terrain.mire.push([r, c]);
+          break;
+        case 'g':
+          terrain.smog.push([r, c]);
+          break;
+        case 'w': {
+          // Distinct tinted tile plus a thin concealment frame; never fall back to a non-deployable floor glyph.
+          terrain.duelGrass.push([r, c]);
+          const a = 0.43,
+            b = 0.405,
+            z = zt + 0.006;
+          const uv = surfaceUV(UVT.concrete);
+          for (const [x0, x1, y0, y1] of [
+            [-a, a, -a, -b],
+            [-a, a, b, a],
+            [-a, -b, -b, b],
+            [b, a, -b, b],
+          ]) {
+            decal.quad(
+              [
+                [c + x0, r + y0, z],
+                [c + x1, r + y0, z],
+                [c + x1, r + y1, z],
+                [c + x0, r + y1, z],
+              ],
+              uv,
+              [0, 0, 1],
+              [1, 0.23, 0.27],
+            );
+          }
+          break;
+        }
+        case 'i':
+          terrain.infection.push([r, c]);
+          break;
+        default:
+          break;
       }
     }
-    // per-glyph extras
-    switch (t.glyph) {
-      // S / E were collected over the whole grid above (the area filter must not drop the other half's gate).
-      case 'I': case 'O': {
-        const surf = UVT[t.glyph === 'I' ? 'arrowDown' : 'arrowUp'];
-        if (surf) {
-          const a = 0.3, z = zt + 0.004;
-          decal.quad([[c - a, r - a, z], [c + a, r - a, z], [c + a, r + a, z], [c - a, r + a, z]], surfaceUV(surf), [0, 0, 1], [1, 1, 1]);
-        }
-        break;
-      }
-      case 'd': terrain.water.push([r, c]); break;
-      case 'm': terrain.mire.push([r, c]); break;
-      case 'g': terrain.smog.push([r, c]); break;
-      case 'w': {
-        // Distinct tinted tile plus a thin concealment frame; never fall back to a non-deployable floor glyph.
-        terrain.duelGrass.push([r, c]);
-        const a = 0.43, b = 0.405, z = zt + 0.006;
-        const uv = surfaceUV(UVT.concrete);
-        for (const [x0, x1, y0, y1] of [[-a, a, -a, -b], [-a, a, b, a], [-a, -b, -b, b], [b, a, -b, b]]) {
-          decal.quad([[c + x0, r + y0, z], [c + x1, r + y0, z], [c + x1, r + y1, z], [c + x0, r + y1, z]], uv, [0, 0, 1], [1, 0.23, 0.27]);
-        }
-        break;
-      }
-      case 'i': terrain.infection.push([r, c]); break;
-      default: break;
-    }
-  }
 
   // fence railings: orange pipes around every connected region of fenced tiles ('b'), posts at the corners
-  const fence = (r, c) => { const n = at(r, c); return !!n && n.drawn && n.glyph === 'b'; };
+  const fence = (r, c) => {
+    const n = at(r, c);
+    return !!n && n.drawn && n.glyph === 'b';
+  };
   const rail = { inset: 0.07, h: 0.26, rad: 0.032, post: 0.038 };
   const posts = new Set();
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    if (!fence(r, c)) continue;
-    const e = rail.inset;
-    const x0 = c - 0.5, x1 = c + 0.5, y0 = r - 0.5, y1 = r + 0.5;
-    const S = !fence(r - 1, c), N = !fence(r + 1, c), W = !fence(r, c - 1), E = !fence(r, c + 1);
-    const xa = W ? x0 + e : x0, xb = E ? x1 - e : x1, ya = S ? y0 + e : y0, yb = N ? y1 - e : y1;
-    if (S) tube(pipe, [xa, y0 + e, rail.h], [xb, y0 + e, rail.h], rail.rad);
-    if (N) tube(pipe, [xa, y1 - e, rail.h], [xb, y1 - e, rail.h], rail.rad);
-    if (W) tube(pipe, [x0 + e, ya, rail.h], [x0 + e, yb, rail.h], rail.rad);
-    if (E) tube(pipe, [x1 - e, ya, rail.h], [x1 - e, yb, rail.h], rail.rad);
-    const corner = (x, y, key) => { if (!posts.has(key)) { posts.add(key); tube(pipe, [x, y, 0], [x, y, rail.h + rail.rad], rail.post); } };
-    if (S && W) corner(x0 + e, y0 + e, `${r},${c},sw`);
-    if (S && E) corner(x1 - e, y0 + e, `${r},${c},se`);
-    if (N && W) corner(x0 + e, y1 - e, `${r},${c},nw`);
-    if (N && E) corner(x1 - e, y1 - e, `${r},${c},ne`);
-    // a mid post on long straight runs keeps the railing from floating
-    if (S && !W && !E && (c % 2 === 0)) corner(x0, y0 + e, `${r},${c},sm`);
-    if (N && !W && !E && (c % 2 === 0)) corner(x0, y1 - e, `${r},${c},nm`);
-    if (W && !S && !N && (r % 2 === 0)) corner(x0 + e, y0, `${r},${c},wm`);
-    if (E && !S && !N && (r % 2 === 0)) corner(x1 - e, y0, `${r},${c},em`);
-  }
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (!fence(r, c)) continue;
+      const e = rail.inset;
+      const x0 = c - 0.5,
+        x1 = c + 0.5,
+        y0 = r - 0.5,
+        y1 = r + 0.5;
+      const S = !fence(r - 1, c),
+        N = !fence(r + 1, c),
+        W = !fence(r, c - 1),
+        E = !fence(r, c + 1);
+      const xa = W ? x0 + e : x0,
+        xb = E ? x1 - e : x1,
+        ya = S ? y0 + e : y0,
+        yb = N ? y1 - e : y1;
+      if (S) tube(pipe, [xa, y0 + e, rail.h], [xb, y0 + e, rail.h], rail.rad);
+      if (N) tube(pipe, [xa, y1 - e, rail.h], [xb, y1 - e, rail.h], rail.rad);
+      if (W) tube(pipe, [x0 + e, ya, rail.h], [x0 + e, yb, rail.h], rail.rad);
+      if (E) tube(pipe, [x1 - e, ya, rail.h], [x1 - e, yb, rail.h], rail.rad);
+      const corner = (x, y, key) => {
+        if (!posts.has(key)) {
+          posts.add(key);
+          tube(pipe, [x, y, 0], [x, y, rail.h + rail.rad], rail.post);
+        }
+      };
+      if (S && W) corner(x0 + e, y0 + e, `${r},${c},sw`);
+      if (S && E) corner(x1 - e, y0 + e, `${r},${c},se`);
+      if (N && W) corner(x0 + e, y1 - e, `${r},${c},nw`);
+      if (N && E) corner(x1 - e, y1 - e, `${r},${c},ne`);
+      // a mid post on long straight runs keeps the railing from floating
+      if (S && !W && !E && c % 2 === 0) corner(x0, y0 + e, `${r},${c},sm`);
+      if (N && !W && !E && c % 2 === 0) corner(x0, y1 - e, `${r},${c},nm`);
+      if (W && !S && !N && r % 2 === 0) corner(x0 + e, y0, `${r},${c},wm`);
+      if (E && !S && !N && r % 2 === 0) corner(x1 - e, y0, `${r},${c},em`);
+    }
 
   // cyan field edge: emissive strips along the play areas' outer border (the official boundary glow)
   const edges = [];
@@ -455,29 +755,36 @@ export function buildBoard(stage, opts = {}) {
   // "outside": undrawn tiles and the forbidden / separator tiles connected to them (interior holes are not)
   const outside = new Set();
   const stack = [];
-  for (let r = -1; r <= ROWS; r++) for (let c = -1; c <= COLS; c++) {
-    const t = at(r, c);
-    if (!t || !t.drawn) { outside.add(`${r},${c}`); stack.push([r, c]); }
-  }
+  for (let r = -1; r <= ROWS; r++)
+    for (let c = -1; c <= COLS; c++) {
+      const t = at(r, c);
+      if (!t || !t.drawn) {
+        outside.add(`${r},${c}`);
+        stack.push([r, c]);
+      }
+    }
   while (stack.length) {
     const [r, c] = stack.pop();
     for (const [, dx, dy] of DIRS) {
-      const rr = r + dy, cc = c + dx, n = at(rr, cc);
+      const rr = r + dy,
+        cc = c + dx,
+        n = at(rr, cc);
       if (!n || outside.has(`${rr},${cc}`) || !n.drawn || n.content) continue;
       outside.add(`${rr},${cc}`);
       stack.push([rr, cc]);
     }
   }
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const t = grid[r][c];
-    if (!zone(t)) continue;
-    for (const [dir, dx, dy] of DIRS) {
-      const n = at(r + dy, c + dx);
-      if (zone(n)) continue;
-      if (!outside.has(`${r + dy},${c + dx}`)) continue; // interior holes, bench pads: no boundary glow
-      edges.push({ r, c, dir, z: topZ(t) });
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const t = grid[r][c];
+      if (!zone(t)) continue;
+      for (const [dir, dx, dy] of DIRS) {
+        const n = at(r + dy, c + dx);
+        if (zone(n)) continue;
+        if (!outside.has(`${r + dy},${c + dx}`)) continue; // interior holes, bench pads: no boundary glow
+        edges.push({ r, c, dir, z: topZ(t) });
+      }
     }
-  }
 
   const devices = opts.devices === false ? [] : stageDevices(stage, grid);
   for (const d of devices) {
@@ -489,10 +796,24 @@ export function buildBoard(stage, opts = {}) {
   }
 
   return {
-    grid, gates, devices, terrain, edges,
-    buckets: { board: board.finish(), decal: decal.finish(), pipe: pipe.finish(), glass: glass.finish(), raised: raised.finish(), raisedDecal: raisedDecal.finish() },
+    grid,
+    gates,
+    devices,
+    terrain,
+    edges,
+    buckets: {
+      board: board.finish(),
+      decal: decal.finish(),
+      pipe: pipe.finish(),
+      glass: glass.finish(),
+      raised: raised.finish(),
+      raisedDecal: raisedDecal.finish(),
+    },
     bounds: { x0: minX, x1: maxX, y0: minY, y1: maxY },
-    stats: { tiles: grid.flat().filter((t) => t.drawn).length, vertices: board.vertexCount + decal.vertexCount + pipe.vertexCount },
+    stats: {
+      tiles: grid.flat().filter((t) => t.drawn).length,
+      vertices: board.vertexCount + decal.vertexCount + pipe.vertexCount,
+    },
   };
 }
 
@@ -506,18 +827,29 @@ export function tube(g, a, b, rad, seg = 8, col = [1, 1, 1]) {
   const w = [d[0] / len, d[1] / len, d[2] / len];
   const ref = Math.abs(w[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
   let u = [w[1] * ref[2] - w[2] * ref[1], w[2] * ref[0] - w[0] * ref[2], w[0] * ref[1] - w[1] * ref[0]];
-  const ul = Math.hypot(...u); u = [u[0] / ul, u[1] / ul, u[2] / ul];
+  const ul = Math.hypot(...u);
+  u = [u[0] / ul, u[1] / ul, u[2] / ul];
   const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
-  const ring = (k) => { const t = (k / seg) * Math.PI * 2, cs = Math.cos(t), sn = Math.sin(t); return [u[0] * cs + v[0] * sn, u[1] * cs + v[1] * sn, u[2] * cs + v[2] * sn]; };
+  const ring = (k) => {
+    const t = (k / seg) * Math.PI * 2,
+      cs = Math.cos(t),
+      sn = Math.sin(t);
+    return [u[0] * cs + v[0] * sn, u[1] * cs + v[1] * sn, u[2] * cs + v[2] * sn];
+  };
   for (let k = 0; k < seg; k++) {
-    const n0 = ring(k), n1 = ring(k + 1);
+    const n0 = ring(k),
+      n1 = ring(k + 1);
     const p = (base, n) => [base[0] + n[0] * rad, base[1] + n[1] * rad, base[2] + n[2] * rad];
     g.quad([p(a, n0), p(a, n1), p(b, n1), p(b, n0)], null, [n0, n1, n1, n0], col);
   }
-  for (const [end, sgn] of [[a, -1], [b, 1]]) {
+  for (const [end, sgn] of [
+    [a, -1],
+    [b, 1],
+  ]) {
     const n = [w[0] * sgn, w[1] * sgn, w[2] * sgn];
     for (let k = 0; k < seg; k++) {
-      const r0 = ring(k), r1 = ring(k + 1);
+      const r0 = ring(k),
+        r1 = ring(k + 1);
       const p0 = [end[0] + r0[0] * rad, end[1] + r0[1] * rad, end[2] + r0[2] * rad];
       const p1 = [end[0] + r1[0] * rad, end[1] + r1[1] * rad, end[2] + r1[2] * rad];
       g.tri(sgn > 0 ? [end, p0, p1] : [end, p1, p0], n, col);
@@ -528,7 +860,16 @@ export function tube(g, a, b, rad, seg = 8, col = [1, 1, 1]) {
 
 // ---- devices ----------------------------------------------------------------------------------------------------
 
-const DEVICE_KINDS = new Set(['crate', 'platform', 'mound', 'blower', 'turret', 'waterPlatform', 'bush', 'sealedFloor']);
+const DEVICE_KINDS = new Set([
+  'crate',
+  'platform',
+  'mound',
+  'blower',
+  'turret',
+  'waterPlatform',
+  'bush',
+  'sealedFloor',
+]);
 
 /**
  * Active stage devices standing on drawn tiles: `{ kind, r, c, dir, z0, key, alias, rangeTiles }`. Every visible
@@ -549,7 +890,16 @@ export function stageDevices(stage, grid) {
     const [r, c] = d.pos;
     const t = grid?.[r]?.[c];
     if (!t || !t.drawn) continue;
-    out.push({ kind: d.role, r, c, dir: ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(d.dir) ? d.dir : 'UP', z0: t.h, key: d.key || null, alias: d.alias || null, rangeTiles: Array.isArray(d.rangeTiles) ? d.rangeTiles : null });
+    out.push({
+      kind: d.role,
+      r,
+      c,
+      dir: ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(d.dir) ? d.dir : 'UP',
+      z0: t.h,
+      key: d.key || null,
+      alias: d.alias || null,
+      rangeTiles: Array.isArray(d.rangeTiles) ? d.rangeTiles : null,
+    });
   }
   return out;
 }
@@ -561,15 +911,47 @@ export const DEVICE_H = Object.freeze({ platform: TILE_H.platform, sealedFloor: 
 function slabDevice(board, decal, UVT, d, grid, foot = 0) {
   const size = d.kind === 'sealedFloor' ? 0.92 : 0.94;
   const h = DEVICE_H[d.kind] || 0.2;
-  const zt = grid[d.r][d.c].h + h, z0 = grid[d.r][d.c].h - foot;
-  const a = size / 2, x0 = d.c - a, x1 = d.c + a, y0 = d.r - a, y1 = d.r + a;
+  const zt = grid[d.r][d.c].h + h,
+    z0 = grid[d.r][d.c].h - foot;
+  const a = size / 2,
+    x0 = d.c - a,
+    x1 = d.c + a,
+    y0 = d.r - a,
+    y1 = d.r + a;
   const topSurf = d.kind === 'sealedFloor' ? null : UVT.plateS;
-  if (topSurf) board.quad([[x0, y0, zt], [x1, y0, zt], [x1, y1, zt], [x0, y1, zt]], surfaceUV(topSurf), [0, 0, 1], [1.02, 1.02, 1.02]);
-  else decal.quad([[x0, y0, zt], [x1, y0, zt], [x1, y1, zt], [x0, y1, zt]], surfaceUV(UVT.hazardX), [0, 0, 1], [1, 1, 1]);
+  if (topSurf)
+    board.quad(
+      [
+        [x0, y0, zt],
+        [x1, y0, zt],
+        [x1, y1, zt],
+        [x0, y1, zt],
+      ],
+      surfaceUV(topSurf),
+      [0, 0, 1],
+      [1.02, 1.02, 1.02],
+    );
+  else
+    decal.quad(
+      [
+        [x0, y0, zt],
+        [x1, y0, zt],
+        [x1, y1, zt],
+        [x0, y1, zt],
+      ],
+      surfaceUV(UVT.hazardX),
+      [0, 0, 1],
+      [1, 1, 1],
+    );
   const side = UVT.graySide;
   for (const dir of ['S', 'E', 'N', 'W']) {
     const uv = surfaceUV(side, sideRect(side, size, h + foot));
-    board.quad(sideCorners(dir, x0, x1, y0, y1, z0, zt), uv, NRM[dir], [[0.5, 0.53, 0.56], [0.5, 0.53, 0.56], [0.85, 0.88, 0.9], [0.85, 0.88, 0.9]]);
+    board.quad(sideCorners(dir, x0, x1, y0, y1, z0, zt), uv, NRM[dir], [
+      [0.5, 0.53, 0.56],
+      [0.5, 0.53, 0.56],
+      [0.85, 0.88, 0.9],
+      [0.85, 0.88, 0.9],
+    ]);
   }
 }
 
@@ -580,11 +962,19 @@ function slabDevice(board, decal, UVT, d, grid, foot = 0) {
  * (x = col, y = row, z = up): (x', y', z') → (−x'·s, z'·s, y'·s) — a proper rotation, windings stay outward.
  */
 export function objToBoard(obj, s = 1) {
-  const p = obj.position, n = obj.normal;
-  const pos = new Float32Array(p.length), nrm = n ? new Float32Array(n.length) : null;
+  const p = obj.position,
+    n = obj.normal;
+  const pos = new Float32Array(p.length),
+    nrm = n ? new Float32Array(n.length) : null;
   for (let i = 0; i < p.length; i += 3) {
-    pos[i] = -p[i] * s; pos[i + 1] = p[i + 2] * s; pos[i + 2] = p[i + 1] * s;
-    if (nrm) { nrm[i] = -n[i]; nrm[i + 1] = n[i + 2]; nrm[i + 2] = n[i + 1]; }
+    pos[i] = -p[i] * s;
+    pos[i + 1] = p[i + 2] * s;
+    pos[i + 2] = p[i + 1] * s;
+    if (nrm) {
+      nrm[i] = -n[i];
+      nrm[i + 1] = n[i + 2];
+      nrm[i + 2] = n[i + 1];
+    }
   }
   return { ...obj, position: pos, normal: nrm };
 }
@@ -595,26 +985,42 @@ export function objToBoard(obj, s = 1) {
  * the extracted 阻隔工事 (trap_1105_accrate) uses its authored UVs instead.
  */
 export function boxProjectUV(mesh, top, side) {
-  const p = mesh.position, n = mesh.normal;
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  const p = mesh.position,
+    n = mesh.normal;
+  let x0 = Infinity,
+    x1 = -Infinity,
+    y0 = Infinity,
+    y1 = -Infinity,
+    z0 = Infinity,
+    z1 = -Infinity;
   for (let i = 0; i < p.length; i += 3) {
-    x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]);
+    x0 = Math.min(x0, p[i]);
+    x1 = Math.max(x1, p[i]);
+    y0 = Math.min(y0, p[i + 1]);
+    y1 = Math.max(y1, p[i + 1]);
+    z0 = Math.min(z0, p[i + 2]);
+    z1 = Math.max(z1, p[i + 2]);
   }
-  const uvTop = surfaceUV(top), uvSide = surfaceUV(side);
+  const uvTop = surfaceUV(top),
+    uvSide = surfaceUV(side);
   const out = new Float32Array((p.length / 3) * 2);
   for (let i = 0, j = 0; i < p.length; i += 3, j += 2) {
-    const nx = n ? n[i] : 0, ny = n ? n[i + 1] : 0, nz = n ? n[i + 2] : 1;
+    const nx = n ? n[i] : 0,
+      ny = n ? n[i + 1] : 0,
+      nz = n ? n[i + 2] : 1;
     let uv;
     if (nz > 0.6) uv = uvAt(uvTop, (p[i] - x0) / (x1 - x0 || 1), (p[i + 1] - y0) / (y1 - y0 || 1));
     else {
       const fy = (p[i + 2] - z0) / (z1 - z0 || 1);
       // horizontal coordinate along the face (seen from outside)
       let fx;
-      if (Math.abs(nx) >= Math.abs(ny)) fx = nx > 0 ? (p[i + 1] - y0) / (y1 - y0 || 1) : (y1 - p[i + 1]) / (y1 - y0 || 1);
+      if (Math.abs(nx) >= Math.abs(ny))
+        fx = nx > 0 ? (p[i + 1] - y0) / (y1 - y0 || 1) : (y1 - p[i + 1]) / (y1 - y0 || 1);
       else fx = ny < 0 ? (p[i] - x0) / (x1 - x0 || 1) : (x1 - p[i]) / (x1 - x0 || 1);
       uv = uvAt(uvSide, fx, fy);
     }
-    out[j] = uv[0]; out[j + 1] = uv[1];
+    out[j] = uv[0];
+    out[j + 1] = uv[1];
   }
   return { ...mesh, uv: out, bounds: { x0, x1, y0, y1, z0, z1 } };
 }

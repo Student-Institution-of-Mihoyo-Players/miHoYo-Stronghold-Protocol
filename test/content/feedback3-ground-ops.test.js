@@ -9,14 +9,27 @@ import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/batt
 import { isGroundOp } from '../../server/sim/content/support/index.js';
 
 const close = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} ≠ ${b}`);
-const RANGE5 = [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]];
-const op = (id, o = {}) => chessRec({
-  id, profession: o.profession ?? 'WARRIOR', bonds: o.bonds ?? [], rangeGrid: RANGE5,
-  stats: { maxHp: 2000, atk: 500, def: 200, res: 10, aspd: 100, bat: 1, respawnTime: 20, spRecovery: 1, blockCnt: 2 },
-  skill: { spCost: 60, duration: 5, initSp: 0 },
-});
+const RANGE5 = [
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [0, 4],
+];
+const op = (id, o = {}) =>
+  chessRec({
+    id,
+    profession: o.profession ?? 'WARRIOR',
+    bonds: o.bonds ?? [],
+    rangeGrid: RANGE5,
+    stats: { maxHp: 2000, atk: 500, def: 200, res: 10, aspd: 100, bat: 1, respawnTime: 20, spRecovery: 1, blockCnt: 2 },
+    skill: { spCost: 60, duration: 5, initSp: 0 },
+  });
 const DUMMY = enemyRec({ key: 'e_d', hp: 1e7, speed: 0 });
-function forceRng(h, v) { const orig = h.b.rng; h.b.rng = Object.assign(() => v, orig); }
+function forceRng(h, v) {
+  const orig = h.b.rng;
+  h.b.rng = Object.assign(() => v, orig);
+}
 
 // act2autochess_m01 (战场#01(下半)): (9,4) a melee tile on the road, (10,4) a 高台
 const PROVENCE = 'chess_char_1_07_a'; // 普罗旺斯 狙击 RANGED, 不屈
@@ -27,11 +40,19 @@ const INDOM = { indomShip: { count: 3, active: true, tier: 2, layers: 210 } }; /
 test('不屈 (real chess): 歌蕾蒂娅 knocked out on a 高台 is back at once with the tier-2 SP; 普罗旺斯 on a melee tile stays down', () => {
   const run = (id, row, col) => {
     const h = makeBattle({
-      stageId: 'act2autochess_m01', seed: 4, timeLimit: 60, autoFinish: false, bonds: INDOM,
-      units: [{ chessId: id, row, col, dir: 'RIGHT' }, { chessId: CUORA, row: 12, col: 6, dir: 'RIGHT' }],
+      stageId: 'act2autochess_m01',
+      seed: 4,
+      timeLimit: 60,
+      autoFinish: false,
+      bonds: INDOM,
+      units: [
+        { chessId: id, row, col, dir: 'RIGHT' },
+        { chessId: CUORA, row: 12, col: 6, dir: 'RIGHT' },
+      ],
     });
     h.step(2);
-    const u = h.unit(id), other = h.unit(CUORA);
+    const u = h.unit(id),
+      other = h.unit(CUORA);
     const sp0 = other.skill.sp;
     h.b.kill(u, null);
     const back = u.alive && u.deployed;
@@ -55,11 +76,17 @@ test('不屈 (real chess): 歌蕾蒂娅 knocked out on a 高台 is back at once 
 });
 
 test('战栗维式重锤: the 战栗 proc takes a melee carrier on a 高台, never a ranged carrier on a melee tile', () => {
-  const ops = { t_m: op('t_m', { bonds: ['victoriaShip'] }), t_r: op('t_r', { bonds: ['victoriaShip'], profession: 'SNIPER' }) };
+  const ops = {
+    t_m: op('t_m', { bonds: ['victoriaShip'] }),
+    t_r: op('t_r', { bonds: ['victoriaShip'], profession: 'SNIPER' }),
+  };
   const tremble = (id, row, col) => {
     const h = makeBattle({
-      defs: { chess: ops, enemies: { e_d: DUMMY } }, timeLimit: 999, autoFinish: false,
-      units: [{ chessId: id, row, col, items: ['chess_item_2_03_e_a'] }], enemies: [{ key: 'e_d', pos: [10, 5] }],
+      defs: { chess: ops, enemies: { e_d: DUMMY } },
+      timeLimit: 999,
+      autoFinish: false,
+      units: [{ chessId: id, row, col, items: ['chess_item_2_03_e_a'] }],
+      enemies: [{ key: 'e_d', pos: [10, 5] }],
     });
     forceRng(h, 0.05); // under the 10 % chance
     h.runUntil(() => h.hooksOf('attack').length >= 1, 5);
@@ -75,15 +102,22 @@ test('战栗维式重锤: the 战栗 proc takes a melee carrier on a 高台, nev
   assert.ok(!r.hit, 'no 战栗 from a ranged carrier');
 });
 
-test('休谟斯 回收利用: a melee operator\'s skill end on a 高台 feeds a neighbour 3 SP; a ranged one\'s on a melee tile does not', () => {
+test("休谟斯 回收利用: a melee operator's skill end on a 高台 feeds a neighbour 3 SP; a ranged one's on a melee tile does not", () => {
   const ops = { t_m: op('t_m'), t_r: op('t_r', { profession: 'SNIPER' }), t_n: op('t_n') };
   const recycle = (id, row, col, nRow, nCol) => {
     const h = makeBattle({
-      defs: { chess: ops, enemies: { e_d: DUMMY } }, bandId: 'band_humus', timeLimit: 999, autoFinish: false,
-      units: [{ chessId: id, row, col }, { chessId: 't_n', row: nRow, col: nCol }],
+      defs: { chess: ops, enemies: { e_d: DUMMY } },
+      bandId: 'band_humus',
+      timeLimit: 999,
+      autoFinish: false,
+      units: [
+        { chessId: id, row, col },
+        { chessId: 't_n', row: nRow, col: nCol },
+      ],
     });
     h.step(1);
-    const u = h.unit(id), n = h.unit('t_n');
+    const u = h.unit(id),
+      n = h.unit('t_n');
     const n0 = n.skill.sp;
     u.skill.activate('test', { free: true });
     u.skill.end('test');

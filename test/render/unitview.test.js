@@ -29,10 +29,17 @@ const diamonds = () => fake.canvases.filter((c) => c.width === 160 && c.height =
 /** Asset store stub: avatar image + (optionally) a Spine model, both resolved asynchronously. */
 function store({ image = true, spine = false, imageDelay = 0 } = {}) {
   const img = { width: 180, height: 180 };
-  const entry = { skel: '/s/x.skel', atlas: '/s/x.atlas', textures: ['/s/x.png'], anims: { idle: 'Idle' }, animations: { Idle: 1 } };
+  const entry = {
+    skel: '/s/x.skel',
+    atlas: '/s/x.atlas',
+    textures: ['/s/x.png'],
+    anims: { idle: 'Idle' },
+    animations: { Idle: 1 },
+  };
   return {
     picture: (id) => (id ? `/pic/${id}.png` : null),
-    image: (u) => new Promise((r) => (imageDelay ? setTimeout(() => r(image ? img : null), imageDelay) : r(image ? img : null))),
+    image: (u) =>
+      new Promise((r) => (imageDelay ? setTimeout(() => r(image ? img : null), imageDelay) : r(image ? img : null))),
     spineEntry: () => (spine ? entry : null),
     spine: { acquire: async () => ({ animations: [{ name: 'Idle' }] }), release() {} },
   };
@@ -40,15 +47,25 @@ function store({ image = true, spine = false, imageDelay = 0 } = {}) {
 
 function view(info, opts = {}, assets = store()) {
   const ctx = fakeViewCtx(fake.P, { assets, cam: cam });
-  return new UnitView(ctx, { id: 1, side: 'ally', kind: 'chess', defId: 'char_x', tier: 3, x: 5, y: 12, maxHp: 1000, ...info }, opts);
+  return new UnitView(
+    ctx,
+    { id: 1, side: 'ally', kind: 'chess', defId: 'char_x', tier: 3, x: 5, y: 12, maxHp: 1000, ...info },
+    opts,
+  );
 }
 
 test('prep pips retain both equipment slots and a zero-slot morph, then remove only unequipped pips', () => {
   const v = view({}, { prep: true });
   v.setItems(['one', 'two', 'morph']);
-  assert.deepEqual(v.itemPips.map((p) => p._url), ['one', 'two', 'morph']);
+  assert.deepEqual(
+    v.itemPips.map((p) => p._url),
+    ['one', 'two', 'morph'],
+  );
   v.setItems(['one', 'two']);
-  assert.deepEqual(v.itemPips.map((p) => p._url), ['one', 'two']);
+  assert.deepEqual(
+    v.itemPips.map((p) => p._url),
+    ['one', 'two'],
+  );
   v.setItems([]);
   assert.equal(v.itemPips.length, 0);
   v.destroy();
@@ -58,26 +75,45 @@ test('equipment icons show the complete inventory in balanced centred rows with 
   const v = view({}, { prep: true });
   try {
     const camera = cam();
-    const expected = new Map([[1, [1]], [2, [2]], [3, [3]], [4, [2, 2]], [5, [3, 2]], [6, [3, 3]], [7, [3, 2, 2]]]);
+    const expected = new Map([
+      [1, [1]],
+      [2, [2]],
+      [3, [3]],
+      [4, [2, 2]],
+      [5, [3, 2]],
+      [6, [3, 3]],
+      [7, [3, 2, 2]],
+    ]);
     let bottom, size;
     // Reuse the same view, including shrink / reflow while retained URLs are unchanged.
     for (const n of [1, 2, 3, 4, 5, 6, 7, 4, 2]) {
       const urls = Array.from({ length: n }, (_, i) => `equipment-${i}`);
       v.setItems(urls);
       v.update(1 / 60, camera, 0);
-      assert.deepEqual(v.itemPips.map(p => p._url), urls, `all ${n} equipment icons remain visible`);
+      assert.deepEqual(
+        v.itemPips.map((p) => p._url),
+        urls,
+        `all ${n} equipment icons remain visible`,
+      );
       const rows = [];
       for (const pip of v.itemPips) {
         assert.ok(pip.visible);
-        let row = rows.find(r => Math.abs(r[0].position.y - pip.position.y) < 1e-6);
-        if (!row) { row = []; rows.push(row); }
+        let row = rows.find((r) => Math.abs(r[0].position.y - pip.position.y) < 1e-6);
+        if (!row) {
+          row = [];
+          rows.push(row);
+        }
         row.push(pip);
         size ??= pip.width;
         assert.equal(pip.width, size, 'adding equipment does not shrink icons');
         assert.equal(pip.height, size);
       }
       rows.sort((a, b) => a[0].position.y - b[0].position.y);
-      assert.deepEqual(rows.map(r => r.length), expected.get(n), `${n} items`);
+      assert.deepEqual(
+        rows.map((r) => r.length),
+        expected.get(n),
+        `${n} items`,
+      );
       for (const row of rows) {
         const centre = row.reduce((sum, pip) => sum + pip.position.x, 0) / row.length;
         assert.ok(Math.abs(centre - v.screen.x) < 1e-6, 'each row is centred under the carrier');
@@ -90,53 +126,72 @@ test('equipment icons show the complete inventory in balanced centred rows with 
       assert.ok(Math.abs(nextBottom - bottom) < 1e-6, 'extra rows expand upward');
       if (rows.length > 1) assert.ok(rows[1][0].position.y - rows[0][0].position.y > size);
     }
-  } finally { v.destroy(); }
+  } finally {
+    v.destroy();
+  }
 });
 
 test('removing multi-row equipment releases sprites and late image loads cannot restore unequipped icons', async () => {
   let resolveImages;
-  const pending = new Promise(resolve => { resolveImages = resolve; });
+  const pending = new Promise((resolve) => {
+    resolveImages = resolve;
+  });
   const v = view({}, { prep: true }, { ...store(), image: () => pending });
   try {
     v.setItems(Array.from({ length: 7 }, (_, i) => `equipment-${i}`));
     const removed = v.itemPips.slice(2);
     v.setItems(['equipment-0', 'equipment-1']);
-    assert.ok(removed.every(p => p.destroyed));
+    assert.ok(removed.every((p) => p.destroyed));
     resolveImages({ width: 180, height: 180 });
     await tick();
     assert.equal(v.itemPips.length, 2);
     v.setItems([]);
     v.update(1 / 60, cam(), 0);
     assert.equal(v.itemPips.length, 0);
-  } finally { v.destroy(); }
+  } finally {
+    v.destroy();
+  }
 });
 
 test('equipment progress stays below the fixed bottom row, including at minimum icon size', () => {
   const v = view({}, { prep: true });
   try {
-    v.screen.x = 100; v.screen.y = 200;
+    v.screen.x = 100;
+    v.screen.y = 200;
     v.setItemProgress([{ current: 0, total: 8 }]);
     for (const scale of [12, 60, 120]) {
       let top;
       for (const n of [1, 4, 6, 7]) {
         v.setItems(Array.from({ length: n }, (_, i) => `equipment-${i}`));
         v._updateHud(0, scale, 100, 100, 1, 0);
-        const bottom = Math.max(...v.itemPips.map(p => p.position.y + p.height / 2));
-        assert.ok(v.itemProgressText.position.y >= bottom + 2 - 1e-6, 'progress clears the equipment by at least two pixels');
+        const bottom = Math.max(...v.itemPips.map((p) => p.position.y + p.height / 2));
+        assert.ok(
+          v.itemProgressText.position.y >= bottom + 2 - 1e-6,
+          'progress clears the equipment by at least two pixels',
+        );
         top ??= v.itemProgressText.position.y;
         assert.equal(v.itemProgressText.position.y, top, 'wrapping does not move the progress text');
         assert.equal(v.itemProgressText.text, '0 / 8');
       }
       v.setItems([]);
       v._updateHud(0, scale, 100, 100, 1, 0);
-      assert.equal(v.itemProgressText.position.y, v.screen.y + scale * 0.14, 'no phantom equipment spacing after removal');
+      assert.equal(
+        v.itemProgressText.position.y,
+        v.screen.y + scale * 0.14,
+        'no phantom equipment spacing after removal',
+      );
     }
-  } finally { v.destroy(); }
+  } finally {
+    v.destroy();
+  }
 });
 
 describe('tier chips', () => {
   test('summon tokens in the hand show no tier chip (tokens have no tier)', async () => {
-    const v = view({ kind: 'token', defId: 'token_10028_vigil_wolf', avatar: 'token_10028_vigil_wolf' }, { prep: true });
+    const v = view(
+      { kind: 'token', defId: 'token_10028_vigil_wolf', avatar: 'token_10028_vigil_wolf' },
+      { prep: true },
+    );
     for (let i = 0; i < 3; i++) v.update(1 / 60, cam(), i / 60);
     assert.ok(!v.chip || !v.chip.visible, 'no chip on a token');
   });
@@ -159,7 +214,8 @@ describe('fallback portraits (avatar diamonds)', () => {
     const before = diamonds().length;
     const v = view({ defId: 'char_a', avatar: 'char_a' });
     v.update(1 / 60, cam(), 0);
-    await tick(); await tick();
+    await tick();
+    await tick();
     v.update(1 / 60, cam(), 1 / 60);
     assert.equal(diamonds().length - before, 1, 'one 160×160 canvas');
     assert.notEqual(v.fallback.texture, fake.P.Texture.EMPTY, 'the diamond shows');
@@ -168,7 +224,8 @@ describe('fallback portraits (avatar diamonds)', () => {
   test('a unit whose Spine model is ready before its first frame builds no diamond at all', async () => {
     const before = diamonds().length;
     const v = view({ defId: 'char_b', avatar: 'char_b' }, {}, store({ spine: true }));
-    await tick(); await tick();
+    await tick();
+    await tick();
     assert.ok(v.spineReady, 'spine ready');
     for (let i = 0; i < 30; i++) v.update(1 / 60, cam(), i / 60);
     assert.equal(diamonds().length - before, 0);
@@ -177,7 +234,8 @@ describe('fallback portraits (avatar diamonds)', () => {
   test('a missing avatar falls back to the procedural placeholder (once)', async () => {
     const before = diamonds().length;
     const v = view({ defId: 'char_c', avatar: 'char_c' }, {}, store({ image: false }));
-    await tick(); await tick();
+    await tick();
+    await tick();
     for (let i = 0; i < 3; i++) v.update(1 / 60, cam(), i / 60);
     assert.equal(diamonds().length - before, 1);
     assert.notEqual(v.fallback.texture, fake.P.Texture.EMPTY);
@@ -185,29 +243,40 @@ describe('fallback portraits (avatar diamonds)', () => {
 
   test('圣聆初雪 S2: the frozen gate (保护目标（冻结状态）, no art in the data) is an ice diamond, not the plain placeholder', async () => {
     const before = diamonds().length;
-    const v = view({ kind: 'token', defId: 'token_10058_sbell2_icetgt' }, {}, store());   // (an owner avatar would load)
-    await tick(); await tick();
+    const v = view({ kind: 'token', defId: 'token_10058_sbell2_icetgt' }, {}, store()); // (an owner avatar would load)
+    await tick();
+    await tick();
     for (let i = 0; i < 3; i++) v.update(1 / 60, cam(), i / 60);
     assert.equal(v._frameColor(), 0x9fe6ff, 'ice frame');
     assert.equal(diamonds().length - before, 1);
-    assert.notEqual(v.fallback.texture, T.diamondTexture('token_10058_sbell2_icetgt', null, 0x9fe6ff), 'its own (ice) glyph, not the procedural one');
+    assert.notEqual(
+      v.fallback.texture,
+      T.diamondTexture('token_10058_sbell2_icetgt', null, 0x9fe6ff),
+      'its own (ice) glyph, not the procedural one',
+    );
     assert.equal(v.fallback.texture, T.diamondTexture('token_10058_sbell2_icetgt', null, 0x9fe6ff, { ice: true }));
   });
 
   test('a slow avatar shows the placeholder meanwhile, then the picture', async () => {
     const before = diamonds().length;
     let release;
-    const gate = new Promise((r) => { release = r; });
+    const gate = new Promise((r) => {
+      release = r;
+    });
     const assets = { ...store(), image: () => gate };
     const v = view({ defId: 'char_d', avatar: 'char_d' }, {}, assets);
     v.update(1 / 60, cam(), 0);
     assert.equal(diamonds().length - before, 0, 'nothing built while the avatar may still arrive quickly');
     const t0 = Date.now();
-    while (v.fallback.texture === fake.P.Texture.EMPTY && Date.now() - t0 < 5000) { await new Promise((r) => setTimeout(r, 40)); v.update(1 / 60, cam(), 0); }
+    while (v.fallback.texture === fake.P.Texture.EMPTY && Date.now() - t0 < 5000) {
+      await new Promise((r) => setTimeout(r, 40));
+      v.update(1 / 60, cam(), 0);
+    }
     assert.ok(Date.now() - t0 >= 300, 'placeholder only after the wait');
     assert.notEqual(v.fallback.texture, fake.P.Texture.EMPTY, 'placeholder while waiting');
     release({ width: 180, height: 180 });
-    await tick(); await tick();
+    await tick();
+    await tick();
     v.update(1 / 60, cam(), 0);
     assert.equal(diamonds().length - before, 2, 'placeholder + picture');
   });
@@ -215,12 +284,14 @@ describe('fallback portraits (avatar diamonds)', () => {
   test('two views of the same unit share the cached diamond', async () => {
     const a = view({ defId: 'char_e', avatar: 'char_e' });
     a.update(1 / 60, cam(), 0);
-    await tick(); await tick();
+    await tick();
+    await tick();
     a.update(1 / 60, cam(), 0);
     const before = diamonds().length;
     const b = view({ defId: 'char_e', avatar: 'char_e' });
     b.update(1 / 60, cam(), 0);
-    await tick(); await tick();
+    await tick();
+    await tick();
     b.update(1 / 60, cam(), 0);
     assert.equal(diamonds().length, before);
     assert.equal(a.fallback.texture, b.fallback.texture);
@@ -283,14 +354,32 @@ describe('field view teardown (app.js releaseGl)', () => {
       },
     };
     const disposed = [];
-    const sys = (name) => ({ disposeAll(lost) { disposed.push([name, lost]); } });
+    const sys = (name) => ({
+      disposeAll(lost) {
+        disposed.push([name, lost]);
+      },
+    });
     const prog = { glPrograms: { [UID]: { program: 'p7' }, 3: { program: 'p3' } } };
-    const gl = { deleted: [], deleteProgram(p) { this.deleted.push(p); } };
+    const gl = {
+      deleted: [],
+      deleteProgram(p) {
+        this.deleted.push(p);
+      },
+    };
     const prevPixi = globalThis.PIXI;
     globalThis.PIXI = { ...prevPixi, utils: { ...(prevPixi?.utils || {}), ProgramCache: { src: prog } } };
     try {
-      releaseGl({ CONTEXT_UID: UID, gl, texture: ts, geometry: sys('geometry'), buffer: sys('buffer'), framebuffer: sys('framebuffer') });
-    } finally { globalThis.PIXI = prevPixi; }
+      releaseGl({
+        CONTEXT_UID: UID,
+        gl,
+        texture: ts,
+        geometry: sys('geometry'),
+        buffer: sys('buffer'),
+        framebuffer: sys('framebuffer'),
+      });
+    } finally {
+      globalThis.PIXI = prevPixi;
+    }
     assert.deepEqual(deleted, shared);
     assert.equal(ts.managedTextures.length, 0);
     for (const bt of shared) assert.deepEqual(Object.keys(bt._glTextures), ['3'], 'other contexts untouched');
@@ -314,11 +403,15 @@ describe('bounds (view.pieceScreenRect)', () => {
     assert.ok(Math.abs(r.y - (y - 1.18 * s)) < 1e-6 && Math.abs(r.y + r.height - (y + 0.1 * s)) < 1e-6);
     assert.equal(typeof v.pickShape, 'undefined', 'no hit shapes any more');
     const foe = view({ side: 'enemy', kind: 'enemy', defId: 'enemy_big' }, {}, store({ spine: true }));
-    await tick(); await tick();
+    await tick();
+    await tick();
     foe.actor.entry.bounds = { height: 640 }; // setup-pose bounds: 2 tiles (UNIT.modelScale 1/320) × 0.92
     foe.update(1 / 60, cam(), 0);
     const fr = foe.bounds();
-    assert.ok(Math.abs(fr.y - (foe.screen.y - foe._headTiles * foe.screen.s)) < 1e-6 && foe._headTiles > 1.5, 'its own height');
+    assert.ok(
+      Math.abs(fr.y - (foe.screen.y - foe._headTiles * foe.screen.s)) < 1e-6 && foe._headTiles > 1.5,
+      'its own height',
+    );
   });
 
   test('item plates: floating above the slot; centred on the pointer while dragged (lifted)', async () => {
@@ -333,7 +426,10 @@ describe('bounds (view.pieceScreenRect)', () => {
     it.update(1 / 60, cam(), 0);
     r = it.bounds();
     const g = cam().project(3, 7, 0.16);
-    assert.ok(Math.abs(r.x + r.width / 2 - g.x) < 1e-6 && Math.abs(r.y + r.height / 2 - g.y) < 1e-6, 'dragged: centred on its ground point (the pointer)');
+    assert.ok(
+      Math.abs(r.x + r.width / 2 - g.x) < 1e-6 && Math.abs(r.y + r.height / 2 - g.y) < 1e-6,
+      'dragged: centred on its ground point (the pointer)',
+    );
     assert.equal(it.plate.anchor.y, 0.5);
   });
 });
@@ -345,19 +441,50 @@ describe('enemy preview pen figures (lod idle)', () => {
     const renders = [];
     const atlas = {
       alloc: (w, h) => (full ? null : { w, h, tex: new fake.P.Texture(), clip: false }),
-      free() {}, park(o) { o.visible = false; }, unpark(o) { o.visible = true; }, draw() {},
+      free() {},
+      park(o) {
+        o.visible = false;
+      },
+      unpark(o) {
+        o.visible = true;
+      },
+      draw() {},
     };
     const ctx = fakeViewCtx(fake.P, {
-      assets: store({ spine: true }), cam, frameNo: () => frame, impostors: atlas,
+      assets: store({ spine: true }),
+      cam,
+      frameNo: () => frame,
+      impostors: atlas,
       renderer: { resolution: 1, render: (obj, o) => renders.push(o?.renderTexture || null) },
     });
-    const v = new UnitView(ctx, { id: 'e:0', side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', tier: 1, x: 9, y: 15, maxHp: 1, facing: -1 }, { prep: true, lod: 'idle' });
-    await tick(); await tick();
+    const v = new UnitView(
+      ctx,
+      {
+        id: 'e:0',
+        side: 'enemy',
+        kind: 'enemy',
+        defId: 'enemy_1007_slime',
+        tier: 1,
+        x: 9,
+        y: 15,
+        maxHp: 1,
+        facing: -1,
+      },
+      { prep: true, lod: 'idle' },
+    );
+    await tick();
+    await tick();
     assert.ok(v.spineReady, 'spine ready');
     let steps = 0;
     const upd = v.actor.update.bind(v.actor);
-    v.actor.update = (dt) => { steps++; return upd(dt); };
-    const step = () => { v.update(1 / 60, cam(), frame / 60); frame++; };
+    v.actor.update = (dt) => {
+      steps++;
+      return upd(dt);
+    };
+    const step = () => {
+      v.update(1 / 60, cam(), frame / 60);
+      frame++;
+    };
     return { v, step, renders, steps: () => steps };
   }
 
@@ -381,25 +508,61 @@ describe('impostor refresh slots', () => {
     let i = 0;
     const atlas = {
       alloc: (w, h) => ({ w, h, tex: new fake.P.Texture(), clip: false }),
-      free() {}, park(o) { o.visible = false; }, unpark(o) { o.visible = true; }, draw() {},
+      free() {},
+      park(o) {
+        o.visible = false;
+      },
+      unpark(o) {
+        o.visible = true;
+      },
+      draw() {},
     };
     const ctx = fakeViewCtx(fake.P, {
-      assets: store({ spine: true }), cam, frameNo: () => frame, impostors: atlas,
+      assets: store({ spine: true }),
+      cam,
+      frameNo: () => frame,
+      impostors: atlas,
       renderer: { resolution: 1, render() {} },
       ...(slotOf ? { impostorSlot: () => slotOf(frame, i) } : {}),
     });
     const views = [];
     for (let k = 0; k < n; k++) {
-      views.push(new UnitView(ctx, { id: `e:${k}`, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', tier: 1, x: 9, y: 15, maxHp: 1, facing: -1 }, { prep: true, lod: 'idle' }));
+      views.push(
+        new UnitView(
+          ctx,
+          {
+            id: `e:${k}`,
+            side: 'enemy',
+            kind: 'enemy',
+            defId: 'enemy_1007_slime',
+            tier: 1,
+            x: 9,
+            y: 15,
+            maxHp: 1,
+            facing: -1,
+          },
+          { prep: true, lod: 'idle' },
+        ),
+      );
     }
-    await tick(); await tick();
+    await tick();
+    await tick();
     const refreshed = views.map(() => []);
     views.forEach((v, k) => {
       assert.ok(v.spineReady, 'spine ready');
       const upd = v.actor.update.bind(v.actor);
-      v.actor.update = (dt) => { refreshed[k].push(frame); return upd(dt); };
+      v.actor.update = (dt) => {
+        refreshed[k].push(frame);
+        return upd(dt);
+      };
     });
-    const step = () => { views.forEach((v, k) => { i = k; v.update(1 / 60, cam(), frame / 60); }); frame++; };
+    const step = () => {
+      views.forEach((v, k) => {
+        i = k;
+        v.update(1 / 60, cam(), frame / 60);
+      });
+      frame++;
+    };
     return { step, refreshed, frames: () => frame };
   }
   const perFrame = (refreshed, from, to) => {
@@ -414,11 +577,17 @@ describe('impostor refresh slots', () => {
       for (let f = 0; f < 31; f++) step();
       // frame 0: every new impostor is drawn once (dirty); from frame 1 on, the interval rules
       const counts = perFrame(refreshed, 1, 31);
-      assert.ok(counts.every((c) => c === Math.floor(n / 3) || c === Math.ceil(n / 3)), `${n} units: ${counts.join(' ')}`);
+      assert.ok(
+        counts.every((c) => c === Math.floor(n / 3) || c === Math.ceil(n / 3)),
+        `${n} units: ${counts.join(' ')}`,
+      );
       for (const list of refreshed) {
         const after = list.filter((f) => f >= 1);
         assert.equal(after.length, 10, `each unit refreshed 10 times in 30 frames (${after.join(',')})`);
-        assert.ok(after.every((f, j) => j === 0 || f - after[j - 1] === 3), 'exactly every 3rd frame');
+        assert.ok(
+          after.every((f, j) => j === 0 || f - after[j - 1] === 3),
+          'exactly every 3rd frame',
+        );
       }
     }
   });
@@ -430,7 +599,10 @@ describe('impostor refresh slots', () => {
     for (const list of refreshed) {
       const after = list.filter((f) => f >= 1);
       assert.ok(after.length >= 5, `refreshed ${after.length} times`);
-      assert.ok([0, ...after].every((f, j, a) => j === 0 || f - a[j - 1] <= 6), `gaps ≤ 6 frames (${after.join(',')})`);
+      assert.ok(
+        [0, ...after].every((f, j, a) => j === 0 || f - a[j - 1] <= 6),
+        `gaps ≤ 6 frames (${after.join(',')})`,
+      );
     }
   });
 
@@ -451,16 +623,27 @@ describe('impostor refresh slots', () => {
 // of rotor clearance. The previous flat 0.32 left every flyer ~1 tile too low (the two 妖怪 drones even had their art
 // under the tile).
 describe('flying units hover FLY_HOVER above the ground, whatever their model', () => {
-  const boundsOf = (key) => { const sp = ASSETS.enemies[key].spine; return (sp.front || sp).bounds; };
-  const MODEL_K = { enemy_1005_yokai: 0.7407, enemy_1005_yokai_2: 0.8148, enemy_1040_bombd: 0.7407, enemy_1042_frostd: 0.6667 };
+  const boundsOf = (key) => {
+    const sp = ASSETS.enemies[key].spine;
+    return (sp.front || sp).bounds;
+  };
+  const MODEL_K = {
+    enemy_1005_yokai: 0.7407,
+    enemy_1005_yokai_2: 0.8148,
+    enemy_1040_bombd: 0.7407,
+    enemy_1042_frostd: 0.6667,
+  };
   /** Independent algorithm: tiles the art bottom hangs below the unit's ground point. */
   const sinkOf = (key) => (-boundsOf(key).y / 320) * MODEL_K[key];
 
   test('FLY_HOVER is the client constant 0.35 in character space, i.e. 0.35 / 0.27 tiles', async () => {
     const { FLY_HOVER } = await import('../../public/js/render/units.js');
-    const STANDARD_PREFAB_SCALE = 0.27;   // enemies.json modelScale is a multiple of it (units.js enemyModelScale)
+    const STANDARD_PREFAB_SCALE = 0.27; // enemies.json modelScale is a multiple of it (units.js enemyModelScale)
     const want = 0.35 / STANDARD_PREFAB_SCALE;
-    assert.ok(Math.abs(FLY_HOVER - want) < 0.02, `FLY_HOVER ${FLY_HOVER} ≈ 0.35 / ${STANDARD_PREFAB_SCALE} = ${want.toFixed(3)} 格`);
+    assert.ok(
+      Math.abs(FLY_HOVER - want) < 0.02,
+      `FLY_HOVER ${FLY_HOVER} ≈ 0.35 / ${STANDARD_PREFAB_SCALE} = ${want.toFixed(3)} 格`,
+    );
   });
 
   test('every flyer of this mode gets the same lift, whatever its model hangs below its origin', async () => {
@@ -469,7 +652,10 @@ describe('flying units hover FLY_HOVER above the ground, whatever their model', 
       const sink = sinkOf(key);
       assert.ok(sink > 0, `${key}: the model does hang ${sink.toFixed(3)} tiles below its pivot`);
       // the lift is model-independent, so a flyer's visible clearance is FLY_HOVER − sink, and it differs per model
-      assert.ok(FLY_HOVER - sink > 0.8, `${key}: 净高度 ${(FLY_HOVER - sink).toFixed(3)} 格（修复前 0.32 − sink 为负 → 贴地）`);
+      assert.ok(
+        FLY_HOVER - sink > 0.8,
+        `${key}: 净高度 ${(FLY_HOVER - sink).toFixed(3)} 格（修复前 0.32 − sink 为负 → 贴地）`,
+      );
     }
     // with the old flat 0.32 the two 妖怪 drones had a negative clearance = art under the tile, and 寒霜 floated 0.25
     assert.ok(0.32 - sinkOf('enemy_1005_yokai') < 0, 'before: 妖怪 −0.06 tiles');
@@ -482,28 +668,58 @@ describe('flying units hover FLY_HOVER above the ground, whatever their model', 
   test('a flying UnitView lifts by FLY_HOVER — its body and HP bar ride it, its shadow stays on the ground; a ground view keeps its feet on the tile', async () => {
     const { FLY_HOVER } = await import('../../public/js/render/units.js');
     const bounds = boundsOf('enemy_1005_yokai');
-    const entry = { skel: '/s/x.skel', atlas: '/s/x.atlas', textures: ['/s/x.png'], anims: { idle: 'Idle' }, animations: { Idle: 1 }, bounds };
+    const entry = {
+      skel: '/s/x.skel',
+      atlas: '/s/x.atlas',
+      textures: ['/s/x.png'],
+      anims: { idle: 'Idle' },
+      animations: { Idle: 1 },
+      bounds,
+    };
     const assets = {
-      picture: () => null, image: async () => null, spineEntry: () => entry,
+      picture: () => null,
+      image: async () => null,
+      spineEntry: () => entry,
       spine: { acquire: async () => ({ animations: [{ name: 'Idle' }] }), release() {} },
     };
     const ctx = fakeViewCtx(fake.P, { assets, cam: cam, lookupDef: () => ({ modelScale: MODEL_K.enemy_1005_yokai }) });
-    const fly = new UnitView(ctx, { id: 1, side: 'enemy', kind: 'enemy', defId: 'enemy_1005_yokai', x: 5, y: 12, maxHp: 100, motion: 'FLY' }, {});
-    await tick(); await tick();
+    const fly = new UnitView(
+      ctx,
+      { id: 1, side: 'enemy', kind: 'enemy', defId: 'enemy_1005_yokai', x: 5, y: 12, maxHp: 100, motion: 'FLY' },
+      {},
+    );
+    await tick();
+    await tick();
     for (let i = 0; i < 180; i++) fly.update(1 / 60, cam(), i / 60);
     assert.ok(Math.abs(fly.hover - FLY_HOVER) < 1e-3, `hover ${fly.hover.toFixed(3)} ≈ FLY_HOVER ${FLY_HOVER}`);
-    const ground = new UnitView(ctx, { id: 2, side: 'enemy', kind: 'enemy', defId: 'enemy_1005_yokai', x: 5, y: 12, maxHp: 100 }, {});
-    await tick(); await tick();
+    const ground = new UnitView(
+      ctx,
+      { id: 2, side: 'enemy', kind: 'enemy', defId: 'enemy_1005_yokai', x: 5, y: 12, maxHp: 100 },
+      {},
+    );
+    await tick();
+    await tick();
     for (let i = 0; i < 60; i++) ground.update(1 / 60, cam(), i / 60);
     assert.equal(ground.hover, 0, 'a ground unit is not lifted');
     // the same tile: the flyer's body (and the bar above it) is FLY_HOVER higher on screen, the shadows coincide
     const c = cam();
     const lift = c.project(5, 12, 0).y - c.project(5, 12, fly.hover).y;
     assert.ok(lift > 0);
-    assert.ok(Math.abs((ground.screen.y - fly.screen.y) - lift) < 1e-6, `body lifted by the projected FLY_HOVER (${ground.screen.y - fly.screen.y} vs ${lift})`);
+    assert.ok(
+      Math.abs(ground.screen.y - fly.screen.y - lift) < 1e-6,
+      `body lifted by the projected FLY_HOVER (${ground.screen.y - fly.screen.y} vs ${lift})`,
+    );
     // the bar sits the head height above the body (the projected scale at the body's height, so not exactly `lift`)
-    assert.ok(fly.screen.top < fly.screen.y && Math.abs((fly.screen.y - fly.screen.top) - (ground.screen.y - ground.screen.top)) < 0.1 * (ground.screen.y - ground.screen.top), 'the HP bar keeps its head height over the body');
-    assert.ok(ground.screen.top - fly.screen.top > 0.9 * lift, `the HP bar rides the body (${ground.screen.top - fly.screen.top} vs ${lift})`);
+    assert.ok(
+      fly.screen.top < fly.screen.y &&
+        Math.abs(fly.screen.y - fly.screen.top - (ground.screen.y - ground.screen.top)) <
+          0.1 * (ground.screen.y - ground.screen.top),
+      'the HP bar keeps its head height over the body',
+    );
+    assert.ok(
+      ground.screen.top - fly.screen.top > 0.9 * lift,
+      `the HP bar rides the body (${ground.screen.top - fly.screen.top} vs ${lift})`,
+    );
     assert.ok(Math.abs(fly.shadow.position.y - ground.shadow.position.y) < 1e-9, 'the shadow stays on the ground');
   });
 });
@@ -514,40 +730,72 @@ describe('flying units hover FLY_HOVER above the ground, whatever their model', 
 // while flying), so an enemy flyer hovers from the road (z 0) whatever tile it crosses; its shadow lies on the tile top
 // under it. Ground enemies keep to the road as before, and an operator on high ground keeps standing on the block.
 describe('an enemy flyer crossing a raised tile keeps its height (GitHub #277)', () => {
-  const RAISED = { row: 12, col: 6, h: 0.42 };   // one high-ground block ('h', TILE_H.wall) on the flyer's row
+  const RAISED = { row: 12, col: 6, h: 0.42 }; // one high-ground block ('h', TILE_H.wall) on the flyer's row
   const heightAt = (r, c) => (r === RAISED.row && c === RAISED.col ? RAISED.h : 0);
   const sample = (x, flags) => ({ x, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags, anim: 1, vx: 0.5 });
 
   test('the body stays FLY_HOVER above the road over the block; the shadow lies on the block top', async () => {
     const { FLY_HOVER } = await import('../../public/js/render/units.js');
     const ctx = fakeViewCtx(fake.P, { assets: store(), cam, heightAt });
-    const fly = new UnitView(ctx, { id: 1, side: 'enemy', kind: 'enemy', defId: 'enemy_1005_yokai', x: 4, y: 12, maxHp: 100, motion: 'FLY' }, {});
-    await tick(); await tick();
+    const fly = new UnitView(
+      ctx,
+      { id: 1, side: 'enemy', kind: 'enemy', defId: 'enemy_1005_yokai', x: 4, y: 12, maxHp: 100, motion: 'FLY' },
+      {},
+    );
+    await tick();
+    await tick();
     let t = 0;
-    const step = (x) => { fly.sync(sample(x, 512), t); fly.update(1 / 60, cam(), t); t += 1 / 60; };
-    for (let i = 0; i < 180; i++) step(4);                       // settle the lift on the road
+    const step = (x) => {
+      fly.sync(sample(x, 512), t);
+      fly.update(1 / 60, cam(), t);
+      t += 1 / 60;
+    };
+    for (let i = 0; i < 180; i++) step(4); // settle the lift on the road
     const heights = [];
-    for (let i = 0; i <= 80; i++) { step(4 + i * 0.05); heights.push(fly.z + fly.hover); }   // x 4 → 8 across col 6
+    for (let i = 0; i <= 80; i++) {
+      step(4 + i * 0.05);
+      heights.push(fly.z + fly.hover);
+    } // x 4 → 8 across col 6
     const rise = Math.max(...heights) - Math.min(...heights);
-    assert.ok(rise < 1e-6, `the body height never changes over the block (rose ${rise.toFixed(3)} tiles; before: +${RAISED.h})`);
+    assert.ok(
+      rise < 1e-6,
+      `the body height never changes over the block (rose ${rise.toFixed(3)} tiles; before: +${RAISED.h})`,
+    );
     assert.ok(Math.abs(heights[0] - FLY_HOVER) < 1e-3, `FLY_HOVER above the road (${heights[0].toFixed(3)})`);
-    for (let i = 0; i < 60; i++) step(6);                        // hold over the block
+    for (let i = 0; i < 60; i++) step(6); // hold over the block
     assert.equal(fly.z, 0, 'the flyer hovers from the road plane');
     const c = cam();
-    assert.ok(Math.abs(fly.screen.y - c.project(6, 12, FLY_HOVER).y) < 1e-6, 'drawn FLY_HOVER above the road, not above the block');
-    assert.ok(Math.abs(fly.shadow.position.y - c.project(6, 12, RAISED.h).y) < 0.05, 'its shadow lies on the block top under it');
-    for (let i = 0; i < 60; i++) step(8);                        // back over the road
+    assert.ok(
+      Math.abs(fly.screen.y - c.project(6, 12, FLY_HOVER).y) < 1e-6,
+      'drawn FLY_HOVER above the road, not above the block',
+    );
+    assert.ok(
+      Math.abs(fly.shadow.position.y - c.project(6, 12, RAISED.h).y) < 0.05,
+      'its shadow lies on the block top under it',
+    );
+    for (let i = 0; i < 60; i++) step(8); // back over the road
     assert.ok(Math.abs(fly.shadow.position.y - c.project(8, 12, 0).y) < 0.05, 'and on the road again past it');
   });
 
   test('ground enemies stay on the road and an operator on the block stands on its top', async () => {
     const ctx = fakeViewCtx(fake.P, { assets: store(), cam, heightAt });
-    const walker = new UnitView(ctx, { id: 2, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', x: 6, y: 12, maxHp: 100 }, {});
-    const op = new UnitView(ctx, { id: 3, side: 'ally', kind: 'chess', defId: 'char_x', tier: 1, x: 6, y: 12, maxHp: 100 }, {});
-    await tick(); await tick();
+    const walker = new UnitView(
+      ctx,
+      { id: 2, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', x: 6, y: 12, maxHp: 100 },
+      {},
+    );
+    const op = new UnitView(
+      ctx,
+      { id: 3, side: 'ally', kind: 'chess', defId: 'char_x', tier: 1, x: 6, y: 12, maxHp: 100 },
+      {},
+    );
+    await tick();
+    await tick();
     for (let i = 0; i < 60; i++) {
-      walker.sync(sample(6, 0), i / 60); walker.update(1 / 60, cam(), i / 60);
-      op.sync({ ...sample(6, 0), anim: 0, vx: 0 }, i / 60); op.update(1 / 60, cam(), i / 60);
+      walker.sync(sample(6, 0), i / 60);
+      walker.update(1 / 60, cam(), i / 60);
+      op.sync({ ...sample(6, 0), anim: 0, vx: 0 }, i / 60);
+      op.update(1 / 60, cam(), i / 60);
     }
     assert.equal(walker.z, 0, 'a ground enemy is never popped onto a block');
     assert.ok(Math.abs(op.z - RAISED.h) < 1e-6, `the operator stands on the high ground (${op.z})`);
@@ -558,24 +806,53 @@ describe('an enemy flyer crossing a raised tile keeps its height (GitHub #277)',
 // walks on its model's own Run cycle (anims.run) while a standard one keeps Move; the cast slot composes with it.
 describe('a fast enemy walks on its Run cycle (PR #275)', () => {
   const entry = {
-    skel: '/s/x.skel', atlas: '/s/x.atlas', textures: ['/s/x.png'],
+    skel: '/s/x.skel',
+    atlas: '/s/x.atlas',
+    textures: ['/s/x.png'],
     anims: {
-      idle: 'Idle', deploy: 'Idle', die: 'Die', attack: null,
+      idle: 'Idle',
+      deploy: 'Idle',
+      die: 'Die',
+      attack: null,
       move: { begin: 'Move_Begin', loop: 'Move_Loop', end: 'Move_End' },
       run: { begin: 'Run_Begin', loop: 'Run_Loop', end: 'Run_End' },
       skill: { begin: null, loop: 'Skill_01', end: null, index: 0, idle: null },
-      skills: { 0: { begin: null, loop: 'Skill_01', end: null, index: 0, idle: null }, 1: { begin: null, loop: 'Skill_02', end: null, index: 1, idle: null } },
+      skills: {
+        0: { begin: null, loop: 'Skill_01', end: null, index: 0, idle: null },
+        1: { begin: null, loop: 'Skill_02', end: null, index: 1, idle: null },
+      },
     },
-    animations: { Idle: 1, Die: 0.67, Move_Begin: 0.17, Move_Loop: 0.8, Move_End: 0.17, Run_Begin: 0.17, Run_Loop: 0.53, Run_End: 0.17, Skill_01: 1, Skill_02: 1 },
+    animations: {
+      Idle: 1,
+      Die: 0.67,
+      Move_Begin: 0.17,
+      Move_Loop: 0.8,
+      Move_End: 0.17,
+      Run_Begin: 0.17,
+      Run_Loop: 0.53,
+      Run_End: 0.17,
+      Skill_01: 1,
+      Skill_02: 1,
+    },
   };
   const assets = {
-    picture: () => null, image: async () => null, spineEntry: () => entry,
-    spine: { acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }), release() {} },
+    picture: () => null,
+    image: async () => null,
+    spineEntry: () => entry,
+    spine: {
+      acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }),
+      release() {},
+    },
   };
   const enemyView = async (id, speed, side = 'enemy') => {
     const ctx = fakeViewCtx(fake.P, { assets, cam, lookupDef: () => ({ stats: { moveSpeed: speed } }) });
-    const v = new UnitView(ctx, { id, side, kind: side === 'enemy' ? 'enemy' : 'op', defId: 'enemy_1000_gopro_2', x: 5, y: 12, maxHp: 100 }, {});
-    await tick(); await tick();
+    const v = new UnitView(
+      ctx,
+      { id, side, kind: side === 'enemy' ? 'enemy' : 'op', defId: 'enemy_1000_gopro_2', x: 5, y: 12, maxHp: 100 },
+      {},
+    );
+    await tick();
+    await tick();
     assert.ok(v.actor, 'spine actor built');
     return v;
   };
@@ -604,12 +881,19 @@ describe('a fast enemy walks on its Run cycle (PR #275)', () => {
 describe('a push / pull slide (推拉: the official impulse under friction)', () => {
   const view = async (id = 1) => {
     const ctx = fakeViewCtx(fake.P, { assets: store({ spine: true }), cam });
-    const v = new UnitView(ctx, { id, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', x: 5, y: 12, maxHp: 100 }, {});
-    await tick(); await tick();
+    const v = new UnitView(
+      ctx,
+      { id, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', x: 5, y: 12, maxHp: 100 },
+      {},
+    );
+    await tick();
+    await tick();
     return v;
   };
   // 推进 n 帧（update 会把单帧 dt 截到 0.1 s，所以必须多帧走完）
-  const step = (v, dur, n = 60) => { for (let i = 0; i < n; i++) v.update(dur / n, cam(), 0); };
+  const step = (v, dur, n = 60) => {
+    for (let i = 0; i < n; i++) v.update(dur / n, cam(), 0);
+  };
 
   test('slideTo runs a real deceleration: the velocity falls every frame and stops on the destination', async () => {
     const v = await view();
@@ -617,7 +901,7 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
     const sl = v.slide;
     assert.ok(sl, 'a slide is in flight');
     assert.ok(sl.v > 0 && sl.a > 0, 'it starts with a speed and a deceleration');
-    assert.ok(Math.abs(sl.v * sl.v / (2 * sl.a) - 2.7) < 1e-6, 'v²/2a = the distance (constant deceleration)');
+    assert.ok(Math.abs((sl.v * sl.v) / (2 * sl.a) - 2.7) < 1e-6, 'v²/2a = the distance (constant deceleration)');
     let prev = sl.v;
     let monotone = true;
     for (let i = 0; i < 40; i++) {
@@ -649,8 +933,9 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
     v.slideTo(7.7, 12);
     const first = v.slide;
     for (let i = 0; i < 10; i++) v.update(first.dur / 40, cam(), 0);
-    const mid = v.x, done = v.slide.done;
-    v.slideTo(7.7, 12);                       // the fx handler, later in the same frame
+    const mid = v.x,
+      done = v.slide.done;
+    v.slideTo(7.7, 12); // the fx handler, later in the same frame
     assert.equal(v.slide, first, 'the same slide object, not a restart');
     assert.equal(v.x, mid, 'the position is untouched');
     assert.equal(v.slide.done, done);
@@ -662,11 +947,11 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
     const v = await view(10);
     v.sync({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: 0, anim: 0, vx: -1.2 });
     assert.equal(v.visFacing, -1, 'walking left before the pull');
-    v.slideTo(7.7, 12);                       // unmarked raw move to the right
+    v.slideTo(7.7, 12); // unmarked raw move to the right
     assert.equal(v.visFacing, 1, 'faces the movement at once');
     for (let i = 0; i < 20; i++) v.update(v.slide.dur / 40, cam(), 0);
     assert.equal(v.visFacing, 1, 'still facing the movement in flight');
-    v.slideTo(5.2, 12);                       // another unmarked raw move to the left
+    v.slideTo(5.2, 12); // another unmarked raw move to the left
     assert.equal(v.visFacing, -1, 'and the other way for a raw move');
   });
 
@@ -739,7 +1024,8 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
   });
 
   test('a slippery floor (a smaller friction factor) slides longer and lands just the same', async () => {
-    const dry = await view(2), ice = await view(3);
+    const dry = await view(2),
+      ice = await view(3);
     dry.slideTo(7.7, 12);
     ice.slideTo(7.7, 12, { friction: 0.5 });
     assert.ok(ice.slide.dur > dry.slide.dur * 1.5, `ice ${ice.slide.dur} > dry ${dry.slide.dur}`);
@@ -747,27 +1033,39 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
     assert.equal(ice.x, 7.7, 'the destination is authoritative whatever the floor');
   });
 
-  test('the slide takes the sim\'s 失衡 time: the fx `dur` (game s) at the playback rate — 0.8 s at 2× is 0.4 real s', async () => {
+  test("the slide takes the sim's 失衡 time: the fx `dur` (game s) at the playback rate — 0.8 s at 2× is 0.4 real s", async () => {
     const at2 = async (id) => {
       const ctx = fakeViewCtx(fake.P, { assets: store({ spine: true }), cam, animRate: () => 2 });
-      const v = new UnitView(ctx, { id, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', x: 5, y: 12, maxHp: 100 }, {});
-      await tick(); await tick();
+      const v = new UnitView(
+        ctx,
+        { id, side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime', x: 5, y: 12, maxHp: 100 },
+        {},
+      );
+      await tick();
+      await tick();
       return v;
     };
-    const push = await at2(11), pull = await at2(12), old = await at2(13);
-    push.slideTo(6.7, 12, { dur: 0.8 });                    // a 受力等级 0 push (1.7 tiles, PRTS 位移时间 0.8 s)
+    const push = await at2(11),
+      pull = await at2(12),
+      old = await at2(13);
+    push.slideTo(6.7, 12, { dur: 0.8 }); // a 受力等级 0 push (1.7 tiles, PRTS 位移时间 0.8 s)
     assert.ok(Math.abs(push.slide.dur - 0.4) < 1e-9, `${push.slide.dur}`);
-    pull.slideTo(3, 12, { dur: 1 });                        // a pull's force window
+    pull.slideTo(3, 12, { dur: 1 }); // a pull's force window
     assert.ok(Math.abs(pull.slide.dur - 0.5) < 1e-9, `${pull.slide.dur}`);
-    old.slideTo(6.7, 12);                                   // an fx without `dur` (an older recording): the fallback
-    assert.ok(Math.abs(old.slide.dur - Math.min(0.45, Math.max(0.12, 0.14 * Math.sqrt(1.7)))) < 1e-9, `${old.slide.dur}`);
+    old.slideTo(6.7, 12); // an fx without `dur` (an older recording): the fallback
+    assert.ok(
+      Math.abs(old.slide.dur - Math.min(0.45, Math.max(0.12, 0.14 * Math.sqrt(1.7)))) < 1e-9,
+      `${old.slide.dur}`,
+    );
     step(push, push.slide.dur);
     assert.equal(push.x, 6.7, 'lands on the destination');
   });
 
   test('the duration follows √distance, not distance', async () => {
-    const near = await view(4), far = await view(5);
-    near.slideTo(6.2, 12); far.slideTo(10.5, 12);          // 1.2 vs 5.5 tiles
+    const near = await view(4),
+      far = await view(5);
+    near.slideTo(6.2, 12);
+    far.slideTo(10.5, 12); // 1.2 vs 5.5 tiles
     assert.ok(far.slide.dur > near.slide.dur, `${far.slide.dur} > ${near.slide.dur}`);
     assert.ok(far.slide.dur / near.slide.dur < 2.6, 'sub-linear (∝ √d)');
   });
@@ -775,9 +1073,11 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
   test('a trivial move snaps, an unknown target is ignored; a unit that dies on the way lies where it was pushed', async () => {
     const v = await view(6);
     v.slideTo(5.01, 12);
-    assert.equal(v.slide, null); assert.equal(v.x, 5.01, 'a sub-0.05 tile move is not a displacement');
+    assert.equal(v.slide, null);
+    assert.equal(v.x, 5.01, 'a sub-0.05 tile move is not a displacement');
     v.slideTo(NaN, 12);
-    assert.equal(v.slide, null); assert.equal(v.x, 5.01);
+    assert.equal(v.slide, null);
+    assert.equal(v.x, 5.01);
     v.slideTo(7.7, 12);
     step(v, v.slide.dur / 3, 20);
     assert.ok(v.x > 5 && v.x < 7.7, `moving (${v.x})`);
@@ -798,18 +1098,26 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
   test('held until the snapshot with the destination is shown (`at`), then eased into the sampled position — the walk it resumes included — with no jump on landing', async () => {
     const v = await view(12);
     v.sync({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: 0, anim: 1, vx: -0.8 }, 2.9);
-    v.slideTo(7.7, 12, { at: 3 });              // app.js: the interval ending on the destination's snapshot is shown
-    for (const [x, t] of [[5.9, 2.93], [6.8, 2.96]]) {   // the interpolator lerps there in the meantime
+    v.slideTo(7.7, 12, { at: 3 }); // app.js: the interval ending on the destination's snapshot is shown
+    for (const [x, t] of [
+      [5.9, 2.93],
+      [6.8, 2.96],
+    ]) {
+      // the interpolator lerps there in the meantime
       v.sync({ x, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: 0, anim: 1, vx: 27 }, t);
       v.update(1 / 60, cam(), 0);
       assert.equal(v.x, 5, `held where it stood at ${t}`);
     }
     // from the destination's snapshot on the sample anchors the slide, and the enemy walks back down its route
-    let live = 7.7, prev = v.x, maxStep = 0, frames = 0;
+    let live = 7.7,
+      prev = v.x,
+      maxStep = 0,
+      frames = 0;
     for (let t = 3; v.slide && frames < 120; t += 1 / 30, frames++) {
       v.sync({ x: live, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: 0, anim: 1, vx: -0.8 }, t);
       v.update(1 / 60, cam(), 0);
-      maxStep = Math.max(maxStep, Math.abs(v.x - prev)); prev = v.x;
+      maxStep = Math.max(maxStep, Math.abs(v.x - prev));
+      prev = v.x;
       live -= 0.8 / 30;
     }
     assert.ok(frames >= 8, `a slide of ${frames} frames, not a jump`);
@@ -820,7 +1128,7 @@ describe('a push / pull slide (推拉: the official impulse under friction)', ()
     assert.ok(Math.abs(v.x - landed) < 0.05, `landed on the walking enemy (${landed.toFixed(3)} → ${v.x.toFixed(3)})`);
   });
 
-  test('a slide whose destination snapshot never shows (the unit left the snapshots) goes to the fx\'s destination', async () => {
+  test("a slide whose destination snapshot never shows (the unit left the snapshots) goes to the fx's destination", async () => {
     const v = await view(13);
     v.slideTo(7.7, 12, { at: 3 });
     for (let i = 0; i < 24; i++) v.update(1 / 60, cam(), 0);
@@ -849,17 +1157,33 @@ describe('a push through SnapshotBuffer and UnitView in the app.js frame order (
     const { snapFrame } = await import('../../server/match/fields.js');
     const { syncView } = await import('../../public/js/render/units.js');
     const rec = enemyRec({ key: 'enemy_walker', hp: 1e6, speed: 0.8, ...(kind === 'flyer' ? { motion: 'FLY' } : {}) });
-    const h = makeBattle({ defs: { enemies: { enemy_walker: rec } }, enemies: kind === 'summon' ? [] : [{ key: 'enemy_walker', time: 0, route: 0 }],
-      content: 'none', autoFinish: false, timeLimit: 60 });
+    const h = makeBattle({
+      defs: { enemies: { enemy_walker: rec } },
+      enemies: kind === 'summon' ? [] : [{ key: 'enemy_walker', time: 0, route: 0 }],
+      content: 'none',
+      autoFinish: false,
+      timeLimit: 60,
+    });
     const frames = [];
-    let e = null, info = null, moved = 0, dest = null, since = -1, body = null;
+    let e = null,
+      info = null,
+      moved = 0,
+      dest = null,
+      since = -1,
+      body = null;
     for (let i = 0; i < 30 * 7; i++) {
-      h.b.step();   // the battle's own step: h.step() would drain the events into h.events
-      if (kind === 'summon' && !e && h.b.time >= 1) e = h.b.spawnEnemy('enemy_walker', { pos: [10, 8] });   // (h.spawn drains too)
+      h.b.step(); // the battle's own step: h.step() would drain the events into h.events
+      if (kind === 'summon' && !e && h.b.time >= 1) e = h.b.spawnEnemy('enemy_walker', { pos: [10, 8] }); // (h.spawn drains too)
       e = e || h.enemy('enemy_walker');
-      if (!moved && e && h.b.time >= 3) { moved = h.b.displace(e, { x: 1, y: 0 }, 1.7); dest = e.x; since = 0; }
-      else if (since >= 0) since++;
-      if (kill && since === killDelay) { h.b.kill(e, null); body = e.x; }
+      if (!moved && e && h.b.time >= 3) {
+        moved = h.b.displace(e, { x: 1, y: 0 }, 1.7);
+        dest = e.x;
+        since = 0;
+      } else if (since >= 0) since++;
+      if (kill && since === killDelay) {
+        h.b.kill(e, null);
+        body = e.x;
+      }
       if (i % 3 === 2) {
         const ev = h.b.drainEvents();
         info = info || ev.find((x) => x[0] === 'spawn' && e && x[1].id === e.id)?.[1];
@@ -870,14 +1194,25 @@ describe('a push through SnapshotBuffer and UnitView in the app.js frame order (
     assert.ok(moved > 1, `the sim pushed it ${moved} tiles`);
     assert.equal(e.alive, !kill);
     const v = new UnitView(fakeViewCtx(fake.P, { cam }), info, {});
-    const buf = new SnapshotBuffer(), sample = new Map(), xs = [];
-    const start = (ev, at) => { if (ev[0] === 'fx' && ev[1] === 'displace' && ev[4]?.id === e.id) v.slideTo(Number(ev[2]), Number(ev[3]), at == null ? {} : { at }); };
+    const buf = new SnapshotBuffer(),
+      sample = new Map(),
+      xs = [];
+    const start = (ev, at) => {
+      if (ev[0] === 'fx' && ev[1] === 'displace' && ev[4]?.id === e.id)
+        v.slideTo(Number(ev[2]), Number(ev[3]), at == null ? {} : { at });
+    };
     for (let f = 0, fi = 0; f < 60 * 4; f++) {
       const now = f / 60;
-      for (; fi < frames.length && frames[fi].at <= now; fi++) { buf.push(frames[fi].snap, frames[fi].at); buf.pushEvents(frames[fi].ev, frames[fi].at, frames[fi].gt); }
+      for (; fi < frames.length && frames[fi].at <= now; fi++) {
+        buf.push(frames[fi].snap, frames[fi].at);
+        buf.pushEvents(frames[fi].ev, frames[fi].at, frames[fi].gt);
+      }
       const renderT = buf.update(now);
       if (!Number.isFinite(renderT)) continue;
-      for (const ev of buf.takeEvents(renderT, [])) { start(ev); if (ev[0] === 'die' && ev[1] === e.id && v.alive) v.die(); }
+      for (const ev of buf.takeEvents(renderT, [])) {
+        start(ev);
+        if (ev[0] === 'die' && ev[1] === e.id && v.alive) v.die();
+      }
       const at = buf.nextSnapT(renderT);
       if (at > renderT) buf.forEachUpcoming(renderT, at, (ev) => start(ev, at));
       buf.sample(renderT, sample);
@@ -889,11 +1224,14 @@ describe('a push through SnapshotBuffer and UnitView in the app.js frame order (
   }
   /** The largest frame-to-frame step, the frames moving, the slide's first frame and any step back after it. */
   const steps = (xs) => {
-    let big = 0, moving = 0, back = false;
-    const from = xs.findIndex((x, i) => i > 0 && x > xs[i - 1] + 0.01);   // the slide's first frame (it walked left before)
+    let big = 0,
+      moving = 0,
+      back = false;
+    const from = xs.findIndex((x, i) => i > 0 && x > xs[i - 1] + 0.01); // the slide's first frame (it walked left before)
     for (let i = 1; i < xs.length; i++) {
       const d = xs[i] - xs[i - 1];
-      big = Math.max(big, Math.abs(d)); if (Math.abs(d) > 0.02) moving++;
+      big = Math.max(big, Math.abs(d));
+      if (Math.abs(d) > 0.02) moving++;
       if (from > 0 && i > from && d < -1e-9) back = true;
     }
     return { big, moving, from, back };
@@ -919,7 +1257,10 @@ describe('a push through SnapshotBuffer and UnitView in the app.js frame order (
       const { xs, dest, body } = await pushed({ kill: true, ...o });
       const { big, moving, from, back } = steps(xs);
       if (!o.killDelay) assert.equal(body, dest, 'killed where the push put it');
-      assert.ok(Math.abs(xs[xs.length - 1] - body) < 0.011, `lies at ${xs[xs.length - 1].toFixed(3)}, the sim's body at ${body.toFixed(3)}`);
+      assert.ok(
+        Math.abs(xs[xs.length - 1] - body) < 0.011,
+        `lies at ${xs[xs.length - 1].toFixed(3)}, the sim's body at ${body.toFixed(3)}`,
+      );
       assert.ok(from > 0 && moving >= 8, `${moving} frames show it sliding`);
       assert.ok(big < 0.35, `largest step ${big.toFixed(3)} tiles`);
       // (killed later, it walked back down its route a little first: the body eases onto that)
@@ -932,18 +1273,29 @@ describe('a push through SnapshotBuffer and UnitView in the app.js frame order (
 // CharacterAnimator.OnFinish) and a long Die clip plays whole (DIE_CLIP_MAX, data/assets.json's longest 7.97 s)
 describe('death timing (PR #380): a dying flyer drops inside the fade, a long Die clip plays whole', () => {
   test('a dying flyer keeps FLY_HOVER through its Die clip and sinks only in the fade tail; a walker stays down', async () => {
-    const { FLY_HOVER, UF } = { ...(await import('../../public/js/render/units.js')), ...(await import('../../shared/constants.js')) };
+    const { FLY_HOVER, UF } = {
+      ...(await import('../../public/js/render/units.js')),
+      ...(await import('../../shared/constants.js')),
+    };
     const ctx = fakeViewCtx(fake.P, { cam });
-    const fly = new UnitView(ctx, { id: 21, side: 'enemy', kind: 'enemy', defId: 'enemy_fly', motion: 'FLY', x: 5, y: 12, maxHp: 100 }, {});
+    const fly = new UnitView(
+      ctx,
+      { id: 21, side: 'enemy', kind: 'enemy', defId: 'enemy_fly', motion: 'FLY', x: 5, y: 12, maxHp: 100 },
+      {},
+    );
     fly.sync({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: UF.FLYING, anim: 1 }, 1);
     for (let i = 0; i < 120; i++) fly.update(1 / 60, cam(), 0);
     assert.ok(Math.abs(fly.hover - FLY_HOVER) < 1e-3, 'aloft while alive');
-    fly.die();                                   // no clip known: 0.35 s of clip, then the 0.55 s fade
+    fly.die(); // no clip known: 0.35 s of clip, then the 0.55 s fade
     for (let i = 0; i < 18; i++) fly.update(1 / 60, cam(), 0);
     assert.ok(Math.abs(fly.hover - FLY_HOVER) < 1e-3, `still aloft in the Die clip (${fly.hover.toFixed(3)})`);
     for (let i = 0; i < 30; i++) fly.update(1 / 60, cam(), 0);
     assert.ok(fly.hover < FLY_HOVER * 0.25, `sinking in the fade (${fly.hover.toFixed(3)})`);
-    const walker = new UnitView(ctx, { id: 22, side: 'enemy', kind: 'enemy', defId: 'enemy_walk', x: 5, y: 12, maxHp: 100 }, {});
+    const walker = new UnitView(
+      ctx,
+      { id: 22, side: 'enemy', kind: 'enemy', defId: 'enemy_walk', x: 5, y: 12, maxHp: 100 },
+      {},
+    );
     walker.die();
     walker.update(1 / 60, cam(), 0);
     assert.equal(walker.hover, 0);
@@ -951,15 +1303,28 @@ describe('death timing (PR #380): a dying flyer drops inside the fade, a long Di
 
   test('every enemy Die clip of data/assets.json is within DIE_CLIP_MAX, and a 7.97 s one is scheduled whole', async () => {
     const { DIE_CLIP_MAX, dieClipDur } = await import('../../public/js/render/units.js');
-    const durs = Object.values(ASSETS.enemies).map((e) => dieClipDur(e && e.spine)).filter((d) => d > 0);
+    const durs = Object.values(ASSETS.enemies)
+      .map((e) => dieClipDur(e && e.spine))
+      .filter((d) => d > 0);
     assert.ok(durs.length > 200, `${durs.length} enemy Die clips`);
     const longest = Math.max(...durs);
     assert.ok(longest <= DIE_CLIP_MAX, `longest Die clip ${longest} s ≤ ${DIE_CLIP_MAX}`);
     assert.ok(durs.filter((d) => d > 1.6).length > 0, 'the old 1.6 s cap cut some clips short');
-    const entry = { skel: '/s/q.skel', atlas: '/s/q.atlas', textures: ['/s/q.png'], anims: { idle: 'Idle', die: 'Die' }, animations: { Idle: 1, Die: longest } };
+    const entry = {
+      skel: '/s/q.skel',
+      atlas: '/s/q.atlas',
+      textures: ['/s/q.png'],
+      anims: { idle: 'Idle', die: 'Die' },
+      animations: { Idle: 1, Die: longest },
+    };
     const assets = { ...store({ spine: true }), spineEntry: () => entry };
-    const v = new UnitView(fakeViewCtx(fake.P, { assets, cam }), { id: 23, side: 'enemy', kind: 'enemy', defId: 'enemy_1521_dslily', x: 5, y: 12, maxHp: 100 }, {});
-    await tick(); await tick();
+    const v = new UnitView(
+      fakeViewCtx(fake.P, { assets, cam }),
+      { id: 23, side: 'enemy', kind: 'enemy', defId: 'enemy_1521_dslily', x: 5, y: 12, maxHp: 100 },
+      {},
+    );
+    await tick();
+    await tick();
     assert.ok(v.actor, 'the model is up');
     v.die();
     assert.ok(Math.abs(v.dying - (longest + 0.55)) < 1e-6, `the whole clip, then the fade (${v.dying.toFixed(3)} s)`);
@@ -992,7 +1357,10 @@ describe('GitHub #648: the Hidden Core 假想敌：管 (enemy_9021_acduml_2)', (
     const c = cam();
     const dx = c.project(10.4, 3, 0).x - c.project(9, 3, 0).x;
     assert.ok(dx > 0);
-    assert.ok(Math.abs((h.hpFill.position.x - b.hpFill.position.x) - dx) < 1, `HP bar moved by ${h.hpFill.position.x - b.hpFill.position.x} px (1.4 tiles ≈ ${dx})`);
+    assert.ok(
+      Math.abs(h.hpFill.position.x - b.hpFill.position.x - dx) < 1,
+      `HP bar moved by ${h.hpFill.position.x - b.hpFill.position.x} px (1.4 tiles ≈ ${dx})`,
+    );
   });
 });
 
@@ -1024,12 +1392,23 @@ describe('Spine Aim / AttackAim capability (generic, not character-hardcoded)', 
     );
     const v = new UnitView(
       fakeViewCtx(fake.P, { assets, cam }),
-      { id: 31, side: 'ally', kind: 'chess', defId: 'char_x_demo_marksman', spine: 'char_x_demo_marksman', x: 5, y: 12, maxHp: 1000, atkInterval: 1.2 },
+      {
+        id: 31,
+        side: 'ally',
+        kind: 'chess',
+        defId: 'char_x_demo_marksman',
+        spine: 'char_x_demo_marksman',
+        x: 5,
+        y: 12,
+        maxHp: 1000,
+        atkInterval: 1.2,
+      },
       {},
     );
     const target = { alive: true, x: 7, y: 12 };
     try {
-      await tick(); await tick();
+      await tick();
+      await tick();
       assert.ok(v.actor, 'Spine actor loaded');
       assert.equal(v._clipNames().get('Aim'), false);
       assert.equal(v._clipNames().get('AttackAim'), false);
@@ -1070,7 +1449,9 @@ describe('Spine Aim / AttackAim capability (generic, not character-hardcoded)', 
       assert.equal(v.aimTarget, target2);
       v.respawn({ ...v.info });
       assert.equal(v.aimTarget, null);
-    } finally { v.destroy(); }
+    } finally {
+      v.destroy();
+    }
   });
 
   test('a skeleton without Aim stays in idle between shots and omits Aim clips from _clipNames', async () => {
@@ -1081,18 +1462,31 @@ describe('Spine Aim / AttackAim capability (generic, not character-hardcoded)', 
     );
     const v = new UnitView(
       fakeViewCtx(fake.P, { assets, cam }),
-      { id: 32, side: 'ally', kind: 'chess', defId: 'char_x_demo_plain', spine: 'char_x_demo_plain', x: 5, y: 12, maxHp: 1000, atkInterval: 1.2 },
+      {
+        id: 32,
+        side: 'ally',
+        kind: 'chess',
+        defId: 'char_x_demo_plain',
+        spine: 'char_x_demo_plain',
+        x: 5,
+        y: 12,
+        maxHp: 1000,
+        atkInterval: 1.2,
+      },
       {},
     );
     try {
-      await tick(); await tick();
+      await tick();
+      await tick();
       assert.ok(v.actor);
       assert.equal(v._clipNames().has('Aim'), false);
       assert.equal(v._clipNames().has('AttackAim'), false);
       v.onAttack({ alive: true, x: 7, y: 12 }, 1.0, 'orb');
       v.sync({ x: 5, y: 12, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0 }, 1.1);
       assert.equal(v.actor.base, 'idle');
-    } finally { v.destroy(); }
+    } finally {
+      v.destroy();
+    }
   });
 
   test('skill attack clips keep priority over AttackAim while a skill is active', async () => {
@@ -1107,15 +1501,28 @@ describe('Spine Aim / AttackAim capability (generic, not character-hardcoded)', 
     );
     const v = new UnitView(
       fakeViewCtx(fake.P, { assets, cam }),
-      { id: 33, side: 'ally', kind: 'chess', defId: 'char_x_demo_skill', spine: 'char_x_demo_skill', x: 5, y: 12, maxHp: 1000, atkInterval: 1.2 },
+      {
+        id: 33,
+        side: 'ally',
+        kind: 'chess',
+        defId: 'char_x_demo_skill',
+        spine: 'char_x_demo_skill',
+        x: 5,
+        y: 12,
+        maxHp: 1000,
+        atkInterval: 1.2,
+      },
       {},
     );
     try {
-      await tick(); await tick();
+      await tick();
+      await tick();
       v.actor.setBase('aim');
       assert.equal(v.actor._attackClip()?.loop, 'AttackAim');
       v.actor.setSkill(true);
       assert.equal(v.actor._attackClip()?.loop, 'Skill_Loop');
-    } finally { v.destroy(); }
+    } finally {
+      v.destroy();
+    }
   });
 });

@@ -48,9 +48,20 @@ const ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 /** Official colour names (skinColorDataDict). Garrison 2 and 3 have no second chip in our UI. */
 export const COLOR_KEYS = Object.freeze([
-  'skinLightColor', 'skinDarkColor', 'bondColor', 'bondIconColor', 'chessNameColor',
-  'saleColor1', 'saleColor2', 'destroyColor1', 'destroyColor2', 'countdownHintColor',
-  'obIconColor', 'garrisonIconColor1', 'garrisonIconColor2', 'garrisonIconColor3',
+  'skinLightColor',
+  'skinDarkColor',
+  'bondColor',
+  'bondIconColor',
+  'chessNameColor',
+  'saleColor1',
+  'saleColor2',
+  'destroyColor1',
+  'destroyColor2',
+  'countdownHintColor',
+  'obIconColor',
+  'garrisonIconColor1',
+  'garrisonIconColor2',
+  'garrisonIconColor3',
 ]);
 
 /** ac_n_initial, the official default skin. The starter pack lists these; the built-in look does not paint them. */
@@ -108,40 +119,72 @@ const COLOR_ATTR = Object.freeze({
 
 /** Slots our screens actually draw. Order is the official skin_config order, then our two panels. */
 export const WIRED_IMAGE_SLOTS = Object.freeze([
-  'hud_player_info', 'game_start', 'help_battle', 'round_start', 'round_result',
-  'effect_choose_self_select', 'img_check_enemy', 'img_check_player',
-  'countdown', 'countdown_effectchoose', 'countdown_outer', 'prep_ready', 'shop_main',
-  'boss_damage', 'img_shop_sell_chess_normal', 'img_shop_sell_chess_hover',
-  'chess_frame_normal', 'chess_frame_level_five', 'chess_frame_level_six',
-  'chess_level_icon_1', 'chess_level_icon_2', 'chess_level_icon_3',
-  'chess_level_icon_4', 'chess_level_icon_5', 'chess_level_icon_6',
-  'shop_level_1', 'shop_level_2', 'shop_level_3', 'shop_level_4', 'shop_level_5', 'shop_level_6',
+  'hud_player_info',
+  'game_start',
+  'help_battle',
+  'round_start',
+  'round_result',
+  'effect_choose_self_select',
+  'img_check_enemy',
+  'img_check_player',
+  'countdown',
+  'countdown_effectchoose',
+  'countdown_outer',
+  'prep_ready',
+  'shop_main',
+  'boss_damage',
+  'img_shop_sell_chess_normal',
+  'img_shop_sell_chess_hover',
+  'chess_frame_normal',
+  'chess_frame_level_five',
+  'chess_frame_level_six',
+  'chess_level_icon_1',
+  'chess_level_icon_2',
+  'chess_level_icon_3',
+  'chess_level_icon_4',
+  'chess_level_icon_5',
+  'chess_level_icon_6',
+  'shop_level_1',
+  'shop_level_2',
+  'shop_level_3',
+  'shop_level_4',
+  'shop_level_5',
+  'shop_level_6',
   'char_spine_outer',
   // Regulation shop chrome. Official theme.json files do not name these; a custom pack can.
   // The client also paints the same spots from the installed pack's sprites (ui/regHud.js).
-  'shop_refresh', 'shop_refresh_lock', 'shop_frozen', 'shop_frozen_on', 'shop_frozen_lock',
-  'shop_money', 'shop_char_card', 'shop_cost_free',
+  'shop_refresh',
+  'shop_refresh_lock',
+  'shop_frozen',
+  'shop_frozen_on',
+  'shop_frozen_lock',
+  'shop_money',
+  'shop_char_card',
+  'shop_cost_free',
   // Both shops' slots without a card (§37.236). The official packs' own is their card prefab's state_empty (ui/regHud.js).
   'shop_card_empty',
   // The shop background's shadow behind both shops (§37.238). The official packs' own is their panel_shop_main bg_shadow.
   'shop_shadow',
-  'bond_strip', 'detail_panel',
+  'bond_strip',
+  'detail_panel',
 ]);
 
 /** Official names with no element here. Accepted and reported unused. */
 export const UNWIRED_IMAGE_SLOTS = Object.freeze([
-  'img_check_buff_back', 'img_check_buff_normal', 'img_check_buff_count',
-  'win_streak', 'effect_choose_group_tip',
-  'img_shop_sell_equip_normal', 'img_shop_sell_equip_hover',
+  'img_check_buff_back',
+  'img_check_buff_normal',
+  'img_check_buff_count',
+  'win_streak',
+  'effect_choose_group_tip',
+  'img_shop_sell_equip_normal',
+  'img_shop_sell_equip_hover',
 ]);
 
 const WIRED_SLOT = new Set(WIRED_IMAGE_SLOTS);
 
 /** Chess frames are 9-slice. [ASSUMED] A frame with no slice uses 8px so the centre stays empty.
  * char_spine_outer is not here: the official sprites are character plates with no Unity border. */
-const FRAME_SLOTS = new Set([
-  'chess_frame_normal', 'chess_frame_level_five', 'chess_frame_level_six',
-]);
+const FRAME_SLOTS = new Set(['chess_frame_normal', 'chess_frame_level_five', 'chess_frame_level_six']);
 const DEFAULT_FRAME_SLICE = Object.freeze([8, 8, 8, 8]);
 
 /** One official prefab unit in our rem: the client draws its ~1334-unit canvas 1.44× at 16:9 (public/js/ui/prefab/hud.js
@@ -159,11 +202,26 @@ function sliceRem(slice) {
 
 /** skinEffectPreviewDict icon order: 9 模拟开始, 4 休整, 5 完美作战, 1 联防, 2 机变, 3 作战结束, 7 完美连胜, 6 最终攻势, 8 领袖伤害. */
 export const BANNER_KEYS = Object.freeze([
-  'gameStart', 'rest', 'perfect', 'coop', 'effectChoose', 'battleEnd', 'perfectStreak', 'finalAssault', 'bossDamage',
+  'gameStart',
+  'rest',
+  'perfect',
+  'coop',
+  'effectChoose',
+  'battleEnd',
+  'perfectStreak',
+  'finalAssault',
+  'bossDamage',
 ]);
 /** perfectStreak has no plate. The others paint behind the plate's own text. */
 export const WIRED_BANNERS = Object.freeze([
-  'gameStart', 'rest', 'perfect', 'coop', 'effectChoose', 'battleEnd', 'finalAssault', 'bossDamage',
+  'gameStart',
+  'rest',
+  'perfect',
+  'coop',
+  'effectChoose',
+  'battleEnd',
+  'finalAssault',
+  'bossDamage',
 ]);
 const WIRED_BANNER = new Set(WIRED_BANNERS);
 
@@ -194,8 +252,20 @@ export const HIGH_TIER_MIN = 4;
 const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'webp']);
 const AUDIO_EXT = new Set(['ogg', 'mp3']);
 const TOP_KEYS = new Set([
-  'spTheme', 'id', 'name', 'author', 'version', 'description', 'thumbnail', 'preview',
-  'colors', 'tokens', 'images', 'banners', 'voice', 'character',
+  'spTheme',
+  'id',
+  'name',
+  'author',
+  'version',
+  'description',
+  'thumbnail',
+  'preview',
+  'colors',
+  'tokens',
+  'images',
+  'banners',
+  'voice',
+  'character',
 ]);
 const SPINE_EXT = new Set(['skel', 'atlas', 'json']);
 
@@ -234,7 +304,10 @@ const GAME_START_FROM = new Set(['INFO_CHECK', 'BAND_DRAFT', 'CUSTOM_CHECK', 'BA
 
 /** @type {(v: unknown) => v is Record<string, any>} */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const own = (obj) => Object.keys(obj).filter((k) => Object.hasOwn(obj, k) && k !== '__proto__' && k !== 'constructor' && k !== 'prototype');
+const own = (obj) =>
+  Object.keys(obj).filter(
+    (k) => Object.hasOwn(obj, k) && k !== '__proto__' && k !== 'constructor' && k !== 'prototype',
+  );
 
 // sha256.js utf8(): the TextEncoder bytes, without the browser / Node global (jsconfig lib ES2022)
 function utf8Size(text) {
@@ -472,15 +545,22 @@ function parseThemeJson(jsonText) {
   if (typeof jsonText !== 'string') return { ok: false, code: 'bad-json' };
   if (utf8Size(jsonText) > THEME_LIMITS.json) return { ok: false, code: 'too-big' };
   let doc;
-  try { doc = JSON.parse(jsonText); } catch { return { ok: false, code: 'bad-json' }; }
+  try {
+    doc = JSON.parse(jsonText);
+  } catch {
+    return { ok: false, code: 'bad-json' };
+  }
   if (!isObj(doc)) return { ok: false, code: 'bad-json' };
   if (doc.spTheme !== 1) return { ok: false, code: 'bad-version' };
   if (typeof doc.id !== 'string' || !ID_RE.test(doc.id)) return { ok: false, code: 'bad-id' };
   if (doc.id === BUILTIN_ID) return { ok: false, code: 'reserved-id' };
   if (cleanText(doc.name, THEME_LIMITS.name, { required: true }) == null) return { ok: false, code: 'name' };
-  if (doc.author != null && doc.author !== '' && cleanText(doc.author, THEME_LIMITS.author) == null) return { ok: false, code: 'name' };
-  if (doc.description != null && doc.description !== '' && cleanText(doc.description, THEME_LIMITS.description) == null) return { ok: false, code: 'name' };
-  if (doc.version != null && doc.version !== '' && cleanText(doc.version, THEME_LIMITS.version) == null) return { ok: false, code: 'name' };
+  if (doc.author != null && doc.author !== '' && cleanText(doc.author, THEME_LIMITS.author) == null)
+    return { ok: false, code: 'name' };
+  if (doc.description != null && doc.description !== '' && cleanText(doc.description, THEME_LIMITS.description) == null)
+    return { ok: false, code: 'name' };
+  if (doc.version != null && doc.version !== '' && cleanText(doc.version, THEME_LIMITS.version) == null)
+    return { ok: false, code: 'name' };
   return { ok: true, doc };
 }
 
@@ -506,10 +586,12 @@ export function assessTheme(input) {
     const size = Number(file.size);
     if (!Number.isFinite(size) || size < 0) return { ok: false, code: 'bad-path' };
     sum += size;
-    if (!fileMap.has(rel)) fileMap.set(rel, { path: rel, size, width: file.width, height: file.height, measured: file.measured });
+    if (!fileMap.has(rel))
+      fileMap.set(rel, { path: rel, size, width: file.width, height: file.height, measured: file.measured });
   }
   const packBytes = Number(input.packBytes);
-  if (sum > THEME_LIMITS.pack || (Number.isFinite(packBytes) && packBytes > THEME_LIMITS.pack)) return { ok: false, code: 'too-big' };
+  if (sum > THEME_LIMITS.pack || (Number.isFinite(packBytes) && packBytes > THEME_LIMITS.pack))
+    return { ok: false, code: 'too-big' };
   const replace = input.replace === true;
   if (!replace && Number(input.storedCount) >= THEME_LIMITS.packs) return { ok: false, code: 'too-many-packs' };
 
@@ -526,10 +608,19 @@ export function assessTheme(input) {
   else if (isObj(doc.colors)) {
     for (const key of own(doc.colors)) {
       const value = doc.colors[key];
-      if (!COLOR_KEYS.includes(key)) { unused.colors.push(key); continue; }
+      if (!COLOR_KEYS.includes(key)) {
+        unused.colors.push(key);
+        continue;
+      }
       const colour = acceptColour(value);
-      if (!colour) { refused.push({ path: `colors.${key}`, code: 'bad-color' }); continue; }
-      if (!COLOR_VAR[key]) { unused.colors.push(key); continue; }
+      if (!colour) {
+        refused.push({ path: `colors.${key}`, code: 'bad-color' });
+        continue;
+      }
+      if (!COLOR_VAR[key]) {
+        unused.colors.push(key);
+        continue;
+      }
       colors[key] = colour;
       used.colors.push(key);
     }
@@ -541,9 +632,15 @@ export function assessTheme(input) {
     let n = 0;
     for (const key of own(doc.tokens)) {
       n += 1;
-      if (n > THEME_VAR_LIMIT) { refused.push({ path: `tokens.${key}`, code: 'bad-token' }); continue; }
+      if (n > THEME_VAR_LIMIT) {
+        refused.push({ path: `tokens.${key}`, code: 'bad-token' });
+        continue;
+      }
       const value = acceptThemeValue(key, doc.tokens[key]);
-      if (!value) { refused.push({ path: `tokens.${key}`, code: 'bad-token' }); continue; }
+      if (!value) {
+        refused.push({ path: `tokens.${key}`, code: 'bad-token' });
+        continue;
+      }
       tokens[key] = value;
       used.tokens.push(key);
     }
@@ -569,7 +666,14 @@ export function assessTheme(input) {
       if (file.width != null || file.height != null || file.measured === true) {
         const w = Number(file.width);
         const h = Number(file.height);
-        if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1 || w > THEME_LIMITS.imageEdge || h > THEME_LIMITS.imageEdge) {
+        if (
+          !Number.isFinite(w) ||
+          !Number.isFinite(h) ||
+          w < 1 ||
+          h < 1 ||
+          w > THEME_LIMITS.imageEdge ||
+          h > THEME_LIMITS.imageEdge
+        ) {
           return { ok: false, code: 'image-dim' };
         }
       }
@@ -594,13 +698,25 @@ export function assessTheme(input) {
         src = raw.src;
         if (raw.slice != null) {
           slice = sliceOf(raw.slice);
-          if (!slice) { refused.push({ path: `images.${key}`, code: 'bad-slice' }); continue; }
+          if (!slice) {
+            refused.push({ path: `images.${key}`, code: 'bad-slice' });
+            continue;
+          }
         }
       }
-      if (typeof src !== 'string' || src === '') { refused.push({ path: `images.${key}`, code: 'bad-type' }); continue; }
+      if (typeof src !== 'string' || src === '') {
+        refused.push({ path: `images.${key}`, code: 'bad-type' });
+        continue;
+      }
       const file = takeFile(src, 'image');
-      if (!file.ok) { refused.push({ path: `images.${key}`, code: file.code }); continue; }
-      if (!WIRED_SLOT.has(key)) { unused.images.push(key); continue; }
+      if (!file.ok) {
+        refused.push({ path: `images.${key}`, code: file.code });
+        continue;
+      }
+      if (!WIRED_SLOT.has(key)) {
+        unused.images.push(key);
+        continue;
+      }
       images[key] = { path: themeRelPath(src), slice };
       used.images.push(key);
     }
@@ -611,9 +727,15 @@ export function assessTheme(input) {
   for (const field of ['thumbnail', 'preview']) {
     const raw = doc[field];
     if (raw == null || raw === '') continue;
-    if (typeof raw !== 'string') { refused.push({ path: field, code: 'bad-type' }); continue; }
+    if (typeof raw !== 'string') {
+      refused.push({ path: field, code: 'bad-type' });
+      continue;
+    }
     const file = takeFile(raw, 'image');
-    if (!file.ok) { refused.push({ path: field, code: file.code }); continue; }
+    if (!file.ok) {
+      refused.push({ path: field, code: file.code });
+      continue;
+    }
     const rel = themeRelPath(raw);
     if (field === 'thumbnail') thumbnail = rel;
     else preview = rel;
@@ -634,13 +756,25 @@ export function assessTheme(input) {
         src = raw.src;
         if (raw.slice != null) {
           slice = sliceOf(raw.slice);
-          if (!slice) { refused.push({ path: `banners.${key}`, code: 'bad-slice' }); continue; }
+          if (!slice) {
+            refused.push({ path: `banners.${key}`, code: 'bad-slice' });
+            continue;
+          }
         }
       }
-      if (typeof src !== 'string' || src === '') { refused.push({ path: `banners.${key}`, code: 'bad-type' }); continue; }
+      if (typeof src !== 'string' || src === '') {
+        refused.push({ path: `banners.${key}`, code: 'bad-type' });
+        continue;
+      }
       const file = takeFile(src, 'image');
-      if (!file.ok) { refused.push({ path: `banners.${key}`, code: file.code }); continue; }
-      if (!WIRED_BANNER.has(key)) { unused.banners.push(key); continue; }
+      if (!file.ok) {
+        refused.push({ path: `banners.${key}`, code: file.code });
+        continue;
+      }
+      if (!WIRED_BANNER.has(key)) {
+        unused.banners.push(key);
+        continue;
+      }
       banners[key] = { path: themeRelPath(src), slice };
       used.banners.push(key);
     }
@@ -694,13 +828,24 @@ export function assessTheme(input) {
           i += 1;
           continue;
         }
-        if (lines.length >= THEME_LIMITS.voiceLines) { refused.push({ path: `voice.${key}[${i}]`, code: 'bad-voice' }); i += 1; continue; }
+        if (lines.length >= THEME_LIMITS.voiceLines) {
+          refused.push({ path: `voice.${key}[${i}]`, code: 'bad-voice' });
+          i += 1;
+          continue;
+        }
         const file = takeFile(item, 'audio');
-        if (!file.ok) { refused.push({ path: `voice.${key}`, code: file.code }); i += 1; continue; }
+        if (!file.ok) {
+          refused.push({ path: `voice.${key}`, code: file.code });
+          i += 1;
+          continue;
+        }
         lines.push(themeRelPath(item));
         i += 1;
       }
-      if (lines.length) { voice[key] = lines; used.voice.push(key); }
+      if (lines.length) {
+        voice[key] = lines;
+        used.voice.push(key);
+      }
     }
   }
 
@@ -715,8 +860,18 @@ export function assessTheme(input) {
     author: cleanText(doc.author, THEME_LIMITS.author) || '',
     version: cleanText(doc.version, THEME_LIMITS.version) || '',
     description: cleanText(doc.description, THEME_LIMITS.description) || '',
-    colors, tokens, images, banners, voice, thumbnail, preview, character,
-    used, unused, refused, ignored,
+    colors,
+    tokens,
+    images,
+    banners,
+    voice,
+    thumbnail,
+    preview,
+    character,
+    used,
+    unused,
+    refused,
+    ignored,
   };
 }
 
@@ -835,7 +990,12 @@ export function themeDeclarations(pack) {
       if (!url) continue;
       props[`--sp-img-${slot}`] = url;
       slots.push(slot);
-      const slice = Array.isArray(img.slice) && img.slice.length === 4 ? img.slice : (FRAME_SLOTS.has(slot) ? DEFAULT_FRAME_SLICE : null);
+      const slice =
+        Array.isArray(img.slice) && img.slice.length === 4
+          ? img.slice
+          : FRAME_SLOTS.has(slot)
+            ? DEFAULT_FRAME_SLICE
+            : null;
       if (slice) {
         props[`--sp-slice-${slot}`] = slice.join(' ');
         props[`--sp-slice-px-${slot}`] = slice.map((n) => `${n}px`).join(' ');
@@ -851,7 +1011,10 @@ export function themeDeclarations(pack) {
       if (!url) continue;
       props[`--sp-banner-${key}`] = url;
       banners.push(key);
-      const slice = banner && typeof banner === 'object' && Array.isArray(banner.slice) && banner.slice.length === 4 ? banner.slice : null;
+      const slice =
+        banner && typeof banner === 'object' && Array.isArray(banner.slice) && banner.slice.length === 4
+          ? banner.slice
+          : null;
       if (slice) {
         props[`--sp-slice-${key}`] = slice.join(' ');
         props[`--sp-slice-px-${key}`] = slice.map((n) => `${n}px`).join(' ');
@@ -939,8 +1102,12 @@ export function createVoiceGate({ random = () => 0, now = () => 0 } = {}) {
       playing = { trigger, priority: row.priority };
       return lines[pick];
     },
-    finish() { playing = null; },
-    get playing() { return playing; },
+    finish() {
+      playing = null;
+    },
+    get playing() {
+      return playing;
+    },
   };
 }
 
@@ -1080,7 +1247,8 @@ export function stepThemeCues(state, snap) {
     if (boss || hidden || next.fought) cues.push(restTrigger(snap, next.lpMark));
     next.fought = false;
   }
-  if (snap.shopLevel != null && prev.shopLevel != null && snap.shopLevel > prev.shopLevel) cues.push('AUTOCHESS_SHOP_UPGRADE');
+  if (snap.shopLevel != null && prev.shopLevel != null && snap.shopLevel > prev.shopLevel)
+    cues.push('AUTOCHESS_SHOP_UPGRADE');
   if (snap.frozen && !prev.frozen) cues.push('AUTOCHESS_FREEZE');
   if (snap.countdownWarn && !prev.countdownWarn) cues.push('AUTOCHESS_COUNTDOWN');
   if (snap.mergeKey && snap.mergeKey !== prev.mergeKey) cues.push('AUTOCHESS_MERGE_TRIPLE');

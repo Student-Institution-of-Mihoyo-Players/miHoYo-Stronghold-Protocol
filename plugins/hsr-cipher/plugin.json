@@ -9,23 +9,10 @@
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "content",
-  "scope": [
-    "room"
-  ],
-  "permissions": [
-    "data.add",
-    "assets.add"
-  ],
-  "operators": [
-    "data/operator.json"
-  ],
-  "versions": [
-    "act2autochess",
-    "act2autochess@V2_1",
-    "act1autochess",
-    "act1autochess@V1_1",
-    "act3autochess@V3_1"
-  ],
+  "scope": ["room"],
+  "permissions": ["data.add", "assets.add"],
+  "operators": ["data/operator.json"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "requires": {
     "currency-protocol": "^0.1.6"
   },
@@ -39,9 +26,7 @@
           "front": {
             "skel": "assets/spine/cipher/1406.skel",
             "atlas": "assets/spine/cipher/1406.atlas",
-            "textures": [
-              "assets/spine/cipher/1406.png"
-            ]
+            "textures": ["assets/spine/cipher/1406.png"]
           }
         }
       }
@@ -49,142 +34,70 @@
     "audio": {
       "voice": {
         "char_x_hsr_cipher_one": {
-          "select": [
-            "voice/cn/9d36oroq7fje9i47r7snvs7fra36bjs.mp3",
-            "voice/cn/ckl4adhskcawudohj4vhhn5f3946xj1.mp3"
-          ],
-          "place": [
-            "voice/cn/0zdj432qb69i3vbp2mg9p42hl3f420e.mp3"
-          ],
-          "start": [
-            "voice/cn/380h5zaur4dv1asrhrd3dxv4kdaultj.mp3",
-            "voice/cn/ne3dpjjlapimhz448rsqi1k0bnevi9i.mp3"
-          ],
-          "faceEnemy": [
-            "voice/cn/bd1p6l5allofrg1wpmgjlcjc0uxabna.mp3"
-          ],
-          "attack": [
-            "voice/cn/291lxey6rkbw5w6juvous3f4klisj5k.mp3"
-          ],
+          "select": ["voice/cn/9d36oroq7fje9i47r7snvs7fra36bjs.mp3", "voice/cn/ckl4adhskcawudohj4vhhn5f3946xj1.mp3"],
+          "place": ["voice/cn/0zdj432qb69i3vbp2mg9p42hl3f420e.mp3"],
+          "start": ["voice/cn/380h5zaur4dv1asrhrd3dxv4kdaultj.mp3", "voice/cn/ne3dpjjlapimhz448rsqi1k0bnevi9i.mp3"],
+          "faceEnemy": ["voice/cn/bd1p6l5allofrg1wpmgjlcjc0uxabna.mp3"],
+          "attack": ["voice/cn/291lxey6rkbw5w6juvous3f4klisj5k.mp3"],
           "skill1": [
             "voice/cn/02d43wlyt5efgjnkuofc8xd33lz5hdr.mp3",
             "voice/cn/005dcre3c75i66p18l9mxw92j2fp406.mp3",
             "voice/cn/3ap5ss8ok81zn8gvi4roc7r6memom3g.mp3"
           ],
-          "die": [
-            "voice/cn/h4qwxw9qtb32qrdv6hn32unn7dqbz9z.mp3"
-          ],
-          "resultFour": [
-            "voice/cn/kem4h9n0ng7em32yziwm62hjfixtykd.mp3"
-          ],
-          "resultThree": [
-            "voice/cn/kem4h9n0ng7em32yziwm62hjfixtykd.mp3"
-          ]
+          "die": ["voice/cn/h4qwxw9qtb32qrdv6hn32unn7dqbz9z.mp3"],
+          "resultFour": ["voice/cn/kem4h9n0ng7em32yziwm62hjfixtykd.mp3"],
+          "resultThree": ["voice/cn/kem4h9n0ng7em32yziwm62hjfixtykd.mp3"]
         }
       },
       "voiceEn": {
         "char_x_hsr_cipher_one": {
-          "select": [
-            "voice/en/7a9dldy8bd6kzv0bpkxwbgpjt2s3ows.mp3",
-            "voice/en/fu7excrn3tovnjnm04a52pmpfwq00we.mp3"
-          ],
-          "place": [
-            "voice/en/rieo9nhw7pn7bmnd5mudgqo5ji8exjh.mp3"
-          ],
-          "start": [
-            "voice/en/5ki9arvi95sj1o3dflqcm8e7d82ertn.mp3",
-            "voice/en/963prwa15wr9relqoac1smhsu09cy4e.mp3"
-          ],
-          "faceEnemy": [
-            "voice/en/27aoxlb0omwve3aa078cznymim7xc5x.mp3"
-          ],
-          "attack": [
-            "voice/en/rumlqt4p8ajoiwvbp13i0ba8ibag89e.mp3"
-          ],
+          "select": ["voice/en/7a9dldy8bd6kzv0bpkxwbgpjt2s3ows.mp3", "voice/en/fu7excrn3tovnjnm04a52pmpfwq00we.mp3"],
+          "place": ["voice/en/rieo9nhw7pn7bmnd5mudgqo5ji8exjh.mp3"],
+          "start": ["voice/en/5ki9arvi95sj1o3dflqcm8e7d82ertn.mp3", "voice/en/963prwa15wr9relqoac1smhsu09cy4e.mp3"],
+          "faceEnemy": ["voice/en/27aoxlb0omwve3aa078cznymim7xc5x.mp3"],
+          "attack": ["voice/en/rumlqt4p8ajoiwvbp13i0ba8ibag89e.mp3"],
           "skill1": [
             "voice/en/m15klt0ahiqhd311vf0m5cdpxsucccr.mp3",
             "voice/en/m1zzrayogypw4gaxn7m9o6no9zgi470.mp3",
             "voice/en/orid54stdogf4a70x5vsbkzm1h9sds8.mp3"
           ],
-          "die": [
-            "voice/en/4oysrgkrgk8nw3zaxw3ivs18ojmk73x.mp3"
-          ],
-          "resultFour": [
-            "voice/en/e6wspxhsfyv14ulqmua5uaaf22qjzg4.mp3"
-          ],
-          "resultThree": [
-            "voice/en/e6wspxhsfyv14ulqmua5uaaf22qjzg4.mp3"
-          ]
+          "die": ["voice/en/4oysrgkrgk8nw3zaxw3ivs18ojmk73x.mp3"],
+          "resultFour": ["voice/en/e6wspxhsfyv14ulqmua5uaaf22qjzg4.mp3"],
+          "resultThree": ["voice/en/e6wspxhsfyv14ulqmua5uaaf22qjzg4.mp3"]
         }
       },
       "voiceKr": {
         "char_x_hsr_cipher_one": {
-          "select": [
-            "voice/kr/7j1674zu3pxk6wj3od4kxexmtp3wreb.mp3",
-            "voice/kr/pewq0q2imm5lf6o7ppkpmeg2vfw57xe.mp3"
-          ],
-          "place": [
-            "voice/kr/1p6hfp92whgskf0izez91n7rxpz0jdv.mp3"
-          ],
-          "start": [
-            "voice/kr/tfof7favbszsgbdddihw8s0fojlmml3.mp3",
-            "voice/kr/fjtpmypxg9na6xdpg8g3sc1b1pm7n3k.mp3"
-          ],
-          "faceEnemy": [
-            "voice/kr/ipir5rd66voyzwecyx1pfx4emjesurc.mp3"
-          ],
-          "attack": [
-            "voice/kr/lx4fha7bimlkrdjcl9cs3tete2f8u4a.mp3"
-          ],
+          "select": ["voice/kr/7j1674zu3pxk6wj3od4kxexmtp3wreb.mp3", "voice/kr/pewq0q2imm5lf6o7ppkpmeg2vfw57xe.mp3"],
+          "place": ["voice/kr/1p6hfp92whgskf0izez91n7rxpz0jdv.mp3"],
+          "start": ["voice/kr/tfof7favbszsgbdddihw8s0fojlmml3.mp3", "voice/kr/fjtpmypxg9na6xdpg8g3sc1b1pm7n3k.mp3"],
+          "faceEnemy": ["voice/kr/ipir5rd66voyzwecyx1pfx4emjesurc.mp3"],
+          "attack": ["voice/kr/lx4fha7bimlkrdjcl9cs3tete2f8u4a.mp3"],
           "skill1": [
             "voice/kr/0lnnxrvej9fu4gt7vijumewed7in0ck.mp3",
             "voice/kr/tmueezq8yyay2dhbsqib6s63yujfsjs.mp3",
             "voice/kr/1avs8wgvdowd1nvphg71izmonqvb3ac.mp3"
           ],
-          "die": [
-            "voice/kr/mhllcw0itoks0mur6y2perihz3uagpn.mp3"
-          ],
-          "resultFour": [
-            "voice/kr/mgfy12zra5bas9m83uzg75vj3jdk3w0.mp3"
-          ],
-          "resultThree": [
-            "voice/kr/mgfy12zra5bas9m83uzg75vj3jdk3w0.mp3"
-          ]
+          "die": ["voice/kr/mhllcw0itoks0mur6y2perihz3uagpn.mp3"],
+          "resultFour": ["voice/kr/mgfy12zra5bas9m83uzg75vj3jdk3w0.mp3"],
+          "resultThree": ["voice/kr/mgfy12zra5bas9m83uzg75vj3jdk3w0.mp3"]
         }
       },
       "voiceJp": {
         "char_x_hsr_cipher_one": {
-          "select": [
-            "voice/jp/bscgkm2v3l77qqnbmktxlsxym6rup83.mp3",
-            "voice/jp/28wuzrq4mqkhc8lf83080qcgc76sjp4.mp3"
-          ],
-          "place": [
-            "voice/jp/avo4hnv71qp38ucpx3ou5dndvt6s2nh.mp3"
-          ],
-          "start": [
-            "voice/jp/pzpmes7h4bryeba9dro7vf9fx8ouvo5.mp3",
-            "voice/jp/nt0rtcsck8o2zjay9k4dnz1rdqs7x9k.mp3"
-          ],
-          "faceEnemy": [
-            "voice/jp/aoc9h31e6pqdxjoex53b248j7lq1soq.mp3"
-          ],
-          "attack": [
-            "voice/jp/srd7u9pu87swnba8seae5628l26j36k.mp3"
-          ],
+          "select": ["voice/jp/bscgkm2v3l77qqnbmktxlsxym6rup83.mp3", "voice/jp/28wuzrq4mqkhc8lf83080qcgc76sjp4.mp3"],
+          "place": ["voice/jp/avo4hnv71qp38ucpx3ou5dndvt6s2nh.mp3"],
+          "start": ["voice/jp/pzpmes7h4bryeba9dro7vf9fx8ouvo5.mp3", "voice/jp/nt0rtcsck8o2zjay9k4dnz1rdqs7x9k.mp3"],
+          "faceEnemy": ["voice/jp/aoc9h31e6pqdxjoex53b248j7lq1soq.mp3"],
+          "attack": ["voice/jp/srd7u9pu87swnba8seae5628l26j36k.mp3"],
           "skill1": [
             "voice/jp/1f4v2wca7pfyml6l7hksl7iu4b9vm7e.mp3",
             "voice/jp/6jwpm3355q0utwwvpe82164ozqasfq5.mp3",
             "voice/jp/j85y897q4c56926ofska7my9djgnsv7.mp3"
           ],
-          "die": [
-            "voice/jp/fj8n6c840jg4tebl5oqrqxt2mqn8lp9.mp3"
-          ],
-          "resultFour": [
-            "voice/jp/ppg4v275hd4ux0nltlvjo2lkw82mxj6.mp3"
-          ],
-          "resultThree": [
-            "voice/jp/ppg4v275hd4ux0nltlvjo2lkw82mxj6.mp3"
-          ]
+          "die": ["voice/jp/fj8n6c840jg4tebl5oqrqxt2mqn8lp9.mp3"],
+          "resultFour": ["voice/jp/ppg4v275hd4ux0nltlvjo2lkw82mxj6.mp3"],
+          "resultThree": ["voice/jp/ppg4v275hd4ux0nltlvjo2lkw82mxj6.mp3"]
         }
       }
     }

@@ -26,9 +26,15 @@ for (const block of strip(readFileSync(join(ROOT, 'public/css/theme.css'), 'utf8
 /** Every rule of the page's stylesheets, in cascade order: { sels: string[], decls: [prop, value][], order }. */
 const RULES = [];
 for (const file of SHEETS) {
-  const text = strip(readFileSync(join(ROOT, file), 'utf8')).replace(/@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, '');
+  const text = strip(readFileSync(join(ROOT, file), 'utf8')).replace(
+    /@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g,
+    '',
+  );
   for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const sels = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+    const sels = m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     const decls = [...m[2].matchAll(/([\w-]+)\s*:\s*([^;]+)/g)].map(([, p, v]) => [p.trim(), v.trim()]);
     RULES.push({ sels, decls, order: RULES.length, file });
   }
@@ -40,10 +46,13 @@ function matchSpec(sel, el) {
   if (!COMPOUND.test(sel)) return -1;
   let spec = 0;
   for (const [part] of sel.matchAll(/\.[\w-]+|:not\(:disabled\)|:disabled|:hover/g)) {
-    if (part.startsWith('.')) { if (!el.classes.has(part.slice(1))) return -1; }
-    else if (part === ':disabled') { if (!el.disabled) return -1; }
-    else if (part === ':hover') { if (!el.hover) return -1; }
-    else if (el.disabled) return -1; // :not(:disabled)
+    if (part.startsWith('.')) {
+      if (!el.classes.has(part.slice(1))) return -1;
+    } else if (part === ':disabled') {
+      if (!el.disabled) return -1;
+    } else if (part === ':hover') {
+      if (!el.hover) return -1;
+    } else if (el.disabled) return -1; // :not(:disabled)
     spec += 1;
   }
   return spec;
@@ -58,7 +67,8 @@ function computed(el) {
     if (spec < 0) continue;
     for (const [prop, value] of rule.decls) {
       const prev = won[prop];
-      if (!prev || spec > prev.spec || (spec === prev.spec && rule.order >= prev.order)) won[prop] = { spec, order: rule.order, value };
+      if (!prev || spec > prev.spec || (spec === prev.spec && rule.order >= prev.order))
+        won[prop] = { spec, order: rule.order, value };
     }
   }
   return Object.fromEntries(Object.entries(won).map(([k, v]) => [k, v.value]));
@@ -85,10 +95,16 @@ function colour(value, props, theme, depth = 0) {
 
 const over = (top, under) => top.slice(0, 3).map((c, i) => c * top[3] + under[i] * (1 - top[3]));
 function luminance([r, g, b]) {
-  const lin = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lin = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
-const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
 
 const THEMES = {
   astral: { ...ROOT_VALUES },
@@ -108,14 +124,21 @@ const BUTTONS = {
 };
 // Button `loading` is disabled too (ui/components.js)
 const STATES = {
-  normal: {}, hover: { hover: true }, active: { add: ['is-active'] }, disabled: { disabled: true }, loading: { disabled: true, add: ['is-loading'] },
+  normal: {},
+  hover: { hover: true },
+  active: { add: ['is-active'] },
+  disabled: { disabled: true },
+  loading: { disabled: true, add: ['is-loading'] },
 };
 
 test('the cascade reads the real button rules', () => {
   assert.ok(SHEETS.includes('public/css/components.css') && SHEETS.includes('public/css/screens/briefing.css'));
   const p = computed({ classes: new Set(BUTTONS.primary), disabled: false, hover: false });
   assert.equal(p['--btn-bg'], 'var(--action)');
-  assert.equal(computed({ classes: new Set(BUTTONS['briefing Ready (.brief-go)']), disabled: true, hover: false })['--btn-fg'], 'var(--text-hi)');
+  assert.equal(
+    computed({ classes: new Set(BUTTONS['briefing Ready (.brief-go)']), disabled: true, hover: false })['--btn-fg'],
+    'var(--text-hi)',
+  );
 });
 
 test('--btn-sheen is only see-through light and shade: it never hides the --btn-bg face a screen sets', () => {
@@ -124,7 +147,8 @@ test('--btn-sheen is only see-through light and shade: it never hides the --btn-
     for (const [prop, value] of rule.decls) {
       if (prop !== '--btn-sheen' || value === 'none') continue;
       // every colour in the gradient: rgba / twin with alpha < 1, or transparent
-      const stops = value.match(/rgb\(var\([^)]*\)[^)]*\)|rgba?\([^)]*\)|var\(--[\w-]+\)|#[0-9a-f]{3,8}\b|transparent/gi) || [];
+      const stops =
+        value.match(/rgb\(var\([^)]*\)[^)]*\)|rgba?\([^)]*\)|var\(--[\w-]+\)|#[0-9a-f]{3,8}\b|transparent/gi) || [];
       for (const s of stops) {
         const c = colour(s, {}, THEMES.astral);
         if (!c || c[3] >= 1) bad.push(`${rule.file}: ${rule.sels.join(', ')} { --btn-sheen: … ${s} … }`);
@@ -145,11 +169,17 @@ test('every button consumer keeps readable ink on its own face in each state, un
         const faceValue = el.hover && !el.disabled ? props['--btn-bg-hover'] : props['--btn-bg'];
         const face = colour(faceValue, props, theme);
         const ink = colour(props['--btn-fg'], props, theme);
-        if (!face || !ink) { failures.push(`${themeName} ${name} ${stateName}: unresolved ${faceValue} / ${props['--btn-fg']}`); continue; }
+        if (!face || !ink) {
+          failures.push(`${themeName} ${name} ${stateName}: unresolved ${faceValue} / ${props['--btn-fg']}`);
+          continue;
+        }
         const ratio = contrast(over(ink, over(face, page)), over(face, page));
         // WCAG AA for bold large text is 3:1; a disabled control is exempt, but its label still has to be legible
         const need = el.disabled ? 2 : 3;
-        if (ratio < need) failures.push(`${themeName} · ${name} · ${stateName}: ${ratio.toFixed(2)}:1 (${faceValue} / ${props['--btn-fg']})`);
+        if (ratio < need)
+          failures.push(
+            `${themeName} · ${name} · ${stateName}: ${ratio.toFixed(2)}:1 (${faceValue} / ${props['--btn-fg']})`,
+          );
       }
     }
   }
@@ -158,11 +188,18 @@ test('every button consumer keeps readable ink on its own face in each state, un
 
 test('a screen that sets --btn-bg repaints every state of a primary button, the loading state included', () => {
   for (const [stateName, st] of Object.entries(STATES)) {
-    const el = { classes: new Set([...BUTTONS['briefing Ready (.brief-go)'], ...(st.add || [])]), disabled: !!st.disabled, hover: !!st.hover };
+    const el = {
+      classes: new Set([...BUTTONS['briefing Ready (.brief-go)'], ...(st.add || [])]),
+      disabled: !!st.disabled,
+      hover: !!st.hover,
+    };
     const props = computed(el);
     const face = el.hover && !el.disabled ? props['--btn-bg-hover'] : props['--btn-bg'];
     assert.notEqual(face, 'var(--action)', `${stateName}: the briefing's own face, not the shared pill`);
     const sheen = props['--btn-sheen'];
-    assert.ok(!sheen || sheen === 'none' || !/var\(--action\)/.test(sheen), `${stateName}: no action colour laid over it`);
+    assert.ok(
+      !sheen || sheen === 'none' || !/var\(--action\)/.test(sheen),
+      `${stateName}: no action colour laid over it`,
+    );
   }
 });

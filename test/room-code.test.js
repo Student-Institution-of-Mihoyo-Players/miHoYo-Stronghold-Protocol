@@ -46,8 +46,17 @@ function newLobby(roomCode) {
 
 function newSession(playerId) {
   return {
-    playerId, name: playerId, limitKey: null, addr: '127.0.0.1', connected: true, roomCode: null,
-    loadout: null, ops: null, notOwned: null, diy: null, skins: null,
+    playerId,
+    name: playerId,
+    limitKey: null,
+    addr: '127.0.0.1',
+    connected: true,
+    roomCode: null,
+    loadout: null,
+    ops: null,
+    notOwned: null,
+    diy: null,
+    skins: null,
   };
 }
 
@@ -62,7 +71,15 @@ test('room.create: a fixed key held by another room is refused before the caller
   const lobby = newLobby('ARK1');
   const other = new Room('ARK1', 'coop', 'FUNNY', Date.now());
   other.hostId = 'p_other';
-  other.seats[0] = { seat: 0, playerId: 'p_other', name: 'other', isBot: false, ready: false, connected: true, left: false };
+  other.seats[0] = {
+    seat: 0,
+    playerId: 'p_other',
+    name: 'other',
+    isBot: false,
+    ready: false,
+    connected: true,
+    left: false,
+  };
   lobby.rooms.set('ARK1', other);
   const res = lobby.create(newSession('p_me'), { mode: 'coop', difficulty: 'FUNNY' });
   assert.equal(res.error, 'ROOM_CODE_TAKEN');
@@ -85,7 +102,15 @@ test('room.create: the fixed key stays refused while another human is in the cal
   const session = newSession('p_me');
   lobby.create(session, { mode: 'coop', difficulty: 'FUNNY' });
   const room = lobby.rooms.get('ARK1');
-  room.seats[1] = { seat: 1, playerId: 'p_other', name: 'other', isBot: false, ready: false, connected: true, left: false };
+  room.seats[1] = {
+    seat: 1,
+    playerId: 'p_other',
+    name: 'other',
+    isBot: false,
+    ready: false,
+    connected: true,
+    left: false,
+  };
   assert.equal(lobby.create(session, { mode: 'coop', difficulty: 'FUNNY' }).error, 'ROOM_CODE_TAKEN');
   assert.equal(session.roomCode, 'ARK1');
   assert.equal(room.seats[0].playerId, 'p_me');
@@ -93,7 +118,9 @@ test('room.create: the fixed key stays refused while another human is in the cal
 
 test('fixed codes stay out of lifecycle logs, occupied errors and invalid-value errors', () => {
   const lines = [];
-  const log = Object.fromEntries(['info', 'warn', 'error', 'debug'].map(level => [level, (...args) => lines.push(args)]));
+  const log = Object.fromEntries(
+    ['info', 'warn', 'error', 'debug'].map((level) => [level, (...args) => lines.push(args)]),
+  );
   const lobby = new Lobby({ registry: { byId: () => null }, getData: () => ({}), options: { roomCode: 'ZZ99' }, log });
   const owner = newSession('owner');
   assert.deepEqual(lobby.create(owner, { mode: 'coop', difficulty: 'FUNNY' }), { ok: true });
@@ -103,11 +130,15 @@ test('fixed codes stay out of lifecycle logs, occupied errors and invalid-value 
   lobby.shutdown();
   assert.ok(lines.length > 0, 'the lifecycle is still logged');
   assert.doesNotMatch(JSON.stringify(lines), /ZZ99/);
-  assert.throws(() => parseRoomCode('secret-too-long'), e => e instanceof RangeError && !e.message.includes('secret-too-long'));
+  assert.throws(
+    () => parseRoomCode('secret-too-long'),
+    (e) => e instanceof RangeError && !e.message.includes('secret-too-long'),
+  );
 });
 
 test('a late fixed-plugin/version refusal preserves the sole-human room before a fixed-code replacement', () => {
-  const lobby = newLobby('ARK1'), session = newSession('owner');
+  const lobby = newLobby('ARK1'),
+    session = newSession('owner');
   lobby.create(session, { mode: 'coop', difficulty: 'FUNNY' });
   const old = lobby.rooms.get('ARK1');
   lobby.versions = { isEnabled: () => true, offered: () => ['FUNNY'], content: () => null };
@@ -115,7 +146,10 @@ test('a late fixed-plugin/version refusal preserves the sole-human room before a
   lobby.resolveContent = () => ({ error: 'VERSION_UNSUPPORTED' });
   let considered = false;
   const gen = lobby.genCode.bind(lobby);
-  lobby.genCode = room => { considered = room === old; return gen(room); };
+  lobby.genCode = (room) => {
+    considered = room === old;
+    return gen(room);
+  };
   const result = lobby.create(session, { mode: 'coop', difficulty: 'FUNNY', version: 'act1autochess' });
   assert.equal(considered, true, 'code generation temporarily considers the old room releasable');
   assert.equal(result.error, 'VERSION_UNSUPPORTED');

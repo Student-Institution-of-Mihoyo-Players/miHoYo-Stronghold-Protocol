@@ -14,7 +14,11 @@ import { validateC2S } from '../shared/protocol.js';
 import { DEFAULT_VERSION, VERSIONS, versionById } from '../shared/versions.js';
 
 const VANILLA = 'a0'.repeat(32);
-const CS = { 'act2autochess@V2_1': 'b1'.repeat(32), act1autochess: 'c1'.repeat(32), 'act1autochess@V1_1': 'd1'.repeat(32) };
+const CS = {
+  'act2autochess@V2_1': 'b1'.repeat(32),
+  act1autochess: 'c1'.repeat(32),
+  'act1autochess@V1_1': 'd1'.repeat(32),
+};
 const ALL = VERSIONS.map((v) => v.id);
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 const V1 = 'act1autochess';
@@ -25,12 +29,15 @@ function versionStub() {
   const ids = ALL;
   const data = (id) => (id === DEFAULT_VERSION ? getData() : getVersionData(id));
   return {
-    ids, defaultId: DEFAULT_VERSION, nonDefault: ids.filter((id) => id !== DEFAULT_VERSION),
+    ids,
+    defaultId: DEFAULT_VERSION,
+    nonDefault: ids.filter((id) => id !== DEFAULT_VERSION),
     isEnabled: (id) => ids.includes(id),
     csOf: (id) => (id === DEFAULT_VERSION ? VANILLA : CS[id]),
-    content: (id) => (id === DEFAULT_VERSION
-      ? Object.freeze({ cs: VANILLA, vanilla: true, plugins: Object.freeze([]) })
-      : Object.freeze({ cs: CS[id], vanilla: true, version: id, plugins: Object.freeze([]) })),
+    content: (id) =>
+      id === DEFAULT_VERSION
+        ? Object.freeze({ cs: VANILLA, vanilla: true, plugins: Object.freeze([]) })
+        : Object.freeze({ cs: CS[id], vanilla: true, version: id, plugins: Object.freeze([]) }),
     data,
     offered: (id, mode) => {
       if (!versionById(id).roomModes.includes(mode)) return [];
@@ -43,7 +50,10 @@ function versionStub() {
 
 class Rec {
   static last = null;
-  constructor(opts) { this.opts = opts; Rec.last = opts; }
+  constructor(opts) {
+    this.opts = opts;
+    Rec.last = opts;
+  }
   start() {}
   dispose() {}
 }
@@ -51,8 +61,15 @@ class Rec {
 function harness() {
   const clock = { t: 1_000_000 };
   const registry = new SessionRegistry();
-  const lobby = new Lobby({ registry, log: quiet, MatchClass: Rec, content: { cs: VANILLA }, getData, versions: versionStub(),
-    now: () => clock.t });
+  const lobby = new Lobby({
+    registry,
+    log: quiet,
+    MatchClass: Rec,
+    content: { cs: VANILLA },
+    getData,
+    versions: versionStub(),
+    now: () => clock.t,
+  });
   const frames = new Map();
   const player = (name) => {
     const s = registry.create(name);
@@ -60,7 +77,14 @@ function harness() {
     s.disconnectedAt = null;
     const box = [];
     frames.set(s.playerId, box);
-    s.ws = { readyState: 1, bufferedAmount: 0, send(data) { box.push(JSON.parse(data)); }, terminate() {} };
+    s.ws = {
+      readyState: 1,
+      bufferedAmount: 0,
+      send(data) {
+        box.push(JSON.parse(data));
+      },
+      terminate() {},
+    };
     return s;
   };
   const state = (s) => [...frames.get(s.playerId)].reverse().find((m) => m.t === 'room.state');
@@ -162,8 +186,14 @@ test('startMatch and wireOptions omit soloUnlimited unless the flag is on', () =
   assert.equal(Rec.last.version, V1);
   assert.equal(Rec.last.soloUnlimited, undefined);
   assert.equal(wireOptions(Rec.last).soloUnlimited, undefined);
-  assert.equal(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false, soloUnlimited: true }).soloUnlimited, true);
-  assert.deepEqual(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false }), { roomCode: 'ABCD', mode: 'solo' });
+  assert.equal(
+    wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false, soloUnlimited: true }).soloUnlimited,
+    true,
+  );
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false }), {
+    roomCode: 'ABCD',
+    mode: 'solo',
+  });
 
   // the first match is still running, so the same session cannot create again (ROOM_STARTED)
   const h2 = harness();

@@ -32,7 +32,9 @@ export async function reloadGenerated() {
   try {
     const mod = await import('../data.js');
     mod.resetData?.();
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return loadGenerated();
 }
 
@@ -42,7 +44,11 @@ export async function reloadGenerated() {
  */
 export function loadResearch() {
   const read = (f) => {
-    try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'sources', 'arknights', f), 'utf8')); } catch { return null; }
+    try {
+      return JSON.parse(fs.readFileSync(path.join(ROOT, 'sources', 'arknights', f), 'utf8'));
+    } catch {
+      return null;
+    }
   };
   const ops = read('03-operators.json');
   const en = read('05-enemies.json');

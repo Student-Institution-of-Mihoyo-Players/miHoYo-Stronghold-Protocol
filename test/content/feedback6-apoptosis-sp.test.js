@@ -21,36 +21,60 @@ const burst = (h, u) => {
   assert.ok(u.findBuff('apoptosisBurst'), '凋亡 bursts');
 };
 
-test('PR #262: 凋亡 drains a charge skill\'s stored charges — 精锐 雪猎 with both charges loses one at the first second and is empty after 15', REAL, () => {
-  const h = arena([{ chessId: SNOW, row: 10, col: 4 }]);
-  const u = h.unit(SNOW), sk = u.skill;
-  assert.equal(sk.maxCharges, 2);
-  const cost = sk.spCost;
-  sk.setSpTotal(2 * cost);
-  assert.deepEqual([sk.charges, sk.sp, sk.spTotal], [2, cost, 2 * cost], 'both charges stored');
-  burst(h, u);
-  h.run(1.01);
-  assert.deepEqual([sk.charges, sk.sp, sk.spTotal], [1, cost - 1, 2 * cost - 1], 'one second: −1 技力, the second charge goes');
-  assert.equal(sk.ready, true, 'one charge left');
-  h.run(14);
-  // (the burst ends with its 15th second: the time SP of the ticks since then is back)
-  assert.equal(sk.charges, 0, '15 seconds: −15 技力 — the last charge gone too');
-  assert.ok(Math.abs(sk.spTotal - (2 * cost - 15)) < 0.1, `${sk.spTotal} ≈ ${2 * cost - 15}`);
-  assert.equal(sk.ready, false);
-  assert.equal(sk.activations, 0, '静默: no cast through the burst');
-  assert.ok(!u.findBuff('apoptosisBurst'), 'the burst is over');
-  checkInvariants(h.b);
-});
+test(
+  "PR #262: 凋亡 drains a charge skill's stored charges — 精锐 雪猎 with both charges loses one at the first second and is empty after 15",
+  REAL,
+  () => {
+    const h = arena([{ chessId: SNOW, row: 10, col: 4 }]);
+    const u = h.unit(SNOW),
+      sk = u.skill;
+    assert.equal(sk.maxCharges, 2);
+    const cost = sk.spCost;
+    sk.setSpTotal(2 * cost);
+    assert.deepEqual([sk.charges, sk.sp, sk.spTotal], [2, cost, 2 * cost], 'both charges stored');
+    burst(h, u);
+    h.run(1.01);
+    assert.deepEqual(
+      [sk.charges, sk.sp, sk.spTotal],
+      [1, cost - 1, 2 * cost - 1],
+      'one second: −1 技力, the second charge goes',
+    );
+    assert.equal(sk.ready, true, 'one charge left');
+    h.run(14);
+    // (the burst ends with its 15th second: the time SP of the ticks since then is back)
+    assert.equal(sk.charges, 0, '15 seconds: −15 技力 — the last charge gone too');
+    assert.ok(Math.abs(sk.spTotal - (2 * cost - 15)) < 0.1, `${sk.spTotal} ≈ ${2 * cost - 15}`);
+    assert.equal(sk.ready, false);
+    assert.equal(sk.activations, 0, '静默: no cast through the burst');
+    assert.ok(!u.findBuff('apoptosisBurst'), 'the burst is over');
+    checkInvariants(h.b);
+  },
+);
 
 test('PR #262: a full one-charge skill is no longer ready after the first second of 凋亡; an active timed skill keeps its state', () => {
-  const op = chessRec({ id: 't_apo', stats: { maxHp: 1e5, spRecovery: 0 }, skill: { spCost: 20, initSp: 0, duration: 30, durationType: 'NONE' } });
-  const h = arena([{ chessId: 't_apo', row: 10, col: 4, uid: 1 }, { chessId: 't_apo', row: 10, col: 6, uid: 2 }], { chess: { t_apo: op } });
-  const a = h.unit(1), b = h.unit(2);
+  const op = chessRec({
+    id: 't_apo',
+    stats: { maxHp: 1e5, spRecovery: 0 },
+    skill: { spCost: 20, initSp: 0, duration: 30, durationType: 'NONE' },
+  });
+  const h = arena(
+    [
+      { chessId: 't_apo', row: 10, col: 4, uid: 1 },
+      { chessId: 't_apo', row: 10, col: 6, uid: 2 },
+    ],
+    { chess: { t_apo: op } },
+  );
+  const a = h.unit(1),
+    b = h.unit(2);
   a.skill.setSpTotal(20);
   assert.equal(a.skill.ready, true);
   burst(h, a);
   h.run(1.01);
-  assert.deepEqual([a.skill.charges, a.skill.sp, a.skill.ready], [0, 19, false], 'the ready charge is part of the 技力 it loses');
+  assert.deepEqual(
+    [a.skill.charges, a.skill.sp, a.skill.ready],
+    [0, 19, false],
+    'the ready charge is part of the 技力 it loses',
+  );
   h.run(14);
   assert.equal(a.skill.spTotal, 5, '−15 技力 in all');
   assert.equal(h.hooksOf('spGain').length, 0, 'the drain is no SP gain (no spGain hook)');

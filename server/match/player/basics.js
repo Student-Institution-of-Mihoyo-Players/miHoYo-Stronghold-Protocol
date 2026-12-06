@@ -9,7 +9,16 @@
 
 import { PHASE } from '../../../shared/constants.js';
 import { msg, dn } from '../../../shared/i18n.js';
-import { checkLoadout, checkLoadoutOps, cultivationCharIds, checkNotOwned, resolveLoadout, charPotentialChanges, checkSkinSelection, operatorCharIds } from '../../../shared/protocol.js';
+import {
+  checkLoadout,
+  checkLoadoutOps,
+  cultivationCharIds,
+  checkNotOwned,
+  resolveLoadout,
+  charPotentialChanges,
+  checkSkinSelection,
+  operatorCharIds,
+} from '../../../shared/protocol.js';
 import { cultivationOf } from '../../../shared/potential.js';
 import { tileKey, boardOrder } from '../board.js';
 import { TEMP_SIZE } from './common.js';
@@ -19,19 +28,36 @@ const OPS_IDS = new WeakMap();
 function opsCharIds(raw) {
   if (!raw || typeof raw !== 'object') return new Set();
   let ids = OPS_IDS.get(raw);
-  if (!ids) { ids = cultivationCharIds(raw.chess, raw.backups); OPS_IDS.set(raw, ids); }
+  if (!ids) {
+    ids = cultivationCharIds(raw.chess, raw.backups);
+    OPS_IDS.set(raw, ids);
+  }
   return ids;
 }
 
 export class PlayerBasics {
-  get isHumanActive() { return !this.isBot && !this.left; }
+  get isHumanActive() {
+    return !this.isBot && !this.left;
+  }
   /** The engine acts for this seat (AI teammate or "AI 托管"; a departed human is eliminated, so nothing is left to do). */
-  get botControlled() { return this.isBot || this.left || this.autoplay; }
+  get botControlled() {
+    return this.isBot || this.left || this.autoplay;
+  }
 
-  get deployCap() { return Math.max(1, this.gd.deployCap + this.deployCapBonus, this.deployCapMin); }
-  get deployCount() { let n = 0; for (const p of this.board.values()) if (p.kind === 'chess') n++; return n; }
-  get equipHand() { return this.gd.config.version?.rules?.equipHand === true; }
-  get tempEmpty() { return this.temp.every((x, i) => (this.equipHand && i < TEMP_SIZE) || x == null); }
+  get deployCap() {
+    return Math.max(1, this.gd.deployCap + this.deployCapBonus, this.deployCapMin);
+  }
+  get deployCount() {
+    let n = 0;
+    for (const p of this.board.values()) if (p.kind === 'chess') n++;
+    return n;
+  }
+  get equipHand() {
+    return this.gd.config.version?.rules?.equipHand === true;
+  }
+  get tempEmpty() {
+    return this.temp.every((x, i) => (this.equipHand && i < TEMP_SIZE) || x == null);
+  }
 
   /**
    * Index of the prep whose deadline resolves a temp piece (compare with `prepsEnded`): recorded when the piece entered
@@ -88,9 +114,15 @@ export class PlayerBasics {
         }
       }
       const ids = opsCharIds(this.gd.raw);
-      opsRes = checkLoadoutOps(raw, (id) => ids.has(id), (id) => charPotentialChanges(this.gd.raw, id));
+      opsRes = checkLoadoutOps(
+        raw,
+        (id) => ids.has(id),
+        (id) => charPotentialChanges(this.gd.raw, id),
+      );
       if (!opsRes || !opsRes.ok) {
-        this.m.log?.warn?.(`[match ${this.m.roomCode}] operator settings of ${this.playerId} ignored: ${opsRes && opsRes.detail}`);
+        this.m.log?.warn?.(
+          `[match ${this.m.roomCode}] operator settings of ${this.playerId} ignored: ${opsRes && opsRes.detail}`,
+        );
         return false;
       }
     }
@@ -114,12 +146,14 @@ export class PlayerBasics {
     const out = merge && this.loadout && typeof this.loadout === 'object' ? { ...this.loadout } : {};
     // Validation drops defaults. A named default resets that operator; an omitted operator keeps its choice.
     if (merge) for (const id of Object.keys(entries)) delete out[id];
-    for (const [id, e] of Object.entries(res.loadout)) out[id] = Object.freeze({ skill: e.skill, module: e.module ?? null });
+    for (const [id, e] of Object.entries(res.loadout))
+      out[id] = Object.freeze({ skill: e.skill, module: e.module ?? null });
     this.loadout = Object.freeze(out);
     if (opsRes) {
       const o = merge && this.ops && typeof this.ops === 'object' ? { ...this.ops } : {};
       if (merge) for (const id of Object.keys(ops || {})) delete o[id];
-      for (const [id, e] of Object.entries(opsRes.ops)) o[id] = Object.freeze({ potential: e.potential, cultivate: e.cultivate });
+      for (const [id, e] of Object.entries(opsRes.ops))
+        o[id] = Object.freeze({ potential: e.potential, cultivate: e.cultivate });
       this.ops = Object.freeze(o);
     }
     return true;
@@ -188,7 +222,10 @@ export class PlayerBasics {
    */
   cultivationFor(chessRecord) {
     if (!chessRecord || this.fieldsStandIn(chessRecord)) return null;
-    const rec = chessRecord.isDiy && typeof chessRecord.chessId === 'string' ? this.gd.chess(chessRecord.chessId) || chessRecord : chessRecord;
+    const rec =
+      chessRecord.isDiy && typeof chessRecord.chessId === 'string'
+        ? this.gd.chess(chessRecord.chessId) || chessRecord
+        : chessRecord;
     return cultivationOf(rec, this.ops);
   }
 
@@ -200,12 +237,23 @@ export class PlayerBasics {
    */
   loadoutFor(chessRecord) {
     if (this.fieldsStandIn(chessRecord)) {
-      return { ...resolveLoadout(null, this.gd.standIn(chessRecord.chessId), (id) => this.gd.standIn(id) || this.gd.chess(id)), potential: null, cultivate: null };
+      return {
+        ...resolveLoadout(null, this.gd.standIn(chessRecord.chessId), (id) => this.gd.standIn(id) || this.gd.chess(id)),
+        potential: null,
+        cultivate: null,
+      };
     }
-    const rec = chessRecord && chessRecord.isDiy && typeof chessRecord.chessId === 'string' ? this.gd.chess(chessRecord.chessId) || chessRecord : chessRecord;
+    const rec =
+      chessRecord && chessRecord.isDiy && typeof chessRecord.chessId === 'string'
+        ? this.gd.chess(chessRecord.chessId) || chessRecord
+        : chessRecord;
     // 0.2.2: with the operator's potential / 练度 (null for a prototype 自选 pick) — the 自选 summons' hand count reads it
     const cv = this.cultivationFor(chessRecord);
-    return { ...resolveLoadout(this.loadout, rec, (id) => this.gd.chess(id)), potential: cv ? cv.potential : null, cultivate: cv ? cv.cultivate : null };
+    return {
+      ...resolveLoadout(this.loadout, rec, (id) => this.gd.chess(id)),
+      potential: cv ? cv.potential : null,
+      cultivate: cv ? cv.cultivate : null,
+    };
   }
 
   /**
@@ -274,7 +322,10 @@ export class PlayerBasics {
    * next recompute() / battleInput() — after the whole change, so an intermediate state of a card that toggles several
    * devices never moves a piece.
    */
-  invalidateDeployMap() { this._deployMap = null; this._legalityStale = true; }
+  invalidateDeployMap() {
+    this._deployMap = null;
+    this._legalityStale = true;
+  }
 
   /**
    * After a terrain change, pieces standing on tiles they may no longer occupy (a melee operator on a tile that became
@@ -294,7 +345,10 @@ export class PlayerBasics {
         const key = tileKey(r, c);
         this.board.delete(key);
         const ok = kind === 'chess' ? !!this.stow(piece, { allowTemp: true }) : this._returnToken(piece);
-        if (!ok) { this.board.set(key, piece); continue; }
+        if (!ok) {
+          this.board.set(key, piece);
+          continue;
+        }
         moved++;
         if (kind === 'chess') {
           this.removeTokensOf(piece.uid);
@@ -303,9 +357,12 @@ export class PlayerBasics {
         }
       }
     }
-    if (names.length) this.m.toast(this, 'warn', msg('地形变化：{names}无法停留在原位置，已撤回整备区', { names: names.map(dn) }));
+    if (names.length)
+      this.m.toast(this, 'warn', msg('地形变化：{names}无法停留在原位置，已撤回整备区', { names: names.map(dn) }));
     return moved;
   }
 
-  dirty() { this.m.markPrivate(this); }
+  dirty() {
+    this.m.markPrivate(this);
+  }
 }

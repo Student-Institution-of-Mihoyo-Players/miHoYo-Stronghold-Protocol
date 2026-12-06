@@ -15,21 +15,33 @@ describe('collapsible bond strip (issue #142)', { skip: !ENABLED && 'set SP_E2E=
     const { startServer } = await import('../../server/index.js');
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--no-proxy-server'],
+    });
     mkdirSync(OUT, { recursive: true });
   });
-  after(async () => { await browser?.close(); await srv?.close(); });
+  after(async () => {
+    await browser?.close();
+    await srv?.close();
+  });
 
-  for (const [width, height, touch] of [[1920, 1080, false], [640, 360, true]]) {
+  for (const [width, height, touch] of [
+    [1920, 1080, false],
+    [640, 360, true],
+  ]) {
     test(`collapse releases field input and keeps current bonds at ${width}×${height}`, async () => {
       const page = await browser.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      const activate = (selector) => touch ? page.tap(selector) : page.click(selector);
+      const activate = (selector) => (touch ? page.tap(selector) : page.click(selector));
       const expanded = () => page.$eval('.bonds-toggle', (el) => el.getAttribute('aria-expanded'));
       try {
         await page.setViewport({ width, height, isMobile: touch, hasTouch: touch });
-        await page.goto(`${srv.url}/dev/game-mock.html?shot=1&render=fallback&phase=PREP`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${srv.url}/dev/game-mock.html?shot=1&render=fallback&phase=PREP`, {
+          waitUntil: 'domcontentloaded',
+        });
         await page.waitForSelector('.ff-piece');
         await page.waitForSelector('.bslot .bond');
         assert.equal(await expanded(), 'true');
@@ -50,8 +62,10 @@ describe('collapsible bond strip (issue #142)', { skip: !ENABLED && 'set SP_E2E=
         assert.equal(await expanded(), 'false');
         assert.equal(await page.$('.bpop'), null, 'collapsing closes the strip popup');
         assert.equal(await page.$eval('.bonds-toggle', (el) => el.getAttribute('aria-label')), '展开盟约');
-        assert.ok(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.gm__field'), covered),
-          'the former bond position now hits the field');
+        assert.ok(
+          await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.gm__field'), covered),
+          'the former bond position now hits the field',
+        );
         await page.evaluate(() => {
           globalThis.__fieldPresses = 0;
           document.querySelector('.gm__field').addEventListener('pointerdown', () => globalThis.__fieldPresses++);
@@ -62,14 +76,23 @@ describe('collapsible bond strip (issue #142)', { skip: !ENABLED && 'set SP_E2E=
         await page.screenshot({ path: `${OUT}/bonds-collapsed-${width}.png` });
 
         // Hidden content must keep following state changes, including the empty-bonds state.
-        await page.evaluate(() => globalThis.__MOCK__.mutate((s) => { s.priv.board = []; s.priv.hand.fill(null); }));
+        await page.evaluate(() =>
+          globalThis.__MOCK__.mutate((s) => {
+            s.priv.board = [];
+            s.priv.hand.fill(null);
+          }),
+        );
         await activate('.bonds-toggle');
         await page.waitForSelector('.bstrip--empty', { visible: true });
         assert.equal(await expanded(), 'true');
         await page.focus('.bonds-toggle');
         await page.keyboard.press('Space');
         await page.waitForSelector('#match-bond-strip', { hidden: true });
-        assert.equal(await page.evaluate(() => globalThis.__MOCK__.S().priv.ready), false, 'Space on the toggle does not ready the player');
+        assert.equal(
+          await page.evaluate(() => globalThis.__MOCK__.S().priv.ready),
+          false,
+          'Space on the toggle does not ready the player',
+        );
         assert.equal(await page.$('.modal'), null, 'Space does not open the funds confirmation');
         await page.keyboard.press('Enter');
         await page.waitForSelector('.bstrip--empty', { visible: true });
@@ -86,7 +109,10 @@ describe('collapsible bond strip (issue #142)', { skip: !ENABLED && 'set SP_E2E=
         assert.equal(await expanded(), 'false', 'watching a teammate preserves the collapse choice');
         await activate('.bonds-toggle');
         await page.waitForSelector('.bstrip__owner', { visible: true });
-        assert.ok(await page.$eval('.bstrip', (el) => el.getAttribute('data-owner')), 'expanded bonds belong to the watched teammate');
+        assert.ok(
+          await page.$eval('.bstrip', (el) => el.getAttribute('data-owner')),
+          'expanded bonds belong to the watched teammate',
+        );
         await activate('.bonds-toggle');
         await page.evaluate(() => globalThis.__MOCK__.setPhase('COMBAT'));
         await page.waitForSelector('.gm--combat');
@@ -94,10 +120,16 @@ describe('collapsible bond strip (issue #142)', { skip: !ENABLED && 'set SP_E2E=
         await activate('.bonds-toggle');
         await page.waitForSelector('.bslot .bond', { visible: true });
         assert.equal(await expanded(), 'true');
-        assert.equal(await page.$eval('.bstrip', (el) => el.getAttribute('data-owner')), null, 'my own battle shows my own bonds again');
+        assert.equal(
+          await page.$eval('.bstrip', (el) => el.getAttribute('data-owner')),
+          null,
+          'my own battle shows my own bonds again',
+        );
         await page.screenshot({ path: `${OUT}/bonds-expanded-${width}.png` });
         assert.deepEqual(errors, []);
-      } finally { await page.close(); }
+      } finally {
+        await page.close();
+      }
     });
   }
 });

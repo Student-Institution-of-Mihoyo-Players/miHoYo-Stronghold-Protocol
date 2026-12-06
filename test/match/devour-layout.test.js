@@ -12,12 +12,19 @@ import { tileKey, parseKey, legalTiles, placeClass } from '../../server/match/bo
 import { makeMatch, give } from './harness.js';
 
 const SEAT = [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }];
-const run = (gen) => { let r; for (;;) { r = gen.next(); if (r.done) return r.value; } };
+const run = (gen) => {
+  let r;
+  for (;;) {
+    r = gen.next();
+    if (r.done) return r.value;
+  }
+};
 
 /** A solo 终极 prep of round `round` ('boss': the Final Assault) with these chess in the hand (none on the board). */
 function prep(round, names) {
   const h = makeMatch({ mode: 'solo', difficulty: 'ABYSS', seats: SEAT, seed: 3 }).start().toPrep();
-  const m = h.m, ps = m.order[0];
+  const m = h.m,
+    ps = m.order[0];
   m.startRound(round === 'boss' ? m.gd.bossRound : round);
   ps.hand.fill(null);
   ps.board.clear();
@@ -67,24 +74,48 @@ function basePlan(m, ps, pieces, eater, food) {
   const legal = (p) => new Set(legalTiles(map, placeClass(ps, ps.gd.chess(p.id))).map(([r, c]) => tileKey(r, c)));
   const plan = new LayoutPlan();
   const used = new Set();
-  const E = legal(eater), F = food ? legal(food) : null;
+  const E = legal(eater),
+    F = food ? legal(food) : null;
   let pair = null;
   for (const k of E) {
     const [r, c] = parseKey(k);
     for (const dir of ['RIGHT', 'LEFT', 'UP', 'DOWN']) {
       const [dr, dc] = rotateOffset(0, 1, dir);
       const f = tileKey(r + dr, c + dc);
-      if (food ? F.has(f) : !map.has(f)) { pair = { k, f, dir }; break; }
+      if (food ? F.has(f) : !map.has(f)) {
+        pair = { k, f, dir };
+        break;
+      }
     }
     if (pair) break;
   }
   assert.ok(pair, 'a tile for the eater and its front');
-  plan.set(eater.uid, pair.k); plan.dirs.set(eater.uid, pair.dir); used.add(pair.k); used.add(pair.f);
-  if (food) { plan.set(food.uid, pair.f); plan.dirs.set(food.uid, pair.dir); }
-  const near = (k) => [pair.k, pair.f].some((x) => { const [a, b] = parseKey(x), [c, d] = parseKey(k); return Math.abs(a - c) + Math.abs(b - d) <= 1; });
+  plan.set(eater.uid, pair.k);
+  plan.dirs.set(eater.uid, pair.dir);
+  used.add(pair.k);
+  used.add(pair.f);
+  if (food) {
+    plan.set(food.uid, pair.f);
+    plan.dirs.set(food.uid, pair.dir);
+  }
+  const near = (k) =>
+    [pair.k, pair.f].some((x) => {
+      const [a, b] = parseKey(x),
+        [c, d] = parseKey(k);
+      return Math.abs(a - c) + Math.abs(b - d) <= 1;
+    });
   for (const p of pieces) {
     if (plan.has(p.uid)) continue;
-    const k = [...legal(p)].find((x) => !used.has(x) && !near(x) && ![...used].some((u) => { const [a, b] = parseKey(u), [c, d] = parseKey(x); return Math.abs(a - c) + Math.abs(b - d) <= 1; }));
+    const k = [...legal(p)].find(
+      (x) =>
+        !used.has(x) &&
+        !near(x) &&
+        ![...used].some((u) => {
+          const [a, b] = parseKey(u),
+            [c, d] = parseKey(x);
+          return Math.abs(a - c) + Math.abs(b - d) <= 1;
+        }),
+    );
     assert.ok(k, `a free tile for ${p.id}`);
     used.add(k);
     plan.set(p.uid, k);
@@ -110,7 +141,9 @@ test('the Final Assault leaves the devour to the rehearsal: no positional plan a
     assert.ok(fed(m, base, pieces).has(byName.get('耀骑士临光').uid), 'the fixture feeds 耀骑士临光 to 斯卡蒂');
     assert.equal(run(positionPlanSteps(m, ps, pieces, base, { focus: 'egirShip' })), null, 'no positional plan');
     assert.deepEqual(run(devourTwinsSteps(m, ps, pieces, [base], { focus: 'egirShip' })), [], 'no twin');
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('a normal round no longer feeds a non-member the devour knocks out (耀骑士临光, 2968 HP against 4728)', () => {
@@ -121,7 +154,9 @@ test('a normal round no longer feeds a non-member the devour knocks out (耀骑�
     const base = basePlan(m, ps, pieces, byName.get('斯卡蒂'), byName.get('耀骑士临光'));
     const plan = run(positionPlanSteps(m, ps, pieces, base, { focus: 'egirShip' })) ?? base;
     assert.ok(!fed(m, plan, pieces).has(byName.get('耀骑士临光').uid), '耀骑士临光 is not devoured');
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('a normal round feeds the member that survives the devour (乌尔比安, 7346 HP), not the higher-tier piece it would knock out', () => {
@@ -132,13 +167,18 @@ test('a normal round feeds the member that survives the devour (乌尔比安, 73
     assert.equal(fed(m, base, pieces).size, 0, 'the fixture feeds nothing');
     const plan = run(positionPlanSteps(m, ps, pieces, base, { focus: 'egirShip' }));
     assert.ok(plan, 'feeding a survivor adds layers');
-    const eaten = [...fed(m, plan, pieces)].map((uid) => pieces.find((p) => p.uid === uid).id).map((id) => m.gd.chess(id).name);
+    const eaten = [...fed(m, plan, pieces)]
+      .map((uid) => pieces.find((p) => p.uid === uid).id)
+      .map((id) => m.gd.chess(id).name);
     assert.ok(eaten.includes('乌尔比安'), `乌尔比安 is devoured (${eaten})`);
-    for (const n of ['耀骑士临光', '莱恩哈特', '史尔特尔', '斯卡蒂', '幽灵鲨']) assert.ok(!eaten.includes(n), `${n} (knocked out by one mark) is not`);
-  } finally { h.dispose?.(); }
+    for (const n of ['耀骑士临光', '莱恩哈特', '史尔特尔', '斯卡蒂', '幽灵鲨'])
+      assert.ok(!eaten.includes(n), `${n} (knocked out by one mark) is not`);
+  } finally {
+    h.dispose?.();
+  }
 });
 
-test('a normal round\'s rehearsal candidate that feeds a piece the devour knocks out gets a devour-safe twin with its tags; one that feeds a survivor does not', () => {
+test("a normal round's rehearsal candidate that feeds a piece the devour knocks out gets a devour-safe twin with its tags; one that feeds a survivor does not", () => {
   const names = ['斯卡蒂', '幽灵鲨', '乌尔比安', '耀骑士临光', '莱恩哈特', '史尔特尔'];
   const { h, m, ps, byName, pieces } = prep(7, names);
   try {
@@ -149,9 +189,11 @@ test('a normal round\'s rehearsal candidate that feeds a piece the devour knocks
     const twins = run(devourTwinsSteps(m, ps, pieces, [kills, feeds], { focus: 'egirShip' }));
     assert.equal(twins.length, 1, 'one twin: of the candidate that knocks 耀骑士临光 out');
     assert.ok(!fed(m, twins[0], pieces).has(byName.get('耀骑士临光').uid), 'the twin does not feed it');
-    assert.equal(twins[0].lineup, kills.lineup, 'the twin keeps its candidate\'s lineup');
+    assert.equal(twins[0].lineup, kills.lineup, "the twin keeps its candidate's lineup");
     assert.notEqual(twins[0], kills, 'the original stays a candidate of its own');
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 // 第一期's 海沟实验体: its 阿戈尔 holder devours the four neighbours (sim bonds/core.js devour), each in its own data process

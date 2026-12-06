@@ -30,14 +30,26 @@ export function treeWithin(dir, max) {
   let left = max;
   const walk = (abs) => {
     let handle;
-    try { handle = fs.opendirSync(abs); } catch { return true; }
+    try {
+      handle = fs.opendirSync(abs);
+    } catch {
+      return true;
+    }
     const folders = [];
     try {
       for (let d = handle.readSync(); d; d = handle.readSync()) {
         if (--left < 0) return false;
         if (d.isDirectory()) folders.push(d.name);
       }
-    } catch { /* what could be read */ } finally { try { handle.closeSync(); } catch { /* closed */ } }
+    } catch {
+      /* what could be read */
+    } finally {
+      try {
+        handle.closeSync();
+      } catch {
+        /* closed */
+      }
+    }
     for (const name of folders) if (!walk(`${abs}/${name}`)) return false;
     return true;
   };
@@ -54,7 +66,10 @@ export function pluginStates(registry) {
   const out = new Map();
   for (const p of registry.plugins()) {
     if (p.source !== 'plugins') continue;
-    out.set(p.id, `ok|${p.manifest.version}|${p.status}|${p.visual?.hash ?? ''}|${p.ui?.vs ?? ''}|${p.content?.hash ?? ''}|${p.script?.lockHash ?? ''}|${p.bytes ?? ''}|${p.count ?? ''}`);
+    out.set(
+      p.id,
+      `ok|${p.manifest.version}|${p.status}|${p.visual?.hash ?? ''}|${p.ui?.vs ?? ''}|${p.content?.hash ?? ''}|${p.script?.lockHash ?? ''}|${p.bytes ?? ''}|${p.count ?? ''}`,
+    );
   }
   for (const k of registry.report().skipped) {
     const m = /^plugins\/([^/]+)\/$/.exec(k.where);
@@ -73,7 +88,15 @@ export function pluginStates(registry) {
  *   log?: { info?: Function, warn?: Function }, debounceMs?: number, onChange?: (ids: string[]) => void,
  *   watch?: typeof fs.watch, maxEntries?: number }} opts watch: fs.watch (tests); maxEntries: WATCH_MAX_ENTRIES (tests)
  */
-export function createPluginWatcher({ pluginsDir, registry, log = {}, debounceMs = DEBOUNCE_MS, onChange = () => {}, watch = fs.watch, maxEntries = WATCH_MAX_ENTRIES }) {
+export function createPluginWatcher({
+  pluginsDir,
+  registry,
+  log = {},
+  debounceMs = DEBOUNCE_MS,
+  onChange = () => {},
+  watch = fs.watch,
+  maxEntries = WATCH_MAX_ENTRIES,
+}) {
   /** @type {import('node:fs').FSWatcher | null} */
   let watcher = null;
   let timer = null;
@@ -82,13 +105,28 @@ export function createPluginWatcher({ pluginsDir, registry, log = {}, debounceMs
 
   /** Read the folders again now and tell what changed (also after a write of the studio: no need to wait for the event). */
   function rescan() {
-    if (timer) { clearTimeout(timer); timer = null; }
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
     const before = states || pluginStates(registry);
-    try { registry.rescan(); } catch (e) { log.warn?.(`[studio] rescan failed: ${e?.message || e}`); }
+    try {
+      registry.rescan();
+    } catch (e) {
+      log.warn?.(`[studio] rescan failed: ${e?.message || e}`);
+    }
     const after = pluginStates(registry);
     states = after;
-    const ids = [...new Set([...before.keys(), ...after.keys()])].filter((id) => before.get(id) !== after.get(id)).sort();
-    if (ids.length) { try { onChange(ids); } catch (e) { log.warn?.(`[studio] change listener failed: ${e?.message || e}`); } }
+    const ids = [...new Set([...before.keys(), ...after.keys()])]
+      .filter((id) => before.get(id) !== after.get(id))
+      .sort();
+    if (ids.length) {
+      try {
+        onChange(ids);
+      } catch (e) {
+        log.warn?.(`[studio] change listener failed: ${e?.message || e}`);
+      }
+    }
     return ids;
   }
 
@@ -107,7 +145,9 @@ export function createPluginWatcher({ pluginsDir, registry, log = {}, debounceMs
       try {
         fs.mkdirSync(pluginsDir, { recursive: true });
         if (!treeWithin(pluginsDir, maxEntries)) {
-          log.warn?.(`[studio] ${pluginsDir} holds more than ${maxEntries} entries: not watched (the studio's own changes still show at once)`);
+          log.warn?.(
+            `[studio] ${pluginsDir} holds more than ${maxEntries} entries: not watched (the studio's own changes still show at once)`,
+          );
           return false;
         }
         watcher = watch(pluginsDir, { recursive: true, persistent: false }, (_event, name) => {
@@ -117,20 +157,39 @@ export function createPluginWatcher({ pluginsDir, registry, log = {}, debounceMs
           if (rel && /^_/.test(rel)) return;
           schedule();
         });
-        watcher.on?.('error', (e) => { log.warn?.(`[studio] watching ${pluginsDir} stopped: ${e?.message || e}`); try { watcher?.close(); } catch { /* closed */ } watcher = null; });
+        watcher.on?.('error', (e) => {
+          log.warn?.(`[studio] watching ${pluginsDir} stopped: ${e?.message || e}`);
+          try {
+            watcher?.close();
+          } catch {
+            /* closed */
+          }
+          watcher = null;
+        });
         log.info?.(`[studio] watching ${pluginsDir} for changes (hot reload)`);
       } catch (e) {
         watcher = null;
-        log.warn?.(`[studio] cannot watch ${pluginsDir} (${e?.code || e?.message || e}); changes show on the next page load`);
+        log.warn?.(
+          `[studio] cannot watch ${pluginsDir} (${e?.code || e?.message || e}); changes show on the next page load`,
+        );
       }
       return !!watcher;
     },
     rescan,
     /** Whether a watch runs. */
-    get active() { return !!watcher; },
+    get active() {
+      return !!watcher;
+    },
     stop() {
-      if (timer) { clearTimeout(timer); timer = null; }
-      try { watcher?.close(); } catch { /* closed */ }
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      try {
+        watcher?.close();
+      } catch {
+        /* closed */
+      }
       watcher = null;
       started = false;
     },

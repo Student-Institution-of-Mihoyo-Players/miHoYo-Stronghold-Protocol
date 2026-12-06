@@ -67,7 +67,23 @@ const WIND_RAMP = 1.77;
 /** How often a flying whirlwind is drawn again (fx 'tornado'). */
 const WIND_FX_EVERY = 0.5;
 /** S3's 3-10 when the data carries no grid. */
-const R310 = Object.freeze([[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [-1, 0], [-1, 1], [-1, 2], [-1, 3], [-1, 4]]);
+const R310 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [1, 4],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [0, 4],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-1, 3],
+  [-1, 4],
+]);
 /** A whirlwind hit after she left the field: no 传承终焉, no module trait (PRTS 备注). */
 const AWAY_TAG = 'heyak:away';
 const WEIGHTLESS_KEY = 'heyak:weightless';
@@ -75,12 +91,14 @@ const FRAGILE_EVERY = 0.2;
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** An elite or leader enemy (精英或领袖敌人). */
-const isEliteEnemy = (e) => !!e && e.side === 'enemy' && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
+const isEliteEnemy = (e) =>
+  !!e && e.side === 'enemy' && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
 const tagged = (d, tag) => !!(d && d.tags && d.tags.includes(tag));
 /** A module trait that works 在集成战略中 only (ISW-A): nothing of it applies in this mode. */
 const roguelikeOnly = (chess) => /集成战略/.test(String(chess?.trait?.moduleDesc ?? ''));
 /** The record's active module, or null. */
-const activeModule = (chess) => (chess?.module?.active ? (chess.modules ?? []).find((m) => m && m.uniEquipId === chess.module.id) ?? null : null);
+const activeModule = (chess) =>
+  chess?.module?.active ? ((chess.modules ?? []).find((m) => m && m.uniEquipId === chess.module.id) ?? null) : null;
 /** Does the enemy's body touch the 1×1 square centred on (x, y)? */
 function inBox(e, x, y) {
   const R = hitRect(e);
@@ -90,51 +108,75 @@ function inBox(e, x, y) {
 
 export default {
   char_4027_heyak: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const isw = roguelikeOnly(chess);
     const mod = activeModule(chess);
     // CCR-Y's hidden part (the 【法术脆弱】 rider); an ISW module's hidden parts are 集成战略-only
-    const rider = isw || !mod ? {} : Object.assign({}, ...(mod.talentChanges ?? []).filter((t) => t && t.talentIndex === -1).map((t) => t.bb ?? {}));
+    const rider =
+      isw || !mod
+        ? {}
+        : Object.assign(
+            {},
+            ...(mod.talentChanges ?? []).filter((t) => t && t.talentIndex === -1).map((t) => t.bb ?? {}),
+          );
     const tb = isw ? {} : traitBb(chess);
     const pen = num(tb.magic_resist_penetrate_fixed);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1 = skillRec(chess, S1), s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1 = skillRec(chess, S1),
+      s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
     const shots = Math.max(1, Math.floor(textCount(String(s2?.desc ?? ''), /(\d+)连发/, SHOTS, 'burst')));
 
     /** S3: release one attack's three whirlwinds. */
     function releaseWinds(battle, unit, winds) {
       const seq = unit.deploySeq;
       const [fr, fc] = dirVec(unit.dir);
-      const x0 = unit.tileC, y0 = unit.tileR;
+      const x0 = unit.tileC,
+        y0 = unit.tileR;
       for (const lane of WIND_LANES) {
         const [dr, dc] = rotateOffset(lane, 0, unit.dir);
         const delay = battle.rng.range(0, WIND_DELAY);
-        battle.after(delay, () => {
-          // a whirlwind not yet out when she left is never released [ASSUMED: "已存在的旋风" only fly on]
-          if (!(unit.alive && unit.deployed && unit.deploySeq === seq)) return;
-          const w = { x: x0 + dc, y: y0 + dr, dx: fc, dy: fr, left: WIND_RANGE, age: 0, fxAge: 0, seq };
-          battle.fx('tornado', { x: w.x, y: w.y, id: unit.id, r: WIND_HALF, dur: WIND_FX_EVERY + 0.1 });
-          if (!windHit(battle, unit, w)) winds.push(w);
-        }, { owner: unit });
+        battle.after(
+          delay,
+          () => {
+            // a whirlwind not yet out when she left is never released [ASSUMED: "已存在的旋风" only fly on]
+            if (!(unit.alive && unit.deployed && unit.deploySeq === seq)) return;
+            const w = { x: x0 + dc, y: y0 + dr, dx: fc, dy: fr, left: WIND_RANGE, age: 0, fxAge: 0, seq };
+            battle.fx('tornado', { x: w.x, y: w.y, id: unit.id, r: WIND_HALF, dur: WIND_FX_EVERY + 0.1 });
+            if (!windHit(battle, unit, w)) winds.push(w);
+          },
+          { owner: unit },
+        );
       }
     }
     /** The first enemy the whirlwind touches, struck: 浮空 first (PRTS: before 传承终焉), then the damage. True when it hit. */
     function windHit(battle, unit, w) {
-      let best = null, bd = Infinity;
+      let best = null,
+        bd = Infinity;
       for (const e of battle.enemies) {
         if (!e.alive || !inBox(e, w.x, w.y) || !canTargetEnemy(unit, e, unit.profile)) continue;
         const d = bodyDist(e, w.x, w.y);
-        if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) { bd = d; best = e; }
+        if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) {
+          bd = d;
+          best = e;
+        }
       }
       if (!best) return false;
       const away = !(unit.alive && unit.deployed && unit.deploySeq === w.seq);
       const lev = num(b3['attack@levitate']);
       if (lev > 0) battle.applyStatus(best, 'levitate', { duration: lev, source: unit });
-      const lo = num(b3['attack@min_atk_scale']), hi = num(b3['attack@max_atk_scale'], lo);
+      const lo = num(b3['attack@min_atk_scale']),
+        hi = num(b3['attack@max_atk_scale'], lo);
       const scale = lo + (hi - lo) * Math.min(1, w.age / WIND_RAMP);
       if (best.alive) {
         battle.dealDamage(unit, best, {
-          amount: unit.s.atk * scale, type: 'arts', isAttack: true, isSkill: true,
+          amount: unit.s.atk * scale,
+          type: 'arts',
+          isAttack: true,
+          isSkill: true,
           ...(away ? { resIgnoreFlat: -pen, tags: [AWAY_TAG] } : null),
         });
       }
@@ -168,107 +210,179 @@ export default {
             unit.stats.attacks++;
             releaseWinds(battle, unit, unit.mem.heyakWinds);
             // an attack was performed ("攻击时" content), the whirlwinds still on their way
-            if (battle.hasHook('attack')) battle.emit('attack', { attacker: unit, targets: foes.slice(0, 1), isSkill: true });
+            if (battle.hasHook('attack'))
+              battle.emit('attack', { attacker: unit, targets: foes.slice(0, 1), isSkill: true });
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 传承终焉: × atk_scale and 沉默 on an air unit hit by her attack
-          const sc = num(t0.atk_scale, 1), sil = num(t0.silence);
-          onHitBy(battle, unit, (ctx) => {
-            const d = ctx.dmg, t = ctx.target;
-            if (!d.isAttack || tagged(d, AWAY_TAG) || !t.isFlying) return;
-            if (sc !== 1) d.amount *= sc;
-            if (sil > 0 && t.alive) battle.applyStatus(t, 'silence', { duration: sil, source: unit });
-          });
-        } },
-        { install(battle, unit) { // 曾有羽翼: 失重 above hp_ratio in her range; CCR-Y stage 3: 【法术脆弱】 below its hp_ratio
-          const hiRatio = num(t1.hp_ratio, 1);
-          battle.on('tick', () => {
-            const on = up(unit);
-            const inRange = on ? new Set(battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) : null;
-            for (const e of battle.enemies) {
-              if (!e.alive) continue;
-              // (another 霍尔海雅's 失重 carries the same key: it is hers to keep or drop)
-              const mine = e.findBuff(WEIGHTLESS_KEY);
-              const want = on && inRange.has(e) && e.hpRatio > hiRatio + 1e-9
-                && !e.buffs.some((b) => b.status === 'weightless' && b.key !== WEIGHTLESS_KEY);
-              if (want && !mine) battle.addBuff(e, { key: WEIGHTLESS_KEY, status: 'weightless', visible: true, mods: { massFlat: -1 }, source: unit });
-              else if (!want && mine && mine.source === unit) battle.removeBuff(e, mine);
+        {
+          install(battle, unit) {
+            // 传承终焉: × atk_scale and 沉默 on an air unit hit by her attack
+            const sc = num(t0.atk_scale, 1),
+              sil = num(t0.silence);
+            onHitBy(battle, unit, (ctx) => {
+              const d = ctx.dmg,
+                t = ctx.target;
+              if (!d.isAttack || tagged(d, AWAY_TAG) || !t.isFlying) return;
+              if (sc !== 1) d.amount *= sc;
+              if (sil > 0 && t.alive) battle.applyStatus(t, 'silence', { duration: sil, source: unit });
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 曾有羽翼: 失重 above hp_ratio in her range; CCR-Y stage 3: 【法术脆弱】 below its hp_ratio
+            const hiRatio = num(t1.hp_ratio, 1);
+            battle.on(
+              'tick',
+              () => {
+                const on = up(unit);
+                const inRange = on ? new Set(battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) : null;
+                for (const e of battle.enemies) {
+                  if (!e.alive) continue;
+                  // (another 霍尔海雅's 失重 carries the same key: it is hers to keep or drop)
+                  const mine = e.findBuff(WEIGHTLESS_KEY);
+                  const want =
+                    on &&
+                    inRange.has(e) &&
+                    e.hpRatio > hiRatio + 1e-9 &&
+                    !e.buffs.some((b) => b.status === 'weightless' && b.key !== WEIGHTLESS_KEY);
+                  if (want && !mine)
+                    battle.addBuff(e, {
+                      key: WEIGHTLESS_KEY,
+                      status: 'weightless',
+                      visible: true,
+                      mods: { massFlat: -1 },
+                      source: unit,
+                    });
+                  else if (!want && mine && mine.source === unit) battle.removeBuff(e, mine);
+                }
+              },
+              { owner: unit },
+            );
+            const fragile = Math.round((num(rider.damage_scale, 1) - 1) * 1e6) / 1e6,
+              loRatio = num(rider.hp_ratio); // 1.2 → 0.2
+            if (fragile > 0) {
+              battle.every(
+                FRAGILE_EVERY,
+                () => {
+                  if (!up(unit)) return;
+                  for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
+                    if (e.hpRatio < loRatio - 1e-9)
+                      battle.applyStatus(e, 'artsFragile', {
+                        duration: FRAGILE_EVERY + 0.1,
+                        value: fragile,
+                        source: unit,
+                      });
+                  }
+                },
+                { owner: unit, immediate: true },
+              );
             }
-          }, { owner: unit });
-          const fragile = Math.round((num(rider.damage_scale, 1) - 1) * 1e6) / 1e6, loRatio = num(rider.hp_ratio);   // 1.2 → 0.2
-          if (fragile > 0) {
-            battle.every(FRAGILE_EVERY, () => {
-              if (!up(unit)) return;
-              for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
-                if (e.hpRatio < loRatio - 1e-9) battle.applyStatus(e, 'artsFragile', { duration: FRAGILE_EVERY + 0.1, value: fragile, source: unit });
-              }
-            }, { owner: unit, immediate: true });
-          }
-        } },
+          },
+        },
       ],
       install(battle, unit) {
         // module traits (none on the normal form, nothing of ISW-A's): CCR-X RES ignore, CCR-Y SP per hit on an elite / leader
         if (pen > 0) statBuff(battle, unit, 'trait:heyak:resIgnore', { resIgnoreFlat: pen });
         const sp = num(tb.sp);
         if (sp > 0) {
-          battle.on('damaged', (ctx) => {
-            const d = ctx.dmg;
-            if (ctx.source !== unit || !d || !d.isAttack || d.isSplash || tagged(d, AWAY_TAG) || !isEliteEnemy(ctx.target)) return;
-            giveSp(unit, sp, 'trait');
-          }, { owner: unit });
+          battle.on(
+            'damaged',
+            (ctx) => {
+              const d = ctx.dmg;
+              if (
+                ctx.source !== unit ||
+                !d ||
+                !d.isAttack ||
+                d.isSplash ||
+                tagged(d, AWAY_TAG) ||
+                !isEliteEnemy(ctx.target)
+              )
+                return;
+              giveSp(unit, sp, 'trait');
+            },
+            { owner: unit },
+          );
         }
         const sid = unit.skill?.id;
         if (sid === S1) {
           // 但为求索: the shot count decides the 浮空 (PRTS: the shots fired, whatever happens in flight)
           const lev = num(b1.levitate);
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !ctx.isSkill) return;
-            unit.mem.heyakLift = ctx.targets.length === 1 ? ctx.targets[0] : null;
-          }, { owner: unit, priority: -10 });
-          onHitBy(battle, unit, (ctx) => { // before 传承终焉 (priority 0): the lift is settled first
-            const d = ctx.dmg;
-            if (!d.isAttack || !d.isSkill || unit.mem.heyakLift !== ctx.target) return;
-            unit.mem.heyakLift = null;
-            if (lev > 0) battle.applyStatus(ctx.target, 'levitate', { duration: lev, source: unit });
-          }, 10);
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || !ctx.isSkill) return;
+              unit.mem.heyakLift = ctx.targets.length === 1 ? ctx.targets[0] : null;
+            },
+            { owner: unit, priority: -10 },
+          );
+          onHitBy(
+            battle,
+            unit,
+            (ctx) => {
+              // before 传承终焉 (priority 0): the lift is settled first
+              const d = ctx.dmg;
+              if (!d.isAttack || !d.isSkill || unit.mem.heyakLift !== ctx.target) return;
+              unit.mem.heyakLift = null;
+              if (lev > 0) battle.applyStatus(ctx.target, 'levitate', { duration: lev, source: unit });
+            },
+            10,
+          );
         } else if (sid === S2) {
           // 群星逶迤: the nine shots, each at a random enemy of her range, each rolling its 浮空 before 传承终焉
-          const prob = num(b2['attack@prob']), lev = num(b2['attack@levitate']);
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !unit.skill?.active || !ctx.targets.length) return;
-            const cands = battle.enemiesInKeys(unit.rangeKeys, unit, ctx.profile);
-            for (const e of battle.blockedTargets(unit, ctx.profile)) if (!cands.includes(e)) cands.push(e);
-            if (!cands.length) return;
-            const out = [];
-            for (let i = 0; i < shots; i++) out.push(battle.rng.pick(cands)); // loop-cap: textCount burst
-            ctx.targets = out;
-          }, { owner: unit });
-          onHitBy(battle, unit, (ctx) => {
-            const d = ctx.dmg;
-            if (!d.isAttack || !d.isSkill || !(prob > 0) || !(lev > 0)) return;
-            if (battle.rng.chance(prob)) battle.applyStatus(ctx.target, 'levitate', { duration: lev, source: unit });
-          }, 10);
+          const prob = num(b2['attack@prob']),
+            lev = num(b2['attack@levitate']);
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || !unit.skill?.active || !ctx.targets.length) return;
+              const cands = battle.enemiesInKeys(unit.rangeKeys, unit, ctx.profile);
+              for (const e of battle.blockedTargets(unit, ctx.profile)) if (!cands.includes(e)) cands.push(e);
+              if (!cands.length) return;
+              const out = [];
+              for (let i = 0; i < shots; i++) out.push(battle.rng.pick(cands)); // loop-cap: textCount burst
+              ctx.targets = out;
+            },
+            { owner: unit },
+          );
+          onHitBy(
+            battle,
+            unit,
+            (ctx) => {
+              const d = ctx.dmg;
+              if (!d.isAttack || !d.isSkill || !(prob > 0) || !(lev > 0)) return;
+              if (battle.rng.chance(prob)) battle.applyStatus(ctx.target, 'levitate', { duration: lev, source: unit });
+            },
+            10,
+          );
         } else if (sid === S3) {
           // 博览者的狂语: the whirlwinds in flight (also after she left the field)
           const winds = (unit.mem.heyakWinds = []);
-          battle.on('tick', ({ dt }) => {
-            for (let i = winds.length - 1; i >= 0; i--) {
-              const w = winds[i];
-              const step = Math.min(WIND_SPEED * dt, w.left);
-              w.x += w.dx * step;
-              w.y += w.dy * step;
-              w.left -= step;
-              w.age += dt;
-              if (windHit(battle, unit, w) || w.left <= 1e-9) { winds.splice(i, 1); continue; }
-              w.fxAge += dt;
-              if (w.fxAge + 1e-9 >= WIND_FX_EVERY) {
-                w.fxAge = 0;
-                battle.fx('tornado', { x: w.x, y: w.y, id: unit.id, r: WIND_HALF, dur: WIND_FX_EVERY + 0.1 });
+          battle.on(
+            'tick',
+            ({ dt }) => {
+              for (let i = winds.length - 1; i >= 0; i--) {
+                const w = winds[i];
+                const step = Math.min(WIND_SPEED * dt, w.left);
+                w.x += w.dx * step;
+                w.y += w.dy * step;
+                w.left -= step;
+                w.age += dt;
+                if (windHit(battle, unit, w) || w.left <= 1e-9) {
+                  winds.splice(i, 1);
+                  continue;
+                }
+                w.fxAge += dt;
+                if (w.fxAge + 1e-9 >= WIND_FX_EVERY) {
+                  w.fxAge = 0;
+                  battle.fx('tornado', { x: w.x, y: w.y, id: unit.id, r: WIND_HALF, dur: WIND_FX_EVERY + 0.1 });
+                }
               }
-            }
-          }, { owner: unit });
+            },
+            { owner: unit },
+          );
         }
       },
     };

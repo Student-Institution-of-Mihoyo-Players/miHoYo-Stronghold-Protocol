@@ -30,7 +30,8 @@ function realRound(seed = 3, round = 4) {
   const h = makeMatch({ mode: 'solo', difficulty: 'HARD', humans: 1, seed, fake: false });
   h.start();
   h.toPrep(round);
-  const m = h.m, ps = h.ps('p_0');
+  const m = h.m,
+    ps = h.ps('p_0');
   let placed = 0;
   for (const id of [...chessOfTier(1), ...chessOfTier(2)]) {
     if (placed >= 7) break;
@@ -39,9 +40,15 @@ function realRound(seed = 3, round = 4) {
     give(m, ps, id, 'board', t);
     placed++;
   }
-  m.addBounty(ps, DATA.choices.cards.bounty.find((c) => c.effectId === 'enemyeffect_10_5'));
+  m.addBounty(
+    ps,
+    DATA.choices.cards.bounty.find((c) => c.effectId === 'enemyeffect_10_5'),
+  );
   const opts = m._normalOpts(ps);
-  assert.ok(opts.spawns.some((s) => s.enemyKey === KEY), 'the bounty adds a 暴鸰 to the real wave');
+  assert.ok(
+    opts.spawns.some((s) => s.enemyKey === KEY),
+    'the bounty adds a 暴鸰 to the real wave',
+  );
   return { h, m, b: m.newBattle(opts) };
 }
 
@@ -49,15 +56,30 @@ describe('D4 暴鸰: the bomb leaves the drone and lands', () => {
   test('real wave: trigger (hover) → release on the OnAttack frame (atk droneBomb, bomb-less mode) → damage on arrival → cast end: ×2 speed', () => {
     const { m, b } = realRound();
     const log = [];
-    let drone = null, castAt = null, hitAt = null, firstHit = null, castPos = null, endPos = null, runAt = null, prev = null;
+    let drone = null,
+      castAt = null,
+      hitAt = null,
+      firstHit = null,
+      castPos = null,
+      endPos = null,
+      runAt = null,
+      prev = null;
     const hits = [];
     b.on('damaged', (c) => {
       if (c.source !== drone || !drone) return;
-      hits.push({ t: b.time, target: c.target, amount: c.amount ?? c.dmg?.amount, splash: (c.dmg?.tags || []).includes('splash') });
-      if (hitAt == null) { hitAt = b.time; firstHit = c.target; }
+      hits.push({
+        t: b.time,
+        target: c.target,
+        amount: c.amount ?? c.dmg?.amount,
+        splash: (c.dmg?.tags || []).includes('splash'),
+      });
+      if (hitAt == null) {
+        hitAt = b.time;
+        firstHit = c.target;
+      }
     });
     while (!b.finished && b.time < 200) {
-      prev = drone ? { x: drone.x, y: drone.y } : null;   // where it is when the next tick starts
+      prev = drone ? { x: drone.x, y: drone.y } : null; // where it is when the next tick starts
       b.step();
       if (!drone) drone = b.enemies.find((x) => x.defId === KEY) || null;
       if (drone && castAt == null && (ability(drone)?.casts ?? 0) > 0) {
@@ -65,8 +87,13 @@ describe('D4 暴鸰: the bomb leaves the drone and lands', () => {
         castPos = { x: drone.x, y: drone.y };
         assert.equal(hits.length, 0, 'nothing is hit in the tick of the trigger');
       }
-      for (const ev of b.drainEvents()) if (drone && ((ev[0] === 'atk' && ev[1] === drone.id) || (ev[0] === 'fx' && ev[4]?.id === drone.id))) log.push([b.time, ev]);
-      if (castAt != null && runAt == null && drone.findBuff('ab:bombRun')) { runAt = b.time; endPos = prev; }
+      for (const ev of b.drainEvents())
+        if (drone && ((ev[0] === 'atk' && ev[1] === drone.id) || (ev[0] === 'fx' && ev[4]?.id === drone.id)))
+          log.push([b.time, ev]);
+      if (castAt != null && runAt == null && drone.findBuff('ab:bombRun')) {
+        runAt = b.time;
+        endPos = prev;
+      }
       if (runAt != null && b.time > runAt + 1) break;
       if (castAt != null && b.time > castAt + 5) break;
     }
@@ -75,42 +102,84 @@ describe('D4 暴鸰: the bomb leaves the drone and lands', () => {
     const atk = log.filter(([, ev]) => ev[0] === 'atk');
     assert.equal(atk.length, 1, 'exactly one drop (and never a normal attack)');
     const [relT, relEv] = atk[0];
-    assert.equal(relEv[3], 'droneBomb', 'drawn as the drone\'s bomb');
-    assert.ok(Math.abs(relT - castAt - RELEASE) < 1e-6, `released ${(relT - castAt).toFixed(3)} s after the trigger (OnAttack, frame 8 of the Attack clip)`);
+    assert.equal(relEv[3], 'droneBomb', "drawn as the drone's bomb");
+    assert.ok(
+      Math.abs(relT - castAt - RELEASE) < 1e-6,
+      `released ${(relT - castAt).toFixed(3)} s after the trigger (OnAttack, frame 8 of the Attack clip)`,
+    );
     const phase = log.find(([, ev]) => ev[0] === 'fx' && ev[1] === 'phase');
-    assert.ok(phase && phase[1][4].kind === 'bombed' && Math.abs(phase[0] - relT) < 1e-9, 'the bomb has left the drone: its bomb-less mode from the release');
-    if (drone.alive) assert.equal(b.fieldMeta().units.find((u) => u.id === drone.id).form, 'bombed', 'a field opened later draws it bomb-less');
+    assert.ok(
+      phase && phase[1][4].kind === 'bombed' && Math.abs(phase[0] - relT) < 1e-9,
+      'the bomb has left the drone: its bomb-less mode from the release',
+    );
+    if (drone.alive)
+      assert.equal(
+        b.fieldMeta().units.find((u) => u.id === drone.id).form,
+        'bombed',
+        'a field opened later draws it bomb-less',
+      );
     assert.ok(hitAt != null, 'the bomb lands');
     assert.equal(firstHit.id, relEv[2], 'on the operator it was dropped on');
-    assert.ok(hitAt - relT > TICK, `then flies (${(hitAt - relT).toFixed(3)} s at ${PROJECTILE_SPEEDS.droneBomb} tiles/s)`);
+    assert.ok(
+      hitAt - relT > TICK,
+      `then flies (${(hitAt - relT).toFixed(3)} s at ${PROJECTILE_SPEEDS.droneBomb} tiles/s)`,
+    );
     assert.ok(hitAt - relT < 1.2, 'and lands promptly');
     const main = hits.filter((x) => !x.splash);
     assert.equal(main.length, 1, 'one main hit');
     for (const x of hits.filter((y) => y.splash)) {
-      assert.ok(Math.max(Math.abs(x.target.tileR - firstHit.tileR), Math.abs(x.target.tileC - firstHit.tileC)) <= 1, 'splash only on the 8 tiles around the target');
+      assert.ok(
+        Math.max(Math.abs(x.target.tileR - firstHit.tileR), Math.abs(x.target.tileC - firstHit.tileC)) <= 1,
+        'splash only on the 8 tiles around the target',
+      );
     }
     assert.ok(drone.alive, 'the drone outlives its cast in this round');
     const run = drone.findBuff('ab:bombRun');
     assert.equal(run?.mods?.moveMul, DATA.enemies[KEY].skills[0].bb.move_speed, '技能结束后移速最终提升至200%');
     const castEnd = Math.max(hitAt, relT + POST);
-    assert.ok(Math.abs(runAt - castEnd) <= TICK + 1e-9, `when the cast ends (${(runAt - castAt).toFixed(3)} s after the trigger; landed ${(hitAt - castAt).toFixed(3)})`);
-    assert.ok(Math.hypot(endPos.x - castPos.x, endPos.y - castPos.y) < 1e-9, 'hovering in place through the cast (its Attack clip)');
+    assert.ok(
+      Math.abs(runAt - castEnd) <= TICK + 1e-9,
+      `when the cast ends (${(runAt - castAt).toFixed(3)} s after the trigger; landed ${(hitAt - castAt).toFixed(3)})`,
+    );
+    assert.ok(
+      Math.hypot(endPos.x - castPos.x, endPos.y - castPos.y) < 1e-9,
+      'hovering in place through the cast (its Attack clip)',
+    );
     assert.ok(Math.hypot(drone.x - endPos.x, drone.y - endPos.y) > 0.5, 'then flies on');
     assert.equal(drone.stats.attacks, 0, 'no normal attack');
     m.dispose();
   });
 
-  const WALL = (id) => chessRec({ id, profession: 'TANK', stats: { atk: 0, maxHp: 1e7, def: 0, res: 0, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
-  const arena = (units) => makeBattle({
-    content: 'generic', extraContent: [enemiesMod], seed: 7, autoFinish: false, timeLimit: 600,
-    defs: { chess: { t_a: WALL('t_a'), t_b: WALL('t_b'), t_c: WALL('t_c') } },
-    kits: { t_a: () => ({ trait: { noAttack: true } }), t_b: () => ({ trait: { noAttack: true } }), t_c: () => ({ trait: { noAttack: true } }) },
-    units,
-  });
+  const WALL = (id) =>
+    chessRec({
+      id,
+      profession: 'TANK',
+      stats: { atk: 0, maxHp: 1e7, def: 0, res: 0, blockCnt: 3 },
+      rangeGrid: [[0, 0]],
+      skill: null,
+    });
+  const arena = (units) =>
+    makeBattle({
+      content: 'generic',
+      extraContent: [enemiesMod],
+      seed: 7,
+      autoFinish: false,
+      timeLimit: 600,
+      defs: { chess: { t_a: WALL('t_a'), t_b: WALL('t_b'), t_c: WALL('t_c') } },
+      kits: {
+        t_a: () => ({ trait: { noAttack: true } }),
+        t_b: () => ({ trait: { noAttack: true } }),
+        t_c: () => ({ trait: { noAttack: true } }),
+      },
+      units,
+    });
   const put = (h, pos) => h.spawn(KEY, { pos, routeIndex: 0, mods: { speedMul: 0 }, route: 2 });
 
   test('a target gone mid-flight: the bomb still lands where it was and splashes its neighbours', () => {
-    const h = arena([{ chessId: 't_a', row: 10, col: 5 }, { chessId: 't_b', row: 11, col: 5 }]);
+    const h = arena([
+      { chessId: 't_a', row: 10, col: 5 },
+      { chessId: 't_b', row: 11, col: 5 },
+    ]);
     h.step();
     const e = put(h, [10, 7]);
     const [a, bb] = [h.unit('t_a'), h.unit('t_b')];
@@ -132,7 +201,10 @@ describe('D4 暴鸰: the bomb leaves the drone and lands', () => {
     const e = put(h, [10, 7]);
     h.runUntil(() => (ability(e)?.casts ?? 0) > 0, 5);
     h.run(RELEASE + TICK);
-    assert.ok(h.eventsOf('atk').some((ev) => ev[1] === e.id), 'released');
+    assert.ok(
+      h.eventsOf('atk').some((ev) => ev[1] === e.id),
+      'released',
+    );
     h.b.kill(e, null);
     h.run(1.5);
     assert.ok(Math.abs(h.unit('t_a').stats.taken - e.s.atk) < 1e-6, 'hit for the ATK it had at the release');
@@ -175,17 +247,38 @@ describe('D4 暴鸰: the bomb leaves the drone and lands', () => {
 });
 
 describe('UnitInfo.form: every mode the renderer draws is recorded (a field opened later)', () => {
-  test('掠海漂移体 stunned → 爬行模式: UnitInfo.form \'crawl\' (render/units.js FORMS starts a later view on the *_02 clips)', () => {
-    const h = makeBattle({ content: 'generic', extraContent: [enemiesMod], seed: 7, autoFinish: false, timeLimit: 60, captureNoisy: true,
-      defs: { chess: { t_a: chessRec({ id: 't_a', profession: 'TANK', stats: { atk: 0, maxHp: 1e7, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null }) } },
-      kits: { t_a: () => ({ trait: { noAttack: true } }) }, units: [{ chessId: 't_a', row: 10, col: 3 }] });
+  test("掠海漂移体 stunned → 爬行模式: UnitInfo.form 'crawl' (render/units.js FORMS starts a later view on the *_02 clips)", () => {
+    const h = makeBattle({
+      content: 'generic',
+      extraContent: [enemiesMod],
+      seed: 7,
+      autoFinish: false,
+      timeLimit: 60,
+      captureNoisy: true,
+      defs: {
+        chess: {
+          t_a: chessRec({
+            id: 't_a',
+            profession: 'TANK',
+            stats: { atk: 0, maxHp: 1e7, blockCnt: 3 },
+            rangeGrid: [[0, 0]],
+            skill: null,
+          }),
+        },
+      },
+      kits: { t_a: () => ({ trait: { noAttack: true } }) },
+      units: [{ chessId: 't_a', row: 10, col: 3 }],
+    });
     h.step();
     const e = h.spawn('enemy_2025_syufo', { pos: [10, 6], routeIndex: 0, mods: { speedMul: 0, atkMul: 0 } });
     const form = () => h.b.fieldMeta().units.find((u) => u.id === e.id)?.form;
     assert.equal(form(), undefined, 'hovering');
     assert.ok(h.b.applyStatus(e, 'stun', { duration: 0.2, source: null }));
     h.step();
-    assert.ok(h.events.some((ev) => ev[0] === 'fx' && ev[1] === 'phase' && ev[4]?.kind === 'crawl'), 'it dropped');
+    assert.ok(
+      h.events.some((ev) => ev[0] === 'fx' && ev[1] === 'phase' && ev[4]?.kind === 'crawl'),
+      'it dropped',
+    );
     assert.equal(form(), 'crawl');
   });
 });

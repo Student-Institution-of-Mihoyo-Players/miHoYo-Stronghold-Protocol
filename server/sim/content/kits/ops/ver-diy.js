@@ -67,7 +67,8 @@ export default {
   char_430_fartth: borrow(fartth, 'chess_char_4_20_a', 'skchr_fartth_3', 4), // 远牙
   char_1014_nearl2: borrow(nearl2, 'chess_char_6_17_a', 'skchr_nearl2_3', 6), // 耀骑士临光
   char_1020_reed2: borrow(reed2, 'chess_char_6_08_a', 'skchr_reed2_3', 6), // 焰影苇草
-  char_1026_gvial2: borrowTierKits([ // 百炼嘉维尔: tier 4 authors S1 and S3, tier 5 authors S2
+  char_1026_gvial2: borrowTierKits([
+    // 百炼嘉维尔: tier 4 authors S1 and S3, tier 5 authors S2
     part(gvial2t4, 'chess_char_4_23_a', 'skchr_gvial2_3', 4),
     part(gvial2t5, 'chess_char_5_18_a', 'skchr_gvial2_2', 5),
   ]),

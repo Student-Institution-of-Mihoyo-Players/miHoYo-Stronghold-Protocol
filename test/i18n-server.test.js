@@ -33,20 +33,30 @@ before(async () => {
   await data.loadAll('config', 'chess', 'tokens', 'bonds');
   addMessages('en', EN_UI);
 });
-after(() => { globalThis.fetch = realFetch; setLang('zh'); setMessages('en', {}); });
+after(() => {
+  globalThis.fetch = realFetch;
+  setLang('zh');
+  setMessages('en', {});
+});
 
 /** A Match-shaped stub for the messaging methods. */
 function stubMatch() {
   const sent = [];
   const broadcast = [];
   return {
-    sent, bc: broadcast,
+    sent,
+    bc: broadcast,
     disposed: false,
     players: new Map([['p1', { playerId: 'p1', connected: true }]]),
     spectators: new Map(),
     gd: { config: DATA.config },
-    sendTo(id, m) { sent.push([id, m]); return true; },
-    broadcast(m) { broadcast.push(m); },
+    sendTo(id, m) {
+      sent.push([id, m]);
+      return true;
+    },
+    broadcast(m) {
+      broadcast.push(m);
+    },
   };
 }
 
@@ -54,11 +64,19 @@ test('m.toast frames: a string stays { text }; a msg() adds msgid + params besid
   const m = stubMatch();
   const ps = m.players.get('p1');
   MatchMessaging.prototype.toast.call(m, ps, 'warn', '整备区已满，获得的装备已销毁');
-  MatchMessaging.prototype.toast.call(m, ps, 'warn', msg('{names}只能部署在召唤者攻击范围内，已退回整备区', { names: ['医疗探机', '狼影'].map(dn) }));
+  MatchMessaging.prototype.toast.call(
+    m,
+    ps,
+    'warn',
+    msg('{names}只能部署在召唤者攻击范围内，已退回整备区', { names: ['医疗探机', '狼影'].map(dn) }),
+  );
   assert.deepEqual(m.sent[0][1], { t: 'm.toast', kind: 'warn', text: '整备区已满，获得的装备已销毁' });
   assert.deepEqual(m.sent[1][1], {
-    t: 'm.toast', kind: 'warn', text: '医疗探机、狼影只能部署在召唤者攻击范围内，已退回整备区',
-    msgid: '{names}只能部署在召唤者攻击范围内，已退回整备区', params: { names: [{ dn: '医疗探机' }, { dn: '狼影' }] },
+    t: 'm.toast',
+    kind: 'warn',
+    text: '医疗探机、狼影只能部署在召唤者攻击范围内，已退回整备区',
+    msgid: '{names}只能部署在召唤者攻击范围内，已退回整备区',
+    params: { names: [{ dn: '医疗探机' }, { dn: '狼影' }] },
   });
 });
 
@@ -70,16 +88,39 @@ test('m.ticker frames: broadcast lines carry their args; CUSTOM lines a msgid', 
   assert.equal(gold.type, 'GOLDEN_CHAR');
   assert.deepEqual(gold.args, ['阿米娅', '琳琅诗怀雅']);
   assert.ok(gold.text.includes('阿米娅') && gold.text.includes('琳琅诗怀雅'), gold.text);
-  assert.deepEqual({ ...custom }, { t: 'm.ticker', text: '阿米娅博士中途退出了模拟', msgid: '{name}博士中途退出了模拟', params: { name: '阿米娅' }, id: null, type: 'CUSTOM', priority: 5, playerId: null });
+  assert.deepEqual(
+    { ...custom },
+    {
+      t: 'm.ticker',
+      text: '阿米娅博士中途退出了模拟',
+      msgid: '{name}博士中途退出了模拟',
+      params: { name: '阿米娅' },
+      id: null,
+      type: 'CUSTOM',
+      priority: 5,
+      playerId: null,
+    },
+  );
 });
 
 test('client: the same frames in English — msgid + params, broadcast template + args (player names never translated)', async () => {
   setLang('en');
   await data.setLocale('en');
   try {
-    const toastFrame = { text: '医疗探机只能部署在召唤者攻击范围内，已退回整备区', msgid: '{names}只能部署在召唤者攻击范围内，已退回整备区', params: { names: [{ dn: '医疗探机' }] } };
-    assert.equal(translateWire(toastFrame), "Medic Drone can only be deployed within the summoner's attack range and returned to the Bench");
-    assert.equal(translateWire({ text: '整备区已满，获得的装备已销毁' }), EN_UI['整备区已满，获得的装备已销毁'], 'a static server text is its own msgid');
+    const toastFrame = {
+      text: '医疗探机只能部署在召唤者攻击范围内，已退回整备区',
+      msgid: '{names}只能部署在召唤者攻击范围内，已退回整备区',
+      params: { names: [{ dn: '医疗探机' }] },
+    };
+    assert.equal(
+      translateWire(toastFrame),
+      "Medic Drone can only be deployed within the summoner's attack range and returned to the Bench",
+    );
+    assert.equal(
+      translateWire({ text: '整备区已满，获得的装备已销毁' }),
+      EN_UI['整备区已满，获得的装备已销毁'],
+      'a static server text is its own msgid',
+    );
     const m = stubMatch();
     MatchMessaging.prototype.tickerFor.call(m, 'GOLDEN_CHAR', ['阿米娅', '琳琅诗怀雅'], { playerId: 'p1' });
     const line = lang.tickerText(m.bc[0]);
@@ -91,7 +132,10 @@ test('client: the same frames in English — msgid + params, broadcast template 
     // error codes: ERR_TEXT / net.js CLIENT_ERR_TEXT are msgids
     assert.equal(toasts.describeError({ code: 'HAND_FULL', msg: '整备区已满' }), 'Bench is full');
     assert.equal(toasts.describeError('NO_FUNDS'), EN_UI['资金不足']);
-    assert.equal(toasts.describeError({ code: 'NOT_READY', detail: 'at least one player must remain seated' }), EN_UI['至少保留一名参赛博士']);
+    assert.equal(
+      toasts.describeError({ code: 'NOT_READY', detail: 'at least one player must remain seated' }),
+      EN_UI['至少保留一名参赛博士'],
+    );
     assert.equal(toasts.describeError({ code: 'ROOM_FULL', detail: 'no free spectator seat' }), EN_UI['观战席已满']);
     assert.equal(toasts.describeError({ code: 'ROOM_FULL', detail: 'solo room' }), EN_UI['房间已满']);
   } finally {
@@ -101,20 +145,37 @@ test('client: the same frames in English — msgid + params, broadcast template 
 });
 
 test('a real match: 歌蕾蒂娅 grants a chess → 「歌蕾蒂娅：获得X」 in Chinese, "Gladiia: obtained …" in English', async () => {
-  const h = makeMatch({ mode: 'solo', seed: 11, registry: createRegistry({ log: { warn() {}, error() {}, info() {} } }), fake: true }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    seed: 11,
+    registry: createRegistry({ log: { warn() {}, error() {}, info() {} } }),
+    fake: true,
+  }).start();
   h.toPrep(1);
   const m = h.m;
   const ps = h.ps('p_0');
   for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
-  ps.board.clear(); ps.hand.fill(null); ps.temp.fill(null); ps.offers.length = 0; ps.bandId = null; ps.recompute();
+  ps.board.clear();
+  ps.hand.fill(null);
+  ps.temp.fill(null);
+  ps.offers.length = 0;
+  ps.bandId = null;
+  ps.recompute();
   const prepFree = (c) => (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE');
-  const row = Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && prepFree(c)).map((c) => c.chessId).sort().slice(0, 2);
+  const row = Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && prepFree(c))
+    .map((c) => c.chessId)
+    .sort()
+    .slice(0, 2);
   give(m, ps, 'chess_char_4_12_a', 'board', [10, 4]);
   give(m, ps, row[0], 'board', [10, 6]);
   give(m, ps, row[1], 'board', [10, 8]);
   const n0 = h.allTo('p_0', 'm.toast').length;
-  m.dispatch(ps, 'onPrepStart', { round: m.round });   // 歌蕾蒂娅's 「<进入休整期时>」 (DESIGN §35.53)
-  const frame = h.allTo('p_0', 'm.toast').slice(n0).find((t) => t.msgid === '{who}：获得{name}');
+  m.dispatch(ps, 'onPrepStart', { round: m.round }); // 歌蕾蒂娅's 「<进入休整期时>」 (DESIGN §35.53)
+  const frame = h
+    .allTo('p_0', 'm.toast')
+    .slice(n0)
+    .find((t) => t.msgid === '{who}：获得{name}');
   assert.ok(frame, JSON.stringify(h.allTo('p_0', 'm.toast').slice(n0)));
   assert.ok(frame.text.startsWith('歌蕾蒂娅：获得'), frame.text);
   assert.deepEqual(frame.params.who, { dn: '歌蕾蒂娅' });
@@ -139,7 +200,9 @@ test('server-sent game texts in English: 机变 cards, the draft name, effect en
   const HAN = /[一-鿿]/;
   const raw = data.getRaw('choices');
   // a 战术决策 card as server/match/choices.js tacticCard sends it (the card's Chinese name and plain text)
-  const tac = raw.cards.tactic.find((c) => c.effectId && c.name && c.desc && data.lookupRaw('effects', c.effectId)?.descRaw);
+  const tac = raw.cards.tactic.find(
+    (c) => c.effectId && c.name && c.desc && data.lookupRaw('effects', c.effectId)?.descRaw,
+  );
   const card = { kind: 'tactic', id: tac.effectId, name: tac.name, desc: tac.desc };
   const reworded = { ...card, desc: `${tac.desc}（服务器改写）` };
   const zh = resolveSpCard(card, 'tactic');
@@ -155,12 +218,16 @@ test('server-sent game texts in English: 机变 cards, the draft name, effect en
   try {
     const en = resolveSpCard(card, 'tactic');
     assert.ok(en.name && !HAN.test(en.name), `card name: ${en.name}`);
-    if (zh.desc === data.lookupRaw('effects', tac.effectId).descRaw) assert.equal(en.desc, data.lookup('effects', tac.effectId).descRaw, 'card text: the localized record');
+    if (zh.desc === data.lookupRaw('effects', tac.effectId).descRaw)
+      assert.equal(en.desc, data.lookup('effects', tac.effectId).descRaw, 'card text: the localized record');
     assert.equal(resolveSpCard(reworded, 'tactic').desc, reworded.desc, 'a reworded text stays as the server sent it');
     assert.equal(effectDesc(entry), data.lookup('effects', tac.effectId).descRaw);
     assert.equal(effectDesc({ ...entry, desc: `${eff.descRaw}！` }), `${eff.descRaw}！`);
     assert.ok(!HAN.test(offerHeader(offer).title), offerHeader(offer).title);
-    assert.equal(lang.sentText(raw.families.bounty.name, raw.families.bounty.name, data.get('choices').families.bounty.name), 'Bounty Decision');
+    assert.equal(
+      lang.sentText(raw.families.bounty.name, raw.families.bounty.name, data.get('choices').families.bounty.name),
+      'Bounty Decision',
+    );
   } finally {
     setLang('zh');
     await data.setLocale('zh');

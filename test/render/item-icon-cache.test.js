@@ -10,7 +10,7 @@ const manifest = load('assets');
 const current = load('items');
 const previous = load('versions/act1autochess/items');
 const urlOf = (item) => manifest.items[item.iconId];
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test('every reused item ID with different art keeps separate bench textures in both switch directions', async () => {
   const fake = installFakePixi();
@@ -23,7 +23,9 @@ test('every reused item ID with different art keeps separate bench textures in b
       if (!next || urlOf(old) === urlOf(next)) continue;
       assert.ok(urlOf(old) && urlOf(next), id);
       const view = (it) => new ItemView(ctx, { id, defId: id, icon: urlOf(it), color: 0x9aa5a0 });
-      const a = view(old), b = view(next), again = view(old);
+      const a = view(old),
+        b = view(next),
+        again = view(old);
       await tick();
       assert.notEqual(a.plate.texture, b.plate.texture, `${id}: ${old.name} → ${next.name}`);
       assert.equal(a.plate.texture, again.plate.texture, `${id}: returning reuses only the same art`);
@@ -31,7 +33,9 @@ test('every reused item ID with different art keeps separate bench textures in b
       compared++;
     }
     assert.ok(compared > 20, `${compared} reused IDs checked`);
-  } finally { fake.restore(); }
+  } finally {
+    fake.restore();
+  }
 });
 
 test('item textures key by icon URL, load state and frame colour; aliases can share art', async () => {
@@ -48,15 +52,20 @@ test('item textures key by icon URL, load state and frame colour; aliases can sh
     const second = new ItemView(ctx, { id: 'two', defId: 'two', icon: '/alias.png', color: 0xffffff });
     await tick();
     assert.equal(first.plate.texture, second.plate.texture, 'IDs do not partition identical art');
-    first.destroy(); second.destroy();
-  } finally { fake.restore(); }
+    first.destroy();
+    second.destroy();
+  } finally {
+    fake.restore();
+  }
 });
 
 test('a changed or removed item icon supersedes pending art, and destroyed views ignore late loads', async () => {
   const fake = installFakePixi();
   const pending = new Map();
   try {
-    const ctx = fakeViewCtx(fake.P, { assets: { image: url => new Promise(resolve => pending.set(url, resolve)) } });
+    const ctx = fakeViewCtx(fake.P, {
+      assets: { image: (url) => new Promise((resolve) => pending.set(url, resolve)) },
+    });
     const v = new ItemView(ctx, { id: 1, defId: 'same-item', icon: '/old.png', color: 0xffffff });
     v.setIcon('/new.png');
     pending.get('/new.png')({ width: 128, height: 128 });
@@ -74,5 +83,7 @@ test('a changed or removed item icon supersedes pending art, and destroyed views
     pending.get('/late.png')({ width: 128, height: 128 });
     await tick();
     assert.equal(v.plate.texture, placeholder);
-  } finally { fake.restore(); }
+  } finally {
+    fake.restore();
+  }
 });

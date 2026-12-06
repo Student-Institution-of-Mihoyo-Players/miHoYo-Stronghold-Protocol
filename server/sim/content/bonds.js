@@ -13,28 +13,58 @@ async function load(path) {
   try {
     return await import(path);
   } catch (e) {
-    console.error(`[content] failed to load ${path}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`);
+    console.error(
+      `[content] failed to load ${path}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`,
+    );
     return {};
   }
 }
 
-const [core, addon, supportMeta] = await Promise.all([load('./bonds/core.js'), load('./bonds/addon.js'), load('./support/meta.js')]);
-const PARTS = Object.freeze([['bonds/core', core], ['bonds/addon', addon]]);
+const [core, addon, supportMeta] = await Promise.all([
+  load('./bonds/core.js'),
+  load('./bonds/addon.js'),
+  load('./support/meta.js'),
+]);
+const PARTS = Object.freeze([
+  ['bonds/core', core],
+  ['bonds/addon', addon],
+]);
 
 function runAll(fnName, arg, pre = null) {
   let first = null;
-  if (pre) { try { pre(arg); } catch (e) { first = first ?? e; } }
+  if (pre) {
+    try {
+      pre(arg);
+    } catch (e) {
+      first = first ?? e;
+    }
+  }
   for (const [name, mod] of PARTS) {
     if (typeof mod[fnName] !== 'function') continue;
-    try { mod[fnName](arg); } catch (e) {
-      if (!first) { first = e; try { e.message = `${name}.${fnName}: ${e.message}`; } catch { /* frozen */ } }
+    try {
+      mod[fnName](arg);
+    } catch (e) {
+      if (!first) {
+        first = e;
+        try {
+          e.message = `${name}.${fnName}: ${e.message}`;
+        } catch {
+          /* frozen */
+        }
+      }
     }
   }
   if (first) throw first;
 }
 
-export function install(battle) { runAll('install', battle); }
+export function install(battle) {
+  runAll('install', battle);
+}
 
 export function registerMeta(registry) {
-  runAll('registerMeta', registry, typeof supportMeta.registerSupportMeta === 'function' ? supportMeta.registerSupportMeta : null);
+  runAll(
+    'registerMeta',
+    registry,
+    typeof supportMeta.registerSupportMeta === 'function' ? supportMeta.registerSupportMeta : null,
+  );
 }

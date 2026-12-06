@@ -20,7 +20,13 @@
 // Styles: public/css/emotes.css (injected on first use when the page does not link it).
 
 import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
-import { EMOTE_THEMES, EMOTE_COOLDOWN_MS, EMOTE_BUBBLE_MS, emoteInfo, emoteArtGroup } from '../../../shared/constants.js';
+import {
+  EMOTE_THEMES,
+  EMOTE_COOLDOWN_MS,
+  EMOTE_BUBBLE_MS,
+  emoteInfo,
+  emoteArtGroup,
+} from '../../../shared/constants.js';
 import { html } from './components.js';
 import { GIcon } from './gameComponents.js';
 import { data, useData, localAsset, artUrls, nextArtUrl } from '../data.js';
@@ -31,10 +37,10 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
 export const EMOTE_CSS_HREF = '/css/emotes.css';
 const PREF_THEME = 'emoteTheme';
-const SWIPE_PX = 40;      // horizontal drag distance that turns the page
-const DRAG_SLOP_PX = 8;   // below this a press is a tap, not a drag
-export const WHEEL_STEP_PX = 60;  // wheel / trackpad scroll that turns the page
-export const WHEEL_GAP_MS = 180;  // a pause this long ends a wheel gesture (a trackpad's momentum tail included)
+const SWIPE_PX = 40; // horizontal drag distance that turns the page
+const DRAG_SLOP_PX = 8; // below this a press is a tap, not a drag
+export const WHEEL_STEP_PX = 60; // wheel / trackpad scroll that turns the page
+export const WHEEL_GAP_MS = 180; // a pause this long ends a wheel gesture (a trackpad's momentum tail included)
 
 // Time of the last send, shared by every wheel on the page: the 1 s cooldown survives a remount of the wheel (the
 // server enforces chatCD too and silently drops an emote sent early).
@@ -71,7 +77,11 @@ export function emoteArtUrl(id) {
 }
 
 /** True while local or assets is still in flight (idle or loading). A timeout or a failure is `missing`: the glyph. */
-const artManifestsPending = () => ['local', 'assets'].some((n) => { const st = data.status(n); return st === 'loading' || st === 'idle'; });
+const artManifestsPending = () =>
+  ['local', 'assets'].some((n) => {
+    const st = data.status(n);
+    return st === 'loading' || st === 'idle';
+  });
 
 /** Official emote UI sprite (ui/battle: emoji_bubble_bkg, emoji_bkg, emoji_cell_bkg, emoji_btn, emoji_btn_disable). */
 export const emoteUiSprite = (name) => localAsset('ui/battle', name);
@@ -127,7 +137,10 @@ export function wheelDelta(e, pagePx = 300) {
  * @returns {-1|0|1} page change
  */
 export function wheelStep(acc, d, now) {
-  if (!(now - acc.t < WHEEL_GAP_MS) || now < acc.t) { acc.x = 0; acc.spent = false; } // a new gesture
+  if (!(now - acc.t < WHEEL_GAP_MS) || now < acc.t) {
+    acc.x = 0;
+    acc.spent = false;
+  } // a new gesture
   acc.t = now;
   if (acc.spent || !d) return 0;
   acc.x += d;
@@ -177,7 +190,8 @@ export function EmoteArt({ id, class: cls }) {
     return html`<img key=${src} class=${cx('eart', cls)} src=${src} alt="" draggable=${false} decoding="async"
       onError=${() => setBad((s) => new Set(s).add(src))} />`;
   }
-  if (emoteInfo(id) && artManifestsPending()) return html`<span class=${cx('eart', 'eart--pending', cls)} aria-hidden="true"></span>`;
+  if (emoteInfo(id) && artManifestsPending())
+    return html`<span class=${cx('eart', 'eart--pending', cls)} aria-hidden="true"></span>`;
   return html`<${EmoteGlyph} class=${cls} />`;
 }
 
@@ -190,12 +204,20 @@ export function EmoteArt({ id, class: cls }) {
  */
 export function EmoteBubble({ id, class: cls, ttl = EMOTE_BUBBLE_MS, at }) {
   useData('local');
-  useEffect(() => { ensureEmoteCss(); }, []);
+  useEffect(() => {
+    ensureEmoteCss();
+  }, []);
   const life = Math.max(300, Number(ttl) || EMOTE_BUBBLE_MS);
   const [age] = useState(() => bubbleAge(at, Date.now(), life)); // fixed at mount: the CSS animation runs from there
   const bg = emoteUiSprite('emoji_bubble_bkg');
   const e = emoteInfo(id);
-  const style = [`--ebubble-ttl:${life}ms`, age && `--ebubble-age:${Math.round(age)}ms`, bg && `--ebubble-bg:url("${bg}")`].filter(Boolean).join(';');
+  const style = [
+    `--ebubble-ttl:${life}ms`,
+    age && `--ebubble-age:${Math.round(age)}ms`,
+    bg && `--ebubble-bg:url("${bg}")`,
+  ]
+    .filter(Boolean)
+    .join(';');
   return html`<div class=${cx('ebubble', bg && 'has-sprite', cls)} style=${style} role="img"
     aria-label=${e ? t(e.label) : t('表情')} data-emote=${e ? e.id : ''}>
     <span class="ebubble__icon"><${EmoteArt} id=${id} /></span>
@@ -209,12 +231,14 @@ export function EmoteBubble({ id, class: cls, ttl = EMOTE_BUBBLE_MS, at }) {
  */
 export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownMs = EMOTE_COOLDOWN_MS }) {
   useData('local');
-  useEffect(() => { ensureEmoteCss(); }, []);
+  useEffect(() => {
+    ensureEmoteCss();
+  }, []);
   const [page, setPage] = useState(lastThemeIndex);
-  const [dir, setDir] = useState(0);          // direction of the last page change (slide-in animation)
-  const [dx, setDx] = useState(0);            // live drag offset (px)
+  const [dir, setDir] = useState(0); // direction of the last page change (slide-in animation)
+  const [dx, setDx] = useState(0); // live drag offset (px)
   const [cooling, setCooling] = useState(() => cooldownLeft(lastSentAt, Date.now(), cooldownMs) > 0);
-  const drag = useRef(null);                  // { id, x0, moved }
+  const drag = useRef(null); // { id, x0, moved }
   const swallowClick = useRef(false);
   const wheelAcc = useRef({ x: 0, t: -Infinity, spent: false });
   const live = useRef({});
@@ -229,7 +253,13 @@ export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownM
   };
 
   // reopen on the last used theme
-  useEffect(() => { if (open) { setPage(lastThemeIndex()); setDir(0); setDx(0); } }, [open]);
+  useEffect(() => {
+    if (open) {
+      setPage(lastThemeIndex());
+      setDir(0);
+      setDx(0);
+    }
+  }, [open]);
 
   // cooldown: the button is greyed for chatCD after a send (from the send time, so a remounted wheel keeps it)
   useEffect(() => {
@@ -241,7 +271,9 @@ export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownM
   // outside press closes; ← / → change the page
   useEffect(() => {
     if (!open) return undefined;
-    const onDown = (e) => { if (!(e.target instanceof Element) || !e.target.closest('.ewheel')) live.current.onToggle(false); };
+    const onDown = (e) => {
+      if (!(e.target instanceof Element) || !e.target.closest('.ewheel')) live.current.onToggle(false);
+    };
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
@@ -253,11 +285,17 @@ export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownM
     };
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); };
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   const send = (id) => {
-    if (swallowClick.current) { swallowClick.current = false; return; }
+    if (swallowClick.current) {
+      swallowClick.current = false;
+      return;
+    }
     const e = emoteInfo(id);
     const now = Date.now();
     if (!e || cooling || disabled || cooldownLeft(lastSentAt, now, cooldownMs) > 0) return;
@@ -277,10 +315,21 @@ export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownM
   const onPointerMove = (e) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    if (e.pointerType === 'mouse' && !(e.buttons & 1)) { drag.current = null; setDx(0); return; } // released outside
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) {
+      drag.current = null;
+      setDx(0);
+      return;
+    } // released outside
     const off = e.clientX - d.x0;
     if (!d.moved && Math.abs(off) < DRAG_SLOP_PX) return;
-    if (!d.moved) { d.moved = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
+    if (!d.moved) {
+      d.moved = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
     const edge = (off > 0 && live.current.page === 0) || (off < 0 && live.current.page === EMOTE_THEMES.length - 1);
     setDx(edge ? off / 3 : off); // rubber band at the first / last page
   };
@@ -289,10 +338,15 @@ export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownM
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     if (!d.moved) return;
-    swallowClick.current = true;               // the click that follows a drag is not a send
-    setTimeout(() => { swallowClick.current = false; }, 0);
+    swallowClick.current = true; // the click that follows a drag is not a send
+    setTimeout(() => {
+      swallowClick.current = false;
+    }, 0);
     setDx(0);
-    if (!cancelled) { const step = swipeStep(e.clientX - d.x0); if (step) go(live.current.page + step); }
+    if (!cancelled) {
+      const step = swipeStep(e.clientX - d.x0);
+      if (step) go(live.current.page + step);
+    }
   };
   const onWheel = (e) => {
     const d = wheelDelta(e, e.currentTarget?.clientWidth || 300);
@@ -306,30 +360,45 @@ export function EmoteWheel({ onSend, open, onToggle, disabled = false, cooldownM
   const btnSprite = emoteUiSprite(disabled || cooling ? 'emoji_btn_disable' : 'emoji_btn');
   const panelBg = emoteUiSprite('emoji_bkg');
   const cellBg = emoteUiSprite('emoji_cell_bkg');
-  const panelStyle = [panelBg && `--ewheel-bg:url("${panelBg}")`, cellBg && `--ewheel-cell:url("${cellBg}")`].filter(Boolean).join(';');
+  const panelStyle = [panelBg && `--ewheel-bg:url("${panelBg}")`, cellBg && `--ewheel-cell:url("${cellBg}")`]
+    .filter(Boolean)
+    .join(';');
   return html`<div class="ewheel">
     <button type="button" class=${cx('ewheel__btn', btnSprite && 'has-sprite', open && 'is-on', cooling && 'is-cooling')}
       style=${btnSprite ? `--ewheel-btn:url("${btnSprite}")` : ''} onClick=${() => onToggle(!open)}
       aria-expanded=${open ? 'true' : 'false'} aria-haspopup="dialog" disabled=${disabled || cooling}>
       ${btnSprite ? null : html`<${GIcon} name="emote" />`}<span class="ewheel__label">${t('交流')}</span>
     </button>
-    ${open ? html`<div class=${cx('ewheel__panel', panelBg && 'has-sprite', cellBg && 'has-cell')} style=${panelStyle} role="dialog" aria-label=${t('交流')}>
+    ${
+      open
+        ? html`<div class=${cx('ewheel__panel', panelBg && 'has-sprite', cellBg && 'has-cell')} style=${panelStyle} role="dialog" aria-label=${t('交流')}>
       <div class="ewheel__viewport" onPointerDown=${onPointerDown} onPointerMove=${onPointerMove}
         onPointerUp=${(e) => endDrag(e, false)} onPointerCancel=${(e) => endDrag(e, true)} onWheel=${onWheel}>
         <div key=${theme.themeId} class=${cx('ewheel__page', dir > 0 && 'is-from-right', dir < 0 && 'is-from-left', dx !== 0 && 'is-dragging')}
           style=${dx ? `transform:translateX(${dx}px)` : ''} role="group" aria-label=${t(theme.name)} data-theme=${theme.themeId}>
-          ${theme.emotes.map((e) => html`<button key=${e.id} type="button" class="ewheel__item" data-emote=${e.id} aria-label=${t(e.label)}
+          ${theme.emotes.map(
+            (
+              e,
+            ) => html`<button key=${e.id} type="button" class="ewheel__item" data-emote=${e.id} aria-label=${t(e.label)}
               disabled=${cooling || disabled} onClick=${() => send(e.id)}>
             <${EmoteArt} id=${e.id} />
-          </button>`)}
+          </button>`,
+          )}
         </div>
       </div>
       <button type="button" class="ewheel__nav is-prev" aria-label=${t('上一组表情')} disabled=${page <= 0} onClick=${() => go(page - 1)}><${GIcon} name="chevronLeft" /></button>
       <button type="button" class="ewheel__nav is-next" aria-label=${t('下一组表情')} disabled=${page >= EMOTE_THEMES.length - 1} onClick=${() => go(page + 1)}><${GIcon} name="chevronRight" /></button>
       <div class="ewheel__dots" role="tablist" aria-label=${t('表情主题')}>
-        ${EMOTE_THEMES.map((th, i) => html`<button key=${th.themeId} type="button" role="tab" class=${cx('ewheel__dot', i === page && 'is-on')}
-          aria-selected=${i === page ? 'true' : 'false'} aria-label=${`${t(th.name)} ${i + 1}/${EMOTE_THEMES.length}`} onClick=${() => go(i)}></button>`)}
+        ${EMOTE_THEMES.map(
+          (
+            th,
+            i,
+          ) => html`<button key=${th.themeId} type="button" role="tab" class=${cx('ewheel__dot', i === page && 'is-on')}
+          aria-selected=${i === page ? 'true' : 'false'} aria-label=${`${t(th.name)} ${i + 1}/${EMOTE_THEMES.length}`} onClick=${() => go(i)}></button>`,
+        )}
       </div>
-    </div>` : null}
+    </div>`
+        : null
+    }
   </div>`;
 }

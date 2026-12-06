@@ -13,7 +13,8 @@ export function commandUnlock(c) {
   if (c.unlockType === 'band_skill_load_by_round') return t('第 {n} 回合解锁', { n });
   if (c.unlockType === 'band_skill_load_by_shop_lv') return t('调度中心 {n} 阶解锁', { n });
   if (c.unlockType === 'band_skill_load_by_coin_cost') return t('累计消耗 {n} 资金解锁', { n });
-  if (c.unlockType === 'band_skill_load_by_bond_act_count') return t('{bond}达到 {n} 人解锁', { bond: data.lookup('bonds', n)?.name || n, n: count });
+  if (c.unlockType === 'band_skill_load_by_bond_act_count')
+    return t('{bond}达到 {n} 人解锁', { bond: data.lookup('bonds', n)?.name || n, n: count });
   return t('尚未解锁');
 }
 
@@ -29,9 +30,11 @@ export function commandStatus(c) {
 
 /** PRTS expands replacement text; [ASSUMED] the two rows without a replacement render an empty tag, as on PRTS. */
 export function commandText(c) {
-  const band = Object.values(data.get('bands') || {}).find(b => b.skills?.some(s => s.effectId === c.effectId));
+  const band = Object.values(data.get('bands') || {}).find((b) => b.skills?.some((s) => s.effectId === c.effectId));
   const raw = c.descRaw || c.desc || '';
-  const extra = raw.includes('{@tag}') ? (band?.descRaw || '').match(/(?:<@[^>]+>)?<在场6名不同[^>]*>[\s\S]*/)?.[0] || '' : '';
+  const extra = raw.includes('{@tag}')
+    ? (band?.descRaw || '').match(/(?:<@[^>]+>)?<在场6名不同[^>]*>[\s\S]*/)?.[0] || ''
+    : '';
   // The unlock sentence already occurs in the skill row; the full strategy text supplies it for the locked row.
   const unlock = raw.includes('{@unlock}') && c.type === 'NONE' ? (band?.descRaw || '').split('\n').at(-1) : '';
   return [raw.replaceAll('{@tag}', '').replaceAll('{@unlock}', ''), extra, unlock].filter(Boolean).join('\n');
@@ -54,16 +57,24 @@ export const AIM_STEP = 26;
  * @returns {{ x: number, y: number, a: number }[]}
  */
 export function aimPath(sx, sy, tx, ty, step = AIM_STEP) {
-  const dx = tx - sx, dy = ty - sy, len = Math.hypot(dx, dy);
+  const dx = tx - sx,
+    dy = ty - sy,
+    len = Math.hypot(dx, dy);
   if (!(len > 8)) return [];
   const bow = Math.min(160, len * 0.2);
-  let nx = -dy / len, ny = dx / len;
-  if (ny > 0) { nx = -nx; ny = -ny; }
-  const cx = (sx + tx) / 2 + nx * bow, cy = (sy + ty) / 2 + ny * bow;
+  let nx = -dy / len,
+    ny = dx / len;
+  if (ny > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const cx = (sx + tx) / 2 + nx * bow,
+    cy = (sy + ty) / 2 + ny * bow;
   const n = Math.max(2, Math.round(len / step));
   const out = [];
   for (let i = 1; i <= n; i++) {
-    const k = i / n, u = 1 - k;
+    const k = i / n,
+      u = 1 - k;
     out.push({
       x: u * u * sx + 2 * u * k * cx + k * k * tx,
       y: u * u * sy + 2 * u * k * cy + k * k * ty,
@@ -103,36 +114,49 @@ function drawAim(el, from, to, on) {
 function inside(x, y, poly) {
   let hit = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [a, b] = poly[i], [c, d] = poly[j];
-    if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) hit = !hit;
+    const [a, b] = poly[i],
+      [c, d] = poly[j];
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) hit = !hit;
   }
   return hit;
 }
 
 /** @param {{ command:any, priv:any, view:any, editable:boolean }} props */
 export function BandCommand({ command: c, priv, view, editable }) {
-  const [drag, setDrag] = useState(false), [busy, setBusy] = useState(false);
-  const pending = useRef(false), pointer = useRef(null);
-  const tiles = (c.targets || []).flatMap(target => {
+  const [drag, setDrag] = useState(false),
+    [busy, setBusy] = useState(false);
+  const pending = useRef(false),
+    pointer = useRef(null);
+  const tiles = (c.targets || []).flatMap((target) => {
     if (target.row != null) return [[target.row, target.col]];
     if (target.uid == null) return [];
-    const board = priv.board?.find(p => p.uid === target.uid);
+    const board = priv.board?.find((p) => p.uid === target.uid);
     if (board) return [[board.row, board.col]];
-    const idx = priv.hand?.findIndex(p => p?.uid === target.uid);
+    const idx = priv.hand?.findIndex((p) => p?.uid === target.uid);
     return idx >= 0 ? [[GEO.HAND_ROW, idx]] : [];
   });
   useEffect(() => {
     if (!drag) return;
     view?.highlightTiles(tiles, STYLE);
-    const cards = (c.targets || []).filter(t => t.slot != null).flatMap(t => [...document.querySelectorAll(`[data-shop-slot="${t.slot}"]`)]);
-    cards.forEach(e => e.classList.add('is-command-target'));
-    return () => { view?.highlightTiles([], STYLE); cards.forEach(e => e.classList.remove('is-command-target')); };
+    const cards = (c.targets || [])
+      .filter((t) => t.slot != null)
+      .flatMap((t) => [...document.querySelectorAll(`[data-shop-slot="${t.slot}"]`)]);
+    cards.forEach((e) => e.classList.add('is-command-target'));
+    return () => {
+      view?.highlightTiles([], STYLE);
+      cards.forEach((e) => e.classList.remove('is-command-target'));
+    };
   }, [drag, c.effectId, view]);
-  const send = async target => {
+  const send = async (target) => {
     if (pending.current) return;
-    pending.current = true; setBusy(true);
-    try { if (await actions.command(c.effectId, target)) toast(t('指令已使用'), 'success'); }
-    finally { pending.current = false; setBusy(false); }
+    pending.current = true;
+    setBusy(true);
+    try {
+      if (await actions.command(c.effectId, target)) toast(t('指令已使用'), 'success');
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
   };
   const canUse = editable && c.usable && !busy;
   const reject = () => toast(c.reason ? commandStatus(c) : t('当前阶段无法进行该操作'), 'warn');
@@ -140,58 +164,83 @@ export function BandCommand({ command: c, priv, view, editable }) {
   const targetAt = (x, y) => {
     if (c.targetType === 'SHOP_SLOT') {
       const slot = document.elementFromPoint(x, y)?.closest('[data-shop-slot]')?.getAttribute('data-shop-slot');
-      return slot != null ? c.targets.find(t => t.slot === Number(slot)) || null : null;
+      return slot != null ? c.targets.find((t) => t.slot === Number(slot)) || null : null;
     }
     if (c.targetType === 'COMMON_CHESS') {
       const uid = view?.pieceAtClientPoint(x, y);
-      return c.targets.find(t => t.uid === (uid?.uid ?? uid)) || null;
+      return c.targets.find((t) => t.uid === (uid?.uid ?? uid)) || null;
     }
-    return c.targets.find(t => { const geo = view?.tileScreen(t.row, t.col); return geo?.poly && inside(x, y, geo.poly); }) || null;
+    return (
+      c.targets.find((t) => {
+        const geo = view?.tileScreen(t.row, t.col);
+        return geo?.poly && inside(x, y, geo.poly);
+      }) || null
+    );
   };
   /** The tile of a target (a board / hand piece's, or its own), for the orange square. */
   const tileOf = (target) => {
     if (!target) return null;
     if (target.row != null) return [target.row, target.col];
     if (target.uid == null) return null;
-    const board = priv.board?.find(p => p.uid === target.uid);
+    const board = priv.board?.find((p) => p.uid === target.uid);
     if (board) return [board.row, board.col];
-    const idx = priv.hand?.findIndex(p => p?.uid === target.uid);
+    const idx = priv.hand?.findIndex((p) => p?.uid === target.uid);
     return idx >= 0 ? [GEO.HAND_ROW, idx] : null;
   };
   // the aiming arrow and the hovered target while dragging (refs: pointermove runs outside renders)
-  const aim = useRef(/** @type {{ el: HTMLElement|null, from: {x:number,y:number}, hover: any, cards: Element[], frame: number|null, at: {x:number,y:number}|null }|null} */ (null));
+  const aim = useRef(
+    /** @type {{ el: HTMLElement|null, from: {x:number,y:number}, hover: any, cards: Element[], frame: number|null, at: {x:number,y:number}|null }|null} */ (
+      null
+    ),
+  );
   const showHover = (target) => {
     const a = aim.current;
     if (!a || a.hover === target) return;
     a.hover = target;
     const tile = tileOf(target);
     view?.highlightTiles(tile ? [tile] : [], HOVER);
-    a.cards.forEach(e => e.classList.remove('is-command-hover'));
+    a.cards.forEach((e) => e.classList.remove('is-command-hover'));
     a.cards = target?.slot != null ? [...document.querySelectorAll(`[data-shop-slot="${target.slot}"]`)] : [];
-    a.cards.forEach(e => e.classList.add('is-command-hover'));
+    a.cards.forEach((e) => e.classList.add('is-command-hover'));
   };
   const stopAim = () => {
     const a = aim.current;
     if (!a) return;
     if (a.frame != null) cancelAnimationFrame(a.frame);
     a.el?.remove();
-    a.cards.forEach(e => e.classList.remove('is-command-hover'));
+    a.cards.forEach((e) => e.classList.remove('is-command-hover'));
     view?.highlightTiles([], HOVER);
     aim.current = null;
   };
   useEffect(() => stopAim, []);
-  useEffect(() => { setDrag(false); pointer.current = null; stopAim(); }, [editable, c.effectId]);
-  const start = e => {
+  useEffect(() => {
+    setDrag(false);
+    pointer.current = null;
+    stopAim();
+  }, [editable, c.effectId]);
+  const start = (e) => {
     e.stopPropagation();
     if (e.button !== 0 || c.targetType === 'NO_TARGET') return;
-    if (!canUse) { reject(); return; }
-    e.preventDefault(); pointer.current = e.pointerId;
-    e.currentTarget.setPointerCapture(e.pointerId); setDrag(true);
+    if (!canUse) {
+      reject();
+      return;
+    }
+    e.preventDefault();
+    pointer.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag(true);
     const r = e.currentTarget.getBoundingClientRect();
     stopAim();
-    aim.current = { el: aimLayer(), from: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, hover: null, cards: [], frame: null, at: null };
+    aim.current = {
+      el: aimLayer(),
+      from: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+      hover: null,
+      cards: [],
+      frame: null,
+      at: null,
+    };
   };
-  const move = e => {
+  const move = (e) => {
     const a = aim.current;
     if (!a || pointer.current !== e.pointerId) return;
     a.at = { x: e.clientX, y: e.clientY };
@@ -205,20 +254,33 @@ export function BandCommand({ command: c, priv, view, editable }) {
       if (b.el) drawAim(b.el, b.from, b.at, !!target);
     });
   };
-  const finish = e => {
+  const finish = (e) => {
     if (pointer.current !== e.pointerId) return;
-    e.stopPropagation(); pointer.current = null; setDrag(false);
+    e.stopPropagation();
+    pointer.current = null;
+    setDrag(false);
     stopAim();
     if (!canUse) return;
     const target = targetAt(e.clientX, e.clientY);
-    if (target) void send(target); else toast(t('请拖到高亮的有效目标'), 'warn');
+    if (target) void send(target);
+    else toast(t('请拖到高亮的有效目标'), 'warn');
   };
   return html`<${Tooltip} placement="bottom" text=${html`<div class="efftip"><b>${t('指令')}</b><${RichText} as="p" text=${commandText(c)} />
     <p>${commandStatus(c)}</p>${c.type === 'ACTIVE' ? html`<p>${c.targetType === 'NO_TARGET' ? t('点击使用') : t('拖动指令到高亮目标')}</p>` : null}</div>`}>
     <button type="button" class=${`band-command ${canUse ? '' : 'is-unavailable'} ${drag ? 'is-dragging' : ''}`}
       data-testid="band-command" aria-label=${t('指令')} aria-disabled=${!canUse} aria-busy=${busy}
-      onPointerDown=${start} onPointerMove=${move} onPointerUp=${finish} onPointerCancel=${() => { pointer.current = null; setDrag(false); stopAim(); }}
-      onClick=${e => { e.stopPropagation(); if (c.targetType === 'NO_TARGET') { if (canUse) void send({}); else reject(); } }}>
+      onPointerDown=${start} onPointerMove=${move} onPointerUp=${finish} onPointerCancel=${() => {
+        pointer.current = null;
+        setDrag(false);
+        stopAim();
+      }}
+      onClick=${(e) => {
+        e.stopPropagation();
+        if (c.targetType === 'NO_TARGET') {
+          if (canUse) void send({});
+          else reject();
+        }
+      }}>
       <${BandIcon} bandId=${c.bandId} /><span><b>${t('指令')}${c.type === 'ACTIVE' ? ` · ${t('消耗 {n}', { n: c.currentCost })}` : ''}</b>
       <small>${commandStatus(c)}</small></span>
     </button>
@@ -228,9 +290,15 @@ export function BandCommand({ command: c, priv, view, editable }) {
 export function CommandDraft({ draft }) {
   const [busy, setBusy] = useState(false);
   return html`<${Modal} open=${true} title=${t('更换指令')} closeOnBackdrop=${false} width="min(92vw, 48rem)">
-    <div class="command-draft">${draft.cards.map((c, idx) => html`<div class="command-draft__card" key=${c.effectId}>
+    <div class="command-draft">${draft.cards.map(
+      (c, idx) => html`<div class="command-draft__card" key=${c.effectId}>
       <${RichText} as="p" text=${commandText(c)} /><p>${t('消耗 {n}', { n: c.cost })}</p>
-      <${Button} disabled=${busy} onClick=${async () => { setBusy(true); await actions.commandChoice(draft.id, idx); setBusy(false); }}>${t('选择')}</${Button}>
-    </div>`)}</div>
+      <${Button} disabled=${busy} onClick=${async () => {
+        setBusy(true);
+        await actions.commandChoice(draft.id, idx);
+        setBusy(false);
+      }}>${t('选择')}</${Button}>
+    </div>`,
+    )}</div>
   </${Modal}>`;
 }

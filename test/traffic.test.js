@@ -25,7 +25,10 @@ function get(port, p, headers = {}) {
 
 test('HTTP: body bytes by category as written (compressed), 304s counted, /healthz reports them only when asked', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-traffic-'));
-  const w = (rel, content) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), content); };
+  const w = (rel, content) => {
+    fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
+    fs.writeFileSync(path.join(tmp, rel), content);
+  };
   const js = `// app\n${'export const x = 1;\n'.repeat(400)}`;
   const png = randomBytes(3000);
   const mp3 = randomBytes(5000);
@@ -35,7 +38,14 @@ test('HTTP: body bytes by category as written (compressed), 304s counted, /healt
   w('public/assets/audio/bgm/a.mp3', mp3);
   w('data/config.json', JSON.stringify({ a: 1 }));
   w('shared/x.js', 'export const y = 2;');
-  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, publicDir: path.join(tmp, 'public'), dataDir: path.join(tmp, 'data'), sharedDir: path.join(tmp, 'shared') });
+  const srv = await startServer({
+    port: 0,
+    host: '127.0.0.1',
+    quiet: true,
+    publicDir: path.join(tmp, 'public'),
+    dataDir: path.join(tmp, 'data'),
+    sharedDir: path.join(tmp, 'shared'),
+  });
   try {
     const plain = await get(srv.port, '/health');
     assert.equal(plain.status, 404);
@@ -49,7 +59,11 @@ test('HTTP: body bytes by category as written (compressed), 304s counted, /healt
     assert.equal(JSON.parse(before.body).traffic, undefined, 'plain /healthz stays as it was');
     const t = JSON.parse((await get(srv.port, '/healthz?traffic=1')).body).traffic;
     assert.equal(t.http.code.requests, 3);
-    assert.equal(t.http.code.bytes, gz.body.length + js.length, 'what was written: the gzip body, the plain body, nothing for the 304');
+    assert.equal(
+      t.http.code.bytes,
+      gz.body.length + js.length,
+      'what was written: the gzip body, the plain body, nothing for the 304',
+    );
     assert.equal(t.http.code.notModified, 1);
     assert.deepEqual(t.http.assets, { requests: 1, bytes: png.length, notModified: 0 });
     assert.deepEqual(t.http.audio, { requests: 1, bytes: mp3.length, notModified: 0 });
@@ -80,7 +94,7 @@ test('WebSocket: wire bytes both ways (after permessage-deflate) and the payload
     for (let i = 0; i < 50 && srv.traffic.snapshot().ws.open; i++) await new Promise((r) => setTimeout(r, 20));
     const done = srv.traffic.snapshot().ws;
     assert.equal(done.open, 0);
-    assert.ok(done.wireOut >= live.wireOut, 'the closed socket\'s bytes stay in the totals');
+    assert.ok(done.wireOut >= live.wireOut, "the closed socket's bytes stay in the totals");
   } finally {
     await srv.close();
   }
@@ -89,7 +103,16 @@ test('WebSocket: wire bytes both ways (after permessage-deflate) and the payload
 test('the counter on its own: a string body in another encoding, an aborted response, the payload of a fragmented message', () => {
   const tc = createTrafficCounter({ now: () => 1000 });
   const listeners = {};
-  const res = { statusCode: 200, write() { return true; }, end() {}, once(ev, fn) { listeners[ev] = fn; } };
+  const res = {
+    statusCode: 200,
+    write() {
+      return true;
+    },
+    end() {},
+    once(ev, fn) {
+      listeners[ev] = fn;
+    },
+  };
   tc.meter(res, '/data/x.json');
   res.write('aGk=', 'base64');
   res.end('é');
@@ -110,7 +133,11 @@ test('/healthz?traffic=1 answers the counters to a loopback / LAN client only (m
   fs.mkdirSync(path.join(tmp, 'data'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'shared'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'public/index.html'), '<!doctype html><p>hi</p>');
-  const dirs = { publicDir: path.join(tmp, 'public'), dataDir: path.join(tmp, 'data'), sharedDir: path.join(tmp, 'shared') };
+  const dirs = {
+    publicDir: path.join(tmp, 'public'),
+    dataDir: path.join(tmp, 'data'),
+    sharedDir: path.join(tmp, 'shared'),
+  };
   const has = async (port, headers) => {
     const r = await get(port, '/healthz?traffic=1', headers);
     assert.equal(r.status, 200);
@@ -121,16 +148,36 @@ test('/healthz?traffic=1 answers the counters to a loopback / LAN client only (m
   const auto = await startServer({ port: 0, host: '127.0.0.1', quiet: true, ...dirs });
   try {
     assert.equal(await has(auto.port), true, 'the host itself (loopback)');
-    assert.equal(await has(auto.port, { 'x-forwarded-for': '192.168.1.20' }), true, 'a LAN client behind a local proxy');
-    assert.equal(await has(auto.port, { 'x-forwarded-for': '100.101.102.103' }), true, 'a virtual-LAN (CGNAT range) address');
-    assert.equal(await has(auto.port, { 'x-forwarded-for': '203.0.113.9' }), false, 'a public visitor through a tunnel / proxy on this machine');
-    assert.equal(await has(auto.port, { 'cf-connecting-ip': '2001:db8::7' }), false, 'a public IPv6 visitor through cloudflared');
+    assert.equal(
+      await has(auto.port, { 'x-forwarded-for': '192.168.1.20' }),
+      true,
+      'a LAN client behind a local proxy',
+    );
+    assert.equal(
+      await has(auto.port, { 'x-forwarded-for': '100.101.102.103' }),
+      true,
+      'a virtual-LAN (CGNAT range) address',
+    );
+    assert.equal(
+      await has(auto.port, { 'x-forwarded-for': '203.0.113.9' }),
+      false,
+      'a public visitor through a tunnel / proxy on this machine',
+    );
+    assert.equal(
+      await has(auto.port, { 'cf-connecting-ip': '2001:db8::7' }),
+      false,
+      'a public IPv6 visitor through cloudflared',
+    );
   } finally {
     await auto.close();
   }
   const ignore = await startServer({ port: 0, host: '127.0.0.1', quiet: true, trustProxy: false, ...dirs });
   try {
-    assert.equal(await has(ignore.port, { 'x-forwarded-for': '203.0.113.9' }), true, 'TRUST_PROXY=0: the loopback peer itself counts');
+    assert.equal(
+      await has(ignore.port, { 'x-forwarded-for': '203.0.113.9' }),
+      true,
+      'TRUST_PROXY=0: the loopback peer itself counts',
+    );
   } finally {
     await ignore.close();
   }

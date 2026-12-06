@@ -29,14 +29,21 @@ import { t } from '../../../shared/i18n.js';
 export const LONG_PRESS_MS = 520;
 const LONG_PRESS_SLOP = 10;
 
-const mq = (win, q) => { try { return !!win.matchMedia?.(q)?.matches; } catch { return false; } };
+const mq = (win, q) => {
+  try {
+    return !!win.matchMedia?.(q)?.matches;
+  } catch {
+    return false;
+  }
+};
 
 /** iOS/iPadOS hint copy only; never a browser-capability gate. */
 export function isIOS(win = globalThis) {
   const nav = win.navigator || {};
   const ua = nav.userAgent || '';
-  return /iPad|iPhone|iPod/.test(ua)
-    || ((nav.platform === 'MacIntel' || /Macintosh/.test(ua)) && nav.maxTouchPoints > 1);
+  return (
+    /iPad|iPhone|iPod/.test(ua) || ((nav.platform === 'MacIntel' || /Macintosh/.test(ua)) && nav.maxTouchPoints > 1)
+  );
 }
 
 /**
@@ -50,7 +57,9 @@ export function screenLandscape(win = globalThis) {
   try {
     const t = win.screen?.orientation?.type;
     if (typeof t === 'string' && t) return t.startsWith('landscape');
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   const o = Number(win.orientation);
   if (win.orientation != null && Number.isFinite(o)) return Math.abs(o) === 90;
   return null;
@@ -68,23 +77,29 @@ export function detectFeatures(win = globalThis) {
   const fine = mq(win, '(any-pointer: fine)');
   const hover = mq(win, '(any-hover: hover)') || mq(win, '(hover: hover)');
   const el = doc?.documentElement;
-  const fsEnabled = !!(doc && (doc.fullscreenEnabled || doc.webkitFullscreenEnabled))
-    && !!(el && (typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function'));
+  const fsEnabled =
+    !!(doc && (doc.fullscreenEnabled || doc.webkitFullscreenEnabled)) &&
+    !!(el && (typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function'));
   let importMaps = false;
-  try { importMaps = typeof win.HTMLScriptElement?.supports === 'function' && win.HTMLScriptElement.supports('importmap'); } catch { importMaps = false; }
+  try {
+    importMaps = typeof win.HTMLScriptElement?.supports === 'function' && win.HTMLScriptElement.supports('importmap');
+  } catch {
+    importMaps = false;
+  }
   return {
     touch: touchPoints > 0 || coarse || 'ontouchstart' in (win || {}),
     coarse,
     fine,
     hover,
     fullscreen: fsEnabled,
-    standalone: mq(win, '(display-mode: standalone)') || mq(win, '(display-mode: fullscreen)') || nav.standalone === true,
+    standalone:
+      mq(win, '(display-mode: standalone)') || mq(win, '(display-mode: fullscreen)') || nav.standalone === true,
     reducedMotion: mq(win, '(prefers-reduced-motion: reduce)'),
     screenLandscape: screenLandscape(win),
     importMaps,
     broadcastChannel: typeof win.BroadcastChannel === 'function',
     pointerEvents: typeof win.PointerEvent === 'function',
-    gestureEvents: typeof win.GestureEvent === 'function',   // WebKit only (pinch zoom has to be cancelled by hand)
+    gestureEvents: typeof win.GestureEvent === 'function', // WebKit only (pinch zoom has to be cancelled by hand)
     visualViewport: !!win.visualViewport,
   };
 }
@@ -106,7 +121,9 @@ export function featureClasses(f) {
 }
 
 /** prefers-reduced-motion: reduce */
-export function reducedMotion(win = globalThis) { return mq(win, '(prefers-reduced-motion: reduce)'); }
+export function reducedMotion(win = globalThis) {
+  return mq(win, '(prefers-reduced-motion: reduce)');
+}
 
 /** The short-screen block of the stylesheets (css/screens/lobby.css: landscape phones), for text CSS cannot swap. */
 export const SHORT_SCREEN_QUERY = '(max-height: 520px)';
@@ -121,12 +138,22 @@ export function useMediaQuery(query, win = globalThis) {
   const [on, setOn] = useState(() => mq(win, query));
   useEffect(() => {
     let m = null;
-    try { m = win.matchMedia?.(query); } catch { m = null; }
+    try {
+      m = win.matchMedia?.(query);
+    } catch {
+      m = null;
+    }
     if (!m) return undefined;
     const sync = () => setOn(!!m.matches);
     sync();
-    if (typeof m.addEventListener === 'function') { m.addEventListener('change', sync); return () => m.removeEventListener('change', sync); }
-    if (typeof m.addListener === 'function') { m.addListener(sync); return () => m.removeListener(sync); } // Safari < 14
+    if (typeof m.addEventListener === 'function') {
+      m.addEventListener('change', sync);
+      return () => m.removeEventListener('change', sync);
+    }
+    if (typeof m.addListener === 'function') {
+      m.addListener(sync);
+      return () => m.removeListener(sync);
+    } // Safari < 14
     return undefined;
   }, [query]);
   return on;
@@ -154,7 +181,13 @@ export function installScreenWakeLock(win = globalThis) {
   if (!doc || !wakeLock) return () => {};
   let sentinel = null;
   let generation = 0;
-  const release = async (lock) => { try { await lock?.release(); } catch { /* best effort */ } };
+  const release = async (lock) => {
+    try {
+      await lock?.release();
+    } catch {
+      /* best effort */
+    }
+  };
   const cancelRetry = () => {
     doc.removeEventListener('pointerdown', onGesture, true);
     doc.removeEventListener('touchstart', onGesture, true);
@@ -195,14 +228,19 @@ export function installScreenWakeLock(win = globalThis) {
 }
 
 export function useScreenWakeLock(active) {
-  useEffect(() => active ? installScreenWakeLock() : undefined, [!!active]);
+  useEffect(() => (active ? installScreenWakeLock() : undefined), [!!active]);
 }
 
 // ---- fullscreen ----------------------------------------------------------------------------------------------------
 
 export const fullscreen = {
-  supported(win = globalThis) { return detectFeatures(win).fullscreen; },
-  active(win = globalThis) { const d = win.document; return !!(d && (d.fullscreenElement || d.webkitFullscreenElement)); },
+  supported(win = globalThis) {
+    return detectFeatures(win).fullscreen;
+  },
+  active(win = globalThis) {
+    const d = win.document;
+    return !!(d && (d.fullscreenElement || d.webkitFullscreenElement));
+  },
   async enter(win = globalThis) {
     const el = win.document?.documentElement;
     if (!el) return false;
@@ -210,9 +248,15 @@ export const fullscreen = {
       if (typeof el.requestFullscreen === 'function') await el.requestFullscreen({ navigationUI: 'hide' });
       else if (typeof el.webkitRequestFullscreen === 'function') el.webkitRequestFullscreen();
       else return false;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
     // Android Chrome: a landscape game may lock the orientation while fullscreen (refused elsewhere — ignored)
-    try { await win.screen?.orientation?.lock?.('landscape'); } catch { /* not allowed here */ }
+    try {
+      await win.screen?.orientation?.lock?.('landscape');
+    } catch {
+      /* not allowed here */
+    }
     return true;
   },
   async exit(win = globalThis) {
@@ -220,11 +264,19 @@ export const fullscreen = {
     try {
       if (d?.fullscreenElement && typeof d.exitFullscreen === 'function') await d.exitFullscreen();
       else if (d?.webkitFullscreenElement && typeof d.webkitExitFullscreen === 'function') d.webkitExitFullscreen();
-    } catch { return false; }
-    try { win.screen?.orientation?.unlock?.(); } catch { /* ignore */ }
+    } catch {
+      return false;
+    }
+    try {
+      win.screen?.orientation?.unlock?.();
+    } catch {
+      /* ignore */
+    }
     return true;
   },
-  toggle(win = globalThis) { return this.active(win) ? this.exit(win) : this.enter(win); },
+  toggle(win = globalThis) {
+    return this.active(win) ? this.exit(win) : this.enter(win);
+  },
 };
 
 export function useFullscreen() {
@@ -236,7 +288,10 @@ export function useFullscreen() {
     d.addEventListener('fullscreenchange', upd);
     d.addEventListener('webkitfullscreenchange', upd);
     upd();
-    return () => { d.removeEventListener('fullscreenchange', upd); d.removeEventListener('webkitfullscreenchange', upd); };
+    return () => {
+      d.removeEventListener('fullscreenchange', upd);
+      d.removeEventListener('webkitfullscreenchange', upd);
+    };
   }, []);
   return on;
 }
@@ -289,19 +344,36 @@ export function installDeviceSupport(win = globalThis) {
   if (!doc?.documentElement) return () => {};
   const root = doc.documentElement;
   const offs = [];
-  const on = (target, ev, fn, opts) => { if (!target?.addEventListener) return; target.addEventListener(ev, fn, opts); offs.push(() => target.removeEventListener(ev, fn, opts)); };
+  const on = (target, ev, fn, opts) => {
+    if (!target?.addEventListener) return;
+    target.addEventListener(ev, fn, opts);
+    offs.push(() => target.removeEventListener(ev, fn, opts));
+  };
 
   const apply = () => {
     const cls = featureClasses(detectFeatures(win));
     for (const [k, v] of Object.entries(cls)) root.classList.toggle(k, v);
   };
   apply();
-  for (const q of ['(any-pointer: coarse)', '(pointer: coarse)', '(any-hover: hover)', '(prefers-reduced-motion: reduce)', '(display-mode: standalone)']) {
+  for (const q of [
+    '(any-pointer: coarse)',
+    '(pointer: coarse)',
+    '(any-hover: hover)',
+    '(prefers-reduced-motion: reduce)',
+    '(display-mode: standalone)',
+  ]) {
     let m = null;
-    try { m = win.matchMedia?.(q); } catch { m = null; }
+    try {
+      m = win.matchMedia?.(q);
+    } catch {
+      m = null;
+    }
     if (!m) continue;
     if (typeof m.addEventListener === 'function') on(m, 'change', apply);
-    else if (typeof m.addListener === 'function') { m.addListener(apply); offs.push(() => m.removeListener(apply)); }  // Safari < 14
+    else if (typeof m.addListener === 'function') {
+      m.addListener(apply);
+      offs.push(() => m.removeListener(apply));
+    } // Safari < 14
   }
 
   // visible height (the URL bar of mobile browsers comes and goes): --sp-vh = 1 % of the real visible height
@@ -318,17 +390,34 @@ export function installDeviceSupport(win = globalThis) {
   const onRotate = () => {
     apply();
     clearTimeout(rotTimer);
-    rotTimer = setTimeout(() => { apply(); setVh(); try { win.dispatchEvent(new win.Event('resize')); } catch { /* ignore */ } }, 350);
+    rotTimer = setTimeout(() => {
+      apply();
+      setVh();
+      try {
+        win.dispatchEvent(new win.Event('resize'));
+      } catch {
+        /* ignore */
+      }
+    }, 350);
   };
   on(win, 'orientationchange', onRotate);
   on(win.screen?.orientation, 'change', onRotate);
 
   // no page zoom while playing (iOS Safari ignores user-scalable=no): pinch gestures and ctrl+wheel are cancelled
-  const cancel = (e) => { if (e.cancelable) e.preventDefault(); };
+  const cancel = (e) => {
+    if (e.cancelable) e.preventDefault();
+  };
   on(doc, 'gesturestart', cancel, { passive: false });
   on(doc, 'gesturechange', cancel, { passive: false });
   on(doc, 'gestureend', cancel, { passive: false });
-  on(doc, 'wheel', (e) => { if (e.ctrlKey && e.cancelable) e.preventDefault(); }, { passive: false });
+  on(
+    doc,
+    'wheel',
+    (e) => {
+      if (e.ctrlKey && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
   // (double-tap zoom and two-finger pinch on Chromium / Firefox / iOS 13+: `touch-action` in css/devices.css — no
   // scroll-blocking touchmove listener, so lists keep scrolling smoothly)
 
@@ -337,42 +426,126 @@ export function installDeviceSupport(win = globalThis) {
   // and the fallback board open their detail cards on it), and the click the release would cause is swallowed. The field
   // canvas handles its own long-press (render/drag.js) and is skipped.
   const lp = { timer: 0, x: 0, y: 0, target: null, native: false, fired: false, swallowUntil: 0 };
-  const lpCancel = () => { clearTimeout(lp.timer); lp.timer = 0; lp.target = null; };
-  on(doc, 'pointerdown', (e) => {
-    lpCancel();
-    lp.fired = false;
-    if (e.pointerType !== 'touch' || !(e.target instanceof win.Element)) return;
-    if (e.target.closest('canvas, .gm__field, .fwheel, .ewheel__viewport, input, textarea, select, [contenteditable="true"]')) return;
-    lp.x = e.clientX; lp.y = e.clientY; lp.target = e.target; lp.native = false;
-    lp.timer = setTimeout(() => {
-      const t = lp.target;
-      lp.timer = 0;
-      if (!t || lp.native || !t.isConnected) return;
-      // Only a HANDLED long press (a detail card / a tooltip took it: the handler called preventDefault) swallows the
-      // release. A slow tap on a control without a long-press meaning (准备就绪, 撤退, 出售 …) stays a tap — iOS Safari
-      // still sends its click, and swallowing it made those buttons ignore any tap held ≥ LONG_PRESS_MS.
-      try {
-        const ev = new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: lp.x, clientY: lp.y, button: 2, buttons: 0 });
-        lp.fired = t.dispatchEvent(ev) === false || ev.defaultPrevented === true;
-      } catch { lp.fired = false; }
-    }, LONG_PRESS_MS);
-  }, { passive: true, capture: true });
-  on(doc, 'pointermove', (e) => { if (lp.timer && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > LONG_PRESS_SLOP) lpCancel(); }, { passive: true, capture: true });
+  const lpCancel = () => {
+    clearTimeout(lp.timer);
+    lp.timer = 0;
+    lp.target = null;
+  };
+  on(
+    doc,
+    'pointerdown',
+    (e) => {
+      lpCancel();
+      lp.fired = false;
+      if (e.pointerType !== 'touch' || !(e.target instanceof win.Element)) return;
+      if (
+        e.target.closest(
+          'canvas, .gm__field, .fwheel, .ewheel__viewport, input, textarea, select, [contenteditable="true"]',
+        )
+      )
+        return;
+      lp.x = e.clientX;
+      lp.y = e.clientY;
+      lp.target = e.target;
+      lp.native = false;
+      lp.timer = setTimeout(() => {
+        const t = lp.target;
+        lp.timer = 0;
+        if (!t || lp.native || !t.isConnected) return;
+        // Only a HANDLED long press (a detail card / a tooltip took it: the handler called preventDefault) swallows the
+        // release. A slow tap on a control without a long-press meaning (准备就绪, 撤退, 出售 …) stays a tap — iOS Safari
+        // still sends its click, and swallowing it made those buttons ignore any tap held ≥ LONG_PRESS_MS.
+        try {
+          const ev = new win.MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX: lp.x,
+            clientY: lp.y,
+            button: 2,
+            buttons: 0,
+          });
+          lp.fired = t.dispatchEvent(ev) === false || ev.defaultPrevented === true;
+        } catch {
+          lp.fired = false;
+        }
+      }, LONG_PRESS_MS);
+    },
+    { passive: true, capture: true },
+  );
+  on(
+    doc,
+    'pointermove',
+    (e) => {
+      if (lp.timer && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > LONG_PRESS_SLOP) lpCancel();
+    },
+    { passive: true, capture: true },
+  );
   // the release of a long press (however long it was held) is not a tap: the click that follows it is swallowed
-  on(doc, 'pointerup', () => { if (lp.fired) { lp.fired = false; lp.swallowUntil = Date.now() + 700; } lpCancel(); }, { passive: true, capture: true });
-  on(doc, 'pointercancel', () => { lp.fired = false; lpCancel(); }, { passive: true, capture: true });
-  on(doc, 'contextmenu', (e) => { if (e.isTrusted) lp.native = true; }, { capture: true });
-  on(doc, 'click', (e) => {
-    if (lp.swallowUntil && Date.now() < lp.swallowUntil) { lp.swallowUntil = 0; e.preventDefault(); e.stopPropagation(); }
-  }, { capture: true });
+  on(
+    doc,
+    'pointerup',
+    () => {
+      if (lp.fired) {
+        lp.fired = false;
+        lp.swallowUntil = Date.now() + 700;
+      }
+      lpCancel();
+    },
+    { passive: true, capture: true },
+  );
+  on(
+    doc,
+    'pointercancel',
+    () => {
+      lp.fired = false;
+      lpCancel();
+    },
+    { passive: true, capture: true },
+  );
+  on(
+    doc,
+    'contextmenu',
+    (e) => {
+      if (e.isTrusted) lp.native = true;
+    },
+    { capture: true },
+  );
+  on(
+    doc,
+    'click',
+    (e) => {
+      if (lp.swallowUntil && Date.now() < lp.swallowUntil) {
+        lp.swallowUntil = 0;
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    { capture: true },
+  );
 
   const pwaBtn = doc?.getElementById?.('rotate-hint-pwa');
   if (pwaBtn) {
     updateRotateHintPwaI18n(doc);
-    offs.push(pwaInstall.subscribe((available) => { pwaBtn.hidden = !available; }));
-    on(pwaBtn, 'click', () => { pwaInstall.request(); });
+    offs.push(
+      pwaInstall.subscribe((available) => {
+        pwaBtn.hidden = !available;
+      }),
+    );
+    on(pwaBtn, 'click', () => {
+      pwaInstall.request();
+    });
   }
 
-  installed = () => { for (const off of offs.splice(0)) { try { off(); } catch { /* ignore */ } } clearTimeout(rotTimer); installed = null; };
+  installed = () => {
+    for (const off of offs.splice(0)) {
+      try {
+        off();
+      } catch {
+        /* ignore */
+      }
+    }
+    clearTimeout(rotTimer);
+    installed = null;
+  };
   return installed;
 }

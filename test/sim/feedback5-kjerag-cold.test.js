@@ -20,7 +20,9 @@ function windTimeline(layers, until = 200) {
     bonds: { kjeragShip: { count: 6, layers, active: true, tier: 2 } },
     enemies: [{ key: 'enemy_park', time: 0, route: 0 }],
     defs: { enemies: { enemy_park: enemyRec({ key: 'enemy_park', hp: 1e9, atk: 0, speed: 0.00001 }) } },
-    timeLimit: until, seed: 1, hooks: ['statusApplied'],
+    timeLimit: until,
+    seed: 1,
+    hooks: ['statusApplied'],
   });
   const frozenAt = [];
   while (!h.b.finished && h.b.time < until - 0.1) {
@@ -32,10 +34,14 @@ function windTimeline(layers, until = 200) {
   return { h, frozenAt, frozenBetween, at: (t) => frozenAt.find(([x]) => x >= t) };
 }
 
-test('谢拉格 wind alone: below 50 layers it never freezes (each 20 + 0.1·L s cold ends before the next gust)', REAL, () => {
-  const { frozenBetween } = windTimeline(40, 160);
-  assert.equal(frozenBetween(0, 160), 0);
-});
+test(
+  '谢拉格 wind alone: below 50 layers it never freezes (each 20 + 0.1·L s cold ends before the next gust)',
+  REAL,
+  () => {
+    const { frozenBetween } = windTimeline(40, 160);
+    assert.equal(frozenBetween(0, 160), 0);
+  },
+);
 
 test('谢拉格 wind alone at 60 layers: frozen 26 s out of every 50 s, not for the rest of the battle', REAL, () => {
   const { frozenBetween, at } = windTimeline(60);
@@ -43,21 +49,29 @@ test('谢拉格 wind alone at 60 layers: frozen 26 s out of every 50 s, not for 
   // to 76 s; gust 4 (100 s): the pair again …
   close(frozenBetween(50, 100), 26, 0.2, 'the first freeze lasts the wind cold');
   assert.equal(at(80)[1], false, 'free at 80 s (the parent kept it frozen from 50 s to the end)');
-  assert.equal(at(80)[2], true, 'with gust 3\'s lone cold on it');
+  assert.equal(at(80)[2], true, "with gust 3's lone cold on it");
   assert.equal(at(101)[1], true, 'gust 4 pairs that cold: frozen again');
   close(frozenBetween(100, 150), 26, 0.2);
 });
 
-test('谢拉格 wind alone: the frozen share grows with the layers (60 → 26 s, 200 → 40 s per 50 s), all of it from 300 on', REAL, () => {
-  close(windTimeline(60).frozenBetween(100, 150), 26, 0.2, '60 layers');
-  close(windTimeline(200).frozenBetween(100, 150), 40, 0.2, '200 layers');
-  close(windTimeline(300).frozenBetween(100, 150), 50, 0.2, '300 layers: 50 s of cold covers the 50 s cycle');
-});
+test(
+  '谢拉格 wind alone: the frozen share grows with the layers (60 → 26 s, 200 → 40 s per 50 s), all of it from 300 on',
+  REAL,
+  () => {
+    close(windTimeline(60).frozenBetween(100, 150), 26, 0.2, '60 layers');
+    close(windTimeline(200).frozenBetween(100, 150), 40, 0.2, '200 layers');
+    close(windTimeline(300).frozenBetween(100, 150), 50, 0.2, '300 layers: 50 s of cold covers the 50 s cycle');
+  },
+);
 
 test('友方寒冷: the pair becomes the freeze; a lone cold on a frozen enemy is a cold and does not extend the freeze', () => {
   const h = makeBattle({
     defs: { enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e6, speed: 0 }) } },
-    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }], content: 'none', autoFinish: false, timeLimit: 60, hooks: ['statusApplied'],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
+    hooks: ['statusApplied'],
   });
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -76,7 +90,12 @@ test('友方寒冷: the pair becomes the freeze; a lone cold on a frozen enemy i
 });
 
 test('敌方寒冷 on an operator keeps the old rule: the freeze and the longer cold both stay', () => {
-  const h = makeBattle({ units: [{ chessId: 'chess_char_1_02_a', row: 10, col: 4 }], content: 'none', autoFinish: false, timeLimit: 60 });
+  const h = makeBattle({
+    units: [{ chessId: 'chess_char_1_02_a', row: 10, col: 4 }],
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
+  });
   h.step();
   const u = h.unit('chess_char_1_02_a');
   h.b.applyStatus(u, 'cold', { duration: 6 });

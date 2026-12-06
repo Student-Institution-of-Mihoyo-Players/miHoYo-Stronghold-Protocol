@@ -40,10 +40,17 @@ export default Object.freeze({
   // Pool members follow this season's official trait/bond text. Exact server-side weights are unpublished:
   // [ASSUMED] 小概率 = 10% total, split equally within the common/rare category; specials are uniform.
   equipmentPools: Object.freeze({
-    pool_equip_kathe_0: { weighted: [['eff_acarm041', 90], ...SPECIAL_HAMMERS.map(e => [e, 2])], assumed: true },
-    pool_equip_rockr: { weighted: [...SPECIAL_HAMMERS.map(e => [e, 18]), ['eff_acarm155', 10]], assumed: true },
+    pool_equip_kathe_0: { weighted: [['eff_acarm041', 90], ...SPECIAL_HAMMERS.map((e) => [e, 2])], assumed: true },
+    pool_equip_rockr: { weighted: [...SPECIAL_HAMMERS.map((e) => [e, 18]), ['eff_acarm155', 10]], assumed: true },
     pool_equip_vict: { items: SPECIAL_HAMMERS, assumed: true },
-    pool_equip_pasngr: { weighted: [['eff_acarm066', 45], ['eff_acarm050', 45], ['eff_acarm069', 10]], assumed: true },
+    pool_equip_pasngr: {
+      weighted: [
+        ['eff_acarm066', 45],
+        ['eff_acarm050', 45],
+        ['eff_acarm069', 10],
+      ],
+      assumed: true,
+    },
     pool_equip_kjeragbond2: { items: ['eff_acarm062'] },
   }),
 
@@ -59,8 +66,11 @@ export default Object.freeze({
     // their difficulty [ASSUMED]; TRAINING none. Core (co-op only; solo chooses one of two groups of half the core
     // bonds instead): 标准 0 of 8 (two matches), 险境 / 绝境 / 终极 5 of 10.
     bans: Object.freeze({
-      FUNNY: { core: 0, addon: 2 }, FAST: { core: 0, addon: 2 },
-      NORMAL: { core: 5, addon: 5 }, HARD: { core: 5, addon: 5 }, ABYSS: { core: 5, addon: 5 },
+      FUNNY: { core: 0, addon: 2 },
+      FAST: { core: 0, addon: 2 },
+      NORMAL: { core: 5, addon: 5 },
+      HARD: { core: 5, addon: 5 },
+      ABYSS: { core: 5, addon: 5 },
       TRAINING: { core: 0, addon: 0 },
     }),
     rules: Object.freeze({ equipHand: true, bondDraw: 'regulation' }),

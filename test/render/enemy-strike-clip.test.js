@@ -29,17 +29,29 @@ const cam = () => presetCamera('prep', { width: 1280, height: 720 });
 async function enemy(defId) {
   const entry = ASSETS.enemies[defId].spine;
   const assets = {
-    picture: () => null, image: async () => null, spineEntry: () => entry,
-    spine: { acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }), release() {} },
+    picture: () => null,
+    image: async () => null,
+    spineEntry: () => entry,
+    spine: {
+      acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }),
+      release() {},
+    },
   };
-  const v = new UnitView(fakeViewCtx(fake.P, { assets, cam }), { id: 1, side: 'enemy', kind: 'enemy', defId, x: 5, y: 12, maxHp: 100 }, {});
-  await tick(); await tick();
+  const v = new UnitView(
+    fakeViewCtx(fake.P, { assets, cam }),
+    { id: 1, side: 'enemy', kind: 'enemy', defId, x: 5, y: 12, maxHp: 100 },
+    {},
+  );
+  await tick();
+  await tick();
   assert.ok(v.actor, 'spine actor built');
   return v;
 }
-const run = (v, s, t0 = 0, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) v.update(dt, cam(), t0 + t); };
+const run = (v, s, t0 = 0, dt = 1 / 60) => {
+  for (let t = 0; t < s - 1e-9; t += dt) v.update(dt, cam(), t0 + t);
+};
 
-test('杰斯顿: the cast of a strike slot makes that tick\'s attack play C1_Skill, then attacks play C1_Attack again', async () => {
+test("杰斯顿: the cast of a strike slot makes that tick's attack play C1_Skill, then attacks play C1_Attack again", async () => {
   const v = await enemy('enemy_1516_jakill');
   v.onAttack(null, 1, 'enemy');
   assert.equal(v.actor.current, 'C1_Attack', 'a plain attack');
@@ -57,7 +69,7 @@ test('杰斯顿: the cast of a strike slot makes that tick\'s attack play C1_Ski
   assert.equal(v.actor.current, 'C1_Attack', 'the next attack is plain again');
 });
 
-test('a wound-up strike (the look-ahead saw the cast in the attack\'s tick) is not restarted by its attack', async () => {
+test("a wound-up strike (the look-ahead saw the cast in the attack's tick) is not restarted by its attack", async () => {
   const v = await enemy('enemy_1516_jakill');
   assert.equal(v.windUp(0.2, 'enemy', 0), true);
   assert.equal(v.actor.current, 'C1_Skill', 'wound up on the slot clip');
@@ -96,8 +108,11 @@ test('the killer form strikes on C2_Skill; a stale cast or a non-strike slot lea
   assert.equal(rock.actor.current, 'Attack_1');
 });
 
-test('“碎铳之簧”: the shield\'s special attack plays Skill_b / Skill_c', async () => {
-  for (const [id, clip] of [['enemy_9019_actrpb', 'Skill_b'], ['enemy_9020_actrpc', 'Skill_c']]) {
+test("“碎铳之簧”: the shield's special attack plays Skill_b / Skill_c", async () => {
+  for (const [id, clip] of [
+    ['enemy_9019_actrpb', 'Skill_b'],
+    ['enemy_9020_actrpc', 'Skill_c'],
+  ]) {
     const v = await enemy(id);
     v.setSkillSlot(0);
     v.onCast(0, 2);
@@ -134,16 +149,39 @@ test('the skill slots that a skill window plays: 泥岩 RefreshShield Skill_2, �
 
 // The wind-up look-ahead (render/app/windup.js, render/app.js windUpAttacks): a ['cast', id, slot] queued in the tick of
 // that enemy's 'atk' winds the attack up on the slot (UnitView.windUp's third argument); a cast of another tick does not.
-test('the look-ahead passes a cast of the attack\'s own tick to windUp, null for a cast of another tick', async () => {
+test("the look-ahead passes a cast of the attack's own tick to windUp, null for a cast of another tick", async () => {
   const { createWindUpLookahead } = await import('../../public/js/render/app/windup.js');
-  const calls = [], starts = [];
-  const view = { actor: null, windUp(dt, kind, slot) { calls.push({ dt: Math.round(dt * 1000) / 1000, kind, slot }); return true; } };
+  const calls = [],
+    starts = [];
+  const view = {
+    actor: null,
+    windUp(dt, kind, slot) {
+      calls.push({ dt: Math.round(dt * 1000) / 1000, kind, slot });
+      return true;
+    },
+  };
   const views = new Map([[1, view]]);
   const la = createWindUpLookahead({ views, woundUp: new WeakSet(), castStart: (v, tv, kind) => starts.push(kind) });
-  const queue = (evs) => ({ forEachUpcoming(a, b, fn) { for (const [e, t] of evs) if (t > a && t <= b) fn(e, t); } });
-  la.run(queue([[['cast', 1, 1], 2.2], [['atk', 1, 9, 'enemy'], 2.2]]), 2);
-  assert.deepEqual(calls.pop(), { dt: 0.2, kind: 'enemy', slot: 1 }, 'the strike slot of the attack\'s tick');
-  la.run(queue([[['cast', 1, 0], 2.1], [['atk', 1, 9, 'enemy'], 2.2]]), 2);
+  const queue = (evs) => ({
+    forEachUpcoming(a, b, fn) {
+      for (const [e, t] of evs) if (t > a && t <= b) fn(e, t);
+    },
+  });
+  la.run(
+    queue([
+      [['cast', 1, 1], 2.2],
+      [['atk', 1, 9, 'enemy'], 2.2],
+    ]),
+    2,
+  );
+  assert.deepEqual(calls.pop(), { dt: 0.2, kind: 'enemy', slot: 1 }, "the strike slot of the attack's tick");
+  la.run(
+    queue([
+      [['cast', 1, 0], 2.1],
+      [['atk', 1, 9, 'enemy'], 2.2],
+    ]),
+    2,
+  );
   assert.deepEqual(calls.pop(), { dt: 0.2, kind: 'enemy', slot: null }, 'a cast of an earlier tick: a plain wind-up');
   la.run(queue([[['atk', 1, 9, 'enemy'], 2.3]]), 2);
   assert.equal(calls.pop().slot, null, 'no cast: plain');
@@ -176,19 +214,44 @@ test('explicit strike cast tuple winds up and continues Skill_1_Loop cleanly acr
     picture: () => null,
     image: async () => null,
     spineEntry: () => entry,
-    spine: { acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }), release() {} },
+    spine: {
+      acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }),
+      release() {},
+    },
   };
-  const v = new UnitView(fakeViewCtx(fake.P, { assets, cam }), {
-    id: 7, side: 'ally', kind: 'token', defId: 'token_x_hsr_aglaea_garmentmaker', x: 6, y: 10, maxHp: 819, atkInterval: 1.2,
-  }, {});
-  await tick(); await tick();
+  const v = new UnitView(
+    fakeViewCtx(fake.P, { assets, cam }),
+    {
+      id: 7,
+      side: 'ally',
+      kind: 'token',
+      defId: 'token_x_hsr_aglaea_garmentmaker',
+      x: 6,
+      y: 10,
+      maxHp: 819,
+      atkInterval: 1.2,
+    },
+    {},
+  );
+  await tick();
+  await tick();
   assert.ok(v.actor, 'summon actor built');
 
   const { createWindUpLookahead } = await import('../../public/js/render/app/windup.js');
   const views = new Map([[7, v]]);
   const la = createWindUpLookahead({ views, woundUp: new WeakSet(), castStart: () => {} });
-  const events = [[['cast', 7, 0, 'strike'], 2.2], [['atk', 7, 99, 'none'], 2.2]];
-  la.run({ forEachUpcoming(a, b, fn) { for (const [e, t] of events) if (t > a && t <= b) fn(e, t); } }, 2.02);
+  const events = [
+    [['cast', 7, 0, 'strike'], 2.2],
+    [['atk', 7, 99, 'none'], 2.2],
+  ];
+  la.run(
+    {
+      forEachUpcoming(a, b, fn) {
+        for (const [e, t] of events) if (t > a && t <= b) fn(e, t);
+      },
+    },
+    2.02,
+  );
   assert.equal(v.actor.current, 'Skill_1_Loop', 'wound up directly onto the strike slot clip');
   assert.equal(v.actor.wound, true);
   const track = v.actor.spine.state.tracks[0];

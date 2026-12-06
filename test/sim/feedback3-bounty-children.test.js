@@ -16,18 +16,23 @@ const REAL = { skip: !hasGeneratedData() };
 
 function parentBattle() {
   return makeBattle({
-    content: 'none', autoFinish: false, timeLimit: 30,
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 30,
     defs: {
       enemies: {
         enemy_parent: enemyRec({ key: 'enemy_parent', hp: 100, speed: 0 }),
         enemy_child: enemyRec({ key: 'enemy_child', hp: 100, speed: 0 }),
       },
     },
-    enemies: [{
-      key: 'enemy_parent', pos: [10, 6],
-      mods: { hpMul: 2, atkMul: 1.5, bountyId: 'b1', bountyCoins: 8 },
-      bounty: { coins: 8, ownerPlayerId: 'p1' },
-    }],
+    enemies: [
+      {
+        key: 'enemy_parent',
+        pos: [10, 6],
+        mods: { hpMul: 2, atkMul: 1.5, bountyId: 'b1', bountyCoins: 8 },
+        bounty: { coins: 8, ownerPlayerId: 'p1' },
+      },
+    ],
   });
 }
 
@@ -49,11 +54,13 @@ test('spawnChildren keeps the stat mods and drops bountyId and bountyCoins', () 
     assert.equal(c.bounty, null, 'kill payout reads unit.bounty, which a child does not get');
     assert.notEqual(c.mods, parent.mods);
   }
-  const explicit = spawnChildren(h.b, parent, 'enemy_child', 1, { mods: { bountyId: 'b9', bountyCoins: 3, defMul: 4 } });
+  const explicit = spawnChildren(h.b, parent, 'enemy_child', 1, {
+    mods: { bountyId: 'b9', bountyCoins: 3, defMul: 4 },
+  });
   assert.equal(explicit[0].mods.defMul, 4);
   assert.equal(explicit[0].mods.bountyId, undefined);
   assert.equal(explicit[0].mods.bountyCoins, undefined);
-  assert.equal(parent.mods.bountyId, 'b1', 'an explicit child mods object is not the parent\'s');
+  assert.equal(parent.mods.bountyId, 'b1', "an explicit child mods object is not the parent's");
   // opts.mods null falls through to the parent, then the bounty fields are stripped
   const fallen = spawnChildren(h.b, parent, 'enemy_child', 1, { mods: null });
   assert.equal(fallen[0].mods.hpMul, 2);
@@ -72,12 +79,16 @@ test('killing the body pays its bounty once; killing the children pays nothing',
 
 test('磨砻 on death spawns children that do not inherit the bounty; the body still pays', REAL, () => {
   const h = makeBattle({
-    autoFinish: false, timeLimit: 30,
-    enemies: [{
-      key: 'enemy_1195_sfyin', pos: [10, 6],
-      mods: { hpMul: 1, bountyId: 'card-yin', bountyCoins: 5 },
-      bounty: { coins: 5, ownerPlayerId: 'p1' },
-    }],
+    autoFinish: false,
+    timeLimit: 30,
+    enemies: [
+      {
+        key: 'enemy_1195_sfyin',
+        pos: [10, 6],
+        mods: { hpMul: 1, bountyId: 'card-yin', bountyCoins: 5 },
+        bounty: { coins: 5, ownerPlayerId: 'p1' },
+      },
+    ],
   });
   h.step();
   const parent = h.enemy('enemy_1195_sfyin');
@@ -86,7 +97,10 @@ test('磨砻 on death spawns children that do not inherit the bounty; the body s
   const kids = h.b.enemies.filter((e) => e !== parent && e.defId !== 'enemy_1195_sfyin');
   assert.ok(kids.length >= 1, `death children spawned (${kids.length})`);
   for (const c of kids) {
-    assert.ok(!c.mods || (c.mods.bountyId == null && c.mods.bountyCoins == null), `${c.defId} still carries a bounty field`);
+    assert.ok(
+      !c.mods || (c.mods.bountyId == null && c.mods.bountyCoins == null),
+      `${c.defId} still carries a bounty field`,
+    );
     assert.equal(c.bounty, null);
   }
   assert.equal(coinsOf(h), 5);
@@ -94,8 +108,13 @@ test('磨砻 on death spawns children that do not inherit the bounty; the body s
 
 function seat(id, seatNo, o = {}) {
   return {
-    playerId: id, seat: seatNo, deployCount: o.deployCount ?? 1, bonds: {}, layers: {},
-    board: new Map(), bounties: o.bounties ?? [],
+    playerId: id,
+    seat: seatNo,
+    deployCount: o.deployCount ?? 1,
+    bonds: {},
+    layers: {},
+    board: new Map(),
+    bounties: o.bounties ?? [],
   };
 }
 
@@ -119,20 +138,26 @@ function uniteOf(leaks, bounties) {
 
 const CARD = { id: 'b1', card: { payout: 'kill', coin: 8, enemyKey: 'enemy_parent' } };
 
-test('planUnite pays the card only when the leaked enemy is the card\'s enemy', () => {
-  const plan = uniteOf([
-    { enemyKey: 'enemy_parent', mods: { bountyId: 'b1', hpMul: 2 }, counted: true, lpr: 1 },
-    { enemyKey: 'enemy_child', mods: { bountyId: 'b1', bountyCoins: 8, hpMul: 2 }, counted: true, lpr: 1 },
-    { enemyKey: 'enemy_child', mods: { bountyCoins: 4 }, counted: true, lpr: 1 },
-    { enemyKey: 'enemy_parent', mods: { bountyId: 'missing' }, counted: true, lpr: 1 },
-  ], [CARD]);
+test("planUnite pays the card only when the leaked enemy is the card's enemy", () => {
+  const plan = uniteOf(
+    [
+      { enemyKey: 'enemy_parent', mods: { bountyId: 'b1', hpMul: 2 }, counted: true, lpr: 1 },
+      { enemyKey: 'enemy_child', mods: { bountyId: 'b1', bountyCoins: 8, hpMul: 2 }, counted: true, lpr: 1 },
+      { enemyKey: 'enemy_child', mods: { bountyCoins: 4 }, counted: true, lpr: 1 },
+      { enemyKey: 'enemy_parent', mods: { bountyId: 'missing' }, counted: true, lpr: 1 },
+    ],
+    [CARD],
+  );
   assert.ok(plan);
-  assert.deepEqual(plan.leaked.map((l) => [l.enemyKey, l.bounty ? l.bounty.coins : null]), [
-    ['enemy_parent', 8],
-    ['enemy_child', null],
-    ['enemy_child', 4],
-    ['enemy_parent', null],
-  ]);
+  assert.deepEqual(
+    plan.leaked.map((l) => [l.enemyKey, l.bounty ? l.bounty.coins : null]),
+    [
+      ['enemy_parent', 8],
+      ['enemy_child', null],
+      ['enemy_child', 4],
+      ['enemy_parent', null],
+    ],
+  );
 });
 
 test('planUnite does not pay a perfect-clear card or a card with no coin', () => {

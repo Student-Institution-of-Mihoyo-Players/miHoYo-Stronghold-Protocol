@@ -12,11 +12,12 @@ test('a displacement puts a `displace` fx into the event stream the client recei
   const h = makeBattle({
     defs: { enemies: { enemy_walker: walker({ speed: 0.01 }) } },
     enemies: [{ key: 'enemy_walker', pos: [10, 6] }],
-    content: 'none', autoFinish: false,
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const e = h.enemy('enemy_walker');
-  h.b.drainEvents();                                   // clear the spawn/etc. batch
+  h.b.drainEvents(); // clear the spawn/etc. batch
   const moved = h.b.displace(e, { x: 1, y: 0 }, 2, { force: 1 });
   assert.ok(moved > 1.8, 'the enemy moved: ' + moved);
   const evs = h.b.drainEvents();
@@ -36,7 +37,8 @@ test('directional and radial pushes and hook pulls preserve facing; explicit ove
     const h = makeBattle({
       defs: { enemies: { enemy_walker: walker({ speed: 0.01 }) } },
       enemies: [{ key: 'enemy_walker', pos: [10, 6] }],
-      content: 'none', autoFinish: false,
+      content: 'none',
+      autoFinish: false,
     });
     h.step();
     const e = h.enemy('enemy_walker');

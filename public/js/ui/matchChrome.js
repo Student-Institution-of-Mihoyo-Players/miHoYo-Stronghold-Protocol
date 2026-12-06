@@ -36,8 +36,11 @@ export const awayStore = createStore({ away: false });
  * @param {any} s store state
  * @param {any} prev previous store state
  */
-export const awayEnds = (s, prev) => (!!prev?.match?.public && !s?.match?.public) || (!!s?.match?.result && !prev?.match?.result);
-store.subscribe((s, prev) => { if (awayStore.get().away && awayEnds(s, prev)) awayStore.set({ away: false }); });
+export const awayEnds = (s, prev) =>
+  (!!prev?.match?.public && !s?.match?.public) || (!!s?.match?.result && !prev?.match?.result);
+store.subscribe((s, prev) => {
+  if (awayStore.get().away && awayEnds(s, prev)) awayStore.set({ away: false });
+});
 
 /**
  * Leave the match for good (g.leave, room.leave if it has already ended), then drop local room/match state. The server sends a leaver no
@@ -49,14 +52,21 @@ export async function quitMatch() {
   const before = store.get();
   let left = false;
   try {
-    try { await net.request('g.leave', {}); left = true; } catch (err) {
+    try {
+      await net.request('g.leave', {});
+      left = true;
+    } catch (err) {
       if (err?.code === 'NOT_IN_ROOM') left = true;
       else if (err?.code !== 'WRONG_PHASE') throw err;
     }
     // g.leave already removes the member and clears session.roomCode. Only a room without a running match
     // (WRONG_PHASE) needs the room.leave fallback; a redundant request cannot revoke an acknowledged departure.
     if (!left) {
-      try { await net.request('room.leave', {}); } catch (err) { if (err?.code !== 'NOT_IN_ROOM') throw err; }
+      try {
+        await net.request('room.leave', {});
+      } catch (err) {
+        if (err?.code !== 'NOT_IN_ROOM') throw err;
+      }
       left = true;
     }
   } catch (err) {
@@ -64,7 +74,11 @@ export async function quitMatch() {
   } finally {
     // (a settlement that arrived while the leave was in flight is the match's record already)
     if (left && !store.get().match.result) {
-      try { recordQuit(before); } catch (err) { console.warn('[stats] quit record failed', err); }
+      try {
+        recordQuit(before);
+      } catch (err) {
+        console.warn('[stats] quit record failed', err);
+      }
     }
     // A failed request does not establish that the server released the seat. Keep the latest view for a retry
     // (or a reconnect), including a waiting-room update received after the match ended.
@@ -98,7 +112,10 @@ export function ExitModal({ open, onClose, solo, onAway }) {
     const ok = await actions.autoplay(true);
     setBusy(null);
     onClose();
-    if (ok) { awayStore.set({ away: true }); onAway?.(); }
+    if (ok) {
+      awayStore.set({ away: true });
+      onAway?.();
+    }
   };
   return html`<${Modal} open=${open} onClose=${onClose} tone="red" title=${t('离开模拟')} micro="LEAVE SIMULATION" width="6.8rem"
     actions=${html`
@@ -106,10 +123,12 @@ export function ExitModal({ open, onClose, solo, onAway }) {
       ${!solo ? html`<${Button} variant="ice" icon="robot" loading=${busy === 'away'} onClick=${away}>${t('暂离（AI 托管）')}<//>` : null}
       <${Button} variant="danger" icon="exit" loading=${busy === 'quit'} onClick=${quit}>${t('放弃模拟')}<//>`}>
     <div class="exitm">
-      ${solo
-        ? html`<p>${t(EXIT_TEXT.soloRest)}</p><p class="t-lo">${t(EXIT_TEXT.soloQuit)}</p>`
-        : html`<p>${tParts('{away}：由 AI 托管你的席位（自动部署、准备与选择），随时可以返回。', { away: html`<b class="t-ice">${t('暂离')}</b>` })}</p>
-               <p>${tParts('{quit}：离开后无法返回本局，你的干员将回到共享卡池。', { quit: html`<b class="t-red">${t('放弃模拟')}</b>` })}</p>`}
+      ${
+        solo
+          ? html`<p>${t(EXIT_TEXT.soloRest)}</p><p class="t-lo">${t(EXIT_TEXT.soloQuit)}</p>`
+          : html`<p>${tParts('{away}：由 AI 托管你的席位（自动部署、准备与选择），随时可以返回。', { away: html`<b class="t-ice">${t('暂离')}</b>` })}</p>
+               <p>${tParts('{quit}：离开后无法返回本局，你的干员将回到共享卡池。', { quit: html`<b class="t-red">${t('放弃模拟')}</b>` })}</p>`
+      }
     </div>
   <//>`;
 }
@@ -123,7 +142,15 @@ export function AwayOverlay({ onBack = () => {} }) {
       <${MicroLabel} tone="mint">${t('AUTOPILOT // AI 托管')}</${MicroLabel}>
       <h2>${t('AI 托管中')}</h2>
       <p class="t-lo">${t('AI 正在代为操作你的席位')}</p>
-      <${Button} variant="primary" size="lg" icon="play" loading=${busy} onClick=${async () => { setBusy(true); const ok = await actions.autoplay(false); setBusy(false); if (ok) { awayStore.set({ away: false }); onBack(); } }}>${t('返回模拟')}<//>
+      <${Button} variant="primary" size="lg" icon="play" loading=${busy} onClick=${async () => {
+        setBusy(true);
+        const ok = await actions.autoplay(false);
+        setBusy(false);
+        if (ok) {
+          awayStore.set({ away: false });
+          onBack();
+        }
+      }}>${t('返回模拟')}<//>
     </div>
   </div>`;
 }
@@ -159,4 +186,3 @@ export function StepHeader({ step, of, title, micro, pub, total, onExit, extra =
     </div>
   </header>`;
 }
-

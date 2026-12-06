@@ -20,7 +20,11 @@ export function releaseSections(markdown, version) {
 // Only links to http(s), or repository documents resolved against GitHub; no raw HTML is ever rendered.
 export function releaseLink(raw) {
   if (/^(?:https?:\/\/|(?:docs\/|README\.md|CHANGELOG\.md|NOTICE\.md))/.test(raw)) {
-    try { return new URL(raw, 'https://github.com/sganggs/Stronghold-Protocol/blob/master/').href; } catch { /* text only */ }
+    try {
+      return new URL(raw, 'https://github.com/sganggs/Stronghold-Protocol/blob/master/').href;
+    } catch {
+      /* text only */
+    }
   }
   return null;
 }

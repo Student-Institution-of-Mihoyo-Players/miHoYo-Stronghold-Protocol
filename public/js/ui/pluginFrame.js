@@ -27,9 +27,29 @@ import { getLang, t } from '../../../shared/i18n.js';
 import { PROTOCOL_VERSION } from '../../../shared/constants.js';
 import { uiPlugins, uiPluginEntries } from './uiPlugins.js';
 import {
-  UI_ERRORS, UI_LIMITS, UI_SLOTS, battlePayload, checkStorageWrite, clampHeight, clampNotice, createNoticeLimiter,
-  createRateLimiter, createSlotTable, frameLoadDecision, framePageUrl, hostLimit, hostNet, hostRejected, hostResult,
-  hostState, hostWelcome, isIntentType, namespacedStorageKey, netSlot, subsetRoom, validatePluginMessage,
+  UI_ERRORS,
+  UI_LIMITS,
+  UI_SLOTS,
+  battlePayload,
+  checkStorageWrite,
+  clampHeight,
+  clampNotice,
+  createNoticeLimiter,
+  createRateLimiter,
+  createSlotTable,
+  frameLoadDecision,
+  framePageUrl,
+  hostLimit,
+  hostNet,
+  hostRejected,
+  hostResult,
+  hostState,
+  hostWelcome,
+  isIntentType,
+  namespacedStorageKey,
+  netSlot,
+  subsetRoom,
+  validatePluginMessage,
 } from '../../../shared/plugins/ui.js';
 
 const SLOT_MS = Math.round(1000 / UI_LIMITS.battleHz);
@@ -101,7 +121,9 @@ function post(rec, msg) {
   try {
     w.postMessage(msg, '*');
     api.last = msg;
-  } catch { /* the frame is gone */ }
+  } catch {
+    /* the frame is gone */
+  }
 }
 
 /** @param {string} id */
@@ -123,7 +145,11 @@ function stopForLeaving(id) {
   if (!frames.has(id)) return;
   blocked.add(id);
   destroy(id);
-  try { toast(t('界面插件离开了自己的页面，本页已停用它（刷新后恢复）'), 'warn'); } catch { /* the toast host may be absent */ }
+  try {
+    toast(t('界面插件离开了自己的页面，本页已停用它（刷新后恢复）'), 'warn');
+  } catch {
+    /* the toast host may be absent */
+  }
 }
 
 function destroyAll() {
@@ -140,7 +166,12 @@ function rescue(node) {
   if (!node || node.nodeType !== 1) return false;
   const el = /** @type {Element} */ (node);
   if (el.isConnected) return false;
-  const frame = el.classList && el.classList.contains('ui-slot__frame') ? el : (el.querySelector ? el.querySelector('.ui-slot__frame') : null);
+  const frame =
+    el.classList && el.classList.contains('ui-slot__frame')
+      ? el
+      : el.querySelector
+        ? el.querySelector('.ui-slot__frame')
+        : null;
   if (!frame || frame.isConnected) return false;
   // only a live frame is re-parked: a destroyed one (no record any more) stays removed instead of coming back as an
   // orphan that reloads the plugin's page
@@ -224,29 +255,34 @@ function renderSlotTabs() {
     }
     list.sort(byPluginName);
     const old = el.querySelector(':scope > .ui-slot__tabs');
-    if (list.length < 2) { if (old) old.remove(); continue; }
+    if (list.length < 2) {
+      if (old) old.remove();
+      continue;
+    }
     const bar = old || document.createElement('div');
     bar.className = 'ui-slot__tabs';
     bar.setAttribute('role', 'tablist');
     bar.setAttribute('aria-label', t('界面插件'));
     const holder = slots.holder(slot);
-    bar.replaceChildren(...list.map((rec) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ui-slot__tab';
-      b.setAttribute('role', 'tab');
-      const label = pluginName(rec.entry) || rec.id;
-      b.textContent = label;
-      b.title = label;
-      b.setAttribute('aria-selected', holder === rec.id ? 'true' : 'false');
-      b.addEventListener('click', () => {
-        chosenSlot.set(slot, rec.id);
-        assignSlots();
-        for (const frame of frames.values()) place(frame);
-        renderSlotTabs();
-      });
-      return b;
-    }));
+    bar.replaceChildren(
+      ...list.map((rec) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ui-slot__tab';
+        b.setAttribute('role', 'tab');
+        const label = pluginName(rec.entry) || rec.id;
+        b.textContent = label;
+        b.title = label;
+        b.setAttribute('aria-selected', holder === rec.id ? 'true' : 'false');
+        b.addEventListener('click', () => {
+          chosenSlot.set(slot, rec.id);
+          assignSlots();
+          for (const frame of frames.values()) place(frame);
+          renderSlotTabs();
+        });
+        return b;
+      }),
+    );
     if (!old) el.prepend(bar);
   }
 }
@@ -287,14 +323,28 @@ function mount(entry, preview = null) {
   iframe.title = pluginName(entry) || id;
   iframe.dataset.plugin = id;
   /** @type {FrameRec} */
-  const rec = { id, iframe, declared, entry, ready: false, preview, entries: preview ? Object.create(null) : loadEntries(id), limitAt: 0, loads: 0, closed: false };
+  const rec = {
+    id,
+    iframe,
+    declared,
+    entry,
+    ready: false,
+    preview,
+    entries: preview ? Object.create(null) : loadEntries(id),
+    limitAt: 0,
+    loads: 0,
+    closed: false,
+  };
   frames.set(id, rec);
   autoGrant(id, declared);
   iframe.addEventListener('load', () => {
     if (frames.get(id) !== rec || rec.closed) return;
     rec.loads += 1;
     const decision = frameLoadDecision(rec.loads);
-    if (decision === 'destroy') { stopForLeaving(id); return; }
+    if (decision === 'destroy') {
+      stopForLeaving(id);
+      return;
+    }
     // The entry document. welcome does not include the private view; ready (accepted only at this count) does.
     // `net` is not the private view: the panel reads it during mount, before ready.
     if (decision === 'entry') {
@@ -312,7 +362,11 @@ function loadEntries(id) {
   const entries = Object.create(null);
   const prefix = `sp.plugin.${id}.`;
   let ls;
-  try { ls = globalThis.localStorage; } catch { return entries; }
+  try {
+    ls = globalThis.localStorage;
+  } catch {
+    return entries;
+  }
   if (!ls) return entries;
   try {
     for (let i = 0; i < ls.length; i++) {
@@ -323,7 +377,9 @@ function loadEntries(id) {
       const raw = ls.getItem(full);
       if (raw != null) entries[key] = raw;
     }
-  } catch { /* privacy mode */ }
+  } catch {
+    /* privacy mode */
+  }
   return entries;
 }
 
@@ -337,7 +393,11 @@ function welcomeInfo(rec) {
     if (n >= 32) break;
     if (isIntentType(key)) continue;
     let value;
-    try { value = JSON.parse(rec.entries[key]); } catch { continue; }
+    try {
+      value = JSON.parse(rec.entries[key]);
+    } catch {
+      continue;
+    }
     if (typeof value === 'string') {
       if (value.length > 4096) continue;
       prefs[key] = value;
@@ -359,7 +419,11 @@ function welcomeInfo(rec) {
 function postNetNow(rec) {
   if (rec.netAt != null) return;
   const msg = hostNet(store.get().connection);
-  try { rec.netText = JSON.stringify(msg); } catch { return; }
+  try {
+    rec.netText = JSON.stringify(msg);
+  } catch {
+    return;
+  }
   rec.netAt = Date.now();
   post(rec, msg);
 }
@@ -372,7 +436,11 @@ function scheduleState() {
     const m = s.match;
     const msg = hostState(m && m.public, m && m.private, s.room);
     let text = '';
-    try { text = JSON.stringify(msg); } catch { return; }
+    try {
+      text = JSON.stringify(msg);
+    } catch {
+      return;
+    }
     if (text === lastState) return;
     lastState = text;
     for (const rec of frames.values()) if (feeding(rec)) post(rec, msg);
@@ -383,26 +451,41 @@ function scheduleNet() {
   if (netTimer) return;
   const msg = hostNet(store.get().connection);
   let text = '';
-  try { text = JSON.stringify(msg); } catch { return; }
+  try {
+    text = JSON.stringify(msg);
+  } catch {
+    return;
+  }
   const now = Date.now();
   let wait = Infinity;
   // Delivery is tracked per document: initializing a sibling must not consume a pending broadcast.
   for (const rec of frames.values()) {
     if (!feeding(rec) || rec.preview || text === rec.netText) continue;
     const slot = netSlot(rec.netAt, now, Math.round(1000 / UI_LIMITS.netHz));
-    if (!slot.send) { wait = Math.min(wait, slot.wait); continue; }
+    if (!slot.send) {
+      wait = Math.min(wait, slot.wait);
+      continue;
+    }
     rec.netAt = now;
     rec.netText = text;
     post(rec, msg);
   }
-  if (Number.isFinite(wait)) netTimer = window.setTimeout(() => { netTimer = 0; scheduleNet(); }, wait);
+  if (Number.isFinite(wait))
+    netTimer = window.setTimeout(() => {
+      netTimer = 0;
+      scheduleNet();
+    }, wait);
 }
 
 function scheduleResult() {
   const m = store.get().match;
   const msg = hostResult(m && m.result);
   let text = '';
-  try { text = JSON.stringify(msg); } catch { return; }
+  try {
+    text = JSON.stringify(msg);
+  } catch {
+    return;
+  }
   if (text === lastResultText) return;
   lastResultText = text;
   for (const rec of frames.values()) if (feeding(rec) && !rec.preview) post(rec, msg);
@@ -427,7 +510,11 @@ function noteLimit(rec) {
   if (now - rec.limitAt < LIMIT_MS) return;
   rec.limitAt = now;
   post(rec, hostLimit('rate'));
-  try { toast(t('界面插件发送得太快，请稍后再试'), 'warn'); } catch { /* the toast host may be absent */ }
+  try {
+    toast(t('界面插件发送得太快，请稍后再试'), 'warn');
+  } catch {
+    /* the toast host may be absent */
+  }
 }
 
 /** @param {FrameRec} rec @param {Record<string, unknown>} msg */
@@ -458,7 +545,11 @@ function onStorage(rec, msg) {
   }
   if (op === 'delete') {
     delete rec.entries[key];
-    try { if (!rec.preview) globalThis.localStorage?.removeItem(full); } catch { /* ignore */ }
+    try {
+      if (!rec.preview) globalThis.localStorage?.removeItem(full);
+    } catch {
+      /* ignore */
+    }
     post(rec, { v: 1, t: 'storage', op: 'delete', key, ok: true });
     return;
   }
@@ -468,7 +559,9 @@ function onStorage(rec, msg) {
     return;
   }
   rec.entries[key] = checked.text;
-  try { if (!rec.preview) globalThis.localStorage?.setItem(full, checked.text); } catch {
+  try {
+    if (!rec.preview) globalThis.localStorage?.setItem(full, checked.text);
+  } catch {
     delete rec.entries[key];
     post(rec, { v: 1, t: 'storage', op: 'set', key, ok: false, error: UI_ERRORS.PLUGIN_STORAGE });
     return;
@@ -502,17 +595,30 @@ function handle(rec, msg) {
   }
   if (msg.t === 'resize') {
     const h = clampHeight(/** @type {number} */ (msg.height));
-    if (h == null) { post(rec, hostRejected('shape')); return; }
+    if (h == null) {
+      post(rec, hostRejected('shape'));
+      return;
+    }
     rec.iframe.style.height = `${h}px`;
     return;
   }
   if (msg.t === 'notice') {
     const text = clampNotice(msg.text);
-    if (!text) { post(rec, hostRejected('shape')); return; }
+    if (!text) {
+      post(rec, hostRejected('shape'));
+      return;
+    }
     // A different line waits 2s. The same line still reaches the toast host, which merges it. No toast on the limit
     // itself (the token-bucket warning already has its own 2s debounce).
-    if (!noticeLimiter.allow(rec.id, text)) { post(rec, hostLimit('notice')); return; }
-    try { toast(text, 'info'); } catch { /* ignore */ }
+    if (!noticeLimiter.allow(rec.id, text)) {
+      post(rec, hostLimit('notice'));
+      return;
+    }
+    try {
+      toast(text, 'info');
+    } catch {
+      /* ignore */
+    }
     return;
   }
   if (msg.t === 'stats') {
@@ -520,8 +626,14 @@ function handle(rec, msg) {
     const fieldId = typeof msg.fieldId === 'string' ? msg.fieldId : null;
     let stats = null;
     try {
-      stats = rec.preview ? { dmg: 120, heal: 0, taken: 0 } : battleRunner && typeof battleRunner.unitStats === 'function' ? battleRunner.unitStats(unitId, fieldId) : null;
-    } catch { stats = null; }
+      stats = rec.preview
+        ? { dmg: 120, heal: 0, taken: 0 }
+        : battleRunner && typeof battleRunner.unitStats === 'function'
+          ? battleRunner.unitStats(unitId, fieldId)
+          : null;
+    } catch {
+      stats = null;
+    }
     post(rec, { v: 1, t: 'stats', unitId, fieldId, stats: stats && typeof stats === 'object' ? stats : null });
     return;
   }
@@ -531,7 +643,10 @@ function handle(rec, msg) {
 function onWindowMessage(ev) {
   let rec = null;
   for (const item of frames.values()) {
-    if (item.iframe.contentWindow && item.iframe.contentWindow === ev.source) { rec = item; break; }
+    if (item.iframe.contentWindow && item.iframe.contentWindow === ev.source) {
+      rec = item;
+      break;
+    }
   }
   if (!rec) return;
   if (ev.origin !== 'null') return;
@@ -541,7 +656,10 @@ function onWindowMessage(ev) {
     if (rejected.length < 50) rejected.push('intent');
     post(rec, hostRejected('intent'));
   }
-  if (!allowed) { noteLimit(rec); return; }
+  if (!allowed) {
+    noteLimit(rec);
+    return;
+  }
   if (!verdict.ok) {
     if (verdict.reason !== 'intent') post(rec, hostRejected(verdict.reason));
     return;
@@ -553,14 +671,20 @@ function onWindowMessage(ev) {
   // (DESIGN §32.8 [ASSUMED]).
   setTimeout(() => {
     if (frames.get(rec.id) !== rec || rec.closed) return;
-    if (frameLoadDecision(rec.loads) === 'destroy') { stopForLeaving(rec.id); return; }
+    if (frameLoadDecision(rec.loads) === 'destroy') {
+      stopForLeaving(rec.id);
+      return;
+    }
     handle(rec, msg);
   }, 0);
 }
 
 function sync() {
   const ids = uiPlugins.get().ids;
-  if (!ids.length) { destroyAll(); return; }
+  if (!ids.length) {
+    destroyAll();
+    return;
+  }
   if (!installedCount(store.get())) return;
   const cat = catalog.get();
   if (cat.status !== 'ready') {
@@ -594,7 +718,11 @@ function boot() {
       for (const node of rec.addedNodes) {
         if (node.nodeType !== 1) continue;
         const el = /** @type {Element} */ (node);
-        if ((el.getAttribute && el.getAttribute('data-ui-slot')) || (el.querySelector && el.querySelector('[data-ui-slot]'))) changed = true;
+        if (
+          (el.getAttribute && el.getAttribute('data-ui-slot')) ||
+          (el.querySelector && el.querySelector('[data-ui-slot]'))
+        )
+          changed = true;
       }
     }
     if (changed) placeAll();
@@ -613,7 +741,8 @@ function boot() {
     if (!prev || s.installedPlugins !== prev.installedPlugins) sync();
     if (!prev || s.match !== prev.match || s.room !== prev.room) scheduleState();
     if (!prev || s.connection !== prev.connection) scheduleNet();
-    if (!prev || s.match !== prev.match || (s.match && prev.match && s.match.result !== prev.match.result)) scheduleResult();
+    if (!prev || s.match !== prev.match || (s.match && prev.match && s.match.result !== prev.match.result))
+      scheduleResult();
   });
   if (battleRunner && typeof battleRunner.on === 'function') {
     battleRunner.on('ev', (payload) => {
@@ -637,7 +766,10 @@ function boot() {
 export function mountPluginPreview(entry, host) {
   if (!host || !entry || entry.class !== 'ui') return null;
   destroy(entry.id);
-  const preview = { host, state: { public: { phase: 'COMBAT', round: 1, players: [] }, private: { playerId: 'preview', funds: 10 } } };
+  const preview = {
+    host,
+    state: { public: { phase: 'COMBAT', round: 1, players: [] }, private: { playerId: 'preview', funds: 10 } },
+  };
   mount(entry, preview);
   const rec = frames.get(entry.id);
   if (!rec) return null;
@@ -647,7 +779,12 @@ export function mountPluginPreview(entry, host) {
     gt += 1;
     post(rec, battlePayload({ fieldId: 'preview', gt, events: [['dmg', 1, 120, 'phys']], snap: null }));
   }, 1000);
-  return { close() { clearInterval(timer); if (frames.get(entry.id) === rec) destroy(entry.id); } };
+  return {
+    close() {
+      clearInterval(timer);
+      if (frames.get(entry.id) === rec) destroy(entry.id);
+    },
+  };
 }
 
 boot();

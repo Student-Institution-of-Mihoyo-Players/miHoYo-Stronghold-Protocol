@@ -7,7 +7,7 @@ const run = process.env.SP_PLUGIN_TEST_SET ? {} : { skip: 'run with node tools/p
 
 test('training guard has its deployment talent and duration skill', run, async () => {
   const { makeBattle, checkInvariants } = await import('../../../test/helpers/battleHarness.js');
-  const h = makeBattle({units:[{chessId:'chess_x_script_demo_guard_a',row:10,col:5}]});
+  const h = makeBattle({ units: [{ chessId: 'chess_x_script_demo_guard_a', row: 10, col: 5 }] });
   h.step();
   const u = h.allies()[0];
   assert.equal(u.kit.generic, undefined);

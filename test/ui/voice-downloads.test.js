@@ -1,17 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeVoiceDownloads, downloadVoiceLanguages, setDownloadVoice, setDownloadVoiceLanguage } from '../../public/js/voiceDownloads.js';
+import {
+  sanitizeVoiceDownloads,
+  downloadVoiceLanguages,
+  setDownloadVoice,
+  setDownloadVoiceLanguage,
+} from '../../public/js/voiceDownloads.js';
 
-const a = 'char_102_texas', b = 'char_103_angel', c = 'char_010_chen';
+const a = 'char_102_texas',
+  b = 'char_103_angel',
+  c = 'char_010_chen';
 const slots = { select: '/assets/voice.mp3' };
-const audio = { voice: { [a]: slots, [b]: slots, [c]: slots }, voiceJp: { [a]: slots, [b]: slots, [c]: slots },
-  voiceEn: { [a]: slots }, voiceNative: { [a]: slots } };
+const audio = {
+  voice: { [a]: slots, [b]: slots, [c]: slots },
+  voiceJp: { [a]: slots, [b]: slots, [c]: slots },
+  voiceEn: { [a]: slots },
+  voiceNative: { [a]: slots },
+};
 const choices = (selection, id, manifest = audio) => downloadVoiceLanguages(selection, id, manifest);
 
 test('malformed preferences are sanitized and old empty/unavailable selections get one available dub', () => {
   assert.deepEqual(sanitizeVoiceDownloads(null), { languages: ['cn'], operators: {} });
-  const result = sanitizeVoiceDownloads({ languages: ['en', 'jp', 'en', 'invalid'],
-    operators: { [a]: ['jp', 'en'], [b]: [], invalid: ['cn'], [c]: 'cn' } });
+  const result = sanitizeVoiceDownloads({
+    languages: ['en', 'jp', 'en', 'invalid'],
+    operators: { [a]: ['jp', 'en'], [b]: [], invalid: ['cn'], [c]: 'cn' },
+  });
   assert.deepEqual(result, { languages: ['jp', 'en'], operators: { [a]: ['jp', 'en'], [b]: [] } });
   assert.deepEqual(choices(result, b), ['cn']);
   assert.deepEqual(choices(result, c), ['jp']);

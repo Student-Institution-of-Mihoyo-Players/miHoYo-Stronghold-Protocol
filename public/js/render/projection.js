@@ -43,9 +43,9 @@ export const DEG = Math.PI / 180;
 /** Arknights' standard battle camera (see header). */
 export const OFFICIAL = Object.freeze({
   base: Object.freeze([0, -4.81, -7.76]), // standard view position in the centred Unity frame
-  pitch: 30,                               // degrees from straight down
-  fovY: 40,                                // vertical field of view, degrees
-  center: Object.freeze([10, 9]),          // (col, row) of the Unity frame origin on the 19×21 grid
+  pitch: 30, // degrees from straight down
+  fovY: 40, // vertical field of view, degrees
+  center: Object.freeze([10, 9]), // (col, row) of the Unity frame origin on the 19×21 grid
   aspectAdjust: Object.freeze([0, -1.4, -2.8]), // camera offset at 3:4 (H/W), interpolated from 9:16
 });
 
@@ -70,7 +70,8 @@ export const OFFICIAL_PARAMS = Object.freeze({
 export const DEFAULT_OPTICS = Object.freeze({ tilt: OFFICIAL.pitch, dist: 16 });
 
 /** Tile-top heights (tiles) of the prep band's edges (render/style.js TILE_H): bench pads, raised high ground. */
-const KEEP_Z_BENCH = 0.16, KEEP_Z_HIGH = 0.42;
+const KEEP_Z_BENCH = 0.16,
+  KEEP_Z_HIGH = 0.42;
 
 /**
  * Rects framed by each camera kind (inclusive tile bounds), framing parameters of the fitted fallback, and the
@@ -81,33 +82,57 @@ const KEEP_Z_BENCH = 0.16, KEEP_Z_HIGH = 0.42;
  */
 export const CAMERA_PRESETS = Object.freeze({
   prep: Object.freeze({
-    rect: Object.freeze({ r0: 7, r1: 12, c0: 0, c1: 10 }), margin: 0.35, headroom: 1.25, tilt: 30, dist: 13,
+    rect: Object.freeze({ r0: 7, r1: 12, c0: 0, c1: 10 }),
+    margin: 0.35,
+    headroom: 1.25,
+    tilt: 30,
+    dist: 13,
     official: Object.freeze({ L: 'left_shop_camera_param', R: 'left_shop_camera_param' }),
     officialNoShop: Object.freeze({ L: 'left_prepare_camera_param', R: 'left_prepare_camera_param' }),
     keep: Object.freeze({ near: 6.5, zNear: KEEP_Z_BENCH, far: 12.5, zFar: KEEP_Z_HIGH }),
   }),
   normal: Object.freeze({
-    rect: Object.freeze({ r0: 9, r1: 12, c0: 0, c1: 10 }), margin: 0.45, headroom: 1.35, tilt: 30, dist: 13,
+    rect: Object.freeze({ r0: 9, r1: 12, c0: 0, c1: 10 }),
+    margin: 0.45,
+    headroom: 1.35,
+    tilt: 30,
+    dist: 13,
     official: Object.freeze({ L: 'left_battle_camera_param', R: 'right_battle_camera_param' }),
   }),
   unite: Object.freeze({
-    rect: Object.freeze({ r0: 9, r1: 12, c0: 0, c1: 20 }), margin: 0.25, headroom: 1.35, tilt: 30, dist: 18,
+    rect: Object.freeze({ r0: 9, r1: 12, c0: 0, c1: 20 }),
+    margin: 0.25,
+    headroom: 1.35,
+    tilt: 30,
+    dist: 18,
     official: Object.freeze({ L: 'mid_battle_camera_param', R: 'mid_battle_camera_param' }),
     half: Object.freeze({ L: 'left_battle_camera_param', R: 'right_battle_camera_param' }),
   }),
   boss: Object.freeze({
-    rect: Object.freeze({ r0: 0, r1: 5, c0: 0, c1: 20 }), margin: 0.2, headroom: 1.5, tilt: 30, dist: 18,
+    rect: Object.freeze({ r0: 0, r1: 5, c0: 0, c1: 20 }),
+    margin: 0.2,
+    headroom: 1.5,
+    tilt: 30,
+    dist: 18,
     official: Object.freeze({ L: 'mid_boss_battle_camera_param', R: 'mid_boss_battle_camera_param' }),
     half: Object.freeze({ L: 'left_boss_battle_camera_param', R: 'right_boss_battle_camera_param' }),
   }),
   bossPrep: Object.freeze({
-    rect: Object.freeze({ r0: 0, r1: 5, c0: 0, c1: 10 }), margin: 0.35, headroom: 1.25, tilt: 30, dist: 13,
+    rect: Object.freeze({ r0: 0, r1: 5, c0: 0, c1: 10 }),
+    margin: 0.35,
+    headroom: 1.25,
+    tilt: 30,
+    dist: 13,
     official: Object.freeze({ L: 'left_boss_shop_camera_param', R: 'right_boss_shop_camera_param' }),
     officialNoShop: Object.freeze({ L: 'left_boss_prepare_camera_param', R: 'right_boss_prepare_camera_param' }),
     keep: Object.freeze({ near: -0.5, zNear: KEEP_Z_BENCH, far: 5.5, zFar: KEEP_Z_HIGH }),
   }),
   pen: Object.freeze({
-    rect: Object.freeze({ r0: 14, r1: 18, c0: 7, c1: 13 }), margin: 0.3, headroom: 1.2, tilt: 30, dist: 11,
+    rect: Object.freeze({ r0: 14, r1: 18, c0: 7, c1: 13 }),
+    margin: 0.3,
+    headroom: 1.2,
+    tilt: 30,
+    dist: 11,
     official: Object.freeze({ L: 'enemy_camera_param', R: 'enemy_camera_param' }),
   }),
 });
@@ -155,23 +180,44 @@ export class Camera {
 
   /** Copy every parameter from another camera. */
   copy(o) {
-    this.tx = o.tx; this.ty = o.ty; this.tz = o.tz; this.tilt = o.tilt; this.dist = o.dist;
-    this.scale = o.scale; this.cx = o.cx; this.cy = o.cy;
+    this.tx = o.tx;
+    this.ty = o.ty;
+    this.tz = o.tz;
+    this.tilt = o.tilt;
+    this.dist = o.dist;
+    this.scale = o.scale;
+    this.cx = o.cx;
+    this.cy = o.cy;
     return this.update();
   }
 
-  clone() { return new Camera(this.params()); }
+  clone() {
+    return new Camera(this.params());
+  }
 
   /** Plain parameter object (serialisable). */
   params() {
-    return { tx: this.tx, ty: this.ty, tz: this.tz, tilt: this.tilt, dist: this.dist, scale: this.scale, cx: this.cx, cy: this.cy };
+    return {
+      tx: this.tx,
+      ty: this.ty,
+      tz: this.tz,
+      tilt: this.tilt,
+      dist: this.dist,
+      scale: this.scale,
+      cx: this.cx,
+      cy: this.cy,
+    };
   }
 
   /** World position of the camera (the pinhole). */
-  position() { return { x: this._px, y: this._py, z: this._pz }; }
+  position() {
+    return { x: this._px, y: this._py, z: this._pz };
+  }
 
   /** Focal length in CSS px (screen distance of the image plane). */
-  focal() { return this._k; }
+  focal() {
+    return this._k;
+  }
 
   /** Depth of a world point along the view axis (≥ MIN_DEPTH). */
   depthOf(x, y, z = 0) {
@@ -184,7 +230,9 @@ export class Camera {
    * screen position (CSS px) and `s` = CSS px per world unit at that point.
    */
   project(x, y, z = 0, out = { x: 0, y: 0, s: 0, depth: 0 }) {
-    const vx = x - this._px, vy = y - this._py, vz = z - this._pz;
+    const vx = x - this._px,
+      vy = y - this._py,
+      vz = z - this._pz;
     let depth = vy * this._s - vz * this._c;
     if (!(depth > MIN_DEPTH)) depth = MIN_DEPTH;
     const up = vy * this._c + vz * this._s;
@@ -197,7 +245,9 @@ export class Camera {
   }
 
   /** CSS px per world unit at a world point. */
-  scaleAt(x, y, z = 0) { return this._k / this.depthOf(x, y, z); }
+  scaleAt(x, y, z = 0) {
+    return this._k / this.depthOf(x, y, z);
+  }
 
   /**
    * World height above (x, y, z) whose projection lies `px` CSS px above the projection of (x, y, z) — exact for this
@@ -206,7 +256,8 @@ export class Camera {
    * about half its length.
    */
   liftFor(x, y, z, px) {
-    const vy = y - this._py, vz = z - this._pz;
+    const vy = y - this._py,
+      vz = z - this._pz;
     let depth = vy * this._s - vz * this._c;
     if (!(depth > MIN_DEPTH)) depth = MIN_DEPTH;
     const up = vy * this._c + vz * this._s;
@@ -237,7 +288,9 @@ export class Camera {
   }
 
   /** The equivalent THREE.PerspectiveCamera parameters for a `width`×`height` CSS px viewport (see below). */
-  threeParams(width, height, opts) { return threeCameraParams(this, width, height, opts); }
+  threeParams(width, height, opts) {
+    return threeCameraParams(this, width, height, opts);
+  }
 }
 
 // ---- three.js PerspectiveCamera equivalence ------------------------------------------------------------------
@@ -250,14 +303,21 @@ export class Camera {
  */
 export function threeCameraParams(cam, width, height, opts) {
   const o = opts && typeof opts === 'object' ? opts : {};
-  const W = Math.max(1, finite(width, 1)), H = Math.max(1, finite(height, 1));
-  const t = cam.tilt * DEG, s = Math.sin(t), c = Math.cos(t);
-  const fovY = 2 * Math.atan(H / 2 / Math.max(EPS, cam.scale * cam.dist)) / DEG;
+  const W = Math.max(1, finite(width, 1)),
+    H = Math.max(1, finite(height, 1));
+  const t = cam.tilt * DEG,
+    s = Math.sin(t),
+    c = Math.cos(t);
+  const fovY = (2 * Math.atan(H / 2 / Math.max(EPS, cam.scale * cam.dist))) / DEG;
   const pos = [cam.tx, cam.ty - cam.dist * s, cam.tz + cam.dist * c];
   return {
-    fov: fovY, aspect: W / H,
-    near: Math.max(0.01, finite(o.near, cam.dist * 0.05)), far: Math.max(1, finite(o.far, cam.dist + 80)),
-    position: pos, up: [0, c, s], target: [cam.tx, cam.ty, cam.tz],
+    fov: fovY,
+    aspect: W / H,
+    near: Math.max(0.01, finite(o.near, cam.dist * 0.05)),
+    far: Math.max(1, finite(o.far, cam.dist + 80)),
+    position: pos,
+    up: [0, c, s],
+    target: [cam.tx, cam.ty, cam.tz],
     view: { fullWidth: W, fullHeight: H, offsetX: W / 2 - cam.cx, offsetY: H / 2 - cam.cy, width: W, height: H },
   };
 }
@@ -283,28 +343,40 @@ export function syncThreeCamera(cam, three, width, height, opts) {
 }
 
 /** Ease for camera transitions. */
-export const easeInOutCubic = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export const easeInOutCubic = (t) =>
+  t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 export const easeOutCubic = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
 
 /** Interpolate two cameras into `out` (scale in log space so zooms feel linear). */
 export function lerpCamera(a, b, t, out = new Camera()) {
   const u = t <= 0 ? 0 : t >= 1 ? 1 : t;
   const L = (p, q) => p + (q - p) * u;
-  out.tx = L(a.tx, b.tx); out.ty = L(a.ty, b.ty); out.tz = L(a.tz, b.tz);
-  out.tilt = L(a.tilt, b.tilt); out.dist = L(a.dist, b.dist);
+  out.tx = L(a.tx, b.tx);
+  out.ty = L(a.ty, b.ty);
+  out.tz = L(a.tz, b.tz);
+  out.tilt = L(a.tilt, b.tilt);
+  out.dist = L(a.dist, b.dist);
   out.scale = Math.exp(L(Math.log(Math.max(EPS, a.scale)), Math.log(Math.max(EPS, b.scale))));
-  out.cx = L(a.cx, b.cx); out.cy = L(a.cy, b.cy);
+  out.cx = L(a.cx, b.cx);
+  out.cy = L(a.cy, b.cy);
   return out.update();
 }
 
 /** Normalised copy of a rect ({r0,r1,c0,c1} inclusive; swapped bounds fixed; clamped to the 19×21 grid). */
 export function normRect(rect, rows = 19, cols = 21) {
   const src = rect && typeof rect === 'object' ? rect : {};
-  let r0 = Math.round(finite(src.r0, 0)), r1 = Math.round(finite(src.r1, rows - 1));
-  let c0 = Math.round(finite(src.c0, 0)), c1 = Math.round(finite(src.c1, cols - 1));
+  let r0 = Math.round(finite(src.r0, 0)),
+    r1 = Math.round(finite(src.r1, rows - 1));
+  let c0 = Math.round(finite(src.c0, 0)),
+    c1 = Math.round(finite(src.c1, cols - 1));
   if (r0 > r1) [r0, r1] = [r1, r0];
   if (c0 > c1) [c0, c1] = [c1, c0];
-  return { r0: clamp(r0, 0, rows - 1), r1: clamp(r1, 0, rows - 1), c0: clamp(c0, 0, cols - 1), c1: clamp(c1, 0, cols - 1) };
+  return {
+    r0: clamp(r0, 0, rows - 1),
+    r1: clamp(r1, 0, rows - 1),
+    c0: clamp(c0, 0, cols - 1),
+    c1: clamp(c1, 0, cols - 1),
+  };
 }
 
 /**
@@ -320,31 +392,51 @@ export function fitCamera(rect, viewport, options) {
   const W = Math.max(1, finite(viewport?.width, 1));
   const H = Math.max(1, finite(viewport?.height, 1));
   const pad = viewport?.padding || {};
-  const pt = Math.max(0, finite(pad.top, 0)), pr = Math.max(0, finite(pad.right, 0));
-  const pb = Math.max(0, finite(pad.bottom, 0)), pl = Math.max(0, finite(pad.left, 0));
-  const availW = Math.max(16, W - pl - pr), availH = Math.max(16, H - pt - pb);
+  const pt = Math.max(0, finite(pad.top, 0)),
+    pr = Math.max(0, finite(pad.right, 0));
+  const pb = Math.max(0, finite(pad.bottom, 0)),
+    pl = Math.max(0, finite(pad.left, 0));
+  const availW = Math.max(16, W - pl - pr),
+    availH = Math.max(16, H - pt - pb);
   const margin = Math.max(0, finite(opts.margin, 0.35));
   const headroom = Math.max(0, finite(opts.headroom, 1.2));
   const cam = new Camera({
-    tx: (R.c0 + R.c1) / 2, ty: (R.r0 + R.r1) / 2, tz: 0,
-    tilt: finite(opts.tilt, DEFAULT_OPTICS.tilt), dist: finite(opts.dist, DEFAULT_OPTICS.dist), scale: 1, cx: 0, cy: 0,
+    tx: (R.c0 + R.c1) / 2,
+    ty: (R.r0 + R.r1) / 2,
+    tz: 0,
+    tilt: finite(opts.tilt, DEFAULT_OPTICS.tilt),
+    dist: finite(opts.dist, DEFAULT_OPTICS.dist),
+    scale: 1,
+    cx: 0,
+    cy: 0,
   });
-  const x0 = R.c0 - 0.5 - margin, x1 = R.c1 + 0.5 + margin;
-  const y0 = R.r0 - 0.5 - margin, y1 = R.r1 + 0.5 + margin;
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const x0 = R.c0 - 0.5 - margin,
+    x1 = R.c1 + 0.5 + margin;
+  const y0 = R.r0 - 0.5 - margin,
+    y1 = R.r1 + 0.5 + margin;
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
   const p = { x: 0, y: 0, s: 0, depth: 0 };
-  for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [0, headroom]) {
-    cam.project(x, y, z, p);
-    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
-  }
-  const bw = Math.max(EPS, maxX - minX), bh = Math.max(EPS, maxY - minY);
+  for (const x of [x0, x1])
+    for (const y of [y0, y1])
+      for (const z of [0, headroom]) {
+        cam.project(x, y, z, p);
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+  const bw = Math.max(EPS, maxX - minX),
+    bh = Math.max(EPS, maxY - minY);
   let s = Math.min(availW / bw, availH / bh);
-  const maxTile = finite(opts.maxTilePx, 360), minTile = finite(opts.minTilePx, 4);
+  const maxTile = finite(opts.maxTilePx, 360),
+    minTile = finite(opts.minTilePx, 4);
   s = clamp(s, minTile, maxTile);
   cam.scale = s;
-  cam.cx = pl + availW / 2 - s * (minX + maxX) / 2;
-  cam.cy = pt + availH / 2 - s * (minY + maxY) / 2;
+  cam.cx = pl + availW / 2 - (s * (minX + maxX)) / 2;
+  cam.cy = pt + availH / 2 - (s * (minY + maxY)) / 2;
   return cam.update();
 }
 
@@ -352,10 +444,15 @@ export function fitCamera(rect, viewport, options) {
 export function parseCameraParam(v) {
   if (Array.isArray(v)) {
     const a = v.map(Number);
-    return a.length >= 3 && a.slice(0, 3).every(Number.isFinite) ? [a[0], a[1], a[2], Number.isFinite(a[3]) ? a[3] : 1] : null;
+    return a.length >= 3 && a.slice(0, 3).every(Number.isFinite)
+      ? [a[0], a[1], a[2], Number.isFinite(a[3]) ? a[3] : 1]
+      : null;
   }
   if (typeof v !== 'string') return null;
-  const nums = v.replace(/[()\s]/g, '').split(',').map(Number);
+  const nums = v
+    .replace(/[()\s]/g, '')
+    .split(',')
+    .map(Number);
   if (nums.length < 3 || !nums.slice(0, 3).every(Number.isFinite)) return null;
   return [nums[0], nums[1], nums[2], Number.isFinite(nums[3]) ? nums[3] : 1];
 }
@@ -369,19 +466,34 @@ export function parseCameraParam(v) {
 export function officialCamera(param, viewport, opts) {
   const o = opts && typeof opts === 'object' ? opts : {};
   const p = parseCameraParam(param) || [0, 0, 0, 1];
-  const W = Math.max(1, finite(viewport?.width, 1920)), H = Math.max(1, finite(viewport?.height, 1080));
-  const pitch = finite(o.pitch, OFFICIAL.pitch), fovY = finite(o.fovY, OFFICIAL.fovY);
+  const W = Math.max(1, finite(viewport?.width, 1920)),
+    H = Math.max(1, finite(viewport?.height, 1080));
+  const pitch = finite(o.pitch, OFFICIAL.pitch),
+    fovY = finite(o.fovY, OFFICIAL.fovY);
   const base = Array.isArray(o.base) ? o.base : OFFICIAL.base;
   // narrow screens (up to 4:3) back the camera off like the client; wider ones keep the 16:9 position
   const ratio = H / W;
   const k = clamp((9 / 16 - ratio) / (9 / 16 - 3 / 4), 0, 1);
   const adj = OFFICIAL.aspectAdjust;
-  const ux = p[0] + base[0] + adj[0] * k, uy = p[1] + base[1] + adj[1] * k, uz = p[2] + base[2] + adj[2] * k;
-  const cx = ux + OFFICIAL.center[0], cy = uy + OFFICIAL.center[1], height = Math.max(0.5, -uz);
+  const ux = p[0] + base[0] + adj[0] * k,
+    uy = p[1] + base[1] + adj[1] * k,
+    uz = p[2] + base[2] + adj[2] * k;
+  const cx = ux + OFFICIAL.center[0],
+    cy = uy + OFFICIAL.center[1],
+    height = Math.max(0.5, -uz);
   const t = clamp(pitch, 1, 80) * DEG;
   const dist = height / Math.cos(t);
-  const focal = (H / 2) / Math.tan((clamp(fovY, 5, 150) * DEG) / 2);
-  return new Camera({ tx: cx, ty: cy + height * Math.tan(t), tz: 0, tilt: pitch, dist, scale: focal / dist, cx: W / 2, cy: H / 2 });
+  const focal = H / 2 / Math.tan((clamp(fovY, 5, 150) * DEG) / 2);
+  return new Camera({
+    tx: cx,
+    ty: cy + height * Math.tan(t),
+    tz: 0,
+    tilt: pitch,
+    dist,
+    scale: focal / dist,
+    cx: W / 2,
+    cy: H / 2,
+  });
 }
 
 /** Overlap (px) between the kept band and a HUD band that still counts as clear (float noise). */
@@ -405,8 +517,10 @@ const HUD_GAP = 1;
  */
 export function clearHud(cam, hud, keep, viewport) {
   if (!cam || !hud || typeof hud !== 'object' || !keep) return cam;
-  const W = Math.max(1, finite(viewport?.width, 1)), H = Math.max(1, finite(viewport?.height, 1));
-  const top = Math.max(0, finite(hud.top, 0)), bottom = H - Math.max(0, finite(hud.bottom, 0));
+  const W = Math.max(1, finite(viewport?.width, 1)),
+    H = Math.max(1, finite(viewport?.height, 1));
+  const top = Math.max(0, finite(hud.top, 0)),
+    bottom = H - Math.max(0, finite(hud.bottom, 0));
   if (!(bottom - top > 16)) return cam; // no usable space: keep the official framing
   const yNear = cam.project(cam.tx, keep.near, finite(keep.zNear, 0)).y;
   const yFar = cam.project(cam.tx, keep.far, finite(keep.zFar, 0)).y;
@@ -414,7 +528,8 @@ export function clearHud(cam, hud, keep, viewport) {
   if (yNear <= bottom + HUD_TOLERANCE && yFar >= top - HUD_TOLERANCE) return cam;
   const spare = bottom - top - (yNear - yFar);
   const gap = spare >= 0 ? Math.min(HUD_GAP, spare / 2) : HUD_GAP;
-  const lo = top + gap, hi = bottom - gap;
+  const lo = top + gap,
+    hi = bottom - gap;
   const f = spare >= 0 ? 1 : (hi - lo) / (yNear - yFar);
   const out = cam.clone();
   // image transform x' = xc + f·(x − xc), y' = lo + f·(y − yFar) (zoom) or y' = y + dy (pan, the smallest shift
@@ -445,13 +560,25 @@ export function presetCamera(kind, viewport, options) {
   if (k === 'prep' && rect && rect.r1 <= 6) k = 'bossPrep';
   const preset = CAMERA_PRESETS[k];
   const side = opts.side === 'R' ? 'R' : 'L';
-  const W = Math.max(1, finite(viewport?.width, 1)), H = Math.max(1, finite(viewport?.height, 1));
-  const knownRect = !rect || sameRect(rect, preset.rect) || (k === 'prep' && rect.r0 >= 6 && rect.r1 <= 12 && rect.c1 <= 10)
-    || (k === 'normal' && rect.r0 >= 6 && rect.r1 <= 13) || (k === 'unite' && rect.r0 >= 6 && rect.r1 <= 13)
-    || (k === 'boss' && rect.r1 <= 6) || k === 'bossPrep' || k === 'pen';
+  const W = Math.max(1, finite(viewport?.width, 1)),
+    H = Math.max(1, finite(viewport?.height, 1));
+  const knownRect =
+    !rect ||
+    sameRect(rect, preset.rect) ||
+    (k === 'prep' && rect.r0 >= 6 && rect.r1 <= 12 && rect.c1 <= 10) ||
+    (k === 'normal' && rect.r0 >= 6 && rect.r1 <= 13) ||
+    (k === 'unite' && rect.r0 >= 6 && rect.r1 <= 13) ||
+    (k === 'boss' && rect.r1 <= 6) ||
+    k === 'bossPrep' ||
+    k === 'pen';
   const useOfficial = !opts.fit && knownRect && W / H >= 4 / 3 - 1e-6;
   if (useOfficial) {
-    const table = opts.half && preset.half ? preset.half : opts.shop === false && preset.officialNoShop ? preset.officialNoShop : preset.official;
+    const table =
+      opts.half && preset.half
+        ? preset.half
+        : opts.shop === false && preset.officialNoShop
+          ? preset.officialNoShop
+          : preset.official;
     const key = table[side];
     const cfg = opts.config && typeof opts.config === 'object' ? opts.config : null;
     let param = (cfg && parseCameraParam(cfg[key])) || parseCameraParam(OFFICIAL_PARAMS[key]);
@@ -478,9 +605,12 @@ export function presetCamera(kind, viewport, options) {
   const wide = rect.c1 - rect.c0 >= 14;
   const base = wide ? preset : CAMERA_PRESETS[k === 'prep' || k === 'bossPrep' ? 'prep' : 'normal'];
   return fitCamera(rect, viewport, {
-    tilt: finite(opts.tilt, base.tilt), dist: finite(opts.dist, base.dist),
-    margin: finite(opts.margin, preset.margin), headroom: finite(opts.headroom, preset.headroom),
-    maxTilePx: opts.maxTilePx, minTilePx: opts.minTilePx,
+    tilt: finite(opts.tilt, base.tilt),
+    dist: finite(opts.dist, base.dist),
+    margin: finite(opts.margin, preset.margin),
+    headroom: finite(opts.headroom, preset.headroom),
+    maxTilePx: opts.maxTilePx,
+    minTilePx: opts.minTilePx,
   });
 }
 
@@ -497,7 +627,8 @@ export function pickTile(cam, sx, sy, heightAt, levels = [0], rows = 19, cols = 
   if (!hs.includes(0)) hs.push(0);
   for (const h of hs) {
     if (!cam.unproject(sx, sy, h, p)) continue;
-    const col = Math.round(p.x) + 0, row = Math.round(p.y) + 0; // + 0 turns -0 into 0
+    const col = Math.round(p.x) + 0,
+      row = Math.round(p.y) + 0; // + 0 turns -0 into 0
     if (row < 0 || row >= rows || col < 0 || col >= cols) {
       if (h === 0) return null;
       continue;

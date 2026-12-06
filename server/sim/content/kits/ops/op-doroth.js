@@ -72,7 +72,17 @@ const TS3 = 'sktok_doroth_3';
 /** S2's blast (PRTS S2 备注 "陷阱爆炸范围为1.2半径的圆"). */
 const S2_RADIUS = 1.2;
 /** S3's area when the token skill carries no grid: range x-6 (the cross of radius 2). */
-const X6 = Object.freeze([[2, 0], [1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]);
+const X6 = Object.freeze([
+  [2, 0],
+  [1, 0],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-2, 0],
+]);
 /** S3's delayed trigger when the blackboard carries none (PRTS 备注 "延迟触发时长为2s"). */
 const S3_DELAY = 2;
 /** How often a used-up piece checks its redeploy conditions. */
@@ -92,10 +102,10 @@ function groundEnemyOn(battle, r, c) {
 
 export default {
   char_4048_doroth: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // cnt, attack@max_cnt
-    const t1 = talentBb(chess, 1);   // atk, max_stack_cnt
-    const tb = traitBb(chess);       // TRP-Y: prob, atk_scale
-    const hidden = moduleBb(chess);  // TRP-X stage 3: prob, max_cnt
+    const t0 = talentBb(chess, 0); // cnt, attack@max_cnt
+    const t1 = talentBb(chess, 1); // atk, max_stack_cnt
+    const tb = traitBb(chess); // TRP-Y: prob, atk_scale
+    const hidden = moduleBb(chess); // TRP-X stage 3: prob, max_cnt
     const hiddenGrid = (chess?.talents ?? []).find((t) => t && t.index === -1 && t.rangeGrid)?.rangeGrid ?? null;
     const stockRefill = Math.max(0, Math.floor(num(t0.cnt, 0)));
     const onDeploy = Math.max(0, Math.floor(num(t0['attack@max_cnt'], 0)));
@@ -118,17 +128,25 @@ export default {
       const mod = unit.def?.loadout?.moduleId;
       const n = num(v?.byModule?.[mod]?.stats?.deployLimit, num(v?.stats?.deployLimit, num(raw?.deployLimit, 0)));
       if (n > 0) return n;
-      const owned = textCount(String(chess?.talents?.find((t) => t && t.index === 0)?.desc ?? ''), /最多拥有(\d+)个/, NaN, 'own-max');
+      const owned = textCount(
+        String(chess?.talents?.find((t) => t && t.index === 0)?.desc ?? ''),
+        /最多拥有(\d+)个/,
+        NaN,
+        'own-max',
+      );
       return Number.isFinite(owned) && owned > 0 ? owned : Infinity; // loop-cap: textCount own-max
     }
 
     /** Free melee tiles of her range (or of `grid` around her) with no ground enemy: enemy paths first, then random. */
     function summonTiles(battle, unit, grid = null) {
-      const keys = grid ? absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, unit.s.rangeExtend || 0) : unit.rangeKeys || [];
+      const keys = grid
+        ? absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, unit.s.rangeExtend || 0)
+        : unit.rangeKeys || [];
       const path = battle.groundPathTiles();
       const out = [];
       for (const k of keys) {
-        const r = Math.floor(k / COLS), c = k % COLS;
+        const r = Math.floor(k / COLS),
+          c = k % COLS;
         if (!summonTileFree(battle, r, c) || !battle.grid.canStand(r, c) || groundEnemyOn(battle, r, c)) continue;
         out.push({ r, c, p: path.has(k) ? 0 : 1 });
       }
@@ -146,7 +164,8 @@ export default {
         const t = battle.spawnToken(unit, RESONATOR, r, c, { kit: trapKit(unit) });
         if (!t) continue;
         battle.fx('summon', { x: t.x, y: t.y, id: t.id, token: RESONATOR });
-        left--; made++;
+        left--;
+        made++;
       }
       return made;
     }
@@ -163,7 +182,14 @@ export default {
       const b = unit.findBuff(DREAM_KEY);
       const n = b ? b.stacks : 0;
       if (n >= dream.max) return;
-      battle.addBuff(unit, { key: DREAM_KEY, refresh: 'stack', stacks: 1, maxStacks: dream.max, mods: { atkPct: dream.atk }, tags: ['talent'] });
+      battle.addBuff(unit, {
+        key: DREAM_KEY,
+        refresh: 'stack',
+        stacks: 1,
+        maxStacks: dream.max,
+        mods: { atkPct: dream.atk },
+        tags: ['talent'],
+      });
       if (n + 1 >= dream.max && !D.full) {
         D.full = true;
         for (const t of traps(battle, unit)) if (t.alive && t.uid != null) rollExtra(battle, unit);
@@ -178,12 +204,15 @@ export default {
       const tb2 = sk?.bb ?? {};
       const id = sk?.id ?? TS1;
       const s3 = id === TS3;
-      if (!s3) dreamStack(battle, unit);   // 备注: with S1 / S2 before the damage
+      if (!s3) dreamStack(battle, unit); // 备注: with S1 / S2 before the damage
       const atk = (unit.s ? unit.s.atk : t.s.atk) * (t.mem.dorDouble ? dbl.scale : 1);
       const tags = ['summon', 'trap', 'doroth:trap'];
       if (id === TS2) {
         const victims = battle.foesInRadius(t.x, t.y, S2_RADIUS, true).filter((x) => canTargetEnemy(t, x, GROUND));
-        const dur = victims.length === Math.max(1, Math.floor(num(tb2.cnt_2, 1))) ? num(tb2.duration_2, num(tb2.duration)) : num(tb2.duration);
+        const dur =
+          victims.length === Math.max(1, Math.floor(num(tb2.cnt_2, 1)))
+            ? num(tb2.duration_2, num(tb2.duration))
+            : num(tb2.duration);
         for (const x of victims) {
           battle.dealDamage(t, x, { amount: atk * num(tb2.atk_scale), type: 'phys', isSkill: true, tags });
           if (x.alive && dur > 0) battle.applyStatus(x, 'bind', { duration: dur, source: t });
@@ -193,7 +222,8 @@ export default {
         const keys = absoluteRangeKeys(sk?.rangeGrid ?? X6, t.tileR, t.tileC, t.dir, 0);
         for (const x of battle.enemiesOnTiles(keys, t, GROUND)) {
           battle.dealDamage(t, x, { amount: atk * num(tb2.atk_scale), type: 'arts', isSkill: true, tags });
-          if (x.alive && num(tb2.sluggish) > 0) battle.applyStatus(x, 'sluggish', { duration: num(tb2.sluggish), source: t });
+          if (x.alive && num(tb2.sluggish) > 0)
+            battle.applyStatus(x, 'sluggish', { duration: num(tb2.sluggish), source: t });
         }
         // 并延迟触发范围内的其他共振装置
         const set = new Set(keys);
@@ -202,14 +232,29 @@ export default {
           if (o === t || !o.alive || o.mem.dorFired || o.mem.dorWaiting || !set.has(o.tileR * COLS + o.tileC)) continue;
           o.mem.dorWaiting = true;
           const seq = o.deploySeq;
-          battle.after(delay, () => { if (o.alive && o.deploySeq === seq) fire(battle, unit, o, null); }, { owner: o });
+          battle.after(
+            delay,
+            () => {
+              if (o.alive && o.deploySeq === seq) fire(battle, unit, o, null);
+            },
+            { owner: o },
+          );
         }
-        battle.fx('explode', { x: t.x, y: t.y, r: 2, id: t.id, consumed: true, dmgType: 'arts', kind: 'doroth:resonance' });
-        dreamStack(battle, unit);   // 备注: with S3 after the damage
+        battle.fx('explode', {
+          x: t.x,
+          y: t.y,
+          r: 2,
+          id: t.id,
+          consumed: true,
+          dmgType: 'arts',
+          kind: 'doroth:resonance',
+        });
+        dreamStack(battle, unit); // 备注: with S3 after the damage
       } else {
         if (e && e.alive) {
           battle.dealDamage(t, e, { amount: atk * num(tb2.atk_scale), type: 'phys', isSkill: true, tags });
-          if (e.alive && num(tb2.duration) > 0 && num(tb2.def) < 0) battle.applyStatus(e, 'defDown', { duration: num(tb2.duration), value: -num(tb2.def), source: t });
+          if (e.alive && num(tb2.duration) > 0 && num(tb2.def) < 0)
+            battle.applyStatus(e, 'defDown', { duration: num(tb2.duration), value: -num(tb2.def), source: t });
         }
         battle.fx('explode', { x: t.x, y: t.y, r: 0.6, id: t.id, consumed: true, kind: 'doroth:clear' });
       }
@@ -222,34 +267,53 @@ export default {
         skill: null,
         trait: { noAttack: true },
         install(battle, t) {
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== t) return;
-            t.mem.dorFired = false;
-            t.mem.dorWaiting = false;
-            t.mem.dorDouble = dbl.prob > 0 && dbl.scale !== 1 && battle.rng.chance(dbl.prob);
-            if (t.mem.dorDouble) battle.fx('mark', { x: t.x, y: t.y, id: t.id, kind: 'doroth:double' });
-            D.readyAt = battle.time + Math.max(0, num(t.base.respawnTime, 0));
-            if (t.uid != null) rollExtra(battle, unit);
-          }, { owner: t });
-          battle.on('tick', () => {
-            if (!t.alive || t.mem.dorFired) return;
-            let hit = null;
-            for (const e of battle.enemies) {
-              if (!canTargetEnemy(t, e, GROUND)) continue;
-              const on = e.hitArea ? bodyOnTile(e, t.tileR, t.tileC) : Math.abs(e.x - t.tileC) <= 0.5 && Math.abs(e.y - t.tileR) <= 0.5;
-              if (on && (!hit || e.spawnSeq < hit.spawnSeq)) hit = e;
-            }
-            if (hit) fire(battle, unit, t, hit);
-          }, { owner: t });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit !== t) return;
+              t.mem.dorFired = false;
+              t.mem.dorWaiting = false;
+              t.mem.dorDouble = dbl.prob > 0 && dbl.scale !== 1 && battle.rng.chance(dbl.prob);
+              if (t.mem.dorDouble) battle.fx('mark', { x: t.x, y: t.y, id: t.id, kind: 'doroth:double' });
+              D.readyAt = battle.time + Math.max(0, num(t.base.respawnTime, 0));
+              if (t.uid != null) rollExtra(battle, unit);
+            },
+            { owner: t },
+          );
+          battle.on(
+            'tick',
+            () => {
+              if (!t.alive || t.mem.dorFired) return;
+              let hit = null;
+              for (const e of battle.enemies) {
+                if (!canTargetEnemy(t, e, GROUND)) continue;
+                const on = e.hitArea
+                  ? bodyOnTile(e, t.tileR, t.tileC)
+                  : Math.abs(e.x - t.tileC) <= 0.5 && Math.abs(e.y - t.tileR) <= 0.5;
+                if (on && (!hit || e.spawnSeq < hit.spawnSeq)) hit = e;
+              }
+              if (hit) fire(battle, unit, t, hit);
+            },
+            { owner: t },
+          );
           // a placed piece stays its tile's piece (redeployed by her kit's watch), whatever took it off the field
-          if (t.uid != null) battle.on('death', (ctx) => { if (ctx.unit === t && !battle.finished) t.removed = false; }, { owner: t, priority: -10 });
+          if (t.uid != null)
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit === t && !battle.finished) t.removed = false;
+              },
+              { owner: t, priority: -10 },
+            );
         },
       };
     }
 
     const skillSpec = () => ({
-      kind: 'instant', trigger: 'SP_FULL',
-      onStart({ skill }) { // 主动效果：立即获得一个陷阱
+      kind: 'instant',
+      trigger: 'SP_FULL',
+      onStart({ skill }) {
+        // 主动效果：立即获得一个陷阱
         D.stock = Math.min(D.limit, D.stock + Math.max(1, Math.floor(num(skill.bb?.cnt, 1))));
       },
     });
@@ -257,37 +321,60 @@ export default {
     return {
       skills: { [S1]: skillSpec(), [S2]: skillSpec(), [S3]: skillSpec() },
       talents: [
-        { install(battle, unit) { // 共振装置: the pieces' kit, the stock, the summons at each deployment, the redeploys
-          D.limit = limitOf(battle, unit);
-          unit.trait.doroth = D;
-          for (const t of battle.allyUnits) {
-            if (!tokenOf(t) || t.ownerUnit !== unit || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);   // a piece set up before her: drop its generic kit's hooks
-            battle._setupUnit(t, trapKit(unit));
-          }
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit || ctx.move) return;
-            D.stock = Math.min(D.limit, stockRefill);   // charge_token[refresh]
-            D.full = false;
-            if (onDeploy > 0) summon(battle, unit, onDeploy, null, D.limit - standing(battle, unit) - waiting(battle, unit));
-          }, { owner: unit });
-          // her traps leave with her (die_to_kill_token); the placed pieces wait for her return
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
-            for (const t of traps(battle, unit)) if (t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
-          }, { owner: unit });
-          // a used-up / withdrawn piece comes back on its tile once the deployment conditions hold (see the header)
-          battle.every(WATCH, () => {
-            if (!up(unit) || D.stock < 1 || battle.time + 1e-9 < D.readyAt || standing(battle, unit) >= D.limit) return;
-            const pieces = traps(battle, unit).filter((t) => t.uid != null && !t.alive && !t.removed).sort((a, b) => a.uid - b.uid);
-            for (const p of pieces) {
-              if (groundEnemyOn(battle, p.homeR, p.homeC)) continue;
-              if (battle.redeploy(p, { free: false })) { D.stock--; break; }
+        {
+          install(battle, unit) {
+            // 共振装置: the pieces' kit, the stock, the summons at each deployment, the redeploys
+            D.limit = limitOf(battle, unit);
+            unit.trait.doroth = D;
+            for (const t of battle.allyUnits) {
+              if (!tokenOf(t) || t.ownerUnit !== unit || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t); // a piece set up before her: drop its generic kit's hooks
+              battle._setupUnit(t, trapKit(unit));
             }
-          }, { owner: unit });
-          // 阻回 while her stock is full (_stopSpWhenTokenIsFull)
-          toggleBuff(battle, unit, 'talent:doroth:full', () => D.stock >= D.limit, {}, { flags: { noSp: true } });
-        } },
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit || ctx.move) return;
+                D.stock = Math.min(D.limit, stockRefill); // charge_token[refresh]
+                D.full = false;
+                if (onDeploy > 0)
+                  summon(battle, unit, onDeploy, null, D.limit - standing(battle, unit) - waiting(battle, unit));
+              },
+              { owner: unit },
+            );
+            // her traps leave with her (die_to_kill_token); the placed pieces wait for her return
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                for (const t of traps(battle, unit))
+                  if (t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
+              },
+              { owner: unit },
+            );
+            // a used-up / withdrawn piece comes back on its tile once the deployment conditions hold (see the header)
+            battle.every(
+              WATCH,
+              () => {
+                if (!up(unit) || D.stock < 1 || battle.time + 1e-9 < D.readyAt || standing(battle, unit) >= D.limit)
+                  return;
+                const pieces = traps(battle, unit)
+                  .filter((t) => t.uid != null && !t.alive && !t.removed)
+                  .sort((a, b) => a.uid - b.uid);
+                for (const p of pieces) {
+                  if (groundEnemyOn(battle, p.homeR, p.homeC)) continue;
+                  if (battle.redeploy(p, { free: false })) {
+                    D.stock--;
+                    break;
+                  }
+                }
+              },
+              { owner: unit },
+            );
+            // 阻回 while her stock is full (_stopSpWhenTokenIsFull)
+            toggleBuff(battle, unit, 'talent:doroth:full', () => D.stock >= D.limit, {}, { flags: { noSp: true } });
+          },
+        },
         { install() {} }, // 梦想家: the stacks come with every trap that goes off (fire → dreamStack)
       ],
     };

@@ -28,7 +28,13 @@ import { createHash } from 'node:crypto';
 import { ERR } from '../../shared/constants.js';
 import { resolvePluginOrder } from '../../shared/plugins/order.js';
 import { PLUGIN_CLASSES } from '../../shared/plugins/manifest.js';
-import { VISUAL_HASH_VERSION, VISUAL_LIMITS, mergePluginOps, visualHashOf, vsUrlPart } from '../../shared/plugins/visual.js';
+import {
+  VISUAL_HASH_VERSION,
+  VISUAL_LIMITS,
+  mergePluginOps,
+  visualHashOf,
+  vsUrlPart,
+} from '../../shared/plugins/visual.js';
 
 const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 /** Sets kept by vs16, most recently used last. */
@@ -95,8 +101,12 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
    * own art (its `assets`, read like a cosmetic overlay — DESIGN §32.5 / §32.6: server/plugins/roomSets.js); never a
    * player's personal set (a content plugin is a room's only).
    */
-  const usable = (p, scope) => !!p && (p.class === 'cosmetic' || (['content','script','trusted'].includes(p.class) && scope !== 'personal')) && p.status === 'loaded'
-    && !!p.visual && (!scope || p.manifest.scope.includes(scope));
+  const usable = (p, scope) =>
+    !!p &&
+    (p.class === 'cosmetic' || (['content', 'script', 'trusted'].includes(p.class) && scope !== 'personal')) &&
+    p.status === 'loaded' &&
+    !!p.visual &&
+    (!scope || p.manifest.scope.includes(scope));
 
   /**
    * The set of the plugins `ids` asks for, as a room (or a player) would use it: each a loaded cosmetic plugin of
@@ -107,24 +117,42 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
    */
   function resolve(ids, { scope = 'room' } = {}) {
     const art = registry.vanillaAssets();
-    if (!art || !art.sha256) return { error: ERR.PLUGIN_UNKNOWN, detail: 'this server has no art manifest (data/assets.json)' };
+    if (!art || !art.sha256)
+      return { error: ERR.PLUGIN_UNKNOWN, detail: 'this server has no art manifest (data/assets.json)' };
     for (const id of ids) {
       const p = registry.plugin(id);
       if (!p) return { error: ERR.PLUGIN_UNKNOWN, detail: `${String(id).slice(0, 40)} is not installed` };
-      if (!usable(p, scope)) return { error: ERR.PLUGIN_BLOCKED, detail: `${id} is not a cosmetic plugin of scope ${scope} this version loads${p.class === 'content' ? ' (a content plugin\'s art is a room\'s only)' : ''}` };
+      if (!usable(p, scope))
+        return {
+          error: ERR.PLUGIN_BLOCKED,
+          detail: `${id} is not a cosmetic plugin of scope ${scope} this version loads${p.class === 'content' ? " (a content plugin's art is a room's only)" : ''}`,
+        };
     }
-    const lookup = (id) => { const p = registry.plugin(id); return usable(p, scope) ? { id: p.id, ...p.manifest } : null; };
+    const lookup = (id) => {
+      const p = registry.plugin(id);
+      return usable(p, scope) ? { id: p.id, ...p.manifest } : null;
+    };
     const r = resolvePluginOrder(ids, lookup);
     if ('error' in r) return { error: ERR[r.error] || ERR.BAD_MSG, detail: r.detail };
     const list = r.order.map((id) => /** @type {Plugin} */ (registry.plugin(id)));
     const bytes = list.reduce((n, p) => n + p.visual.bytes, 0);
-    if (bytes > limits.setBytes) return { error: ERR.PLUGIN_LIMIT, detail: `${Math.ceil(bytes / 1048576)} MB of art, more than ${Math.floor(limits.setBytes / 1048576)} MB` };
+    if (bytes > limits.setBytes)
+      return {
+        error: ERR.PLUGIN_LIMIT,
+        detail: `${Math.ceil(bytes / 1048576)} MB of art, more than ${Math.floor(limits.setBytes / 1048576)} MB`,
+      };
     const copied = list.reduce((n, p) => n + (p.visual.copyBytes || 0), 0);
-    if (copied > limits.setCopyBytes) return { error: ERR.PLUGIN_LIMIT, detail: `its references copy ${(copied / 1048576).toFixed(1)} MB of the art manifest, more than ${limits.setCopyBytes / 1048576} MB` };
+    if (copied > limits.setCopyBytes)
+      return {
+        error: ERR.PLUGIN_LIMIT,
+        detail: `its references copy ${(copied / 1048576).toFixed(1)} MB of the art manifest, more than ${limits.setCopyBytes / 1048576} MB`,
+      };
     const merged = mergePluginOps(list.map((p) => ({ id: p.id, ops: p.visual.ops })));
     /** @type {SetWarning[]} */
     const warnings = [
-      ...list.filter((p) => !p.manifest.compatible).map((p) => ({ code: 'app', params: { id: p.id, app: p.manifest.app } })),
+      ...list
+        .filter((p) => !p.manifest.compatible)
+        .map((p) => ({ code: 'app', params: { id: p.id, app: p.manifest.app } })),
       ...merged.warnings,
     ].slice(0, limits.warnings);
     const overlays = list.map((p) => p.visual.composition);
@@ -134,7 +162,13 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
       ok: true,
       set: {
         vs,
-        plugins: list.map((p) => ({ id: p.id, version: p.manifest.version, class: p.class, hash: p.visual.hash, ...(r.auto.includes(p.id) ? { auto: true } : {}) })),
+        plugins: list.map((p) => ({
+          id: p.id,
+          version: p.manifest.version,
+          class: p.class,
+          hash: p.visual.hash,
+          ...(r.auto.includes(p.id) ? { auto: true } : {}),
+        })),
         warnings,
         bytes,
       },
@@ -144,7 +178,10 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
   /** The set a vs16 names: a remembered one, or the set of one loaded cosmetic plugin alone (the catalogue's `vs`). */
   function known(vs16) {
     const hit = sets.get(vs16);
-    if (hit) { remember(vs16, hit); return hit; }
+    if (hit) {
+      remember(vs16, hit);
+      return hit;
+    }
     const art = registry.vanillaAssets();
     for (const p of registry.plugins('cosmetic')) {
       if (!usable(p) || !p.visual.vs || vsUrlPart(p.visual.vs) !== vs16 || !art?.sha256) continue;
@@ -164,10 +201,16 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
     const set = known(vs16);
     if (!set) return null;
     const hit = docs.get(vs16);
-    if (hit) { docs.delete(vs16); docs.set(vs16, hit); return hit; }
+    if (hit) {
+      docs.delete(vs16);
+      docs.set(vs16, hit);
+      return hit;
+    }
     const pending = building.get(vs16);
     if (pending) return pending;
-    const p = Promise.resolve().then(() => build(set, vs16)).finally(() => building.delete(vs16));
+    const p = Promise.resolve()
+      .then(() => build(set, vs16))
+      .finally(() => building.delete(vs16));
     building.set(vs16, p);
     return p;
   }
@@ -190,11 +233,24 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
     for (const k of held.keys()) {
       const set = sets.get(k);
       if (!set || staleTold.has(k)) continue;
-      const changed = set.plugins.filter((p) => { const now = registry.plugin(p.id); return !usable(now) || now.visual.hash !== p.hash; }).map((p) => p.id);
+      const changed = set.plugins
+        .filter((p) => {
+          const now = registry.plugin(p.id);
+          return !usable(now) || now.visual.hash !== p.hash;
+        })
+        .map((p) => p.id);
       if (!changed.length) continue;
       staleTold.add(k);
-      log.info?.(`[plugins] set ${k} in use: ${changed.join(', ')} changed on disk — its rooms are asked to apply their plugins again`);
-      for (const fn of [...staleListeners]) { try { fn(set.vs, changed); } catch (e) { log.error?.('[plugins] stale listener failed', e); } }
+      log.info?.(
+        `[plugins] set ${k} in use: ${changed.join(', ')} changed on disk — its rooms are asked to apply their plugins again`,
+      );
+      for (const fn of [...staleListeners]) {
+        try {
+          fn(set.vs, changed);
+        } catch (e) {
+          log.error?.('[plugins] stale listener failed', e);
+        }
+      }
     }
   }
   const offScan = typeof registry.onScan === 'function' ? registry.onScan(checkStale) : null;
@@ -203,13 +259,19 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
     resolve,
     doc,
     /** A room uses the set of `vs` (server/lobby.js): it is never dropped until every holder released it. @param {string} vs */
-    hold(vs) { const k = vsUrlPart(vs); held.set(k, (held.get(k) || 0) + 1); },
+    hold(vs) {
+      const k = vsUrlPart(vs);
+      held.set(k, (held.get(k) || 0) + 1);
+    },
     /** A room no longer uses the set of `vs`. @param {string} vs */
     release(vs) {
       const k = vsUrlPart(vs);
       const n = (held.get(k) || 0) - 1;
       if (n > 0) held.set(k, n);
-      else { held.delete(k); staleTold.delete(k); }
+      else {
+        held.delete(k);
+        staleTold.delete(k);
+      }
     },
     /**
      * `fn(vs, ids)` when a set a room holds turns out to have changed on disk (the plugins `ids`), once per set (see the
@@ -229,7 +291,10 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
      */
     unofficial: () => registry.plugins().filter((p) => PLUGIN_CLASSES[p.class]?.unofficial).length,
     /** Stop listening to the registry. */
-    close() { offScan?.(); staleListeners.clear(); },
+    close() {
+      offScan?.();
+      staleListeners.clear();
+    },
     /** A file a loaded cosmetic plugin serves (registry pluginFile). @param {string} id @param {string} rel */
     file: (id, rel) => registry.pluginFile(id, rel),
     /** A served file was found changed on disk: the registry reads the folders again (at most every 5 s). */
@@ -239,7 +304,13 @@ export function createVisualSets({ registry, log = noopLog, limits = VISUAL_LIMI
         const now = Date.now();
         if (now - at < 5000) return;
         at = now;
-        setImmediate(() => { try { registry.rescan?.(); } catch (e) { log.error?.('[plugins] rescan failed', e); } });
+        setImmediate(() => {
+          try {
+            registry.rescan?.();
+          } catch (e) {
+            log.error?.('[plugins] rescan failed', e);
+          }
+        });
       };
     })(),
     stats: () => ({ sets: sets.size, held: held.size, docs: docs.size }),

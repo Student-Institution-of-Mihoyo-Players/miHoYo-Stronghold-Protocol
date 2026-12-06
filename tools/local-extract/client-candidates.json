@@ -11,11 +11,7 @@
     []
   ],
   "playcoverTail": ["Library", "Containers", "com.hypergryph.arknights", "Data", "Documents", "Bundles"],
-  "playcoverBundleRels": [
-    ["Bundles"],
-    ["Documents", "Bundles"],
-    ["Data", "Documents", "Bundles"]
-  ],
+  "playcoverBundleRels": [["Bundles"], ["Documents", "Bundles"], ["Data", "Documents", "Bundles"]],
   "crossoverBottles": ["Library", "Application Support", "CrossOver", "Bottles"],
   "crossoverProgramFiles": ["Program Files", "Program Files (x86)"],
   "crossoverGameTail": ["Hypergryph Launcher", "games"],

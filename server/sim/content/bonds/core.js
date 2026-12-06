@@ -107,7 +107,8 @@ export function prdConstant(p) {
   if (p >= 1) return 1;
   if (PRD.has(p)) return PRD.get(p);
   const rate = (c) => {
-    let exp = 0, notYet = 1;
+    let exp = 0,
+      notYet = 1;
     const nMax = Math.ceil(1 / c) + 1;
     for (let n = 1; n <= nMax && notYet > 0; n++) {
       const pn = Math.min(1, n * c);
@@ -116,10 +117,12 @@ export function prdConstant(p) {
     }
     return exp > 0 ? 1 / exp : 1;
   };
-  let lo = 0, hi = p;
+  let lo = 0,
+    hi = p;
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2;
-    if (rate(mid) < p) lo = mid; else hi = mid;
+    if (rate(mid) < p) lo = mid;
+    else hi = mid;
   }
   const c = (lo + hi) / 2;
   PRD.set(p, c);
@@ -134,8 +137,8 @@ function core(battle) {
   return S.battleStore(battle, 'bonds:core', () => ({
     refreshers: new Map(), // `${pid}|${bondId}` → [fn]
     pending: new Set(),
-    hitFns: new Map(),     // source unit → [fn(ctx)]
-    dmgFns: new Map(),     // source unit → [fn(ctx)]
+    hitFns: new Map(), // source unit → [fn(ctx)]
+    dmgFns: new Map(), // source unit → [fn(ctx)]
     hooked: new Set(),
   }));
 }
@@ -147,14 +150,21 @@ function onLayers(battle, pid, bondId, fn) {
   st.refreshers.get(k).push(fn);
   if (st.hooked.has('layerGain')) return;
   st.hooked.add('layerGain');
-  battle.on('layerGain', (c) => {
-    const key = `${c.playerId}|${c.bondId}`;
-    const list = st.refreshers.get(key);
-    if (!list || st.pending.has(key)) return;
-    st.pending.add(key);
-    // the gain is recorded after the hook: re-read the live layers next tick
-    battle.after(0, () => { st.pending.delete(key); for (const f of list) f(); });
-  }, { priority: -100 });
+  battle.on(
+    'layerGain',
+    (c) => {
+      const key = `${c.playerId}|${c.bondId}`;
+      const list = st.refreshers.get(key);
+      if (!list || st.pending.has(key)) return;
+      st.pending.add(key);
+      // the gain is recorded after the hook: re-read the live layers next tick
+      battle.after(0, () => {
+        st.pending.delete(key);
+        for (const f of list) f();
+      });
+    },
+    { priority: -100 },
+  );
 }
 
 function onUnitHit(battle, unit, fn) {
@@ -197,23 +207,30 @@ function installYan(battle, pid, bb, members) {
   onLayers(battle, pid, 'yanShip', apply);
   if (!reached(battle, pid, 'yanShip', bb.power_bond_char_cnt)) return;
   const ex = reached(battle, pid, 'yanShip', bb.ex_bond_char_cnt);
-  battle.on('battleStart', () => {
-    // PRTS: the sums count real 炎 operators only (调和 operators' stats are not collected unless they are 炎 too)
-    let atk = 0, hp = 0;
-    for (const u of S.playerOps(battle, pid, { fieldOnly: true })) {
-      if (!S.unitBonds(u).includes('yanShip')) continue;
-      atk += num(u.s.atk, 0);
-      hp += num(u.s.maxHp, 0);
-    }
-    if (!(hp > 0)) return;
-    const share = yanyouShare();
-    const out = spawnYanyou(battle, pid, {
-      atk: atk * share, hp: hp * share, count: ex ? 2 : 1,
-      atkMul: ex ? num(bb.atk, 1) : 1,
-      dmgTakenMul: ex ? Math.max(0, 1 - num(bb.damage_resistance, 0)) : 1,
-    });
-    for (const y of out) y.mem.bondYan = true;
-  }, { once: true });
+  battle.on(
+    'battleStart',
+    () => {
+      // PRTS: the sums count real 炎 operators only (调和 operators' stats are not collected unless they are 炎 too)
+      let atk = 0,
+        hp = 0;
+      for (const u of S.playerOps(battle, pid, { fieldOnly: true })) {
+        if (!S.unitBonds(u).includes('yanShip')) continue;
+        atk += num(u.s.atk, 0);
+        hp += num(u.s.maxHp, 0);
+      }
+      if (!(hp > 0)) return;
+      const share = yanyouShare();
+      const out = spawnYanyou(battle, pid, {
+        atk: atk * share,
+        hp: hp * share,
+        count: ex ? 2 : 1,
+        atkMul: ex ? num(bb.atk, 1) : 1,
+        dmgTakenMul: ex ? Math.max(0, 1 - num(bb.damage_resistance, 0)) : 1,
+      });
+      for (const y of out) y.mem.bondYan = true;
+    },
+    { once: true },
+  );
 }
 
 // =====================================================================================================================
@@ -225,7 +242,8 @@ function installSargon(battle, pid, bb, members) {
   let share = S.buffParams(S.bondRecord('sargonShip'), SARGON_SHARE_KEY);
   // A band can swap the effect back to bondeffect_sargon. The share blackboard lives on that effect record when the
   // bond record was copied from another effect. Default data already has the key on the bond, so this stays unread.
-  if (!share && S.isVersionData()) share = S.buffParams(S.effectRecord(S.bondRecord('sargonShip')?.effectId), SARGON_SHARE_KEY);
+  if (!share && S.isVersionData())
+    share = S.buffParams(S.effectRecord(S.bondRecord('sargonShip')?.effectId), SARGON_SHARE_KEY);
   const band = ps?.bandId ?? null;
   const narant = !!(share && band && share.valid_in_band === band);
   const main = narant ? share : bb;
@@ -248,9 +266,13 @@ function installSargon(battle, pid, bb, members) {
       for (const m of members) {
         if (!S.onField(m)) continue;
         battle.addBuff(m, {
-          key: 'bond:sargon', duration: dur, refresh: 'independent', maxStacks,
+          key: 'bond:sargon',
+          duration: dur,
+          refresh: 'independent',
+          maxStacks,
           mods: { aspd: num(main.base_attack_speed, 0) },
-          onExpire: ({ unit: u }) => syncAtk(u), onRemove: ({ unit: u }) => syncAtk(u),
+          onExpire: ({ unit: u }) => syncAtk(u),
+          onRemove: ({ unit: u }) => syncAtk(u),
         });
         syncAtk(m);
       }
@@ -261,8 +283,12 @@ function installSargon(battle, pid, bb, members) {
 
 function lendAround(battle, from, share, L) {
   if (!S.itemsOf(from).length) return;
-  const lend = typeof deps.lendItemEffects === 'function' ? deps.lendItemEffects
-    : typeof items.lendItemEffects === 'function' ? items.lendItemEffects : null;
+  const lend =
+    typeof deps.lendItemEffects === 'function'
+      ? deps.lendItemEffects
+      : typeof items.lendItemEffects === 'function'
+        ? items.lendItemEffects
+        : null;
   if (!lend) return;
   const duration = num(share.base_power_time, 0) + num(share.power_time_per_stack, 0) * L;
   if (!(duration > 0)) return;
@@ -281,7 +307,8 @@ function lendAround(battle, from, share, L) {
 
 function installVictoria(battle, pid, bb, members) {
   const apply = () => {
-    const mul = num(bb.base_damage_scale, 1) + num(bb.damage_scale_per_stack, 0) * S.bondLayers(battle, pid, 'victoriaShip');
+    const mul =
+      num(bb.base_damage_scale, 1) + num(bb.damage_scale_per_stack, 0) * S.bondLayers(battle, pid, 'victoriaShip');
     for (const u of members) {
       if (S.itemsOf(u).length >= 1) S.passiveBuff(battle, u, 'bond:victoria', { dmgDealtMul: mul });
     }
@@ -289,7 +316,8 @@ function installVictoria(battle, pid, bb, members) {
   apply();
   onLayers(battle, pid, 'victoriaShip', apply);
   if (!reached(battle, pid, 'victoriaShip', bb.power_bond_char_cnt)) return;
-  const normal = num(bb.atk_normal_equip, 0), golden = normal + num(bb.atk_golden_equip, 0);
+  const normal = num(bb.atk_normal_equip, 0),
+    golden = normal + num(bb.atk_golden_equip, 0);
   for (const u of members) {
     const ids = S.itemsOf(u);
     if (!ids.length) continue;
@@ -305,7 +333,8 @@ function installVictoria(battle, pid, bb, members) {
 function installKjerag(battle, pid, bb, members) {
   const base = num(bb.base_damage_scale, 1);
   for (const u of members) S.passiveBuff(battle, u, 'bond:kjerag', { dmgDealtMul: base });
-  const ex = num(bb.base_ex_damage_scale, base), per = num(bb.ex_damage_scale_per_stack, 0);
+  const ex = num(bb.base_ex_damage_scale, base),
+    per = num(bb.ex_damage_scale_per_stack, 0);
   const onHit = (c) => {
     const t = c.target;
     if (!isEnemyTarget(t) || !c.dmg) return;
@@ -323,14 +352,22 @@ function installKjerag(battle, pid, bb, members) {
 
 function installLaterano(battle, pid, bb, members) {
   const memberSet = new Set(members);
-  battle.on('skillStart', ({ unit, skill }) => {
-    if (!memberSet.has(unit) || !skill || skill.kind !== 'ammo' || !(skill.ammoLeft > 0)) return;
-    const mul = 1 + num(bb.base_ammo_percent, 0) + num(bb.ammo_percent_per_stack, 0) * S.bondLayers(battle, pid, 'lateranoShip');
-    const n = Math.floor(skill.ammoLeft * mul + 1e-9);
-    if (Number.isFinite(n) && n > skill.ammoLeft) skill.ammoLeft = n;
-  }, { priority: -10 });
+  battle.on(
+    'skillStart',
+    ({ unit, skill }) => {
+      if (!memberSet.has(unit) || !skill || skill.kind !== 'ammo' || !(skill.ammoLeft > 0)) return;
+      const mul =
+        1 +
+        num(bb.base_ammo_percent, 0) +
+        num(bb.ammo_percent_per_stack, 0) * S.bondLayers(battle, pid, 'lateranoShip');
+      const n = Math.floor(skill.ammoLeft * mul + 1e-9);
+      if (Number.isFinite(n) && n > skill.ammoLeft) skill.ammoLeft = n;
+    },
+    { priority: -10 },
+  );
   if (!reached(battle, pid, 'lateranoShip', bb.power_bond_char_cnt)) return;
-  const per = num(bb.atk_per_consume, 0), cap = num(bb.max_atk_for_consume, Infinity);
+  const per = num(bb.atk_per_consume, 0),
+    cap = num(bb.max_atk_for_consume, Infinity);
   if (!(per > 0)) return;
   const st = { used: 0, bonus: 0 };
   battle.on('ammoUsed', ({ unit }) => {
@@ -376,8 +413,9 @@ function egirStart(battle) {
  * revive is reached, installEgir's scan treats this carried-down state as the member's first knock-out of this battle.
  */
 function egirDownAtStart(battle, u) {
-  return S.isOp(u) && !u.alive && u.removeReason === FORCED_EXIT && !!u.carry && u.carry.down === true
-    && battle.isDown(u);
+  return (
+    S.isOp(u) && !u.alive && u.removeReason === FORCED_EXIT && !!u.carry && u.carry.down === true && battle.isDown(u)
+  );
 }
 
 /**
@@ -422,8 +460,9 @@ function devour(battle, pid, bb, members) {
   // The 5-tier scan after the last pass (installEgir) is separate: a down member spends this battle's first knock-out there.
   const downAtStart = (u) => egirDownAtStart(battle, u);
   // Historical text says bottom then left; [ASSUMED] season one's unspecified order follows its deployment.
-  const order = members.filter((u) => S.onField(u) || downAtStart(u)).sort(S.isVersionData()
-    ? (a, b) => a.tileR - b.tileR || boardCol(a) - boardCol(b) || a.id - b.id : egirOrder);
+  const order = members
+    .filter((u) => S.onField(u) || downAtStart(u))
+    .sort(S.isVersionData() ? (a, b) => a.tileR - b.tileR || boardCol(a) - boardCol(b) || a.id - b.id : egirOrder);
   // the operator in front, whoever owns it (until 0.1.3 only the player's own): a living one, else one lying there since
   // the 联防 start (carry.down, forced out) — a teammate's included
   const opAtTile = (r, c) => {
@@ -435,9 +474,13 @@ function devour(battle, pid, bb, members) {
   const markedBy = new Map(); // marker → [targets]
   const marks = [];
   for (const m of order) {
-    const trench = S.itemsOf(m).map((id) => S.buffParams(S.itemRecord(id), 'act1autochess_equip_acarm078_global_buff')).find(Boolean);
-    const targets = (u) => S.itemsOf(u).some((id) => S.buffParams(S.itemRecord(id), 'act1autochess_equip_acarm078_global_buff'))
-      ? S.N4.map(([dr, dc]) => opAtTile(u.tileR + dr, u.tileC + dc)).filter(Boolean) : [opAtTile(...S.frontTile(u))].filter(Boolean);
+    const trench = S.itemsOf(m)
+      .map((id) => S.buffParams(S.itemRecord(id), 'act1autochess_equip_acarm078_global_buff'))
+      .find(Boolean);
+    const targets = (u) =>
+      S.itemsOf(u).some((id) => S.buffParams(S.itemRecord(id), 'act1autochess_equip_acarm078_global_buff'))
+        ? S.N4.map(([dr, dc]) => opAtTile(u.tileR + dr, u.tileC + dc)).filter(Boolean)
+        : [opAtTile(...S.frontTile(u))].filter(Boolean);
     const mine = [];
     const seen = new Set([m]);
     const queue = [m];
@@ -454,8 +497,13 @@ function devour(battle, pid, bb, members) {
     }
     markedBy.set(m, mine);
     if (!mine.length) continue;
-    let atk = 0, block = 0;
-    for (const t of mine) { atk += num(t.base.atk, 0); block += num(t.base.blockCnt, 0); marks.push([m, t]); }
+    let atk = 0,
+      block = 0;
+    for (const t of mine) {
+      atk += num(t.base.atk, 0);
+      block += num(t.base.blockCnt, 0);
+      marks.push([m, t]);
+    }
     const mods = {};
     if (trench && S.itemsOf(m).some((id) => id.replace(/_[ab]$/, '') === trench.equip_chess_id)) {
       // [ASSUMED] "等量生命值" uses the victims' base max HP, matching the devour's base ATK/block inheritance.
@@ -484,8 +532,9 @@ function devour(battle, pid, bb, members) {
     // opening HP loss (or trigger deaths/revives) to an operator restored from the previous field. Battle.start
     // applies its exact HP ratio and SP after the opening hooks. Fresh units and all other battle kinds still pay.
     const restored = battle.kind === 'unite' && Number.isFinite(t.carry?.hpPct) && t.carry.hpPct > 0;
-  // PRTS: devour is physical HP loss sourced by its victim; the mark's owner receives the kill credit.
-  if (amount > 0 && !restored) battle.dealHPLose({ source: t, credit: m, target: t, amount, type: 'phys', tags: ['bond:egir:devour'] });
+    // PRTS: devour is physical HP loss sourced by its victim; the mark's owner receives the kill credit.
+    if (amount > 0 && !restored)
+      battle.dealHPLose({ source: t, credit: m, target: t, amount, type: 'phys', tags: ['bond:egir:devour'] });
     if (!layered.has(t)) {
       layered.add(t);
       S.gainLayers(battle, { playerId: pid, bonds: 'egirShip', n: S.tierOf(t), source: m, reason: 'bond' });
@@ -500,7 +549,9 @@ function installEgir(battle, pid, bb, members, opts = {}) {
   // stands from 15 layers on, 2904 × 1.50 = 4356). The layers the devour adds raise it one tick later (onLayers; the HP
   // ratio is kept).
   const apply = () => {
-    const mods = S.directMods({ hp: num(bb.base_max_hp, 0) + num(bb.max_hp_per_stack, 0) * S.bondLayers(battle, pid, 'egirShip') });
+    const mods = S.directMods({
+      hp: num(bb.base_max_hp, 0) + num(bb.max_hp_per_stack, 0) * S.bondLayers(battle, pid, 'egirShip'),
+    });
     for (const u of members) S.passiveBuff(battle, u, 'bond:egir', mods);
   };
   apply();
@@ -536,19 +587,27 @@ function installEgir(battle, pid, bb, members, opts = {}) {
   // first 3 members by position (§23.20); until 0.1.2 the first 3 knocked out took them but a revived member's pending
   // marks could knock it out again (GitHub #33, fixed in devour since).
   // egir_2 keeps the HP buff and the devour, and replaces the free redeploy with a bench switch (opts.respawn false).
-  const max = opts.respawn === false ? 0
-    : (reached(battle, pid, 'egirShip', bb.power_bond_char_cnt) ? Math.max(0, Math.floor(num(bb.max_free_respawn_cnt, 0))) : 0);
+  const max =
+    opts.respawn === false
+      ? 0
+      : reached(battle, pid, 'egirShip', bb.power_bond_char_cnt)
+        ? Math.max(0, Math.floor(num(bb.max_free_respawn_cnt, 0)))
+        : 0;
   const start = egirStart(battle);
   start.passes++;
-  battle.on('battleStart', () => {
-    start.depth++;
-    try {
-      devour(battle, pid, bb, members);
-    } finally {
-      start.depth--;
-      if (--start.passes <= 0) for (const flush of start.flush.splice(0)) flush();
-    }
-  }, { once: true });
+  battle.on(
+    'battleStart',
+    () => {
+      start.depth++;
+      try {
+        devour(battle, pid, bb, members);
+      } finally {
+        start.depth--;
+        if (--start.passes <= 0) for (const flush of start.flush.splice(0)) flush();
+      }
+    },
+    { once: true },
+  );
   if (!(max > 0)) return;
   const memberOps = new Set(members.filter(S.isOp));
   const knockedOut = new Set(); // members whose first knock-out of this battle has happened
@@ -569,19 +628,29 @@ function installEgir(battle, pid, bb, members, opts = {}) {
       knockedOut.add(u);
       batch.push(u);
     }
-    for (const u of batch.splice(0).filter((x) => !x.alive && !x.removed).sort(egirReviveScan)) {
+    for (const u of batch
+      .splice(0)
+      .filter((x) => !x.alive && !x.removed)
+      .sort(egirReviveScan)) {
       if (revives >= max) break;
       revive(u);
     }
   });
-  battle.on('death', (c) => {
-    const u = c.unit;
-    if (c.reason !== 'killed' || c.revivedBy || !memberOps.has(u) || knockedOut.has(u)) return;
-    knockedOut.add(u);
-    if (start.depth > 0) { batch.push(u); return; }
-    if (revives >= max || u.alive || u.removed) return;
-    revive(u);
-  }, { priority: 11 });
+  battle.on(
+    'death',
+    (c) => {
+      const u = c.unit;
+      if (c.reason !== 'killed' || c.revivedBy || !memberOps.has(u) || knockedOut.has(u)) return;
+      knockedOut.add(u);
+      if (start.depth > 0) {
+        batch.push(u);
+        return;
+      }
+      if (revives >= max || u.alive || u.removed) return;
+      revive(u);
+    },
+    { priority: 11 },
+  );
 }
 
 // =====================================================================================================================
@@ -619,18 +688,33 @@ function installSiracusa(battle, pid, bb, members) {
     const L = S.bondLayers(battle, pid, 'siracusaShip');
     const dur = num(bb.base_duration, 0) + num(bb.duration_per_stack, 0) * L;
     if (!(dur > 0)) return;
-    battle.addBuff(unit, { key: 'bond:siracusa', duration: dur, mods: { aspd: num(bb.base_attack_speed, 0) + num(bb.attack_speed_per_stack, 0) * L } });
+    battle.addBuff(unit, {
+      key: 'bond:siracusa',
+      duration: dur,
+      mods: { aspd: num(bb.base_attack_speed, 0) + num(bb.attack_speed_per_stack, 0) * L },
+    });
     if (!six) return;
     unit.mem.siraStealthEnd = Infinity;
-    const off = ({ unit: u }) => { u.mem.siraStealthEnd = battle.time; };
-    battle.addBuff(unit, { key: 'bond:siracusa:stealth', duration: dur, flags: { stealth: true }, status: 'stealth', onExpire: off, onRemove: off });
+    const off = ({ unit: u }) => {
+      u.mem.siraStealthEnd = battle.time;
+    };
+    battle.addBuff(unit, {
+      key: 'bond:siracusa:stealth',
+      duration: dur,
+      flags: { stealth: true },
+      status: 'stealth',
+      onExpire: off,
+      onRemove: off,
+    });
   });
   if (!six) return;
   const c = prdConstant(num(bb.prob, 0));
   if (!(c > 0)) return;
   const st = { n: 0 };
   const onDmg = (ctx) => {
-    const u = ctx.source, t = ctx.target, dmg = ctx.dmg;
+    const u = ctx.source,
+      t = ctx.target,
+      dmg = ctx.dmg;
     if (!isEnemyTarget(t) || !siracusaRolls(dmg)) return;
     const hidden = u.s.flags.stealth || battle.time <= num(u.mem.siraStealthEnd, -Infinity) + end + 1e-9;
     if (!hidden) return;
@@ -651,7 +735,9 @@ function installSiracusa(battle, pid, bb, members) {
 function installKazimierz(battle, pid, bb, members) {
   const st = { deploys: 0 };
   const apply = () => {
-    const cap = num(bb.base_max_atk_when_born, 0) + num(bb.max_atk_when_born_per_stack, 0) * S.bondLayers(battle, pid, 'kazimierzShip');
+    const cap =
+      num(bb.base_max_atk_when_born, 0) +
+      num(bb.max_atk_when_born_per_stack, 0) * S.bondLayers(battle, pid, 'kazimierzShip');
     const bonus = Math.max(0, Math.min(cap, st.deploys * num(bb.atk_when_born, 0)));
     if (!(bonus > 0)) return;
     for (const u of members) S.passiveBuff(battle, u, 'bond:kazimierz', S.directMods({ atk: bonus }));
@@ -663,7 +749,10 @@ function installKazimierz(battle, pid, bb, members) {
   });
   onLayers(battle, pid, 'kazimierzShip', apply);
   if (!reached(battle, pid, 'kazimierzShip', bb.power_bond_char_cnt)) return;
-  const iv = num(bb.damage_interval, 0), radius = num(bb.range_radius, 0), scale = num(bb.damage_atk_scale, 0), stun = num(bb.stun, 0);
+  const iv = num(bb.damage_interval, 0),
+    radius = num(bb.range_radius, 0),
+    scale = num(bb.damage_atk_scale, 0),
+    stun = num(bb.stun, 0);
   if (iv > 0 && scale > 0) {
     battle.every(iv, () => {
       for (const m of members) {
@@ -673,8 +762,17 @@ function installKazimierz(battle, pid, bb, members) {
         const amount = scale * m.s.atk;
         for (const e of hits) {
           if (!e.alive) continue;
-          battle.dealDamage({ source: m, target: e, amount, type: 'true', attackType: 'NORMAL',
-            applyWay: 'NONE', dodgeMode: 'ignore', isSplash: true, tags: ['bond:kazimierz'] });
+          battle.dealDamage({
+            source: m,
+            target: e,
+            amount,
+            type: 'true',
+            attackType: 'NORMAL',
+            applyWay: 'NONE',
+            dodgeMode: 'ignore',
+            isSplash: true,
+            tags: ['bond:kazimierz'],
+          });
           if (e.alive && stun > 0) battle.applyStatus(e, 'stun', { duration: stun, source: m });
         }
         S.fxOn(battle, 'aoe', m, 'bond:kazimierzShip', 'pulse', { radius, dmgType: 'true', n: hits.length });
@@ -684,14 +782,33 @@ function installKazimierz(battle, pid, bb, members) {
   const pure = num(bb.pure_atk_scale, 0);
   if (!(pure > 0)) return;
   const onDmg = (ctx) => {
-    const u = ctx.source, t = ctx.target, dmg = ctx.dmg;
-    if (!dmg || isHpLoss(dmg) || damageAttackType(dmg) !== 'NORMAL' || dmg.type === 'element'
-      || !isEnemyTarget(t) || ownTag(dmg, 'bond:kazimierz')) return;
+    const u = ctx.source,
+      t = ctx.target,
+      dmg = ctx.dmg;
+    if (
+      !dmg ||
+      isHpLoss(dmg) ||
+      damageAttackType(dmg) !== 'NORMAL' ||
+      dmg.type === 'element' ||
+      !isEnemyTarget(t) ||
+      ownTag(dmg, 'bond:kazimierz')
+    )
+      return;
     if (u.blocking && u.blocking.length) return;
     // [ASSUMED] Retain the legacy damaged-listener timing; PRTS settles class/source, not this relative phase.
-    battle.dealDamage({ source: null, credit: u, target: t, amount: pure * u.s.atk, type: 'true',
-      attackType: 'ADDITION', applyWay: 'NONE', calculation: 'precomputed', dodgeMode: 'ignore',
-      origin: dmg, tags: ['bond:kazimierz'] });
+    battle.dealDamage({
+      source: null,
+      credit: u,
+      target: t,
+      amount: pure * u.s.atk,
+      type: 'true',
+      attackType: 'ADDITION',
+      applyWay: 'NONE',
+      calculation: 'precomputed',
+      dodgeMode: 'ignore',
+      origin: dmg,
+      tags: ['bond:kazimierz'],
+    });
   };
   for (const u of members) onUnitDamaged(battle, u, onDmg);
 }
@@ -742,7 +859,9 @@ export function install(battle) {
           continue;
         }
       }
-      const bb = p.input?.bondEffectOverrides ? S.buffParams(S.playerBondRecord(battle, pid, bondId), BUFF_KEYS[bondId]) : bondBb(bondId);
+      const bb = p.input?.bondEffectOverrides
+        ? S.buffParams(S.playerBondRecord(battle, pid, bondId), BUFF_KEYS[bondId])
+        : bondBb(bondId);
       if (!bb) continue;
       fn(battle, pid, bb, members);
     }
@@ -780,7 +899,8 @@ export function payHammers(ctx) {
       if (id && ctx.grantItem(id, { source: 'bond:victoriaShip' })) granted++;
     }
   }
-  if (granted && typeof ctx.toast === 'function') ctx.toast(msg('【维多利亚】获得{n}件维式重锤', { n: granted }), 'info');
+  if (granted && typeof ctx.toast === 'function')
+    ctx.toast(msg('【维多利亚】获得{n}件维式重锤', { n: granted }), 'info');
   return granted;
 }
 
@@ -789,7 +909,17 @@ export function payHammers(ctx) {
  * active set changes (the bond lighting up — payHammers reads the counter, so the hammer of a milestone comes once
  * however often the bond goes off and on again).
  */
-const HAMMER_HOOKS = Object.freeze(['onLayers', 'onActiveBonds', 'onRoundStart', 'onPrepStart', 'onPrepEnd', 'onBuy', 'onGain', 'onSold', 'onMerge']);
+const HAMMER_HOOKS = Object.freeze([
+  'onLayers',
+  'onActiveBonds',
+  'onRoundStart',
+  'onPrepStart',
+  'onPrepEnd',
+  'onBuy',
+  'onGain',
+  'onSold',
+  'onMerge',
+]);
 
 export function registerMeta(registry) {
   const prev = typeof registry.get === 'function' ? registry.get('bond:victoriaShip') : null;

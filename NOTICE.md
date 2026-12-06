@@ -1,6 +1,6 @@
 # Copyright & Usage Notice (NOTICE)
 
-**MiHoYo Stronghold Protocol** is an unofficial, non-commercial fork of the browser remake of the Arknights mode *Stronghold Protocol: Alliance* (「卫戍协议：盟约」). It reuses the combat engine and match backend and adds *Honkai: Star Rail* content through plugins. This project is not affiliated with, authorized, or endorsed by Hypergryph, Yostar, miHoYo / HoYoverse, or their affiliates. [Upstream Stronghold Protocol](https://github.com/sganggs/Stronghold-Protocol)
+**MiHoYo Stronghold Protocol** is an unofficial, non-commercial fork of the browser remake of the Arknights mode _Stronghold Protocol: Alliance_ (「卫戍协议：盟约」). It reuses the combat engine and match backend and adds _Honkai: Star Rail_ content through plugins. This project is not affiliated with, authorized, or endorsed by Hypergryph, Yostar, miHoYo / HoYoverse, or their affiliates. [Upstream Stronghold Protocol](https://github.com/sganggs/Stronghold-Protocol)
 
 ## 1. Code License: GPL-3.0-or-later
 
@@ -27,17 +27,17 @@ Exceptions:
 
 ## 2. Third-Party Content and Rights
 
-All **names, characters, artwork, Spine models, UI graphics, music, sound effects, text, and game data** associated with *Arknights*, *Stronghold Protocol*, and *Honkai: Star Rail* remain the property of their respective rights holders, including Hypergryph, Yostar, miHoYo / HoYoverse, and their licensors. Specifically:
+All **names, characters, artwork, Spine models, UI graphics, music, sound effects, text, and game data** associated with _Arknights_, _Stronghold Protocol_, and _Honkai: Star Rail_ remain the property of their respective rights holders, including Hypergryph, Yostar, miHoYo / HoYoverse, and their licensors. Specifically:
 
 - `public/assets/**` in full Release bundles (including 3D board models/textures and official battle VFX `public/assets/local/**` extracted locally from the official client) and `public/fonts/**` (fonts belong to their respective authors);
 - `data/*.json` and `data/i18n/*.json` generated from official data tables (including official EN client text), as well as `sources/arknights/*.json`, `test/fixtures/official-waves.json`, and `public/dev/recordings/*.json` containing or derived from game data;
-- *Honkai: Star Rail* character content used by plugins, including March 7th portraits, Spine media, effects, and Chinese battle voices. The March 7th media ZIP is a separate release attachment that setup installs into the plugin directory. [March 7th plugin](plugins/hsr-march-test/README.md).
+- _Honkai: Star Rail_ character content used by plugins, including March 7th portraits, Spine media, effects, and Chinese battle voices. The March 7th media ZIP is a separate release attachment that setup installs into the plugin directory. [March 7th plugin](plugins/hsr-march-test/README.md).
 - Game screenshots in `docs/img/`;
 - Community wiki text quoted in `docs/` (such as PRTS, BWIKI, NGA, Bahamut, etc.), which remains under its original source license (CC BY-NC-SA for wiki text).
 
 This material is **not covered by GPL-3.0**, and this project has no authority to grant anyone rights over it.
 
-Official battle VFX (0.3.0 "Official Effects"): particle systems, meshes, textures, and animations for effects are extracted locally from the official *Arknights* client (`tools/local-extract`, also bundled in full releases) and belong to the excluded third-party content above. The GLSL shaders that play them (`public/js/render/vfx/glsl.js`) were rewritten from scratch by this project to replicate the official shader math; the repository does not contain official shader source code.
+Official battle VFX (0.3.0 "Official Effects"): particle systems, meshes, textures, and animations for effects are extracted locally from the official _Arknights_ client (`tools/local-extract`, also bundled in full releases) and belong to the excluded third-party content above. The GLSL shaders that play them (`public/js/render/vfx/glsl.js`) were rewritten from scratch by this project to replicate the official shader math; the repository does not contain official shader source code.
 
 ## 3. Non-Commercial Use Only
 

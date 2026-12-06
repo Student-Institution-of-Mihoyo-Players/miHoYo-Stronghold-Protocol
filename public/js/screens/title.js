@@ -47,7 +47,13 @@ import { installedCount } from '../content.js';
 import { NoticesButton } from '../ui/notices.js';
 import { sanitizeName, isValidName } from '../ui/playerName.js';
 import { AllianceBackdrop, useLobbyArt } from '../ui/allianceScene.js';
-import { RegulationBackdrop, RegulationStill, useRegulationPack, REGULATION, REGULATION_ART } from '../ui/regulationBackdrop.js';
+import {
+  RegulationBackdrop,
+  RegulationStill,
+  useRegulationPack,
+  REGULATION,
+  REGULATION_ART,
+} from '../ui/regulationBackdrop.js';
 import { useOfficialLook } from '../ui/officialLook.js';
 import { REGULATION_ENTRY } from '../ui/regulationFilm.js';
 import { seasonOf, startupVersion } from '../versions.js';
@@ -97,7 +103,12 @@ export function findUiAsset(assets, names) {
   const lists = [Array.isArray(ui) ? ui : null, Array.isArray(assets.files) ? assets.files : null].filter(Boolean);
   for (const list of lists) {
     for (const n of names) {
-      const hit = list.map(asUrl).find((u) => typeof u === 'string' && u.includes('/ui/') && u.toLowerCase().split('/').pop().startsWith(n.toLowerCase()));
+      const hit = list
+        .map(asUrl)
+        .find(
+          (u) =>
+            typeof u === 'string' && u.includes('/ui/') && u.toLowerCase().split('/').pop().startsWith(n.toLowerCase()),
+        );
       if (hit) return hit;
     }
   }
@@ -182,8 +193,13 @@ function Ridges() {
 }
 
 const STATUS_TEXT = {
-  idle: N_('准备连接'), connecting: N_('正在连接服务器'), connected: N_('已连接服务器'), handshaking: N_('正在验证身份'),
-  online: N_('已连接服务器'), reconnecting: N_('连接中断，正在重连'), closed: N_('连接已关闭'),
+  idle: N_('准备连接'),
+  connecting: N_('正在连接服务器'),
+  connected: N_('已连接服务器'),
+  handshaking: N_('正在验证身份'),
+  online: N_('已连接服务器'),
+  reconnecting: N_('连接中断，正在重连'),
+  closed: N_('连接已关闭'),
 };
 
 /** Title screen component. */
@@ -201,7 +217,10 @@ export function TitleScreen() {
   // the list of the server's plugins once loaded (ui/pluginPanel.js — a component in state: set through an updater)
   const [Installed, setInstalled] = useState(null);
   const openPlugins = () => {
-    import('../ui/pluginPanel.js').then((m) => setInstalled(() => m.InstalledPlugins), (err) => console.warn('[plugins] the list did not load', err));
+    import('../ui/pluginPanel.js').then(
+      (m) => setInstalled(() => m.InstalledPlugins),
+      (err) => console.warn('[plugins] the list did not load', err),
+    );
   };
   const installed = useStore(installedCount);
   const assetsSettled = useData('assets');
@@ -219,7 +238,8 @@ export function TitleScreen() {
   const regPack = useRegulationPack(regStart);
   // (the built-in look draws the text title and the emblem: the still, which replaces them, belongs to the official look)
   const official = useOfficialLook();
-  const regStill = official && regStart && (regPack ? true : regPack === undefined && !!localAsset(REGULATION_ENTRY, 'prefabs.json'));
+  const regStill =
+    official && regStart && (regPack ? true : regPack === undefined && !!localAsset(REGULATION_ENTRY, 'prefabs.json'));
   // (the extracted season logo, like the still: the official look's; the built-in look draws the emblem)
   const regLogo = official && regStart && !regStill ? localAsset(REGULATION_ART, 'entry_anim_season_logo') : null;
   const allianceArt = useLobbyArt();
@@ -239,12 +259,19 @@ export function TitleScreen() {
 
   const valid = isValidName(name);
   const start = () => {
-    if (!valid) { toast(t('请输入博士代号'), 'warn'); return; }
+    if (!valid) {
+      toast(t('请输入博士代号'), 'warn');
+      return;
+    }
     enterSession(name);
   };
 
   const online = conn.status === 'online' || conn.status === 'connected';
-  const dotClass = online ? 'is-on' : conn.status === 'reconnecting' || conn.status === 'connecting' || conn.status === 'handshaking' ? 'is-warn' : 'is-bad';
+  const dotClass = online
+    ? 'is-on'
+    : conn.status === 'reconnecting' || conn.status === 'connecting' || conn.status === 'handshaking'
+      ? 'is-warn'
+      : 'is-bad';
 
   // touch screens: no autofocus (it would pop the on-screen keyboard over a landscape phone's whole view)
   const touchUi = useMemo(() => detectFeatures().coarse, []);
@@ -253,19 +280,31 @@ export function TitleScreen() {
   const alphabetic = scriptOf(t('卫戍协议')) === 'alphabetic';
   return html`<div class=${`screen title-screen${regStill ? ' is-reg-still' : ''}`}>
     <div class=${`title-bg${bgLoaded || alliance || regStart ? ' has-art' : ''}${alliance ? ' has-alliance' : ''}${regStart ? ' has-reg' : ''}${ridgesLoaded ? ' has-ridges' : ''}`} aria-hidden="true">
-      ${regStart ? html`<div class="title-reg" data-season=${REGULATION}>
+      ${
+        regStart
+          ? html`<div class="title-reg" data-season=${REGULATION}>
         ${regStill ? html`<${RegulationStill} pack=${regPack} />` : regPack === null ? html`<${RegulationBackdrop} />` : null}
-      </div>` : null}
+      </div>`
+          : null
+      }
       ${alliance ? html`<${AllianceBackdrop} />` : null}
-      ${backdrop && !alliance && !regStart ? html`<img class="title-bg__art" src=${backdrop} alt="" draggable=${false}
-        onLoad=${() => setBgLoadedUrl(backdrop)} />` : null}
+      ${
+        backdrop && !alliance && !regStart
+          ? html`<img class="title-bg__art" src=${backdrop} alt="" draggable=${false}
+        onLoad=${() => setBgLoadedUrl(backdrop)} />`
+          : null
+      }
       <div class="title-bg__glow"></div>
       <div class="title-bg__radar"><div class="title-bg__sweep"></div></div>
       <div class="title-bg__target"></div>
       ${cssRidges && !alliance && !regStart ? html`<${Ridges} />` : null}
-      ${ridges && !ridgesFailed && !alliance && !regStart ? html`<div class="title-bg__ridge-art" style=${`background-image:url("${ridges}")`}>
+      ${
+        ridges && !ridgesFailed && !alliance && !regStart
+          ? html`<div class="title-bg__ridge-art" style=${`background-image:url("${ridges}")`}>
         <img src=${ridges} alt="" hidden onLoad=${() => setRidgesLoadedUrl(ridges)} onError=${() => setRidgesFailedUrl(ridges)} />
-      </div>` : null}
+      </div>`
+          : null
+      }
       <div class="title-bg__haze"></div>
       <span class="cross" style="left:7%;top:22%"></span>
       <span class="cross" style="left:93%;top:30%"></span>
@@ -291,18 +330,26 @@ export function TitleScreen() {
     ${regStill ? html`<i class="title-reg-gap" aria-hidden="true"></i>` : null}
     <main class=${`title-main${regStill ? ' title-main--reg' : ''}`}>
       ${regStill ? null : regStart ? (regLogo ? html`<${FilmLogo} src=${regLogo} />` : html`<${Emblem} />`) : logo ? html`<${FilmLogo} src=${logo} />` : html`<${Emblem} />`}
-      ${alphabetic || regStill ? null : html`<div class="title-en">
+      ${
+        alphabetic || regStill
+          ? null
+          : html`<div class="title-en">
         <span class="title-en__a">STRONGHOLD PROTOCOL</span>
         <span class="title-en__b">${regStart ? 'REGULATION' : 'ALLIANCE'}</span>
-      </div>`}
+      </div>`
+      }
       <h1 class=${`title-cn${alphabetic ? ' title-cn--latin' : ''}${regStill ? ' sr-only' : ''}`}>${t('卫戍协议')}<span class="title-cn__colon">${alphabetic ? ': ' : '：'}</span><em>${regStart ? t('规程') : t('盟约')}</em></h1>
       <p class="title-tag">${t('调配资金与干员，与同伴协同布防，抵御多波次进攻，直至击败敌方领袖。')}</p>
 
       <div class="title-login">
-        ${pendingJoin ? html`<div class="title-invite">
+        ${
+          pendingJoin
+            ? html`<div class="title-invite">
           <${Icon} name="key" />
           <span>${t('收到同盟邀请')}</span><b class="num">${pendingJoin}</b><span class="t-lo">${t('· 输入代号后将自动加入')}</span>
-        </div>` : null}
+        </div>`
+            : null
+        }
         <${TextField} label=${t('博士代号')} micro="CALLSIGN" size="lg" icon="user" value=${name} maxLength=${NAME_MAX_LEN}
           placeholder=${t('输入你的代号（最多 {NAME_MAX_LEN} 字）', { NAME_MAX_LEN })} autoFocus=${!touchUi}
           onInput=${setName} onEnter=${start} />
@@ -329,8 +376,12 @@ export function TitleScreen() {
       <${ResumeMatchButton} />
       <${PwaInstallButton} />
       <${NoticesButton} />
-      ${installed ? html`<button type="button" class="title-plugins" data-testid="title-plugins" onClick=${openPlugins}>
-        <${Icon} name="info" />${t('本服务器安装了 {n} 个插件', { n: installed })}</button>` : null}
+      ${
+        installed
+          ? html`<button type="button" class="title-plugins" data-testid="title-plugins" onClick=${openPlugins}>
+        <${Icon} name="info" />${t('本服务器安装了 {n} 个插件', { n: installed })}</button>`
+          : null
+      }
       <span>${t('非官方同人复刻 · 游戏素材版权归 上海鹰角网络 / Yostar 所有')}</span>
       <span class="title-foot__meta">
         <${ReleaseNotesButton} />

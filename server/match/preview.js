@@ -6,8 +6,8 @@ export function previewPlayer(ps, board = ps.board) {
   const copy = Object.create(ps);
   copy.board = structuredClone(board);
   const deployed = new Set([...copy.board.values()].map((p) => p.uid));
-  copy.hand = structuredClone(ps.hand.map((p) => p && deployed.has(p.uid) ? null : p));
-  copy.temp = structuredClone(ps.temp.map((p) => p && deployed.has(p.uid) ? null : p));
+  copy.hand = structuredClone(ps.hand.map((p) => (p && deployed.has(p.uid) ? null : p)));
+  copy.temp = structuredClone(ps.temp.map((p) => (p && deployed.has(p.uid) ? null : p)));
   copy.bonds = computeBonds(ps.gd, copy);
   // battleInput checks deployment legality; the planner already used this map. Do not evict live pieces or dirty views.
   const map = ps.m.deployMapFor(ps, ps.m.deployFieldOf(ps));
@@ -18,10 +18,37 @@ export function previewPlayer(ps, board = ps.board) {
 
 // Only these context functions may reach a live read. Every other function is a no-op by default, including future
 // mutation APIs. Returned objects and source metadata are copied; teammates/player receive the same restricted view.
-const READS = new Set(['funds', 'lp', 'alive', 'bandId', 'teamMedicGranted', 'shopLevel', 'bond', 'bonds',
-  'bondActive', 'bondCount', 'layers', 'board', 'hand', 'temp', 'piece', 'pieceAt', 'chessRecord', 'pieceBonds',
-  'garrisonsOf', 'stats', 'roundStats', 'shopSlots', 'counter', 'pieceCounter', 'effect', 'rollChess', 'rollItem', 'rollPool',
-  'seedFor']);
+const READS = new Set([
+  'funds',
+  'lp',
+  'alive',
+  'bandId',
+  'teamMedicGranted',
+  'shopLevel',
+  'bond',
+  'bonds',
+  'bondActive',
+  'bondCount',
+  'layers',
+  'board',
+  'hand',
+  'temp',
+  'piece',
+  'pieceAt',
+  'chessRecord',
+  'pieceBonds',
+  'garrisonsOf',
+  'stats',
+  'roundStats',
+  'shopSlots',
+  'counter',
+  'pieceCounter',
+  'effect',
+  'rollChess',
+  'rollItem',
+  'rollPool',
+  'seedFor',
+]);
 const NOOP = () => undefined;
 
 /** Data lookups are read APIs; hide prototypes and return detached records/properties, including Maps and Sets. */
@@ -36,7 +63,12 @@ function dataView(gd) {
       if (typeof key !== 'string' || key === 'constructor' || key.startsWith('_')) return undefined;
       if (!cache.has(key)) {
         const value = lookup[key];
-        cache.set(key, typeof value === 'function' ? (...args) => structuredClone(value.apply(lookup, args)) : structuredClone(value));
+        cache.set(
+          key,
+          typeof value === 'function'
+            ? (...args) => structuredClone(value.apply(lookup, args))
+            : structuredClone(value),
+        );
       }
       return cache.get(key);
     },
@@ -53,9 +85,12 @@ export function previewContext(ctx, state, { teammates, player }) {
   for (const key of Object.keys(ctx)) {
     if (['data', 'gd', 'rng', 'teammates', 'player'].includes(key)) continue;
     const value = ctx[key];
-    out[key] = typeof value === 'function'
-      ? READS.has(key) ? (...args) => structuredClone(value(...args)) : NOOP
-      : structuredClone(value);
+    out[key] =
+      typeof value === 'function'
+        ? READS.has(key)
+          ? (...args) => structuredClone(value(...args))
+          : NOOP
+        : structuredClone(value);
   }
   if (!state.data.has(ctx.gd)) state.data.set(ctx.gd, dataView(ctx.gd));
   out.gd = state.data.get(ctx.gd);

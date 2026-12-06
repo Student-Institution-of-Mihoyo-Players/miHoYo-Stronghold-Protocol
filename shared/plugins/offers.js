@@ -61,14 +61,25 @@ export function readRounds(v) {
   if (Array.isArray(v)) {
     if (!v.length || v.length > 64) return null;
     const rounds = [];
-    for (const r of v) { if (!int(r, 1, OFFER_ROUND_MAX)) return null; if (!rounds.includes(r)) rounds.push(r); }
+    for (const r of v) {
+      if (!int(r, 1, OFFER_ROUND_MAX)) return null;
+      if (!rounds.includes(r)) rounds.push(r);
+    }
     return { kind: 'list', rounds: rounds.sort((a, b) => a - b) };
   }
   if (isObj(v)) {
     const o = /** @type {Record<string, unknown>} */ (v);
     const keys = Object.keys(o);
-    if (keys.length === 1 && keys[0] === 'every' && int(o.every, 1, 32)) return { kind: 'every', every: /** @type {number} */ (o.every) };
-    if (keys.length === 2 && has(o, 'from') && has(o, 'to') && int(o.from, 1, OFFER_ROUND_MAX) && int(o.to, 1, OFFER_ROUND_MAX) && /** @type {number} */ (o.from) <= /** @type {number} */ (o.to)) {
+    if (keys.length === 1 && keys[0] === 'every' && int(o.every, 1, 32))
+      return { kind: 'every', every: /** @type {number} */ (o.every) };
+    if (
+      keys.length === 2 &&
+      has(o, 'from') &&
+      has(o, 'to') &&
+      int(o.from, 1, OFFER_ROUND_MAX) &&
+      int(o.to, 1, OFFER_ROUND_MAX) &&
+      /** @type {number} */ (o.from) <= /** @type {number} */ (o.to)
+    ) {
       return { kind: 'range', from: /** @type {number} */ (o.from), to: /** @type {number} */ (o.to) };
     }
   }
@@ -111,7 +122,14 @@ export function effectProblem(effect, at) {
   // [ASSUMED] Grants only: at most 1000 funds, 999 layers, six refreshes or one record per pick.
   if (kind === 'funds' || kind === 'pendingFunds') return int(v, 0, 1000) ? null : bad;
   if (kind === 'freeRefresh') return int(v, 1, PLUGIN_OFFER_SLOTS) ? null : bad;
-  if (kind === 'layers') return isObj(v) && Object.keys(v).length === 2 && typeof v.bond === 'string' && v.bond.length <= 64 && int(v.count, 1, 999) ? null : bad;
+  if (kind === 'layers')
+    return isObj(v) &&
+      Object.keys(v).length === 2 &&
+      typeof v.bond === 'string' &&
+      v.bond.length <= 64 &&
+      int(v.count, 1, 999)
+      ? null
+      : bad;
   if (kind === 'item' || kind === 'chess') return typeof v === 'string' && v.length <= 64 && v.trim() ? null : bad;
   return bad;
 }
@@ -128,11 +146,16 @@ export function readOfferCards(raw, offer) {
   const ids = new Set();
   const out = cards.map((c, i) => {
     const at = `cards[${i}]`;
-    if (!isObj(c)) { bad(at, 'card must be an object'); return null; }
-    if (typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(c.id) || ids.has(c.id)) bad(`${at}.id`, 'unique card id required');
+    if (!isObj(c)) {
+      bad(at, 'card must be an object');
+      return null;
+    }
+    if (typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(c.id) || ids.has(c.id))
+      bad(`${at}.id`, 'unique card id required');
     ids.add(c.id);
     for (const [key, max] of Object.entries({ name: 80, desc: 240 })) {
-      if (typeof c[key] !== 'string' || !c[key].trim() || c[key].length > max) bad(`${at}.${key}`, `nonempty text, at most ${max} characters`);
+      if (typeof c[key] !== 'string' || !c[key].trim() || c[key].length > max)
+        bad(`${at}.${key}`, `nonempty text, at most ${max} characters`);
     }
     if (!OFFER_ICONS.includes(c.icon)) bad(`${at}.icon`, `one of ${OFFER_ICONS.join(', ')}`);
     const effect = c.apply ?? offer.apply;
@@ -152,16 +175,32 @@ export function readOfferCards(raw, offer) {
 export function readOfferFile(raw, { pluginId = '', rel = '' } = {}) {
   const problems = [];
   const warnings = [];
-  const id = rel || (isObj(raw) && typeof (/** @type {Record<string, unknown>} */ (raw)).id === 'string' ? /** @type {string} */ (/** @type {Record<string, unknown>} */ (raw).id) : '');
+  const id =
+    rel ||
+    (isObj(raw) && typeof (/** @type {Record<string, unknown>} */ (raw).id) === 'string'
+      ? /** @type {string} */ (/** @type {Record<string, unknown>} */ (raw).id)
+      : '');
   const where = id ? `"${id}"` : 'offer';
   const p = (code, path, message) => problems.push({ code, path, message });
   const w = (code, path, message) => warnings.push({ code, path, message });
-  const item = (code, message) => { p(code, where, message); return null; };
-  if (!isObj(raw)) { item('PLUGIN_OFFER_SHAPE', `${where}: not a JSON object`); return { offer: null, problems, warnings }; }
+  const item = (code, message) => {
+    p(code, where, message);
+    return null;
+  };
+  if (!isObj(raw)) {
+    item('PLUGIN_OFFER_SHAPE', `${where}: not a JSON object`);
+    return { offer: null, problems, warnings };
+  }
   const o = /** @type {Record<string, any>} */ (raw);
-  if (o.offer !== OFFER_FILE_VERSION) p('PLUGIN_OFFER_SHAPE', 'offer', `"offer": ${JSON.stringify(o.offer)} is not ${OFFER_FILE_VERSION}`);
+  if (o.offer !== OFFER_FILE_VERSION)
+    p('PLUGIN_OFFER_SHAPE', 'offer', `"offer": ${JSON.stringify(o.offer)} is not ${OFFER_FILE_VERSION}`);
   const fileId = typeof o.id === 'string' ? o.id.trim() : '';
-  if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(fileId)) p('PLUGIN_OFFER_SHAPE', 'id', '"id" is 1–32 lower-case letters, digits and - (it names the window in messages and messages of the room)');
+  if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(fileId))
+    p(
+      'PLUGIN_OFFER_SHAPE',
+      'id',
+      '"id" is 1–32 lower-case letters, digits and - (it names the window in messages and messages of the room)',
+    );
   // `when`: the moment and the rounds. `at` picks an upstream moment; `rounds` is an expression over the round number.
   let at0 = null;
   let rounds = null;
@@ -169,29 +208,58 @@ export function readOfferFile(raw, { pluginId = '', rel = '' } = {}) {
   else {
     const list = Array.isArray(o.when.at) ? o.when.at : o.when.at === undefined ? [] : [o.when.at];
     const bad = list.filter((x) => !OFFER_WHEN.includes(x));
-    if (!list.length || bad.length || new Set(list).size !== list.length) p('PLUGIN_OFFER_SHAPE', 'when.at', `"when.at" is one or more of ${OFFER_WHEN.map((x) => `"${x}"`).join(', ')}`);
+    if (!list.length || bad.length || new Set(list).size !== list.length)
+      p('PLUGIN_OFFER_SHAPE', 'when.at', `"when.at" is one or more of ${OFFER_WHEN.map((x) => `"${x}"`).join(', ')}`);
     else at0 = OFFER_WHEN.filter((x) => list.includes(x));
     if (o.when.rounds !== undefined) {
       rounds = readRounds(o.when.rounds);
-      if (!rounds) p('PLUGIN_OFFER_ROUNDS', 'when.rounds', `"when.rounds" is a list of rounds 1–${OFFER_ROUND_MAX}, "any", { "every": N } or { "from": R, "to": R }`);
+      if (!rounds)
+        p(
+          'PLUGIN_OFFER_ROUNDS',
+          'when.rounds',
+          `"when.rounds" is a list of rounds 1–${OFFER_ROUND_MAX}, "any", { "every": N } or { "from": R, "to": R }`,
+        );
     } else rounds = { kind: 'list', rounds: [] };
-    for (const k of Object.keys(o.when)) if (!['at', 'rounds'].includes(k)) w('PLUGIN_OFFER_SHAPE', `when.${k}`, `"when.${k}" is not a field of "when" (ignored)`);
+    for (const k of Object.keys(o.when))
+      if (!['at', 'rounds'].includes(k))
+        w('PLUGIN_OFFER_SHAPE', `when.${k}`, `"when.${k}" is not a field of "when" (ignored)`);
   }
   const windowSec = o.windowSec === undefined ? 0 : o.windowSec;
-  if (!int(windowSec, 0, PLUGIN_OFFERS_MAX_WINDOW_SEC)) p('PLUGIN_OFFER_SHAPE', 'windowSec', `"windowSec" is 0–${PLUGIN_OFFERS_MAX_WINDOW_SEC} whole seconds (0 opens no window and holds nothing back)`);
+  if (!int(windowSec, 0, PLUGIN_OFFERS_MAX_WINDOW_SEC))
+    p(
+      'PLUGIN_OFFER_SHAPE',
+      'windowSec',
+      `"windowSec" is 0–${PLUGIN_OFFERS_MAX_WINDOW_SEC} whole seconds (0 opens no window and holds nothing back)`,
+    );
   const quorum = o.quorum === undefined ? 'none' : o.quorum;
-  if (!OFFER_QUORUM.includes(quorum)) p('PLUGIN_OFFER_SHAPE', 'quorum', `"quorum" is one of ${OFFER_QUORUM.map((x) => `"${x}"`).join(', ')}`);
+  if (!OFFER_QUORUM.includes(quorum))
+    p('PLUGIN_OFFER_SHAPE', 'quorum', `"quorum" is one of ${OFFER_QUORUM.map((x) => `"${x}"`).join(', ')}`);
   const onTimeout = o.onTimeout === undefined ? 'auto' : o.onTimeout;
-  if (!OFFER_TIMEOUT.includes(onTimeout)) p('PLUGIN_OFFER_SHAPE', 'onTimeout', `"onTimeout" is one of ${OFFER_TIMEOUT.map((x) => `"${x}"`).join(', ')}`);
+  if (!OFFER_TIMEOUT.includes(onTimeout))
+    p('PLUGIN_OFFER_SHAPE', 'onTimeout', `"onTimeout" is one of ${OFFER_TIMEOUT.map((x) => `"${x}"`).join(', ')}`);
   const defer = o.defer === undefined ? [] : o.defer;
   if (!Array.isArray(defer) || defer.some((x) => !OFFER_DEFER.includes(x)) || new Set(defer).size !== defer.length) {
-    p('PLUGIN_OFFER_SHAPE', 'defer', `"defer" is a list of ${OFFER_DEFER.map((x) => `"${x}"`).join(', ')} (the batches the host holds back while the window is open)`);
+    p(
+      'PLUGIN_OFFER_SHAPE',
+      'defer',
+      `"defer" is a list of ${OFFER_DEFER.map((x) => `"${x}"`).join(', ')} (the batches the host holds back while the window is open)`,
+    );
   }
   const slots = o.slots === undefined ? 1 : o.slots;
-  if (!int(slots, 1, PLUGIN_OFFER_SLOTS)) p('PLUGIN_OFFER_SHAPE', 'slots', `"slots" is 1–${PLUGIN_OFFER_SLOTS} (the same cap as the host's own pick-one offers)`);
+  if (!int(slots, 1, PLUGIN_OFFER_SLOTS))
+    p(
+      'PLUGIN_OFFER_SHAPE',
+      'slots',
+      `"slots" is 1–${PLUGIN_OFFER_SLOTS} (the same cap as the host's own pick-one offers)`,
+    );
   let refresh = null;
   if (o.refresh !== undefined) {
-    if (!isObj(o.refresh) || !int(o.refresh.perSlot, 0, 2) || Object.keys(o.refresh).some((k) => k !== 'perSlot')) p('PLUGIN_OFFER_SHAPE', 'refresh', '"refresh" is { "perSlot": 0–2 } (how many times a player may redraw one slot)');
+    if (!isObj(o.refresh) || !int(o.refresh.perSlot, 0, 2) || Object.keys(o.refresh).some((k) => k !== 'perSlot'))
+      p(
+        'PLUGIN_OFFER_SHAPE',
+        'refresh',
+        '"refresh" is { "perSlot": 0–2 } (how many times a player may redraw one slot)',
+      );
     else refresh = { perSlot: o.refresh.perSlot };
   }
   // [ASSUMED] Shared enemy/player pools have no declarative effect semantics yet; refuse instead of ignoring.
@@ -203,25 +271,69 @@ export function readOfferFile(raw, { pluginId = '', rel = '' } = {}) {
     p('PLUGIN_OFFER_SHAPE', 'options', '"options" is { "source": "<file inside the plugin folder>" }');
   } else {
     const src = o.options.source.trim();
-    if (src.includes('..') || src.startsWith('/') || src.includes('\\') || src.includes(':')) p('PLUGIN_OFFER_SHAPE', 'options.source', `"options.source": ${JSON.stringify(src)} is not a path inside the plugin folder`);
-    else if (!src.endsWith('.json')) p('PLUGIN_OFFER_SHAPE', 'options.source', `"options.source": ${src} is not a .json file`);
+    if (src.includes('..') || src.startsWith('/') || src.includes('\\') || src.includes(':'))
+      p(
+        'PLUGIN_OFFER_SHAPE',
+        'options.source',
+        `"options.source": ${JSON.stringify(src)} is not a path inside the plugin folder`,
+      );
+    else if (!src.endsWith('.json'))
+      p('PLUGIN_OFFER_SHAPE', 'options.source', `"options.source": ${src} is not a .json file`);
     else options = { source: src };
-    for (const k of Object.keys(o.options)) if (!['source', 'tiers'].includes(k)) w('PLUGIN_OFFER_SHAPE', `options.${k}`, `"options.${k}" is not a field of "options" (ignored)`);
-    if (o.options.tiers !== undefined) w('PLUGIN_OFFER_SHAPE', 'options.tiers', '"options.tiers" is not read by this build (rounds pick the window: "when.rounds")');
+    for (const k of Object.keys(o.options))
+      if (!['source', 'tiers'].includes(k))
+        w('PLUGIN_OFFER_SHAPE', `options.${k}`, `"options.${k}" is not a field of "options" (ignored)`);
+    if (o.options.tiers !== undefined)
+      w(
+        'PLUGIN_OFFER_SHAPE',
+        'options.tiers',
+        '"options.tiers" is not read by this build (rounds pick the window: "when.rounds")',
+      );
   }
   // Optional fallback for cards without their own apply primitive. Never a script or SDK callback.
   if (o.apply !== undefined) {
     const message = effectProblem(o.apply, 'apply');
-    if (message) p('PLUGIN_OFFER_SHAPE', 'apply', `"apply": ${message} (a pick applies one effect primitive, never code)`);
+    if (message)
+      p('PLUGIN_OFFER_SHAPE', 'apply', `"apply": ${message} (a pick applies one effect primitive, never code)`);
   }
-  for (const k of Object.keys(o)) if (!['offer', 'id', 'when', 'windowSec', 'quorum', 'onTimeout', 'defer', 'slots', 'refresh', 'shared', 'options', 'apply'].includes(k)) w('PLUGIN_OFFER_SHAPE', k, `"${k}" is not a field of an offer (ignored)`);
+  for (const k of Object.keys(o))
+    if (
+      ![
+        'offer',
+        'id',
+        'when',
+        'windowSec',
+        'quorum',
+        'onTimeout',
+        'defer',
+        'slots',
+        'refresh',
+        'shared',
+        'options',
+        'apply',
+      ].includes(k)
+    )
+      w('PLUGIN_OFFER_SHAPE', k, `"${k}" is not a field of an offer (ignored)`);
   if (problems.length) return { offer: null, problems, warnings };
   return {
     offer: {
-      id: fileId, rel, pluginId, when: { at: at0, rounds }, rounds, windowSec, quorum, onTimeout, defer, slots, refresh, shared, options,
+      id: fileId,
+      rel,
+      pluginId,
+      when: { at: at0, rounds },
+      rounds,
+      windowSec,
+      quorum,
+      onTimeout,
+      defer,
+      slots,
+      refresh,
+      shared,
+      options,
       ...(o.apply === undefined ? {} : { apply: o.apply }),
     },
-    problems, warnings,
+    problems,
+    warnings,
   };
 }
 

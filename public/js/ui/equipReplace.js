@@ -37,7 +37,9 @@ export function replaceRequest(ctx, intent, getChess = () => null, getItem = () 
   const target = ctx?.pieces?.get(intent.fields.targetUid)?.piece;
   const item = ctx?.pieces?.get(intent.fields.itemUid)?.piece;
   if (!isObj(target) || target.kind !== 'chess' || !isObj(item) || item.kind !== 'item') return null;
-  const equipped = (Array.isArray(target.items) ? target.items : []).filter((it) => isObj(it) && Number.isInteger(it.uid));
+  const equipped = (Array.isArray(target.items) ? target.items : []).filter(
+    (it) => isObj(it) && Number.isInteger(it.uid),
+  );
   const rec = (id) => getItem(id) || null;
   const shown = getChess(target.id) || null;
   const capacity = equipmentCapacity(ctx?.getChess?.(target.id) || shown, ctx?.equipPerChess);
@@ -111,20 +113,31 @@ function ItemCard({ id, item, rec, selected = false, option = false, onPick }) {
 export function EquipReplaceDialog({ request, getItem = () => null, busy = false, onConfirm, onCancel }) {
   const [sel, setSel] = useState(null);
   const key = request ? `${request.targetUid}:${request.item.uid}` : '';
-  useEffect(() => { setSel(null); }, [key]);
+  useEffect(() => {
+    setSel(null);
+  }, [key]);
   if (!request) return null;
   const chosen = request.options.find((o) => o.uid === sel) || null;
   const style = [
-    spriteVar('--eqr-bg', 'equip_replace_bg'), spriteVar('--eqr-opt', 'equip_replace_opiton_bg'),
-    spriteVar('--eqr-sel', 'equip_replace_opition_select_02_bg'), spriteVar('--eqr-selbar', 'equip_replace_opition_select_01_bg'),
-    spriteVar('--eqr-round', 'equip_replace_round'), spriteVar('--eqr-ava', 'equip_replace_avatart_bg'),
-    spriteVar('--eqr-avaf', 'equip_replace_avatart_frame'), spriteVar('--eqr-aline', 'equip_replace_arrow_line'),
+    spriteVar('--eqr-bg', 'equip_replace_bg'),
+    spriteVar('--eqr-opt', 'equip_replace_opiton_bg'),
+    spriteVar('--eqr-sel', 'equip_replace_opition_select_02_bg'),
+    spriteVar('--eqr-selbar', 'equip_replace_opition_select_01_bg'),
+    spriteVar('--eqr-round', 'equip_replace_round'),
+    spriteVar('--eqr-ava', 'equip_replace_avatart_bg'),
+    spriteVar('--eqr-avaf', 'equip_replace_avatart_frame'),
+    spriteVar('--eqr-aline', 'equip_replace_arrow_line'),
     spriteVar('--eqr-ahead', 'equip_replace_arrow_head'),
   ].join('');
   const confirmIcon = localAsset('ui/battle', 'equip_replace_comfirm_icon');
   const swapIcon = localAsset('ui/battle', 'equip_replace_replace_icon');
   // A focused button owns Enter through its native click, including Cancel and the item options.
-  return html`<div class="eqr-host" style=${style} onKeyDown=${(e) => { if (e.key === 'Enter' && e.target?.tagName !== 'BUTTON' && chosen && !busy) { e.preventDefault(); onConfirm(chosen.uid); } }}>
+  return html`<div class="eqr-host" style=${style} onKeyDown=${(e) => {
+    if (e.key === 'Enter' && e.target?.tagName !== 'BUTTON' && chosen && !busy) {
+      e.preventDefault();
+      onConfirm(chosen.uid);
+    }
+  }}>
     <${Modal} open=${true} tone="red" class="eqr" width="min(7.6rem, 96vw)" micro="EQUIPMENT · REPLACE" title=${t('替换装备')} onClose=${onCancel}
       actions=${html`
         <${Button} variant="secondary" icon="close" class="eqr__cancel" onClick=${onCancel}>${t('取消')}<//>
@@ -144,8 +157,10 @@ export function EquipReplaceDialog({ request, getItem = () => null, busy = false
       </div>
       <div class="eqr__arrow" aria-hidden="true"><i class="eqr__aline"></i><i class="eqr__ahead eqr__ahead--l"></i><i class="eqr__ahead eqr__ahead--r"></i></div>
       <div class="eqr__opts" role="radiogroup" aria-label=${t('选择被替换的装备')}>
-        ${request.options.map((o) => html`<${ItemCard} key=${o.uid} id=${o.id} item=${o} rec=${getItem(o.id)} option=${true}
-          selected=${o.uid === sel} onPick=${(uid) => setSel((s) => (s === uid ? null : uid))} />`)}
+        ${request.options.map(
+          (o) => html`<${ItemCard} key=${o.uid} id=${o.id} item=${o} rec=${getItem(o.id)} option=${true}
+          selected=${o.uid === sel} onPick=${(uid) => setSel((s) => (s === uid ? null : uid))} />`,
+        )}
       </div>
       <p class="eqr__hint">${chosen ? html`${tParts('将销毁「{old}」并配发「{item}」', { old: html`<b>${chosen.name}</b>`, item: html`<b>${request.item.name}</b>` })}` : t('点击选择要替换的装备')}</p>
     <//>

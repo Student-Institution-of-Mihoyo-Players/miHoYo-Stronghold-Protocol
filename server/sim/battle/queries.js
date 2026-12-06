@@ -17,12 +17,16 @@ export class BattleQueries {
    * its rectangle's tiles.
    */
   _buildEnemyIndex() {
-    const eb = this._eb, et = this._et, ebUsed = this._ebUsed, etUsed = this._etUsed;
+    const eb = this._eb,
+      et = this._et,
+      ebUsed = this._ebUsed,
+      etUsed = this._etUsed;
     for (const k of ebUsed) eb[k].length = 0;
     ebUsed.length = 0;
     for (const k of etUsed) et[k].length = 0;
     etUsed.length = 0;
-    const rho = ENEMY_COLLIDER_RADIUS, rho2 = rho * rho;
+    const rho = ENEMY_COLLIDER_RADIUS,
+      rho2 = rho * rho;
     for (const e of this.enemies) {
       if (!e.alive || e.hidden) continue;
       if (e.hitArea) {
@@ -37,11 +41,19 @@ export class BattleQueries {
         continue;
       }
       // every tick for every enemy: colliderKeys / bodyKeys inlined without their arrays (the same tiles, same order)
-      const x = e.x, y = e.y;
-      const tr = roundHalfEven(y), tc = roundHalfEven(x);
-      if (tr >= 0 && tr < ROWS && tc >= 0 && tc < COLS) { const k = tr * COLS + tc; if (!et[k].length) etUsed.push(k); et[k].push(e); }
-      const r0 = Math.max(0, Math.floor(y - rho + 0.5 + 1e-9)), r1 = Math.min(ROWS - 1, Math.ceil(y + rho - 0.5 - 1e-9));
-      const c0 = Math.max(0, Math.floor(x - rho + 0.5 + 1e-9)), c1 = Math.min(COLS - 1, Math.ceil(x + rho - 0.5 - 1e-9));
+      const x = e.x,
+        y = e.y;
+      const tr = roundHalfEven(y),
+        tc = roundHalfEven(x);
+      if (tr >= 0 && tr < ROWS && tc >= 0 && tc < COLS) {
+        const k = tr * COLS + tc;
+        if (!et[k].length) etUsed.push(k);
+        et[k].push(e);
+      }
+      const r0 = Math.max(0, Math.floor(y - rho + 0.5 + 1e-9)),
+        r1 = Math.min(ROWS - 1, Math.ceil(y + rho - 0.5 - 1e-9));
+      const c0 = Math.max(0, Math.floor(x - rho + 0.5 + 1e-9)),
+        c1 = Math.min(COLS - 1, Math.ceil(x + rho - 0.5 - 1e-9));
       let n = 0;
       for (let r = r0; r <= r1; r++) {
         const dy = y < r - 0.5 ? r - 0.5 - y : y > r + 0.5 ? y - r - 0.5 : 0;
@@ -65,10 +77,11 @@ export class BattleQueries {
    * `rangeTiles` (谬因: PRTS 备注 "索敌与攻击始终采用格子判定").
    */
   enemiesInKeys(keys, attacker, profile) {
-    if (attacker && attacker.profile && attacker.profile.rangeTiles) return this.enemiesOnTiles(keys, attacker, profile);
+    if (attacker && attacker.profile && attacker.profile.rangeTiles)
+      return this.enemiesOnTiles(keys, attacker, profile);
     const out = [];
     if (!keys) return out;
-    let seen = null;   // the enemies listed on more than one tile (`_ebMulti`) already looked at in this call
+    let seen = null; // the enemies listed on more than one tile (`_ebMulti`) already looked at in this call
     for (let i = 0; i < keys.length; i++) {
       const b = this._eb[keys[i]];
       if (!b || !b.length) continue;
@@ -95,7 +108,8 @@ export class BattleQueries {
     for (let i = 0; i < keys.length; i++) {
       const b = this._et[keys[i]];
       if (!b || !b.length) continue;
-      for (const e of b) if (e.alive && (!e.hitArea || !out.includes(e)) && canTargetEnemy(attacker, e, profile)) out.push(e);
+      for (const e of b)
+        if (e.alive && (!e.hitArea || !out.includes(e)) && canTargetEnemy(attacker, e, profile)) out.push(e);
     }
     return out;
   }
@@ -112,7 +126,12 @@ export class BattleQueries {
   allyTargetsInKeys(keys, attacker) {
     const set = this._allyTargets;
     if (!set || !set.size || !keys || !attacker || set.has(attacker)) return [];
-    const ks = keys instanceof Set ? keys : (keys === attacker.rangeKeys && attacker.rangeKeySet ? attacker.rangeKeySet : new Set(keys));
+    const ks =
+      keys instanceof Set
+        ? keys
+        : keys === attacker.rangeKeys && attacker.rangeKeySet
+          ? attacker.rangeKeySet
+          : new Set(keys);
     const out = [];
     for (const a of set) if (a.alive && a.deployed && !a.hidden && ks.has(a.tileR * COLS + a.tileC)) out.push(a);
     return out;
@@ -127,7 +146,8 @@ export class BattleQueries {
     if (!set || !set.size || !attacker || set.has(attacker)) return [];
     const r2 = r * r + 1e-9;
     const out = [];
-    for (const a of set) if (a.alive && a.deployed && !a.hidden && (a.x - x) * (a.x - x) + (a.y - y) * (a.y - y) <= r2) out.push(a);
+    for (const a of set)
+      if (a.alive && a.deployed && !a.hidden && (a.x - x) * (a.x - x) + (a.y - y) * (a.y - y) <= r2) out.push(a);
     return out;
   }
 
@@ -167,14 +187,22 @@ export class BattleQueries {
   injuredAlliesInKeys(keys, healer, includeElement = false) {
     const out = [];
     if (!keys) return out;
-    const set = keys instanceof Set ? keys : (healer && healer.rangeKeys === keys && healer.rangeKeySet ? healer.rangeKeySet : new Set(keys));
-    const through = healer && healer.profile && typeof healer.profile.healThrough === 'function' ? healer.profile.healThrough : null;
+    const set =
+      keys instanceof Set
+        ? keys
+        : healer && healer.rangeKeys === keys && healer.rangeKeySet
+          ? healer.rangeKeySet
+          : new Set(keys);
+    const through =
+      healer && healer.profile && typeof healer.profile.healThrough === 'function' ? healer.profile.healThrough : null;
     for (const a of this.allyUnits) {
       if (!a.alive || !a.deployed || a.hidden || a.kind === 'device') continue;
       if (!set.has(a.tileR * COLS + a.tileC)) continue;
-      if (a !== healer && ((a.s.flags.noHeal && !(through && through(healer, a))) || (a.profile && a.profile.noHeal))) continue;
+      if (a !== healer && ((a.s.flags.noHeal && !(through && through(healer, a))) || (a.profile && a.profile.noHeal)))
+        continue;
       const injured = a.hp < a.s.maxHp - 1e-6;
-      const elem = includeElement && (a.elem.burn + a.elem.neural + a.elem.necrosis + a.elem.apoptosis + a.elem.erosion) > 0;
+      const elem =
+        includeElement && a.elem.burn + a.elem.neural + a.elem.necrosis + a.elem.apoptosis + a.elem.erosion > 0;
       if (injured || elem) out.push(a);
     }
     out.sort((a, b) => a.hpRatio - b.hpRatio || a.deploySeq - b.deploySeq);
@@ -191,7 +219,13 @@ export class BattleQueries {
    * overlaps one of its tiles (body.js bodyInRange), an ally on one of them.
    */
   unitsInGrid(unit, grid, { side = null, extend = 0 } = {}) {
-    const keys = absoluteRangeKeys(grid || unit.rangeGrid || [[0, 0]], Math.round(unit.y), Math.round(unit.x), unit.dir, extend);
+    const keys = absoluteRangeKeys(
+      grid || unit.rangeGrid || [[0, 0]],
+      Math.round(unit.y),
+      Math.round(unit.x),
+      unit.dir,
+      extend,
+    );
     const want = side ?? (unit.side === 'ally' ? 'enemy' : 'ally');
     const set = new Set(keys);
     const out = [];
@@ -207,7 +241,15 @@ export class BattleQueries {
   /** Allies inside `unit`'s current range (for auras) — not the 孤立 ones ("无法被同阵营选中": 炎佑), `unit` aside. */
   alliesInGrid(unit) {
     const set = unit.rangeKeySet || new Set(unit.rangeKeys || []);
-    return this.allyUnits.filter((a) => a.alive && a.deployed && !a.hidden && a.kind !== 'device' && set.has(a.tileR * COLS + a.tileC) && this.allySelectable(a, unit));
+    return this.allyUnits.filter(
+      (a) =>
+        a.alive &&
+        a.deployed &&
+        !a.hidden &&
+        a.kind !== 'device' &&
+        set.has(a.tileR * COLS + a.tileC) &&
+        this.allySelectable(a, unit),
+    );
   }
 
   /**
@@ -235,8 +277,12 @@ export class BattleQueries {
     const r2 = r * r + 1e-9;
     for (const e of this.enemies) {
       if (!e.alive || e.hidden) continue;
-      if (e.hitArea && !centre) { if (bodyInRadius(e, x, y, r)) out.push(e); continue; }
-      const dx = e.x - x, dy = e.y - y;
+      if (e.hitArea && !centre) {
+        if (bodyInRadius(e, x, y, r)) out.push(e);
+        continue;
+      }
+      const dx = e.x - x,
+        dy = e.y - y;
       if (dx * dx + dy * dy <= r2) out.push(e);
     }
     return out;
@@ -288,7 +334,8 @@ export class BattleQueries {
       if (!a.alive || !a.deployed || a.hidden) continue;
       if (!includeDevices && a.kind === 'device') continue;
       if (ownerId != null && a.ownerId !== ownerId) continue;
-      const dx = a.x - x, dy = a.y - y;
+      const dx = a.x - x,
+        dy = a.y - y;
       if (dx * dx + dy * dy <= r2) out.push(a);
     }
     return out;
@@ -296,20 +343,35 @@ export class BattleQueries {
 
   /** Alive deployed allies (ops + tokens), optionally of one player. */
   allies(ownerId = null) {
-    return this.allyUnits.filter((a) => a.alive && a.deployed && a.kind !== 'device' && (ownerId == null || a.ownerId === ownerId));
+    return this.allyUnits.filter(
+      (a) => a.alive && a.deployed && a.kind !== 'device' && (ownerId == null || a.ownerId === ownerId),
+    );
   }
 
-  aliveEnemies() { return this.enemies.filter((e) => e.alive); }
+  aliveEnemies() {
+    return this.enemies.filter((e) => e.alive);
+  }
 
-  unitAt(r, c) { const u = this._occ[r * COLS + c]; return u && u.alive ? u : null; }
+  unitAt(r, c) {
+    const u = this._occ[r * COLS + c];
+    return u && u.alive ? u : null;
+  }
 
-  unitById(id) { return this.units.find((u) => u.id === id) ?? null; }
+  unitById(id) {
+    return this.units.find((u) => u.id === id) ?? null;
+  }
 
-  tileInfo(r, c) { return this.grid.tile(r, c); }
+  tileInfo(r, c) {
+    return this.grid.tile(r, c);
+  }
 
-  getPlayer(playerId) { return this.players.find((p) => p.playerId === playerId) ?? null; }
+  getPlayer(playerId) {
+    return this.players.find((p) => p.playerId === playerId) ?? null;
+  }
 
-  _pp(playerId) { return playerId == null ? null : this._perPlayer[playerId] ?? null; }
+  _pp(playerId) {
+    return playerId == null ? null : (this._perPlayer[playerId] ?? null);
+  }
 
   // =============================================================================================================
   // ranges
@@ -336,19 +398,28 @@ export class BattleQueries {
     const keys = absoluteRangeKeys(grid, u.tileR, u.tileC, u.dir, ext);
     const set = new Set(keys);
     const extra = u.extraRangeKeys;
-    if (extra) for (const k of extra) if (!set.has(k)) { set.add(k); keys.push(k); }
+    if (extra)
+      for (const k of extra)
+        if (!set.has(k)) {
+          set.add(k);
+          keys.push(k);
+        }
     u.rangeKeys = keys;
     u.rangeKeySet = set;
     const own = !!(tg && tg.showOwnRange);
-    const lg = own ? u.rangeGrid || [[0, 0]] : grid, le = own ? u.s.rangeExtend : ext;
+    const lg = own ? u.rangeGrid || [[0, 0]] : grid,
+      le = own ? u.s.rangeExtend : ext;
     u.liveRangeGrid = le > 0 ? extendedGrid(lg, le) : lg;
-    if (u.kind !== 'device') u.baseRangeKeys = absoluteRangeKeys(u.rangeGrid || [[0, 0]], u.tileR, u.tileC, u.dir, u.s.baseRangeExtend);
+    if (u.kind !== 'device')
+      u.baseRangeKeys = absoluteRangeKeys(u.rangeGrid || [[0, 0]], u.tileR, u.tileC, u.dir, u.s.baseRangeExtend);
     if (u.skill) u.skill._trigKeys = null; // CUSTOM_RANGE trigger grid is relative to the tile
   }
 
   /** True when a buff changed the unit's rangeExtend (total or permanent part) since its range was last built. */
   rangeChanged(u) {
-    return u._rangeExtend !== undefined && (u._rangeExtend !== u.s.rangeExtend || u._baseExtend !== u.s.baseRangeExtend);
+    return (
+      u._rangeExtend !== undefined && (u._rangeExtend !== u.s.rangeExtend || u._baseExtend !== u.s.baseRangeExtend)
+    );
   }
 
   /** Public: rebuild a unit's range after content changed `unit.rangeGrid` (流形 copies) or its tile keys. */
@@ -367,7 +438,11 @@ export class BattleQueries {
     if (!unit || unit.side !== 'ally') return false;
     const out = [];
     const seen = new Set();
-    for (const k of keys || []) if (Number.isInteger(k) && k >= 0 && k < ROWS * COLS && !seen.has(k)) { seen.add(k); out.push(k); }
+    for (const k of keys || [])
+      if (Number.isInteger(k) && k >= 0 && k < ROWS * COLS && !seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
     unit.extraRangeKeys = out.length ? out : null;
     if (unit.alive && unit.deployed) this._refreshRange(unit);
     return true;

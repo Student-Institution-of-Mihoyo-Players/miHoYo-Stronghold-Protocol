@@ -24,17 +24,26 @@ export default {
     const r2 = skillRec(chess, S2);
     const b2 = r2?.bb ?? {};
     const cook = Math.max(0, num(b2.disarm, 10));
-    const cookKey = 'sunbr:cook', serveKey = 'sunbr:serve';
+    const cookKey = 'sunbr:cook',
+      serveKey = 'sunbr:serve';
     const healGrid = def?.skill?.rangeGrid ?? null;
     return {
       skills: {
         [S2]: {
-          kind: 'duration', duration: cook + Math.max(0, num(r2?.duration, 30)),
+          kind: 'duration',
+          duration: cook + Math.max(0, num(r2?.duration, 30)),
           mods: { batPct: Math.max(0, num(b2.base_attack_time)) },
           targeting: { rangeGrid: r2?.rangeGrid ?? def?.skill?.rangeGrid ?? null },
           attack: { dmgType: 'heal', heal: { mode: 'single' } },
           onStart({ battle, unit }) {
-            battle.addBuff(unit, { key: cookKey, duration: cook, mods: { defPct: num(b2.def) }, flags: { disarm: true }, tags: ['skill'], visible: true });
+            battle.addBuff(unit, {
+              key: cookKey,
+              duration: cook,
+              mods: { defPct: num(b2.def) },
+              flags: { disarm: true },
+              tags: ['skill'],
+              visible: true,
+            });
           },
           onTick({ battle, unit }) {
             if (!unit.findBuff(cookKey) && !unit.findBuff(serveKey)) {
@@ -53,34 +62,50 @@ export default {
         // GUA-X on her skill heals (S1's heal-mode attack, S2's attack heals while it runs — herself included, she stands
         // in the grid), never her natural / self regeneration; strictly below hp_ratio (the client's sunbr_e_trait is
         // set_heal_scale_by_hpratio: FilterByTargetHpRatio LT)
-        battle.on('heal', (ctx) => {
-          if (ctx.source !== unit || !unit.skill?.active || ctx.opts?.regen || ctx.opts?.self) return;
-          if (ctx.target.hpRatio < num(tb.hp_ratio)) ctx.amount *= num(tb.heal_scale, 1);
-        }, { owner: unit });
+        battle.on(
+          'heal',
+          (ctx) => {
+            if (ctx.source !== unit || !unit.skill?.active || ctx.opts?.regen || ctx.opts?.self) return;
+            if (ctx.target.hpRatio < num(tb.hp_ratio)) ctx.amount *= num(tb.heal_scale, 1);
+          },
+          { owner: unit },
+        );
       },
       skill: {
         kind: instantKind(def),
         heal: true,
-        ...(healGrid ? { trigger: { rule: 'SKILL_RANGE', grid: healGrid, allies: true }, targeting: { rangeGrid: healGrid } } : {}),
+        ...(healGrid
+          ? { trigger: { rule: 'SKILL_RANGE', grid: healGrid, allies: true }, targeting: { rangeGrid: healGrid } }
+          : {}),
         // the heal-mode attack: the most injured ally of the skill range (acquireTargets, heal profile)
         attack: { dmgType: 'heal', heal: { mode: 'single' }, healScale: num(bb.heal_scale, 1), projectile: 'none' },
-        onHit({ battle, target }) { if (target) battle.fx('heal', { x: target.x, y: target.y, id: target.id }); },
+        onHit({ battle, target }) {
+          if (target) battle.fx('heal', { x: target.x, y: target.y, id: target.id });
+        },
       },
-      talents: [{ install(battle, unit) {
-        // the proc is rolled per attack hit; the stun only follows a hit that landed (not dodged / cancelled)
-        const procs = new WeakSet();
-        onHitBy(battle, unit, ({ target, dmg }) => {
-          if (!isMainHit(dmg) || !(num(t.prob) > 0) || !battle.rng.chance(num(t.prob))) return;
-          dmg.amount *= num(t.atk_scale, 1);
-          procs.add(dmg);
-          battle.fx('crit', { x: target.x, y: target.y, id: unit.id });
-        });
-        battle.on('damaged', (ctx) => {
-          if (ctx.source !== unit || !ctx.dmg || !procs.has(ctx.dmg) || !ctx.target.alive) return;
-          procs.delete(ctx.dmg);
-          battle.applyStatus(ctx.target, 'stun', { duration: num(t.stun), source: unit });
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            // the proc is rolled per attack hit; the stun only follows a hit that landed (not dodged / cancelled)
+            const procs = new WeakSet();
+            onHitBy(battle, unit, ({ target, dmg }) => {
+              if (!isMainHit(dmg) || !(num(t.prob) > 0) || !battle.rng.chance(num(t.prob))) return;
+              dmg.amount *= num(t.atk_scale, 1);
+              procs.add(dmg);
+              battle.fx('crit', { x: target.x, y: target.y, id: unit.id });
+            });
+            battle.on(
+              'damaged',
+              (ctx) => {
+                if (ctx.source !== unit || !ctx.dmg || !procs.has(ctx.dmg) || !ctx.target.alive) return;
+                procs.delete(ctx.dmg);
+                battle.applyStatus(ctx.target, 'stun', { duration: num(t.stun), source: unit });
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

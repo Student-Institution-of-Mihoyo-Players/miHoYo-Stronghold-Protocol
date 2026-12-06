@@ -89,29 +89,50 @@ function pyroclasm(battle, unit, e, b2) {
   const sc = num(b2['burn.atk_scale']);
   if (!(sc > 0)) return;
   battle.addBuff(e, {
-    key: S2_BURN_KEY, duration: dur, interval: 1, source: unit, tags: ['dot'],
+    key: S2_BURN_KEY,
+    duration: dur,
+    interval: 1,
+    source: unit,
+    tags: ['dot'],
     // "伊芙利特当前攻击力": her ATK at each tick; it ticks on after she leaves the field (PRTS 备注)
-    onTick: ({ battle: b, unit: tgt }) => b.dealDamage(unit, tgt, { amount: unit.s.atk * sc, type: 'arts', isSkill: true, canDodge: false, tags: ['dot', 'skill', 'ifrit:burn'] }),
+    onTick: ({ battle: b, unit: tgt }) =>
+      b.dealDamage(unit, tgt, {
+        amount: unit.s.atk * sc,
+        type: 'arts',
+        isSkill: true,
+        canDodge: false,
+        tags: ['dot', 'skill', 'ifrit:burn'],
+      }),
   });
 }
 
 /** S3 灼地 tick: every ground enemy on her range — the RES cut, then the damage. */
 function scorch(battle, unit, b3) {
-  const scale = num(b3.atk_scale), mr = num(b3.magic_resistance);
+  const scale = num(b3.atk_scale),
+    mr = num(b3.magic_resistance);
   const victims = battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: false });
   for (const e of victims) {
     if (mr) battle.applyStrongest(e, S3_RES_KEY, { duration: S3_RES_TIME, value: mr, mods: resCut, source: unit });
-    if (e.alive && scale > 0) battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', SCORCH_TAG] });
+    if (e.alive && scale > 0)
+      battle.dealDamage(unit, e, {
+        amount: unit.s.atk * scale,
+        type: 'arts',
+        isSkill: true,
+        tags: ['skill', SCORCH_TAG],
+      });
   }
   battle.fx('flame', { x: unit.x, y: unit.y, id: unit.id, n: victims.length, skill: SCORCH_TAG });
 }
 
 export default {
   char_134_ifrit: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);   // BLA-D stage 2+: element_atk_scale
-    const tb = traitBb(chess);        // BLA-X: min_dist / max_dist / damage_scale; BLA-D: ep_damage_ratio
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const hidden = moduleBb(chess); // BLA-D stage 2+: element_atk_scale
+    const tb = traitBb(chess); // BLA-X: min_dist / max_dist / damage_scale; BLA-D: ep_damage_ratio
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     return {
       skills: {
@@ -120,9 +141,13 @@ export default {
           kind: num(s2?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           attack: {
             atkScale: num(b2.atk_scale, 1),
-            onEachHit({ battle, unit, target }) { pyroclasm(battle, unit, target, b2); },
+            onEachHit({ battle, unit, target }) {
+              pyroclasm(battle, unit, target, b2);
+            },
           },
-          onStart({ battle, unit }) { battle.fx('aoe', { x: unit.x, y: unit.y, radius: 0.5, id: unit.id, skill: 'ifrit:pyroclasm' }); },
+          onStart({ battle, unit }) {
+            battle.fx('aoe', { x: unit.x, y: unit.y, radius: 0.5, id: unit.id, skill: 'ifrit:pyroclasm' });
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -134,14 +159,19 @@ export default {
           },
           onTick({ battle, unit, skill, dt }) {
             // 维持技能状态: a hard control (晕眩 / 冻结 / 浮空 / 睡眠 — the unit cannot act) ends it at once
-            if (!unit.canAct) { skill.end('interrupted'); return; }
+            if (!unit.canAct) {
+              skill.end('interrupted');
+              return;
+            }
             const t = (unit.mem.scorchAt = (unit.mem.scorchAt ?? 0) + dt);
-            while (t >= unit.mem.scorchNext - 1e-6 && unit.alive && skill.active) { // loop-cap: constant S3_CADENCE
+            while (t >= unit.mem.scorchNext - 1e-6 && unit.alive && skill.active) {
+              // loop-cap: constant S3_CADENCE
               unit.mem.scorchNext += S3_CADENCE;
               scorch(battle, unit, b3);
             }
             const ratio = num(b3.hp_ratio);
-            while (ratio > 0 && t >= (unit.mem.scorchLoss + 1) * S3_LOSS_IV - 1e-6 && unit.alive) { // loop-cap: constant S3_LOSS_IV
+            while (ratio > 0 && t >= (unit.mem.scorchLoss + 1) * S3_LOSS_IV - 1e-6 && unit.alive) {
+              // loop-cap: constant S3_LOSS_IV
               unit.mem.scorchLoss++;
               battle.loseHp(unit, unit.s.maxHp * ratio, { source: unit, tags: ['skill', SCORCH_TAG] });
             }
@@ -149,70 +179,142 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 精神融解: RES −44 % on her range; BLA-D stage 2+: +50 % ATK 元素伤害 on a bursting target
-          const v = num(t0.magic_resistance);
-          if (v) {
-            battle.every(AURA_IV, () => {
-              if (!up(unit) || !unit.rangeKeySet) return;
-              for (const e of battle.enemies) {
-                if (!e.alive || e.hidden || !bodyInRange(e, unit.rangeKeySet)) continue;
-                battle.applyStrongest(e, MELT_KEY, { duration: AURA_DUR, value: v, mods: resCut, source: unit });
-              }
-            }, { owner: unit, immediate: true });
-          }
-          const ex = num(hidden.element_atk_scale);
-          if (ex > 0) {
-            battle.on('damaged', (c) => {
-              const e = c.target, d = c.dmg;
-              if (c.source !== unit || !d || !(d.isAttack || d.tags?.includes(SCORCH_TAG)) || !e || e.side !== 'enemy' || !hasHp(e) || !e.findBuff('burnBurst')) return;
-              battle.dealDamage(unit, e, { amount: unit.s.atk * ex, type: 'elemental', element: 'burn', canDodge: false, tags: ['dot', 'module', 'ifrit:meltdown'] });
-            }, { owner: unit });
-          }
-        } },
-        { install(battle, unit) { // 莱茵回路: +sp SP every interval s; BLA-X stage 2+: prob to +5 SP more
-          const sp = num(t1.sp), iv = stepOf('interval', num(t1.interval, 6), 6);
-          const dProb = num(t1['ifrit_e_002[dice_sp].prob']), dSp = num(t1['ifrit_e_002[dice_sp].sp']);
-          const dIv = stepOf('ifrit_e_002[dice_sp].interval', num(t1['ifrit_e_002[dice_sp].interval'], iv), iv);
-          if (!(sp > 0 && iv > 0) && !(dProb > 0 && dSp > 0 && dIv > 0)) return;
-          battle.on('deploy', (c) => { if (c.unit === unit) { unit.mem.rhineAcc = 0; unit.mem.rhineDice = 0; } }, { owner: unit });
-          battle.on('tick', ({ dt }) => {
-            if (!up(unit)) return;
-            if (sp > 0 && iv > 0) {
-              unit.mem.rhineAcc = (unit.mem.rhineAcc ?? 0) + dt;
-              let guard = 0;
-              while (unit.mem.rhineAcc >= iv - 1e-6 && guard++ < STEP_PER_TICK) { unit.mem.rhineAcc -= iv; giveSp(unit, sp); } // loop-cap: stepOf interval
+        {
+          install(battle, unit) {
+            // 精神融解: RES −44 % on her range; BLA-D stage 2+: +50 % ATK 元素伤害 on a bursting target
+            const v = num(t0.magic_resistance);
+            if (v) {
+              battle.every(
+                AURA_IV,
+                () => {
+                  if (!up(unit) || !unit.rangeKeySet) return;
+                  for (const e of battle.enemies) {
+                    if (!e.alive || e.hidden || !bodyInRange(e, unit.rangeKeySet)) continue;
+                    battle.applyStrongest(e, MELT_KEY, { duration: AURA_DUR, value: v, mods: resCut, source: unit });
+                  }
+                },
+                { owner: unit, immediate: true },
+              );
             }
-            if (dProb > 0 && dSp > 0 && dIv > 0) {
-              unit.mem.rhineDice = (unit.mem.rhineDice ?? 0) + dt;
-              let guard = 0;
-              while (unit.mem.rhineDice >= dIv - 1e-6 && guard++ < STEP_PER_TICK) { // loop-cap: stepOf interval
-                unit.mem.rhineDice -= dIv;
-                if (battle.rng.chance(dProb)) giveSp(unit, dSp);
-              }
+            const ex = num(hidden.element_atk_scale);
+            if (ex > 0) {
+              battle.on(
+                'damaged',
+                (c) => {
+                  const e = c.target,
+                    d = c.dmg;
+                  if (
+                    c.source !== unit ||
+                    !d ||
+                    !(d.isAttack || d.tags?.includes(SCORCH_TAG)) ||
+                    !e ||
+                    e.side !== 'enemy' ||
+                    !hasHp(e) ||
+                    !e.findBuff('burnBurst')
+                  )
+                    return;
+                  battle.dealDamage(unit, e, {
+                    amount: unit.s.atk * ex,
+                    type: 'elemental',
+                    element: 'burn',
+                    canDodge: false,
+                    tags: ['dot', 'module', 'ifrit:meltdown'],
+                  });
+                },
+                { owner: unit },
+              );
             }
-          }, { owner: unit });
-        } },
+          },
+        },
+        {
+          install(battle, unit) {
+            // 莱茵回路: +sp SP every interval s; BLA-X stage 2+: prob to +5 SP more
+            const sp = num(t1.sp),
+              iv = stepOf('interval', num(t1.interval, 6), 6);
+            const dProb = num(t1['ifrit_e_002[dice_sp].prob']),
+              dSp = num(t1['ifrit_e_002[dice_sp].sp']);
+            const dIv = stepOf('ifrit_e_002[dice_sp].interval', num(t1['ifrit_e_002[dice_sp].interval'], iv), iv);
+            if (!(sp > 0 && iv > 0) && !(dProb > 0 && dSp > 0 && dIv > 0)) return;
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) {
+                  unit.mem.rhineAcc = 0;
+                  unit.mem.rhineDice = 0;
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'tick',
+              ({ dt }) => {
+                if (!up(unit)) return;
+                if (sp > 0 && iv > 0) {
+                  unit.mem.rhineAcc = (unit.mem.rhineAcc ?? 0) + dt;
+                  let guard = 0;
+                  while (unit.mem.rhineAcc >= iv - 1e-6 && guard++ < STEP_PER_TICK) {
+                    unit.mem.rhineAcc -= iv;
+                    giveSp(unit, sp);
+                  } // loop-cap: stepOf interval
+                }
+                if (dProb > 0 && dSp > 0 && dIv > 0) {
+                  unit.mem.rhineDice = (unit.mem.rhineDice ?? 0) + dt;
+                  let guard = 0;
+                  while (unit.mem.rhineDice >= dIv - 1e-6 && guard++ < STEP_PER_TICK) {
+                    // loop-cap: stepOf interval
+                    unit.mem.rhineDice -= dIv;
+                    if (battle.rng.chance(dProb)) giveSp(unit, dSp);
+                  }
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // BLA-X “同熔”: farther targets take more of every damage she outputs (up to ×1 + damage_scale at max_dist tiles)
         const ds = num(tb.damage_scale);
         if (ds > 0 && tb.max_dist != null) {
-          const lo = num(tb.min_dist), hi = num(tb.max_dist, 4);
-          battle.on('hit', (c) => {
-            const e = c.target;
-            if (c.source !== unit || !e || e.side !== 'enemy' || c.dmg.type === 'element' || !up(unit)) return;
-            const d = hypot(e.x - unit.x, e.y - unit.y);
-            c.dmg.mul *= 1 + ds * (hi > lo ? Math.max(0, Math.min(1, (d - lo) / (hi - lo))) : 1);
-          }, { owner: unit });
+          const lo = num(tb.min_dist),
+            hi = num(tb.max_dist, 4);
+          battle.on(
+            'hit',
+            (c) => {
+              const e = c.target;
+              if (c.source !== unit || !e || e.side !== 'enemy' || c.dmg.type === 'element' || !up(unit)) return;
+              const d = hypot(e.x - unit.x, e.y - unit.y);
+              c.dmg.mul *= 1 + ds * (hi > lo ? Math.max(0, Math.min(1, (d - lo) / (hi - lo))) : 1);
+            },
+            { owner: unit },
+          );
         }
         // BLA-D “热成形记忆”: 8 % of each arts damage she deals as 灼燃损伤
         const ep = num(tb.ep_damage_ratio);
         if (ep > 0) {
-          battle.on('damaged', (c) => {
-            const e = c.target;
-            if (c.source !== unit || c.type !== 'arts' || !(c.amount > 0) || !e || e.side !== 'enemy' || !hasHp(e) || !up(unit)) return;
-            battle.dealDamage(unit, e, { type: 'element', element: 'burn', amount: c.amount * ep, tags: ['module', 'ifrit:thermal'] });
-          }, { owner: unit });
+          battle.on(
+            'damaged',
+            (c) => {
+              const e = c.target;
+              if (
+                c.source !== unit ||
+                c.type !== 'arts' ||
+                !(c.amount > 0) ||
+                !e ||
+                e.side !== 'enemy' ||
+                !hasHp(e) ||
+                !up(unit)
+              )
+                return;
+              battle.dealDamage(unit, e, {
+                type: 'element',
+                element: 'burn',
+                amount: c.amount * ep,
+                tags: ['module', 'ifrit:thermal'],
+              });
+            },
+            { owner: unit },
+          );
         }
       },
     };

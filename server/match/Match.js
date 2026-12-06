@@ -275,18 +275,26 @@ const env = (k) => (typeof process !== 'undefined' && process.env ? process.env[
 const envClientCombat = () => String(env('SP_COMBAT') || '').toLowerCase() !== 'server';
 /** SP_VERIFY → 'off' | 'sample' | 'all'. */
 export function parseVerify(v) {
-  const s = String(v ?? '').trim().toLowerCase();
+  const s = String(v ?? '')
+    .trim()
+    .toLowerCase();
   return s === 'all' || s === 'sample' ? s : 'off';
 }
 /** Default of the bot rehearsal delegation: off — SP_BOT_REHEARSAL=host offers it to the room's host (DESIGN §14). */
-const envBotRehearsal = () => String(env('SP_BOT_REHEARSAL') || '').trim().toLowerCase() === 'host';
+const envBotRehearsal = () =>
+  String(env('SP_BOT_REHEARSAL') || '')
+    .trim()
+    .toLowerCase() === 'host';
 const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 
 const dsCache = new WeakMap();
 function dataSourceFor(data) {
   if (!data || typeof data !== 'object' || !data.chess) return undefined;
   let ds = dsCache.get(data);
-  if (!ds) { ds = new DataSource(data, null); dsCache.set(data, ds); }
+  if (!ds) {
+    ds = new DataSource(data, null);
+    dsCache.set(data, ds);
+  }
   return ds;
 }
 
@@ -302,7 +310,7 @@ export class Match {
     this.mode = opts.mode === 'solo' ? 'solo' : 'coop';
     this.difficulty = opts.difficulty;
     this.modeId = opts.modeId || modeIdFor(this.mode, opts.difficulty);
-    this.seed = (Number(opts.seed) >>> 0) || 1;
+    this.seed = Number(opts.seed) >>> 0 || 1;
     this.log = opts.log || noopLog;
     this.sendFn = opts.send;
     this.broadcastFn = opts.broadcast;
@@ -318,12 +326,16 @@ export class Match {
     /** a room with gameplay plugins (opts.requireCs): a client result must name this match's cs (reports.js) */
     this.requireCs = opts.requireCs === true && !!this.cs;
     /** a non-default official version's id (opts.version, DESIGN §35.23), else null (the default, act2autochess) */
-    this.version = typeof opts.version === 'string' && opts.version !== DEFAULT_VERSION && versionById(opts.version) ? opts.version : null;
+    this.version =
+      typeof opts.version === 'string' && opts.version !== DEFAULT_VERSION && versionById(opts.version)
+        ? opts.version
+        : null;
     // [ASSUMED] Only an array is a content list. Omitting the key (every vanilla match) leaves setDiy on KITTED_CHARS.
     // A copy so a caller's freeze or later mutation cannot change the check, and so the key stays off public views.
     if (Array.isArray(opts.kitted)) this.diyKitted = Object.freeze(opts.kitted.filter((id) => typeof id === 'string'));
     // The room's rule switches (DESIGN §34.15). Omitted on a vanilla match, so its own keys stay the same.
-    if (opts.rules && typeof opts.rules === 'object' && !Array.isArray(opts.rules)) this.rules = Object.freeze({ ...opts.rules });
+    if (opts.rules && typeof opts.rules === 'object' && !Array.isArray(opts.rules))
+      this.rules = Object.freeze({ ...opts.rules });
     /**
      * The interaction windows this match's content set declares (PLUGIN API v2, docs/PLUGINS.md §10b): the normalized
      * `offers` of the plugins the host installed, handed in as `opts.offers` before construction so test journals
@@ -346,27 +358,40 @@ export class Match {
     /** 「AI 队友最后选择」 (opts.aiPicksLast, GitHub #338): humans draft before AI seats (MatchPhases.humansFirst) */
     this.aiPicksLast = !this.isSolo && opts.aiPicksLast === true;
     this.ownsScheduler = !opts.scheduler;
-    this.sched = opts.scheduler || new RealScheduler({ now: opts.now || Date.now, onError: (e) => this.reportError('timer', e) });
+    this.sched =
+      opts.scheduler || new RealScheduler({ now: opts.now || Date.now, onError: (e) => this.reportError('timer', e) });
     this.registry = opts.registry || getDefaultRegistry();
     this.dispatcher = new EffectDispatcher(this, this.registry);
     this.BattleClass = typeof opts.BattleClass === 'function' ? opts.BattleClass : Battle;
     this.battleContent = opts.battleContent || 'full';
     this.timerScale = Number.isFinite(opts.timerScale) && opts.timerScale >= 0 ? opts.timerScale : 1;
-    this.gameSpeed = Number.isFinite(opts.combatSpeed) && opts.combatSpeed > 0 ? Math.min(opts.combatSpeed, 200) : GAME_SPEED;
+    this.gameSpeed =
+      Number.isFinite(opts.combatSpeed) && opts.combatSpeed > 0 ? Math.min(opts.combatSpeed, 200) : GAME_SPEED;
     /** layouts a bot rehearses per prep with the real simulation (bot.js; 0 = heuristic placement only) */
-    this.botRehearsal = Number.isInteger(opts.botRehearsal) && opts.botRehearsal >= 0 ? Math.min(opts.botRehearsal, 8) : BOT_REHEARSAL_DEFAULT;
+    this.botRehearsal =
+      Number.isInteger(opts.botRehearsal) && opts.botRehearsal >= 0
+        ? Math.min(opts.botRehearsal, 8)
+        : BOT_REHEARSAL_DEFAULT;
     this.bot = getBotStrategy(opts.botStrategy ?? env('SP_BOT_STRATEGY'));
     /** per-seat overrides of this.bot (seat → strategy; empty by default — botFor) */
     this.seatBots = getBotStrategySeats(opts.botStrategySeats ?? env('SP_BOT_STRATEGY_SEATS'));
     /** wall-clock budget of one rehearsal slice (scheduleBotPrep) */
-    this.botSliceMs = Number.isFinite(opts.botSliceMs) && opts.botSliceMs > 0 ? opts.botSliceMs : this.sched.virtual ? Infinity : BOT_SLICE_MS;
+    this.botSliceMs =
+      Number.isFinite(opts.botSliceMs) && opts.botSliceMs > 0
+        ? opts.botSliceMs
+        : this.sched.virtual
+          ? Infinity
+          : BOT_SLICE_MS;
     /**
      * Offer a bot's layout rehearsal to the current host's browser (DESIGN §14): `opts.botRehearsalDelegate`, default
      * off, env SP_BOT_REHEARSAL=host. The server simulates a rehearsal the host did not answer (see MatchRehearsal).
      */
     this.botRehearsalDelegate = opts.botRehearsalDelegate != null ? !!opts.botRehearsalDelegate : envBotRehearsal();
     /** wall-clock ms the host has to answer a delegated rehearsal (engine option: tests shorten it) */
-    this.botRehearsalDelegateMs = Number.isFinite(opts.botRehearsalDelegateMs) && opts.botRehearsalDelegateMs > 0 ? opts.botRehearsalDelegateMs : REHEARSAL_ANSWER_MS;
+    this.botRehearsalDelegateMs =
+      Number.isFinite(opts.botRehearsalDelegateMs) && opts.botRehearsalDelegateMs > 0
+        ? opts.botRehearsalDelegateMs
+        : REHEARSAL_ANSWER_MS;
     /** the room's current host (opts.hostId; server/lobby.js room.hostId — setHost follows a migration) */
     this.hostId = typeof opts.hostId === 'string' ? opts.hostId : null;
     /**
@@ -414,7 +439,12 @@ export class Match {
     this.clientCombat = opts.clientCombat != null ? !!opts.clientCombat : envClientCombat();
     this.verifyMode = parseVerify(opts.verify ?? env('SP_VERIFY'));
     /** wall-clock ms per slice of a server-run normal / 联防 field (virtual time: at once) */
-    this.headlessSliceMs = Number.isFinite(opts.headlessSliceMs) && opts.headlessSliceMs > 0 ? opts.headlessSliceMs : this.sched.virtual ? Infinity : HEADLESS_SLICE_MS;
+    this.headlessSliceMs =
+      Number.isFinite(opts.headlessSliceMs) && opts.headlessSliceMs > 0
+        ? opts.headlessSliceMs
+        : this.sched.virtual
+          ? Infinity
+          : HEADLESS_SLICE_MS;
     this.verifyStats = { checked: 0, mismatches: 0, rejected: 0, takeovers: 0 };
     this._battleSeq = 0;
     /** solo pause (g.pause, DESIGN §14): the field clocks / deadlines are frozen while true (m.public.paused) */
@@ -561,10 +591,32 @@ export class Match {
 }
 
 // the method modules, in this order (a name defined twice is an error, never a silent override)
-for (const part of [MatchPlatform, MatchInfra, MatchMessaging, MatchViews, MatchWatch, MatchIntents, MatchPause, MatchPhases, MatchSetupVote, MatchSpDraft, MatchPrep, MatchCombat, MatchClientCombat, MatchRehearsal, MatchReports, MatchUnite, MatchBoss, MatchSettle, MatchTestCommands, MatchOffers]) {
+for (const part of [
+  MatchPlatform,
+  MatchInfra,
+  MatchMessaging,
+  MatchViews,
+  MatchWatch,
+  MatchIntents,
+  MatchPause,
+  MatchPhases,
+  MatchSetupVote,
+  MatchSpDraft,
+  MatchPrep,
+  MatchCombat,
+  MatchClientCombat,
+  MatchRehearsal,
+  MatchReports,
+  MatchUnite,
+  MatchBoss,
+  MatchSettle,
+  MatchTestCommands,
+  MatchOffers,
+]) {
   for (const key of Reflect.ownKeys(part.prototype)) {
     if (key === 'constructor') continue;
-    if (Object.prototype.hasOwnProperty.call(Match.prototype, key)) throw new Error(`Match.${String(key)} is defined twice`);
+    if (Object.prototype.hasOwnProperty.call(Match.prototype, key))
+      throw new Error(`Match.${String(key)} is defined twice`);
     Object.defineProperty(Match.prototype, key, Object.getOwnPropertyDescriptor(part.prototype, key));
   }
 }

@@ -13,7 +13,17 @@ import { makeMatch } from './harness.js';
 
 const S = 's_spec';
 /** Keys only the private player view carries (DESIGN §8.3 m.private): none may reach a spectator, at any depth. */
-const PRIVATE_KEYS = new Set(['funds', 'pendingFunds', 'hand', 'temp', 'shop', 'canReady', 'rewardOffer', 'freeRefreshes', 'loadout']);
+const PRIVATE_KEYS = new Set([
+  'funds',
+  'pendingFunds',
+  'hand',
+  'temp',
+  'shop',
+  'canReady',
+  'rewardOffer',
+  'freeRefreshes',
+  'loadout',
+]);
 function privateKeys(v, path = '', out = []) {
   if (Array.isArray(v)) v.forEach((x, i) => privateKeys(x, `${path}[${i}]`, out));
   else if (v && typeof v === 'object') {
@@ -27,16 +37,35 @@ function privateKeys(v, path = '', out = []) {
 const frames = (h, id) => h.sent.filter(([pid]) => pid === id).map(([, x]) => x);
 /** The intents a player has, refused for a spectator (the platform never routes them; the match refuses them too). */
 const REFUSED = [
-  { t: 'g.infoReady' }, { t: 'g.buy', slot: 0 }, { t: 'g.refresh' }, { t: 'g.levelUp' }, { t: 'g.ready', ready: true },
-  { t: 'g.emote', id: EMOTES[0] }, { t: 'g.autoplay', on: true }, { t: 'g.unitStats', seq: 1 }, { t: 'g.choice', idx: 0 },
-  { t: 'g.band', bandId: 'band_bldsk' }, { t: 'b.progress', battleId: 'x', gt: 1, killed: 0, total: 1 },
+  { t: 'g.infoReady' },
+  { t: 'g.buy', slot: 0 },
+  { t: 'g.refresh' },
+  { t: 'g.levelUp' },
+  { t: 'g.ready', ready: true },
+  { t: 'g.emote', id: EMOTES[0] },
+  { t: 'g.autoplay', on: true },
+  { t: 'g.unitStats', seq: 1 },
+  { t: 'g.choice', idx: 0 },
+  { t: 'g.band', bandId: 'band_bldsk' },
+  { t: 'b.progress', battleId: 'x', gt: 1, killed: 0, total: 1 },
 ];
 
 test('a spectator seat watches a whole match (各自行动, 联防, 最终攻势, settlement) like an eliminated player — never a private view', () => {
   const h = makeMatch({
-    mode: 'coop', difficulty: 'FUNNY', humans: 3, seed: 9301, fake: true, clientCombat: true, spectators: [S],
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 3,
+    seed: 9301,
+    fake: true,
+    clientCombat: true,
+    spectators: [S],
     // round 1: p_0 leaks → p_1 / p_2 (perfect) hold a 联防; the Final Assault falls fast
-    script: (b) => (b.kind === 'boss' ? { bossDps: 20000 } : b.kind === 'normal' && b.round === 1 ? { duration: 1, leaks: { p_0: 4 } } : { duration: 1 }),
+    script: (b) =>
+      b.kind === 'boss'
+        ? { bossDps: 20000 }
+        : b.kind === 'normal' && b.round === 1
+          ? { duration: 1, leaks: { p_0: 4 } }
+          : { duration: 1 },
   }).start();
   const m = h.m;
   h.autoHumans();
@@ -55,7 +84,8 @@ test('a spectator seat watches a whole match (各自行动, 联防, 最终攻势
   assert.equal(end.victory, true);
 
   const got = frames(h, S);
-  for (const x of got) assert.ok(['m.public', 'm.field', 'b.start', 'b.end', 'm.result'].includes(x.t), `${x.t} sent to a spectator`);
+  for (const x of got)
+    assert.ok(['m.public', 'm.field', 'b.start', 'b.end', 'm.result'].includes(x.t), `${x.t} sent to a spectator`);
   assert.equal(h.allTo(S, 'm.private').length, 0, 'no private player view');
   const starts = h.allTo(S, 'b.start');
   assert.ok(starts.length > 0);
@@ -71,13 +101,23 @@ test('a spectator seat watches a whole match (各自行动, 联防, 最终攻势
   for (const st of starts.filter((x) => x.kind === 'normal')) assert.equal(st.fieldId, 'n:p_1');
   // the Final Assault's end reaches the boss field it watched, like every human shown that field
   const ends = h.allTo(S, 'b.end');
-  assert.ok(ends.some((e) => e.fieldId === starts.filter((x) => x.kind === 'boss').pop().fieldId), 'b.end of the watched boss field');
+  assert.ok(
+    ends.some((e) => e.fieldId === starts.filter((x) => x.kind === 'boss').pop().fieldId),
+    'b.end of the watched boss field',
+  );
   // the settlement: every player's public row, none of its own
   const res = h.lastTo(S, 'm.result');
   assert.ok(res, 'the spectator gets the result');
   assert.equal(res.playerId, S);
-  assert.deepEqual(res.players.map((p) => p.playerId), ['p_0', 'p_1', 'p_2']);
-  assert.deepEqual({ ...res, playerId: null }, { ...h.lastTo('p_1', 'm.result'), playerId: null }, 'the same rows a player gets');
+  assert.deepEqual(
+    res.players.map((p) => p.playerId),
+    ['p_0', 'p_1', 'p_2'],
+  );
+  assert.deepEqual(
+    { ...res, playerId: null },
+    { ...h.lastTo('p_1', 'm.result'), playerId: null },
+    'the same rows a player gets',
+  );
   // nothing shown to it — unicast or broadcast — carries a private key
   for (const x of [...got, ...h.bc]) assert.deepEqual(privateKeys(x), [], `${x.t}: private keys`);
   assert.equal(m.errorCount, 0, JSON.stringify(m.errors.slice(0, 2)));
@@ -86,7 +126,14 @@ test('a spectator seat watches a whole match (各自行动, 联防, 最终攻势
 
 test('during a battle a spectator may watch any field at once; one added mid-battle gets the state; a removed one gets nothing', () => {
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 9302, fake: true, clientCombat: true, instant: false, pace: 'paced', spectators: [S],
+    mode: 'coop',
+    humans: 2,
+    seed: 9302,
+    fake: true,
+    clientCombat: true,
+    instant: false,
+    pace: 'paced',
+    spectators: [S],
     script: () => ({ duration: 30 }),
   }).start();
   const m = h.m;
@@ -95,7 +142,11 @@ test('during a battle a spectator may watch any field at once; one added mid-bat
   h.run(() => m.phase === PHASE.COMBAT);
   h.sched.advance(500);
   const first = h.lastTo(S, 'b.start');
-  assert.deepEqual([first.fieldId, first.watch, first.authoritative], ['n:p_0', true, false], 'auto-observes the first field');
+  assert.deepEqual(
+    [first.fieldId, first.watch, first.authoritative],
+    ['n:p_0', true, false],
+    'auto-observes the first field',
+  );
   // a fighting player may not look elsewhere — a spectator (like an eliminated player) may
   assert.equal(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_1' }).error, ERR.WRONG_PHASE);
   assert.deepEqual(m.handle(S, { t: 'g.watch', fieldId: 'n:p_1' }), { ok: true });
@@ -106,7 +157,11 @@ test('during a battle a spectator may watch any field at once; one added mid-bat
   assert.ok(Object.hasOwn(spec.players[0].contentInfo, 'funds'), 'a player / teammate replica gets contentInfo.funds');
   const { funds, ...counters } = spec.players[0].contentInfo;
   assert.ok(Number.isFinite(funds));
-  assert.deepEqual(st.spec, { ...spec, players: [{ ...spec.players[0], contentInfo: counters }] }, 'the same spec without funds');
+  assert.deepEqual(
+    st.spec,
+    { ...spec, players: [{ ...spec.players[0], contentInfo: counters }] },
+    'the same spec without funds',
+  );
   assert.deepEqual(privateKeys(st), []);
   assert.equal(m.watchers.get(S), 'n:p_1');
   for (const f of m.fields) assert.notEqual(f.authority, S);

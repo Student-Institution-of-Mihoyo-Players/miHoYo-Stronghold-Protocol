@@ -18,12 +18,20 @@ import { makeBattle } from '../helpers/battleHarness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { resolveDetail } = await import('../../public/js/ui/detailPanel.js');
-const { deviceInfo, deviceTipAt, noteDeviceUnits, deviceUnitsForEntry, effectiveStage, closesOnFieldPress } = await import('../../public/js/ui/gameLogic.js');
+const { deviceInfo, deviceTipAt, noteDeviceUnits, deviceUnitsForEntry, effectiveStage, closesOnFieldPress } =
+  await import('../../public/js/ui/gameLogic.js');
 
 const stages = JSON.parse(readFileSync(path.join(ROOT, 'data', 'stages.json'), 'utf8'));
-const pack = (code) => { const p = JSON.parse(readFileSync(path.join(ROOT, 'public', 'i18n', `${code}.json`), 'utf8')); delete p._meta; return p; };
+const pack = (code) => {
+  const p = JSON.parse(readFileSync(path.join(ROOT, 'public', 'i18n', `${code}.json`), 'utf8'));
+  delete p._meta;
+  return p;
+};
 
-afterEach(() => { setLang('zh'); for (const l of ['en', 'ja', 'ko', 'zh-TW']) setMessages(l, {}); });
+afterEach(() => {
+  setLang('zh');
+  for (const l of ['en', 'ja', 'ko', 'zh-TW']) setMessages(l, {});
+});
 
 /** The first device of `role` in the stage. */
 function deviceOf(stage, role) {
@@ -38,7 +46,7 @@ test('阻隔工事: the crate says its own HP and the enemy behaviour the sim ru
   const d = deviceOf(st, 'crate');
   const info = deviceInfo(st, d.pos[0], d.pos[1]);
   assert.equal(info.key, 'crate');
-  assert.equal(info.name, '阻隔工事', 'the device\'s own data name (the data overlay localizes it)');
+  assert.equal(info.name, '阻隔工事', "the device's own data name (the data overlay localizes it)");
   assert.equal(info.tag, '场地装置');
   assert.deepEqual([info.row, info.col], d.pos);
   assert.match(info.lines[0], /绕开它走/);
@@ -58,13 +66,22 @@ test('“双眼皮”: the turret reads its stats and the bond-layer scaling fro
   assert.equal(info.name, '“双眼皮”');
   assert.match(info.lines[0], /法术伤害/);
   assert.match(info.lines[0], /脆弱/);
-  assert.equal(info.lines[1], '按当前层数最高的盟约计算：每 1 层，攻击速度 +1（至多 +300），附加的脆弱 +0.1%（至多 +30%）');
+  assert.equal(
+    info.lines[1],
+    '按当前层数最高的盟约计算：每 1 层，攻击速度 +1（至多 +300），附加的脆弱 +0.1%（至多 +30%）',
+  );
   assert.equal(info.lines[2], '脆弱持续 2 秒');
   // the same numbers the sim runs (devices.js spawnTurret reads these blackboard keys)
   const bb = d.skill.bb;
-  assert.deepEqual([bb.attack_speed_per_stack, bb.max_attack_speed, bb.damage_scale_per_stack, bb.max_damage_scale], [1, 300, 0.001, 1.3]);
+  assert.deepEqual(
+    [bb.attack_speed_per_stack, bb.max_attack_speed, bb.damage_scale_per_stack, bb.max_damage_scale],
+    [1, 300, 0.001, 1.3],
+  );
   assert.deepEqual(info.stats, [
-    { k: '生命上限', v: 3000 }, { k: '攻击', v: 900 }, { k: '防御', v: 200 }, { k: '攻击间隔', v: '4s' },
+    { k: '生命上限', v: 3000 },
+    { k: '攻击', v: 900 },
+    { k: '防御', v: 200 },
+    { k: '攻击间隔', v: '4s' },
   ]);
   assert.deepEqual(info.facts, ['不可部署']);
 });
@@ -91,9 +108,21 @@ test('源石流发生装置: the blower names its direction, its reach and the a
   assert.equal(info.lines[2], '在气流里移动的敌人：顺风移动速度 ×1.5、逆风 ×0.5');
   // …which are the blackboard values devices.js buildTerrain / tickAirflowAlly / tickAirflowEnemy read
   const bb = d.skill.bb;
-  assert.deepEqual([bb['blower_s_character[equal].atk'], bb['blower_s_character[opposite].atk'], bb['blower_s_enemy[equal].move_speed'], bb['blower_s_enemy[opposite].move_speed']], [0.3, -0.3, 0.5, -0.5]);
+  assert.deepEqual(
+    [
+      bb['blower_s_character[equal].atk'],
+      bb['blower_s_character[opposite].atk'],
+      bb['blower_s_enemy[equal].move_speed'],
+      bb['blower_s_enemy[opposite].move_speed'],
+    ],
+    [0.3, -0.3, 0.5, -0.5],
+  );
   // a blower without its own blackboard falls back to the stage's special.blower.bb (the sim's order)
-  const bare = { ...st, devices: [{ ...d, skill: null }], special: { blower: { bb: { 'blower_s_character[equal].atk': 0.1, 'blower_s_enemy[opposite].move_speed': -0.25 } } } };
+  const bare = {
+    ...st,
+    devices: [{ ...d, skill: null }],
+    special: { blower: { bb: { 'blower_s_character[equal].atk': 0.1, 'blower_s_enemy[opposite].move_speed': -0.25 } } },
+  };
   const fb = deviceInfo(bare, d.pos[0], d.pos[1]);
   assert.equal(fb.lines[1], '部署在气流里的干员：朝向与风向相同的攻击力 +10%');
   assert.equal(fb.lines[2], '在气流里移动的敌人：逆风 ×0.75');
@@ -105,7 +134,20 @@ test('a device the client does not draw says nothing: inactive, card-removed, ti
   const p = deviceOf(m02, 'platform');
   assert.equal(deviceInfo(m02, p.pos[0], p.pos[1]), null);
   // the screen passes the player's own effectiveStage: a 机变 card's deviceOverride flips the crate's active off
-  const fake = { rows: [], tiles: {}, devices: [{ key: 'trap_1105_accrate', alias: 'trap_1105_accrate#001', role: 'crate', pos: [3, 3], active: true, stats: { maxHp: 100 } }] };
+  const fake = {
+    rows: [],
+    tiles: {},
+    devices: [
+      {
+        key: 'trap_1105_accrate',
+        alias: 'trap_1105_accrate#001',
+        role: 'crate',
+        pos: [3, 3],
+        active: true,
+        stats: { maxHp: 100 },
+      },
+    ],
+  };
   assert.ok(deviceInfo(fake, 3, 3), 'the crate stands');
   const removed = effectiveStage(fake, { deviceOverrides: { 'trap_1105_accrate#001': false } });
   assert.equal(deviceInfo(removed, 3, 3), null);
@@ -117,12 +159,29 @@ test('a device the client does not draw says nothing: inactive, card-removed, ti
   assert.equal(deviceInfo(null, 0, 0), null);
   assert.equal(deviceInfo({ devices: 'x' }, 0, 0), null);
   assert.equal(deviceInfo(m01, 1.5, 2), null);
-  assert.equal(deviceInfo({ devices: [{ role: '__proto__', pos: [1, 1], active: true }, { role: 'constructor', pos: [1, 1], active: true }] }, 1, 1), null);
+  assert.equal(
+    deviceInfo(
+      {
+        devices: [
+          { role: '__proto__', pos: [1, 1], active: true },
+          { role: 'constructor', pos: [1, 1], active: true },
+        ],
+      },
+      1,
+      1,
+    ),
+    null,
+  );
 });
 
 test('every drawn tip-able device of every active stage carries a well-formed card, in every language', () => {
   for (const code of ['en', 'ja', 'ko', 'zh-TW']) setMessages(code, pack(code));
-  registerLangs([{ code: 'en' }, { code: 'ja', fallback: ['en'] }, { code: 'ko', fallback: ['en'] }, { code: 'zh-TW' }]);
+  registerLangs([
+    { code: 'en' },
+    { code: 'ja', fallback: ['en'] },
+    { code: 'ko', fallback: ['en'] },
+    { code: 'zh-TW' },
+  ]);
   let n = 0;
   for (const lang of ['zh', 'en', 'ja', 'ko', 'zh-TW']) {
     setLang(lang);
@@ -136,7 +195,10 @@ test('every drawn tip-able device of every active stage carries a well-formed ca
         assert.ok(info.name && info.tag, `${st.id} ${d.role} has a name and a tag`);
         assert.ok(info.lines.length && info.facts.length, `${st.id} ${d.role} has mechanism lines and a tile fact`);
         for (const line of [...info.lines, ...info.facts, info.tag]) {
-          assert.ok(typeof line === 'string' && line.length && !/[{}]/.test(line), `${lang} ${st.id} ${d.role}: "${line}"`);
+          assert.ok(
+            typeof line === 'string' && line.length && !/[{}]/.test(line),
+            `${lang} ${st.id} ${d.role}: "${line}"`,
+          );
           // nothing is left in the source language where the pack has the words (the Chinese sources are Han text)
           if (lang === 'en' || lang === 'ko') assert.ok(!/[一-鿿]/.test(line), `${lang}: "${line}" is untranslated`);
         }
@@ -149,17 +211,28 @@ test('every drawn tip-able device of every active stage carries a well-formed ca
 
 test('the words of a card follow the language: English, 日本語, 한국어, 繁體中文', () => {
   for (const code of ['en', 'ja', 'ko', 'zh-TW']) setMessages(code, pack(code));
-  registerLangs([{ code: 'en' }, { code: 'ja', fallback: ['en'] }, { code: 'ko', fallback: ['en'] }, { code: 'zh-TW' }]);
+  registerLangs([
+    { code: 'en' },
+    { code: 'ja', fallback: ['en'] },
+    { code: 'ko', fallback: ['en'] },
+    { code: 'zh-TW' },
+  ]);
   const st = stages['act2autochess_m01'];
   const d = deviceOf(st, 'blower');
   setLang('en');
   const en = deviceInfo(st, d.pos[0], d.pos[1]);
   assert.equal(en.tag, 'Stage Device');
   assert.equal(en.lines[0], 'Blows an airflow 3 tiles ahead (this one faces Down)');
-  assert.equal(en.lines[1], 'Operators deployed in the airflow: ATK +30% when facing the same way as the airflow, −30% when facing the opposite way');
+  assert.equal(
+    en.lines[1],
+    'Operators deployed in the airflow: ATK +30% when facing the same way as the airflow, −30% when facing the opposite way',
+  );
   assert.equal(en.facts[0], 'Not deployable');
   setLang('ja');
-  assert.equal(deviceInfo(st, d.pos[0], d.pos[1]).lines[1], '気流内に配置されたオペレーター：気流と同じ向きの攻撃力+30%、逆向きは−30%');
+  assert.equal(
+    deviceInfo(st, d.pos[0], d.pos[1]).lines[1],
+    '気流内に配置されたオペレーター：気流と同じ向きの攻撃力+30%、逆向きは−30%',
+  );
   setLang('ko');
   assert.equal(deviceInfo(st, d.pos[0], d.pos[1]).lines[0], '전방 3칸으로 기류를 내뿜음(이 장치는 아래 방향)');
   setLang('zh-TW');
@@ -168,7 +241,10 @@ test('the words of a card follow the language: English, 日本語, 한국어, �
   const t0 = deviceOf(tur, 'turret');
   setLang('en');
   const eTur = deviceInfo(tur, t0.pos[0], t0.pos[1]);
-  assert.deepEqual(eTur.stats.map((s) => s.k), ['Max HP', 'ATK', 'DEF', 'Attack Interval']);
+  assert.deepEqual(
+    eTur.stats.map((s) => s.k),
+    ['Max HP', 'ATK', 'DEF', 'Attack Interval'],
+  );
   assert.equal(eTur.lines[2], 'The Fragile lasts 2 seconds');
 });
 
@@ -180,15 +256,26 @@ function screenView(h) {
   const snap = new Map(h.snapshot().units.map((t) => [t[0], t]));
   return { units: [...units.values()], snap };
 }
-const turretPlayers = () => [{
-  playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [], bonds: { yanShip: { count: 3, active: true, tier: 1, layers: 10 } },
-  playerEffects: [{ id: 'aceffect_band_43', key: 'auto_chess_change_map', params: TURRET_ON }],
-}];
+const turretPlayers = () => [
+  {
+    playerId: 'p1',
+    seat: 0,
+    side: 'L',
+    colOffset: 0,
+    units: [],
+    bonds: { yanShip: { count: 3, active: true, tier: 1, layers: 10 } },
+    playerEffects: [{ id: 'aceffect_band_43', key: 'auto_chess_change_map', params: TURRET_ON }],
+  },
+];
 
 test('a battle: the crates and the turret are found by their UNIT — the field meta of a battle shown from its start holds none of them', () => {
   const stageId = 'act1autochess_m01';
   const h = makeBattle({ stageId, players: turretPlayers(), autoFinish: false, timeLimit: 30 });
-  assert.deepEqual(noteDeviceUnits(new Map(), { units: h.battle.fieldMeta().units }).size, 0, 'nothing stands before the first step');
+  assert.deepEqual(
+    noteDeviceUnits(new Map(), { units: h.battle.fieldMeta().units }).size,
+    0,
+    'nothing stands before the first step',
+  );
   h.step(1);
   const v = screenView(h);
   assert.equal(v.units.length, 4, '3 crates + the turret');
@@ -222,7 +309,7 @@ test('a battle: a turret outside the rect answers on the tile its UNIT stands on
   assert.ok(turret, 'the turret is online');
   const [r, c] = [Math.round(turret.y), Math.round(turret.x)];
   const pos = deviceOf(effectiveStage(stage, { deviceOverrides: TURRET_ON }), 'turret').pos;
-  assert.notDeepEqual([r, c], pos, 'act2 m01\'s turret stands on row 8, outside the normal field: the sim moves it');
+  assert.notDeepEqual([r, c], pos, "act2 m01's turret stands on row 8, outside the normal field: the sim moves it");
   assert.equal(deviceTipAt(stage, r, c, v).key, 'turret');
   assert.equal(deviceTipAt(stage, r, c, v).unitId, turret.id);
   // its stage pos holds nothing any more (the static device is not drawn inside the rect): no phantom card there
@@ -255,14 +342,20 @@ test('a battle: a destroyed crate is gone — HP gone, then its tuple leaves the
   assert.ok(deviceTipAt(stage, other.tileR, other.tileC, gone));
 });
 
-test('the prep and a scouted prep board: the stage\'s own device entries answer by pos (deviceInfo)', () => {
+test("the prep and a scouted prep board: the stage's own device entries answer by pos (deviceInfo)", () => {
   const st = stages['act1autochess_m01'];
   const d = deviceOf(st, 'crate');
   assert.ok(deviceInfo(st, d.pos[0], d.pos[1]));
   // noteDeviceUnits keeps only device units, from the meta and from 'spawn' events
   const m = noteDeviceUnits(new Map(), {
     units: [{ id: 1, kind: 'op' }, { id: 2, kind: 'device', defId: 'trap_1105_accrate' }, null],
-    events: [['spawn', { id: 3, kind: 'device', defId: 'trap_1104_aclasert' }], ['spawn', { id: 4, kind: 'enemy' }], ['die', 2], null, 'x'],
+    events: [
+      ['spawn', { id: 3, kind: 'device', defId: 'trap_1104_aclasert' }],
+      ['spawn', { id: 4, kind: 'enemy' }],
+      ['die', 2],
+      null,
+      'x',
+    ],
   });
   assert.deepEqual([...m.keys()], [2, 3]);
   assert.equal(noteDeviceUnits(new Map(), {}).size, 0);
@@ -284,12 +377,19 @@ test('a device target resolves into the panel card; a malformed one resolves to 
   const info = deviceInfo(st, d.pos[0], d.pos[1]);
   assert.deepEqual(resolveDetail({ kind: 'device', device: info }, new Map()), { type: 'device', device: info });
   const unit = { ...info, unitId: 17 };
-  assert.deepEqual(resolveDetail({ kind: 'device', device: unit }, new Map()), { type: 'device', device: unit, unitId: 17 },
-    'a battle device carries its unit id: the screen reads the live HP through it');
+  assert.deepEqual(
+    resolveDetail({ kind: 'device', device: unit }, new Map()),
+    { type: 'device', device: unit, unitId: 17 },
+    'a battle device carries its unit id: the screen reads the live HP through it',
+  );
   assert.equal(resolveDetail({ kind: 'device' }, new Map()), null);
   assert.equal(resolveDetail({ kind: 'device', device: '阻隔工事' }, new Map()), null);
   assert.equal(resolveDetail(null, new Map()), null);
-  assert.equal(closesOnFieldPress({ kind: 'device', device: info }), true, 'the next field press closes the device card');
+  assert.equal(
+    closesOnFieldPress({ kind: 'device', device: info }),
+    true,
+    'the next field press closes the device card',
+  );
   assert.equal(closesOnFieldPress({ kind: 'terrain' }), true);
   assert.equal(closesOnFieldPress({ kind: 'enemy' }), false);
 });

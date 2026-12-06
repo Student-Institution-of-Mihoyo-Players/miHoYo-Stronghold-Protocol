@@ -23,8 +23,13 @@ export function installForgeShim(root) {
   const g = root;
   const REASON = 'not available in this game';
   const unavailable = () => ({ available: false, reason: REASON });
-  const keyOk = (k) => typeof k === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(k)
-    && k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && !k.includes('..');
+  const keyOk = (k) =>
+    typeof k === 'string' &&
+    /^[A-Za-z0-9._-]{1,64}$/.test(k) &&
+    k !== '__proto__' &&
+    k !== 'constructor' &&
+    k !== 'prototype' &&
+    !k.includes('..');
   const scalar = (v) => v == null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
 
   function plain(v, d, seen) {
@@ -59,8 +64,8 @@ export function installForgeShim(root) {
     const lang = feed.lang || 'zh';
     const primary = strings[lang];
     const zh = strings.zh;
-    let s = primary && typeof primary[key] === 'string' ? primary[key]
-      : zh && typeof zh[key] === 'string' ? zh[key] : key;
+    let s =
+      primary && typeof primary[key] === 'string' ? primary[key] : zh && typeof zh[key] === 'string' ? zh[key] : key;
     if (vars && typeof vars === 'object') {
       s = s.replace(/\{(\w+)\}/g, (all, name) => (vars[name] != null ? String(vars[name]) : all));
     }
@@ -79,20 +84,36 @@ export function installForgeShim(root) {
       if (!list || typeof list.add !== 'function' || typeof list.remove !== 'function') continue;
       list.remove('screen', 'result', 'room-screen', 'st');
       if (feed.marker === 'result' && feed.result) list.add('screen', 'result');
-      if (feed.marker === 'room' && feed.room && Array.isArray(feed.room.seats) && feed.room.seats.length) list.add('room-screen');
+      if (feed.marker === 'room' && feed.room && Array.isArray(feed.room.seats) && feed.room.seats.length)
+        list.add('room-screen');
     }
   }
 
   function emit(feed, msg) {
-    if (typeof feed.post === 'function') { feed.post(msg); return; }
-    try { g.parent.postMessage(msg, '*'); } catch { /* no parent in a test */ }
+    if (typeof feed.post === 'function') {
+      feed.post(msg);
+      return;
+    }
+    try {
+      g.parent.postMessage(msg, '*');
+    } catch {
+      /* no parent in a test */
+    }
   }
 
   function dispatch(feed, type, payload) {
     const list = feed.listeners[type];
     if (!list) return;
     for (let i = 0; i < list.length; i += 1) {
-      try { list[i](payload); } catch (err) { try { g.console.error(err); } catch { /* no console */ } }
+      try {
+        list[i](payload);
+      } catch (err) {
+        try {
+          g.console.error(err);
+        } catch {
+          /* no console */
+        }
+      }
     }
   }
 
@@ -129,9 +150,27 @@ export function installForgeShim(root) {
       for (const k of Object.keys(o.prefs)) if (keyOk(k) && scalar(o.prefs[k])) feed.prefs[k] = o.prefs[k];
     }
     const log = {
-      info() { try { g.console.info.apply(g.console, arguments); } catch { /* ignore */ } },
-      warn() { try { g.console.warn.apply(g.console, arguments); } catch { /* ignore */ } },
-      error() { try { g.console.error.apply(g.console, arguments); } catch { /* ignore */ } },
+      info() {
+        try {
+          g.console.info.apply(g.console, arguments);
+        } catch {
+          /* ignore */
+        }
+      },
+      warn() {
+        try {
+          g.console.warn.apply(g.console, arguments);
+        } catch {
+          /* ignore */
+        }
+      },
+      error() {
+        try {
+          g.console.error.apply(g.console, arguments);
+        } catch {
+          /* ignore */
+        }
+      },
     };
     const ctx = {
       id: feed.id,
@@ -142,7 +181,9 @@ export function installForgeShim(root) {
       hostKey: feed.hostKey,
       host: feed.host,
       log,
-      t(msgid, vars) { return translate(feed, msgid, vars); },
+      t(msgid, vars) {
+        return translate(feed, msgid, vars);
+      },
       net: {
         on(type, fn) {
           const name = typeof type === 'string' ? type : '';
@@ -161,7 +202,11 @@ export function installForgeShim(root) {
           if (!feed.net) return null;
           const n = feed.net;
           return {
-            status: n.status, attempt: n.attempt, retryAt: n.retryAt, ping: n.rtt, lastError: n.lastError,
+            status: n.status,
+            attempt: n.attempt,
+            retryAt: n.retryAt,
+            ping: n.rtt,
+            lastError: n.lastError,
           };
         },
         welcome() {
@@ -171,8 +216,12 @@ export function installForgeShim(root) {
           if (feed.cs) mods.digest = feed.cs.slice(0, 8);
           return { version: feed.version == null ? '' : String(feed.version), mods };
         },
-        send() { return unavailable(); },
-        sendResourceMessage() { return unavailable(); },
+        send() {
+          return unavailable();
+        },
+        sendResourceMessage() {
+          return unavailable();
+        },
       },
       get me() {
         const mods = Array.isArray(feed.plugins) ? feed.plugins.slice() : null;
@@ -203,8 +252,12 @@ export function installForgeShim(root) {
           emit(feed, { v: 1, t: 'storage', op: value == null ? 'delete' : 'set', key, value });
           return true;
         },
-        setPreload() { return unavailable(); },
-        send() { return unavailable(); },
+        setPreload() {
+          return unavailable();
+        },
+        send() {
+          return unavailable();
+        },
       },
     };
     feed.ctx = ctx;
@@ -238,7 +291,8 @@ export function installForgeShim(root) {
         const room = msg.room && typeof msg.room === 'object' ? msg.room : null;
         feed.room = room && Array.isArray(room.seats) ? { seats: room.seats } : null;
         feed.cs = room && typeof room.cs === 'string' && /^[0-9a-f]{64}$/.test(room.cs) ? room.cs : null;
-        feed.plugins = room && Array.isArray(room.plugins) ? room.plugins.filter((id) => typeof id === 'string').slice(0, 32) : [];
+        feed.plugins =
+          room && Array.isArray(room.plugins) ? room.plugins.filter((id) => typeof id === 'string').slice(0, 32) : [];
         paint(feed);
         if (feed.room) dispatch(feed, 'room.state', feed.room);
       }
@@ -292,10 +346,18 @@ export function installForgeShim(root) {
     const sendHeight = () => {
       heightTimer = 0;
       let h = 72;
-      try { h = Math.ceil(doc.body.scrollHeight || 72); } catch { h = 72; }
+      try {
+        h = Math.ceil(doc.body.scrollHeight || 72);
+      } catch {
+        h = 72;
+      }
       if (h === height) return;
       height = h;
-      try { g.parent.postMessage({ v: 1, t: 'resize', height: h }, '*'); } catch { /* ignore */ }
+      try {
+        g.parent.postMessage({ v: 1, t: 'resize', height: h }, '*');
+      } catch {
+        /* ignore */
+      }
     };
     const watch = () => {
       sendHeight();
@@ -306,7 +368,9 @@ export function installForgeShim(root) {
             heightTimer = g.setTimeout(sendHeight, 200);
           });
           ro.observe(doc.body);
-        } catch { /* the frame still has the first height */ }
+        } catch {
+          /* the frame still has the first height */
+        }
       }
     };
     const onMsg = (ev) => {
@@ -315,7 +379,10 @@ export function installForgeShim(root) {
       const m = ev && ev.data;
       if (!m || m.v !== 1 || typeof m.t !== 'string') return;
       if (!started) {
-        if (m.t !== 'welcome') { pending.push(m); return; }
+        if (m.t !== 'welcome') {
+          pending.push(m);
+          return;
+        }
         started = true;
         feed = create({ ...o, host, doc });
         g.__spForge.__feed = feed;
@@ -323,12 +390,28 @@ export function installForgeShim(root) {
         for (let i = 0; i < pending.length; i += 1) apply(feed, pending[i]);
         const mount = g.__spForgeMount;
         if (typeof mount === 'function') {
-          try { mount(feed.ctx); } catch (err) { try { g.console.error(err); } catch { /* ignore */ } }
+          try {
+            mount(feed.ctx);
+          } catch (err) {
+            try {
+              g.console.error(err);
+            } catch {
+              /* ignore */
+            }
+          }
         }
         replay(feed);
-        try { g.parent.postMessage({ v: 1, t: 'ready' }, '*'); } catch { /* ignore */ }
+        try {
+          g.parent.postMessage({ v: 1, t: 'ready' }, '*');
+        } catch {
+          /* ignore */
+        }
         if (typeof o.slot === 'string') {
-          try { g.parent.postMessage({ v: 1, t: 'slot', slot: o.slot }, '*'); } catch { /* ignore */ }
+          try {
+            g.parent.postMessage({ v: 1, t: 'slot', slot: o.slot }, '*');
+          } catch {
+            /* ignore */
+          }
         }
         watch();
         return;

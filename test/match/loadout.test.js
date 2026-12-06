@@ -5,7 +5,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ERR, PHASE } from '../../shared/constants.js';
-import { validateC2S, checkLoadout, loadoutOptions, resolveLoadout, isLoadoutEntries, MODULE_NONE, LOADOUT_LIMITS } from '../../shared/protocol.js';
+import {
+  validateC2S,
+  checkLoadout,
+  loadoutOptions,
+  resolveLoadout,
+  isLoadoutEntries,
+  MODULE_NONE,
+  LOADOUT_LIMITS,
+} from '../../shared/protocol.js';
 import { buildBattleSpec } from '../../server/sim/spec.js';
 import { DATA, makeMatch } from './harness.js';
 
@@ -19,7 +27,15 @@ const hidden = Object.values(DATA.chess).find((c) => !c.isGolden && (c.isHidden 
 
 function seatsWith(loadout, { bots = 0, botLoadout = null } = {}) {
   const seats = [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, loadout }];
-  for (let i = 0; i < bots; i++) seats.push({ seat: seats.length, playerId: `ai_${i}`, name: `AI${i}`, isBot: true, connected: true, loadout: botLoadout });
+  for (let i = 0; i < bots; i++)
+    seats.push({
+      seat: seats.length,
+      playerId: `ai_${i}`,
+      name: `AI${i}`,
+      isBot: true,
+      connected: true,
+      loadout: botLoadout,
+    });
   return seats;
 }
 
@@ -76,10 +92,16 @@ test('checkLoadout: strict semantic check against the data; defaults dropped; no
   const get = chess;
   assert.deepEqual(checkLoadout({}, get), { ok: true, loadout: {} });
   // a non-default skill; the module is completed with the default
-  assert.deepEqual(checkLoadout({ [INSIDE]: { skill: 0 } }, get), { ok: true, loadout: { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } } });
+  assert.deepEqual(checkLoadout({ [INSIDE]: { skill: 0 } }, get), {
+    ok: true,
+    loadout: { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } },
+  });
   // the default skill + default module ⇒ nothing stored
   assert.deepEqual(checkLoadout({ [INSIDE]: { skill: 1 } }, get), { ok: true, loadout: {} });
-  assert.deepEqual(checkLoadout({ [INSIDE]: { module: 'none' } }, get), { ok: true, loadout: { [INSIDE]: { skill: 1, module: 'none' } } });
+  assert.deepEqual(checkLoadout({ [INSIDE]: { module: 'none' } }, get), {
+    ok: true,
+    loadout: { [INSIDE]: { skill: 1, module: 'none' } },
+  });
   const sg = chess(chess(SWIRE).goldenId);
   const alt = sg.modules.find((x) => !x.isDefault).uniEquipId;
   assert.deepEqual(checkLoadout({ [SWIRE]: { module: alt } }, get).loadout[SWIRE].module, alt);
@@ -102,7 +124,10 @@ test('checkLoadout: strict semantic check against the data; defaults dropped; no
   const solo = { ...chess(INSIDE), goldenId: null };
   const noGolden = (id) => (id === INSIDE ? solo : chess(id));
   assert.equal(checkLoadout({ [INSIDE]: { module: 'none' } }, noGolden).error, ERR.BAD_TARGET);
-  assert.deepEqual(checkLoadout({ [INSIDE]: { skill: 0 } }, noGolden), { ok: true, loadout: { [INSIDE]: { skill: 0, module: null } } });
+  assert.deepEqual(checkLoadout({ [INSIDE]: { skill: 0 } }, noGolden), {
+    ok: true,
+    loadout: { [INSIDE]: { skill: 0, module: null } },
+  });
 });
 
 test('resolveLoadout: normal chess → moduleId null; elite → the chosen module / none; others → defaults', () => {
@@ -115,7 +140,10 @@ test('resolveLoadout: normal chess → moduleId null; elite → the chosen modul
   const other = chess(SWIRE);
   assert.deepEqual(resolveLoadout(lo, other, chess), { skillIndex: other.skill.index, moduleId: null });
   // a stale entry (not selectable any more) falls back to the defaults, never throws
-  assert.deepEqual(resolveLoadout({ [INSIDE]: { skill: 7, module: 'gone' } }, g, chess), { skillIndex: 1, moduleId: 'uniequip_002_inside' });
+  assert.deepEqual(resolveLoadout({ [INSIDE]: { skill: 7, module: 'gone' } }, g, chess), {
+    skillIndex: 1,
+    moduleId: 'uniequip_002_inside',
+  });
 });
 
 // ---- match side ------------------------------------------------------------------------------------------------------------
@@ -123,7 +151,10 @@ test('resolveLoadout: normal chess → moduleId null; elite → the chosen modul
 test('seats[].loadout → PlayerState (re-checked, frozen), m.private.loadout, battle input skillIndex / moduleId; bots on defaults', () => {
   const sg = chess(chess(SWIRE).goldenId);
   const alt = sg.modules.find((x) => !x.isDefault).uniEquipId;
-  const loadout = checkLoadout({ [INSIDE]: { skill: 0, module: 'none' }, [SWIRE]: { skill: 0, module: alt } }, chess).loadout;
+  const loadout = checkLoadout(
+    { [INSIDE]: { skill: 0, module: 'none' }, [SWIRE]: { skill: 0, module: alt } },
+    chess,
+  ).loadout;
   const h = makeMatch({ mode: 'coop', seats: seatsWith(loadout, { bots: 1, botLoadout: loadout }), seed: 3 }).start();
   const m = h.m;
   const ps = h.ps('p_0');
@@ -149,7 +180,10 @@ test('seats[].loadout → PlayerState (re-checked, frozen), m.private.loadout, b
   assert.deepEqual([by(chess(INSIDE).goldenId).skillIndex, by(chess(INSIDE).goldenId).moduleId], [0, 'none']);
   assert.deepEqual([by(sg.chessId).skillIndex, by(sg.chessId).moduleId], [0, alt]);
   const pg = chess(plain.goldenId);
-  assert.deepEqual([by(plain.goldenId).skillIndex, by(plain.goldenId).moduleId], [pg.skill.index, (pg.modules.find((x) => x.isDefault) || {}).uniEquipId || 'none']);
+  assert.deepEqual(
+    [by(plain.goldenId).skillIndex, by(plain.goldenId).moduleId],
+    [pg.skill.index, (pg.modules.find((x) => x.isDefault) || {}).uniEquipId || 'none'],
+  );
   // the BattleSpec keeps them (JSON round trip; the normal chess's null module is dropped = default)
   const spec = buildBattleSpec(m._normalOpts(ps));
   const su = spec.players[0].units;
@@ -166,7 +200,14 @@ test('seats[].loadout → PlayerState (re-checked, frozen), m.private.loadout, b
 
 test('client-side combat: the b.start spec of the owner carries the loadout of its board', () => {
   const loadout = checkLoadout({ [INSIDE]: { skill: 0, module: 'none' } }, chess).loadout;
-  const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seats: seatsWith(loadout), seed: 9, clientCombat: true, clients: false }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'NORMAL',
+    seats: seatsWith(loadout),
+    seed: 9,
+    clientCombat: true,
+    clients: false,
+  }).start();
   const m = h.m;
   h.toPrep(1);
   const ps = h.ps('p_0');
@@ -220,8 +261,13 @@ test('solo: no deadline outside combat (INFO_CHECK, strategy draft, 机变, prep
   const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seed: 12, fake: true, instant: false }).start();
   const m = h.m;
   const seen = new Map(); // phase → [deadline…]
-  const note = (pub) => { if (!seen.has(pub.phase)) seen.set(pub.phase, []); seen.get(pub.phase).push(pub.deadline); };
-  h.onBroadcast.push((msg) => { if (msg.t === 'm.public') note(msg); });
+  const note = (pub) => {
+    if (!seen.has(pub.phase)) seen.set(pub.phase, []);
+    seen.get(pub.phase).push(pub.deadline);
+  };
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'm.public') note(msg);
+  });
   for (const msg of h.bc) if (msg.t === 'm.public') note(msg);
   // INFO_CHECK waits for the player (no 25 s guard in solo)
   assert.equal(m.phase, PHASE.INFO_CHECK);
@@ -234,24 +280,46 @@ test('solo: no deadline outside combat (INFO_CHECK, strategy draft, 机变, prep
   assert.equal(m.deadline, 0);
   h.sched.advance(5 * 60_000);
   assert.equal(m.phase, PHASE.BAND_DRAFT, 'solo strategy draft is untimed');
-  assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === 2), 'reached PREP R2');
+  assert.ok(
+    h.drive(() => m.phase === PHASE.PREP && m.round === 2),
+    'reached PREP R2',
+  );
   h.sched.advance(60 * 60_000);
   assert.equal(m.phase, PHASE.PREP, 'solo prep is untimed');
   assert.equal(m.round, 2);
   // on past the first 机变 round
   const spRounds = m.gd.spRounds();
   const lastR = (spRounds.find((r) => r > 1) || 3) + 1;
-  assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === lastR), `reached PREP R${lastR}`);
+  assert.ok(
+    h.drive(() => m.phase === PHASE.PREP && m.round === lastR),
+    `reached PREP R${lastR}`,
+  );
   h.flushAll();
-  for (const ph of [PHASE.INFO_CHECK, PHASE.BAND_DRAFT, PHASE.BATTLE_CHECK, PHASE.ROUND_START, PHASE.PREP, PHASE.SETTLE]) {
+  for (const ph of [
+    PHASE.INFO_CHECK,
+    PHASE.BAND_DRAFT,
+    PHASE.BATTLE_CHECK,
+    PHASE.ROUND_START,
+    PHASE.PREP,
+    PHASE.SETTLE,
+  ]) {
     assert.ok(seen.has(ph), `saw ${ph}`);
-    assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no deadline in solo (${seen.get(ph)})`);
+    assert.ok(
+      seen.get(ph).every((d) => d === 0),
+      `${ph}: no deadline in solo (${seen.get(ph)})`,
+    );
   }
   if (spRounds.some((r) => r < lastR)) {
     assert.ok(seen.has(PHASE.SP_DRAFT), 'saw 机变');
-    assert.ok(seen.get(PHASE.SP_DRAFT).every((d) => d === 0), '机变 untimed in solo');
+    assert.ok(
+      seen.get(PHASE.SP_DRAFT).every((d) => d === 0),
+      '机变 untimed in solo',
+    );
   }
-  assert.ok(seen.get(PHASE.COMBAT).some((d) => d > 0), 'combat keeps its time limit');
+  assert.ok(
+    seen.get(PHASE.COMBAT).some((d) => d > 0),
+    'combat keeps its time limit',
+  );
   m.dispose();
 });
 
@@ -273,10 +341,15 @@ test('a skill summon is a hand card only with that skill (user playtest #6): 赫
   const { give } = await import('./harness.js');
   const SILENCE = 'chess_char_2_02_a';
   const DRONE = 'token_10000_silent_healrb';
-  assert.equal(chess(SILENCE).skills.find((s) => s.overrideTokenKey === DRONE)?.isDefault, true, 'fixture: the drone is the default S2 summon');
+  assert.equal(
+    chess(SILENCE).skills.find((s) => s.overrideTokenKey === DRONE)?.isDefault,
+    true,
+    'fixture: the drone is the default S2 summon',
+  );
   // the drone is placed by hand (PRTS 卫戍协议/帮助 "可手动部署的附属召唤物…加入手牌区"); in battle it takes its tile when S2
   // fires (test/content/playtest6_summons.test.js) — only S2 (index 1, the default) makes it
-  const tokensIn = (ps, id = DRONE) => [...ps.hand, ...ps.temp, ...ps.board.values()].filter((p) => p && p.kind === 'token' && p.id === id);
+  const tokensIn = (ps, id = DRONE) =>
+    [...ps.hand, ...ps.temp, ...ps.board.values()].filter((p) => p && p.kind === 'token' && p.id === id);
   assert.equal(DATA.tokens[DRONE].placeable, true, 'tokens.json: a manually deployable summon');
   for (const skill of [null, 0, 1]) {
     const want = skill === 0 ? 0 : 1;

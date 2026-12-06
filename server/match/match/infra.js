@@ -11,15 +11,31 @@ export class MatchInfra {
   /** Run a callback with error isolation, then flush the views. */
   guard(fn) {
     if (this.disposed) return;
-    try { fn(); } catch (e) { this.reportError('guard', e); }
-    try { this.flush(); } catch (e) { this.reportError('flush', e); }
+    try {
+      fn();
+    } catch (e) {
+      this.reportError('guard', e);
+    }
+    try {
+      this.flush();
+    } catch (e) {
+      this.reportError('flush', e);
+    }
   }
 
   reportError(label, e) {
     this.errorCount++;
     const msg = `${label}: ${e && e.message ? e.message : e}`;
-    if (this.errors.length < 50) this.errors.push({ label, message: String(e && e.message ? e.message : e), stack: e && e.stack ? String(e.stack).split('\n').slice(0, 6).join('\n') : null });
-    this.log.error?.(`[match ${this.roomCode}] ${msg}`, e && e.stack ? String(e.stack).split('\n').slice(1, 4).join(' | ') : '');
+    if (this.errors.length < 50)
+      this.errors.push({
+        label,
+        message: String(e && e.message ? e.message : e),
+        stack: e && e.stack ? String(e.stack).split('\n').slice(0, 6).join('\n') : null,
+      });
+    this.log.error?.(
+      `[match ${this.roomCode}] ${msg}`,
+      e && e.stack ? String(e.stack).split('\n').slice(1, 4).join(' | ') : '',
+    );
   }
 
   /** Schedule a guarded callback (tracked for dispose). */
@@ -41,7 +57,9 @@ export class MatchInfra {
     this._timers.delete(h);
   }
 
-  scaled(ms) { return Math.max(0, Math.round(ms * this.timerScale)); }
+  scaled(ms) {
+    return Math.max(0, Math.round(ms * this.timerScale));
+  }
 
   /**
    * Set the phase deadline (seconds; null/0 ⇒ untimed) and its timeout callback. `silent`: the timer runs but no
@@ -50,7 +68,10 @@ export class MatchInfra {
   setDeadline(seconds, fn, { silent = false } = {}) {
     this.cancel(this._phaseTimer);
     this._phaseTimer = null;
-    if (this.test === true) { this._testHeld = null; this._testArmed = null; }
+    if (this.test === true) {
+      this._testHeld = null;
+      this._testArmed = null;
+    }
     // Test matches can hold the callback (g.test timers off). A normal match never enters this branch:
     // scaling the delay to 0 would fire it at once, and cancelling it without keeping fn would stick
     // a phase whose only advance is this timer (BATTLE_CHECK → startRound). [ASSUMED] re-arm uses the
@@ -64,12 +85,22 @@ export class MatchInfra {
     }
     if (!(seconds > 0) || typeof fn !== 'function') {
       this.deadline = 0;
-      if (this.test === true) { this._testHeld = null; this._testArmed = null; }
+      if (this.test === true) {
+        this._testHeld = null;
+        this._testArmed = null;
+      }
       return;
     }
     const ms = this.scaled(seconds * 1000);
     this.deadline = silent ? 0 : this.sched.now() + ms;
-    this._phaseTimer = this.later(ms, () => { this._phaseTimer = null; if (this.test === true) { this._testArmed = null; this._testHeld = null; } fn(); });
+    this._phaseTimer = this.later(ms, () => {
+      this._phaseTimer = null;
+      if (this.test === true) {
+        this._testArmed = null;
+        this._testHeld = null;
+      }
+      fn();
+    });
     if (this.test === true) this._testArmed = { seconds, fn, silent: !!silent };
   }
 
@@ -84,19 +115,30 @@ export class MatchInfra {
   get soloUntimed() {
     // Maintainer decision: historical solo uses its timer unless 「不限时」 is opted into;
     // the single-human convenience rule still applies to co-op.
-    return this.isSolo ? this.gd.config.version?.rules?.soloTimed !== true || this.opts.soloUnlimited === true : this.loneHuman;
+    return this.isSolo
+      ? this.gd.config.version?.rules?.soloTimed !== true || this.opts.soloUnlimited === true
+      : this.loneHuman;
   }
 
-  nextUid() { return ++this.uidSeq; }
+  nextUid() {
+    return ++this.uidSeq;
+  }
 
-  alivePlayers() { return this.order.filter((p) => p.alive); }
+  alivePlayers() {
+    return this.order.filter((p) => p.alive);
+  }
 
   /** The strategy that plays a bot-controlled seat: its SP_BOT_STRATEGY_SEATS override, else the match's (#816 P1). */
-  botFor(ps) { return this.seatBots[ps.seat] ?? this.bot; }
+  botFor(ps) {
+    return this.seatBots[ps.seat] ?? this.bot;
+  }
 
   /** All acquisition paths share the regulation ban, including named rewards and grants outside the pool. */
   chessExcluded(rec) {
-    return this.gd.regulationBondDraw && this.gd.bondsExclude(rec, new Set([...this.disabledBonds, ...this.staticInactiveBonds]));
+    return (
+      this.gd.regulationBondDraw &&
+      this.gd.bondsExclude(rec, new Set([...this.disabledBonds, ...this.staticInactiveBonds]))
+    );
   }
 
   /** Whether any chess of a bond is in this match's pool (a 驰援 card of a fully banned bond is never offered). */
@@ -123,12 +165,19 @@ export class MatchInfra {
    * bots plan as when it had none.
    */
   bondPlayable(bondId) {
-    return this.bondLive(bondId) && !(this.gd.regulationBondDraw && this.gd.bond(bondId)?.isCore && this.disabledBonds.includes(bondId));
+    return (
+      this.bondLive(bondId) &&
+      !(this.gd.regulationBondDraw && this.gd.bond(bondId)?.isCore && this.disabledBonds.includes(bondId))
+    );
   }
-  humans() { return this.order.filter((p) => !p.isBot && !p.left); }
+  humans() {
+    return this.order.filter((p) => !p.isBot && !p.left);
+  }
 
   /** [ASSUMED] Touch's initial, match-long team grant survives its holder's elimination/quit; focus alone grants none. */
-  teamMedicGranted() { return this.order.some(p => (this.gd.band(p.bandId)?.effectRef ?? p.bandId) === 'band_amedic'); }
+  teamMedicGranted() {
+    return this.order.some((p) => (this.gd.band(p.bandId)?.effectRef ?? p.bandId) === 'band_amedic');
+  }
 
   /**
    * The boss-round group of a player (`bossWaves`: the per-match random pairs, planned in startRound
@@ -163,10 +212,20 @@ export class MatchInfra {
 
   dispatch(ps, hook, ev = {}, opts = {}) {
     this.externalAI?.observe(ps, hook, ev);
-    try { return this.dispatcher.dispatch(ps, hook, ev, opts); } catch (e) { this.reportError(`dispatch ${hook}`, e); return ev; }
+    try {
+      return this.dispatcher.dispatch(ps, hook, ev, opts);
+    } catch (e) {
+      this.reportError(`dispatch ${hook}`, e);
+      return ev;
+    }
   }
 
   dispatchItem(ps, item, holder, hook, ev) {
-    try { return this.dispatcher.dispatchItem(ps, item, holder, hook, ev); } catch (e) { this.reportError(`dispatchItem ${hook}`, e); return ev; }
+    try {
+      return this.dispatcher.dispatchItem(ps, item, holder, hook, ev);
+    } catch (e) {
+      this.reportError(`dispatchItem ${hook}`, e);
+      return ev;
+    }
   }
 }

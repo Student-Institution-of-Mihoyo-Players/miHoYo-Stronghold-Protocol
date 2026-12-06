@@ -18,7 +18,15 @@ let effects = null;
  * @returns {Promise<typeof import('../../shared/plugins/visual.js')>}
  */
 export function loadVisual() {
-  return visual ? Promise.resolve(visual) : Promise.all([import('../../shared/plugins/visual.js'), import('./render/vfx/pluginLibrary.js')]).then(([m, fx]) => { effects = fx; visual = m; return m; });
+  return visual
+    ? Promise.resolve(visual)
+    : Promise.all([import('../../shared/plugins/visual.js'), import('./render/vfx/pluginLibrary.js')]).then(
+        ([m, fx]) => {
+          effects = fx;
+          visual = m;
+          return m;
+        },
+      );
 }
 
 /** shared/plugins/visual.js when it is already there, else null (a caller that need not wait). */
@@ -43,7 +51,9 @@ function plainUrl(url) {
     const u = new URL(s, here);
     if (u.origin !== new URL(here).origin) return null;
     return u.pathname + u.search;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -86,26 +96,51 @@ export function createCosmeticLayers() {
     let p = prepared.get(doc);
     if (!p) {
       const fxOps = effects.preparePluginFx(doc, visual);
-      const plain = { ...doc, writes: (doc.writes || []).map(w => ({ ...w, ops: (w.ops || []).filter(op => !op.effects) })) };
+      const plain = {
+        ...doc,
+        writes: (doc.writes || []).map((w) => ({ ...w, ops: (w.ops || []).filter((op) => !op.effects) })),
+      };
       p = visual.prepareVisualDoc(plain);
       p.ops.push(...fxOps);
       for (const op of fxOps) for (const url of op.urls) p.urls.add(url);
       prepared.set(doc, p);
-      if (p.droppedCount) { try { dropFn?.(p.dropped, p.droppedCount); } catch { /* the listener's own trouble */ } }
+      if (p.droppedCount) {
+        try {
+          dropFn?.(p.dropped, p.droppedCount);
+        } catch {
+          /* the listener's own trouble */
+        }
+      }
     }
     return p;
   };
   const changed = () => {
     gen++;
     memo = new WeakMap();
-    for (const fn of [...listeners]) { try { fn(); } catch (err) { console.warn('[cosmetics] layer listener failed', err); } }
+    for (const fn of [...listeners]) {
+      try {
+        fn();
+      } catch (err) {
+        console.warn('[cosmetics] layer listener failed', err);
+      }
+    }
   };
-  const later = (what) => loadVisual().then(what, (err) => console.warn('[cosmetics] shared/plugins/visual.js did not load', err));
+  const later = (what) =>
+    loadVisual().then(what, (err) => console.warn('[cosmetics] shared/plugins/visual.js did not load', err));
   return {
     /** The room's visual set: its checked document (/vs/<vs16>/overlay.json), or null (no room, a room without plugins). */
     setRoom(doc) {
       const next = isObj(doc) ? doc : null;
-      if (next && !visual) { pendingRoom = next; later(() => { if (pendingRoom === next) { pendingRoom = undefined; this.setRoom(next); } }); return; }
+      if (next && !visual) {
+        pendingRoom = next;
+        later(() => {
+          if (pendingRoom === next) {
+            pendingRoom = undefined;
+            this.setRoom(next);
+          }
+        });
+        return;
+      }
       pendingRoom = undefined;
       if (next === (room ? room.doc : null)) return;
       room = next ? { doc: next, prep: prepare(next) } : null;
@@ -113,19 +148,37 @@ export function createCosmeticLayers() {
     },
     /** The player's personal plugins: `[{ id, doc }]` — each its checked document —, in the order they apply. */
     setPersonal(list) {
-      const next = (Array.isArray(list) ? list : []).filter((p) => isObj(p) && typeof p.id === 'string' && isObj(p.doc));
-      if (next.length && !visual) { pendingPersonal = next; later(() => { if (pendingPersonal === next) { pendingPersonal = undefined; this.setPersonal(next); } }); return; }
+      const next = (Array.isArray(list) ? list : []).filter(
+        (p) => isObj(p) && typeof p.id === 'string' && isObj(p.doc),
+      );
+      if (next.length && !visual) {
+        pendingPersonal = next;
+        later(() => {
+          if (pendingPersonal === next) {
+            pendingPersonal = undefined;
+            this.setPersonal(next);
+          }
+        });
+        return;
+      }
       pendingPersonal = undefined;
-      if (next.length === personal.length && next.every((p, i) => p.id === personal[i].id && p.doc === personal[i].doc)) return;
+      if (next.length === personal.length && next.every((p, i) => p.id === personal[i].id && p.doc === personal[i].doc))
+        return;
       personal = next.map((p) => ({ id: p.id, doc: p.doc, prep: prepare(p.doc) }));
       changed();
     },
     /** The room's document, or null. */
-    get room() { return room ? room.doc : null; },
+    get room() {
+      return room ? room.doc : null;
+    },
     /** The personal plugins applied: `[{ id, doc }]`. */
-    get personal() { return personal; },
+    get personal() {
+      return personal;
+    },
     /** Is any layer on (a room set or a personal plugin)? */
-    get active() { return !!room || personal.length > 0; },
+    get active() {
+      return !!room || personal.length > 0;
+    },
     /**
      * A file of a layer failed to load (an image, a Spine model — any of its files —, a sound): its writes are left out
      * from now on and the listeners are told (the entry draws the art beneath it). Whether it was one of the layers'.
@@ -142,20 +195,32 @@ export function createCosmeticLayers() {
       return true;
     },
     /** The plugin URLs that failed to load (diagnostics, tests). */
-    get failed() { return [...failed]; },
+    get failed() {
+      return [...failed];
+    },
     /** `fn(reasons, count)` when writes had to be left out (see above); one listener. */
-    onDrop(fn) { dropFn = typeof fn === 'function' ? fn : null; },
+    onDrop(fn) {
+      dropFn = typeof fn === 'function' ? fn : null;
+    },
     apply(base) {
       if (!room && !personal.length) return base;
       const key = isObj(base) ? base : EMPTY_MANIFEST;
       const hit = memo.get(key);
       if (hit && hit.gen === gen) return hit.value;
       // (a layer is only ever set with shared/plugins/visual.js there)
-      const { manifest, dropped } = visual.layVisualOps(key, [...(room ? [room.prep] : []), ...personal.map((p) => p.prep)], { failed });
+      const { manifest, dropped } = visual.layVisualOps(
+        key,
+        [...(room ? [room.prep] : []), ...personal.map((p) => p.prep)],
+        { failed },
+      );
       // a reference the page's manifest lacks (told once per change, for a manifest that is loaded)
       if (dropped.length && key !== EMPTY_MANIFEST && toldLay !== gen) {
         toldLay = gen;
-        try { dropFn?.(dropped, dropped.length); } catch { /* the listener's own trouble */ }
+        try {
+          dropFn?.(dropped, dropped.length);
+        } catch {
+          /* the listener's own trouble */
+        }
       }
       memo.set(key, { gen, value: manifest });
       return manifest;

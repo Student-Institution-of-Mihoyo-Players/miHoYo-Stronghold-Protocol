@@ -7,7 +7,15 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { httpDecision, safeHeaders } from '../../server/ai/transport.js';
 import { validPlan } from '../../server/match/aiPlan.js';
-import { compactDigest, compactChoices, continuity, focusPlan, mainAtFive, bandTable, draftDigest } from './llm-context.mjs';
+import {
+  compactDigest,
+  compactChoices,
+  continuity,
+  focusPlan,
+  mainAtFive,
+  bandTable,
+  draftDigest,
+} from './llm-context.mjs';
 import { filterKeep, repairPlan, shortText } from './llm-plan.mjs';
 import { slimKnowledge } from './llm-knowledge.mjs';
 
@@ -99,7 +107,8 @@ another role. Never draft for the leader.`;
 // §37.84: the model's line for its teammates' seats (the host allows 300 characters).
 const TEAM_LINE_MAX = 200;
 // Sent once after a reply that ran out of output tokens (finish_reason 'length') before any JSON.
-export const RETRY_TEXT = 'Your previous reply ran out of output tokens before the JSON. Decide now with minimal deliberation and return only the JSON object; why at most one sentence.';
+export const RETRY_TEXT =
+  'Your previous reply ran out of output tokens before the JSON. Decide now with minimal deliberation and return only the JSON object; why at most one sentence.';
 
 // Round 65 [ASSUMED]: the system prompt plus its knowledge view stay within this many characters (182 045 before:
 // ≈ 71k tokens and 93 % of every cycle-5 request); test/match/llm-adapter-v2.test.js bounds every packaged language.
@@ -122,7 +131,7 @@ export function callRounds(value) {
   const text = String(value).replace(/\s+/g, '');
   if (!/^\d{1,2}(,\d{1,2})*$/.test(text)) throw new Error('LLM configuration');
   const rounds = new Set(text.split(',').map(Number));
-  if ([...rounds].some(r => r < 1)) throw new Error('LLM configuration');
+  if ([...rounds].some((r) => r < 1)) throw new Error('LLM configuration');
   return rounds;
 }
 
@@ -133,13 +142,17 @@ export function callRounds(value) {
 export function callKinds(value) {
   if (value === undefined || value === '') return null;
   const kinds = String(value).split(',');
-  if (!kinds.every(k => ['band', 'card', 'offer', 'reward', 'prep'].includes(k))) throw new Error('LLM configuration');
+  if (!kinds.every((k) => ['band', 'card', 'offer', 'reward', 'prep'].includes(k)))
+    throw new Error('LLM configuration');
   return new Set(kinds);
 }
 
 /** The plan a prep outside the cadence gets: the direction (bonds) and the kept core of the last accepted plan. */
 export function carriedPlan(plan) {
-  const out = { ...(plan?.bonds?.length ? { bonds: structuredClone(plan.bonds) } : {}), ...(plan?.keep?.length ? { keep: plan.keep.slice() } : {}) };
+  const out = {
+    ...(plan?.bonds?.length ? { bonds: structuredClone(plan.bonds) } : {}),
+    ...(plan?.keep?.length ? { keep: plan.keep.slice() } : {}),
+  };
   return validPlan(out) ? out : {};
 }
 
@@ -149,9 +162,9 @@ export function carriedPlan(plan) {
 // its choiceName names.
 export function checkChoiceName(plan, name, choices, repairs, { fill = false } = {}) {
   if (typeof name !== 'string' || !name.trim() || BOT_CHOICE.test(name) || (!plan.choice && !fill)) return;
-  const labels = c => [c.card?.name, c.card?.nameZh, c.text].filter(Boolean);
-  const named = choices.filter(c => labels(c).includes(name.trim()));
-  const chosen = choices.find(c => c.id === plan.choice);
+  const labels = (c) => [c.card?.name, c.card?.nameZh, c.text].filter(Boolean);
+  const named = choices.filter((c) => labels(c).includes(name.trim()));
+  const chosen = choices.find((c) => c.id === plan.choice);
   if (chosen && labels(chosen).includes(name.trim())) return;
   if (named.length !== 1) return;
   repairs.push({ path: 'choice', value: plan.choice ?? null, reason: `choiceName names ${named[0].id}` });
@@ -160,20 +173,33 @@ export function checkChoiceName(plan, name, choices, repairs, { fill = false } =
 
 // Models sometimes wrap the JSON object in a code fence or a sentence despite response_format.
 export function parseReply(content, repairs = []) {
-  try { return JSON.parse(content); } catch { /* fall through */ }
-  const start = content.indexOf('{'), end = content.lastIndexOf('}');
+  try {
+    return JSON.parse(content);
+  } catch {
+    /* fall through */
+  }
+  const start = content.indexOf('{'),
+    end = content.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('JSON');
   const json = content.slice(start, end + 1);
-  try { return JSON.parse(json); } catch { /* check the observed missing-wrapper form only */ }
+  try {
+    return JSON.parse(json);
+  } catch {
+    /* check the observed missing-wrapper form only */
+  }
   // Round54 captures: finish=stop, complete items.equip array and plan, but the outer wrapper lacks its final }.
   // [ASSUMED] Recover exactly that one delimiter, never a cut-off string/array/field or arbitrary broken JSON.
   // The caller rejects finish=length before parsing; the repaired plan still goes through the usual validators.
   const suffix = content.slice(end + 1).trim();
   if (json.endsWith(']}}') && (!suffix || suffix === '```')) {
     const parsed = JSON.parse(`${json}}`);
-    if (typeof parsed.why === 'string' && Object.keys(parsed).at(-1) === 'plan'
-      && Object.keys(parsed.plan || {}).at(-1) === 'items'
-      && Object.keys(parsed.plan.items || {}).at(-1) === 'equip' && Array.isArray(parsed.plan.items.equip)) {
+    if (
+      typeof parsed.why === 'string' &&
+      Object.keys(parsed).at(-1) === 'plan' &&
+      Object.keys(parsed.plan || {}).at(-1) === 'items' &&
+      Object.keys(parsed.plan.items || {}).at(-1) === 'equip' &&
+      Array.isArray(parsed.plan.items.equip)
+    ) {
       repairs.push({ path: '$', reason: 'closed missing outer object after items.equip' });
       return parsed;
     }
@@ -186,12 +212,26 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
   // Deliberately no default destination/model: starting the example cannot silently spend a real account's money.
   const apiFormat = env.SP_LLM_API_FORMAT || 'openai';
   const authType = env.SP_LLM_AUTH_TYPE || 'bearer';
-  if (!['openai', 'anthropic'].includes(apiFormat) || !['bearer', 'x-api-key'].includes(authType)) throw new Error('LLM configuration');
+  if (!['openai', 'anthropic'].includes(apiFormat) || !['bearer', 'x-api-key'].includes(authType))
+    throw new Error('LLM configuration');
   const anthropic = apiFormat === 'anthropic';
   let url;
-  try { url = new URL(`${String(env.SP_LLM_BASE_URL).replace(/\/$/, '')}/${anthropic ? 'messages' : 'chat/completions'}`); } catch { throw new Error('LLM configuration'); }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash || url.search
-    || !env.SP_LLM_MODEL || !env.SP_LLM_API_KEY || /[\r\n]/.test(env.SP_LLM_API_KEY)) throw new Error('LLM configuration');
+  try {
+    url = new URL(`${String(env.SP_LLM_BASE_URL).replace(/\/$/, '')}/${anthropic ? 'messages' : 'chat/completions'}`);
+  } catch {
+    throw new Error('LLM configuration');
+  }
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    url.search ||
+    !env.SP_LLM_MODEL ||
+    !env.SP_LLM_API_KEY ||
+    /[\r\n]/.test(env.SP_LLM_API_KEY)
+  )
+    throw new Error('LLM configuration');
   const timeoutMs = Number(env.SP_LLM_TIMEOUT_MS || 20000);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) throw new Error('LLM configuration');
   // Reasoning models spend completion tokens before they write the plan: 1200 left most replies empty
@@ -199,30 +239,49 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
   // replies reached a median 4.8k output tokens by R9-R14), bounded; an optional OpenAI-style reasoning_effort.
   const maxTokens = Number(env.SP_LLM_MAX_TOKENS || 16000);
   if (!Number.isInteger(maxTokens) || maxTokens < 256 || maxTokens > 32000) throw new Error('LLM configuration');
-  const effort = env.SP_LLM_REASONING_EFFORT, retryEffort = env.SP_LLM_RETRY_EFFORT;
-  if (effort && !['minimal', 'low', 'medium', 'high', 'adaptive'].includes(effort)) throw new Error('LLM configuration');
+  const effort = env.SP_LLM_REASONING_EFFORT,
+    retryEffort = env.SP_LLM_RETRY_EFFORT;
+  if (effort && !['minimal', 'low', 'medium', 'high', 'adaptive'].includes(effort))
+    throw new Error('LLM configuration');
   if (retryEffort && !['minimal', 'low', 'medium', 'high'].includes(retryEffort)) throw new Error('LLM configuration');
   // DeepSeek's explicit switch; Anthropic enabled uses adaptive thinking unless a legacy token budget is set.
   const thinking = env.SP_LLM_THINKING;
   if (thinking && !['enabled', 'disabled'].includes(thinking)) throw new Error('LLM configuration');
   if (thinking === 'disabled' && (effort || retryEffort)) throw new Error('LLM configuration');
   const thinkingBudget = env.SP_LLM_THINKING_BUDGET ? Number(env.SP_LLM_THINKING_BUDGET) : undefined;
-  if (thinkingBudget !== undefined && (!anthropic || thinking !== 'enabled' || !Number.isInteger(thinkingBudget)
-    || thinkingBudget < 1024 || thinkingBudget >= maxTokens || effort || retryEffort)) throw new Error('LLM configuration');
+  if (
+    thinkingBudget !== undefined &&
+    (!anthropic ||
+      thinking !== 'enabled' ||
+      !Number.isInteger(thinkingBudget) ||
+      thinkingBudget < 1024 ||
+      thinkingBudget >= maxTokens ||
+      effort ||
+      retryEffort)
+  )
+    throw new Error('LLM configuration');
   // [ASSUMED] Ask for a reusable system prefix by default; gateways without explicit caching can opt out.
   const cache = env.SP_LLM_CACHE_SYSTEM || '1';
   if (!['0', '1'].includes(cache)) throw new Error('LLM configuration');
   let extraHeaders;
-  try { extraHeaders = safeHeaders(env.SP_LLM_HEADERS ? JSON.parse(env.SP_LLM_HEADERS) : {}, { strict: true }); }
-  catch { throw new Error('LLM configuration'); }
+  try {
+    extraHeaders = safeHeaders(env.SP_LLM_HEADERS ? JSON.parse(env.SP_LLM_HEADERS) : {}, { strict: true });
+  } catch {
+    throw new Error('LLM configuration');
+  }
   // [ASSUMED] minimal maps to low on Anthropic. The existing adaptive *policy* resolves per observation below;
   // Anthropic's adaptive *thinking* is a separate provider option, with soft effort rather than a token budget.
-  const thinkingOptions = selected => {
-    if (!anthropic) return { ...(selected ? { reasoning_effort: selected } : {}), ...(thinking ? { thinking: { type: thinking } } : {}) };
+  const thinkingOptions = (selected) => {
+    if (!anthropic)
+      return {
+        ...(selected ? { reasoning_effort: selected } : {}),
+        ...(thinking ? { thinking: { type: thinking } } : {}),
+      };
     const options = {};
     if (thinking === 'disabled') options.thinking = { type: 'disabled' };
-    if (thinking === 'enabled') options.thinking = thinkingBudget === undefined
-      ? { type: 'adaptive' } : { type: 'enabled', budget_tokens: thinkingBudget };
+    if (thinking === 'enabled')
+      options.thinking =
+        thinkingBudget === undefined ? { type: 'adaptive' } : { type: 'enabled', budget_tokens: thinkingBudget };
     if (selected) options.output_config = { effort: selected === 'minimal' ? 'low' : selected };
     return options;
   };
@@ -231,11 +290,18 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
   // its value is a hash of match, seat and knowledge version, the same for every request of that seat's match.
   const userAgent = env.SP_LLM_USER_AGENT || 'stronghold-protocol-llm-agent';
   const sessionHeader = env.SP_LLM_SESSION_HEADER ? String(env.SP_LLM_SESSION_HEADER).toLowerCase() : null;
-  if (/[^\x20-\x7e\x80-\xff]/.test(userAgent) || userAgent.length > 256 || (sessionHeader && !/^x-[a-z0-9-]{1,62}$/.test(sessionHeader))) {
+  if (
+    /[^\x20-\x7e\x80-\xff]/.test(userAgent) ||
+    userAgent.length > 256 ||
+    (sessionHeader && !/^x-[a-z0-9-]{1,62}$/.test(sessionHeader))
+  ) {
     throw new Error('LLM configuration');
   }
-  try { if (sessionHeader) safeHeaders({ [sessionHeader]: 'session' }, { strict: true }); }
-  catch { throw new Error('LLM configuration'); }
+  try {
+    if (sessionHeader) safeHeaders({ [sessionHeader]: 'session' }, { strict: true });
+  } catch {
+    throw new Error('LLM configuration');
+  }
   const rounds = callRounds(env.SP_LLM_CALL_ROUNDS);
   const kinds = callKinds(env.SP_LLM_KINDS);
   const prompts = new Map();
@@ -243,17 +309,24 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
   const seats = new Map();
   // Optional per-request diagnostics for the operator (SP_LLM_DEBUG_FILE): the failing stage, the model's reply head
   // and the accepted plan. Never the key, the request headers or the knowledge prefix.
-  const debugFile = env.SP_LLM_DEBUG_FILE, captureFile = env.SP_LLM_CAPTURE_FILE;
+  const debugFile = env.SP_LLM_DEBUG_FILE,
+    captureFile = env.SP_LLM_CAPTURE_FILE;
   const fullReply = env.SP_LLM_DEBUG_FULL_REPLY === '1';
   const record = (file, entry) => {
     if (!file) return;
     // Even an echoed credential in untrusted model/game text must not reach these opt-in local files.
     const secret = JSON.stringify(env.SP_LLM_API_KEY).slice(1, -1);
-    const line = JSON.stringify({ at: new Date().toISOString(), ...entry }).split(secret).join('[REDACTED]');
-    try { appendFileSync(file, `${line}\n`, { mode: 0o600 }); } catch { /* diagnostics only */ }
+    const line = JSON.stringify({ at: new Date().toISOString(), ...entry })
+      .split(secret)
+      .join('[REDACTED]');
+    try {
+      appendFileSync(file, `${line}\n`, { mode: 0o600 });
+    } catch {
+      /* diagnostics only */
+    }
   };
-  const note = entry => record(debugFile, entry);
-  return async o => {
+  const note = (entry) => record(debugFile, entry);
+  return async (o) => {
     if (o.type === 'hello') {
       if (!o.knowledge?.version || o.knowledge.schema !== 'sp-knowledge/1') throw new Error('knowledge');
       // [ASSUMED] Bound local cache to eight versions, never persist prompts or credentials.
@@ -269,13 +342,21 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
     let state = seats.get(key);
     if (!state) {
       if (seats.size >= 32) seats.delete(seats.keys().next().value);
-      state = {}; seats.set(key, state);
+      state = {};
+      seats.set(key, state);
     }
     if (state.pending?.id === o.digest.feedback?.acceptedPlan?.id) state.confirmed = state.pending;
     state.latest = o.id;
     const kind = o.context.kind;
     if (kinds && !kinds.has(kind)) {
-      note({ id: o.id, matchId: o.context.matchId, playerId: o.digest.playerId, kind, round: o.digest.round, stage: 'bot' });
+      note({
+        id: o.id,
+        matchId: o.context.matchId,
+        playerId: o.digest.playerId,
+        kind,
+        round: o.digest.round,
+        stage: 'bot',
+      });
       return { v: o.v, id: o.id, plan: {} };
     }
     // Round 65 cadence (SP_LLM_CALL_ROUNDS): a prep outside the list keeps the last accepted direction without a call.
@@ -284,89 +365,179 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
       const plan = carriedPlan(o.digest.feedback?.acceptedPlan?.plan ?? state.confirmed?.plan);
       (state.carried ||= new Set()).add(o.id);
       if (state.carried.size > 64) state.carried.delete(state.carried.values().next().value);
-      note({ id: o.id, matchId: o.context.matchId, playerId: o.digest.playerId, kind, round: o.digest.round, stage: 'carried', plan });
+      note({
+        id: o.id,
+        matchId: o.context.matchId,
+        playerId: o.digest.playerId,
+        kind,
+        round: o.digest.round,
+        stage: 'carried',
+        plan,
+      });
       return { v: o.v, id: o.id, plan };
     }
     // The model receives no raw duplicate views or hundreds of low-level placement alternatives.
     const history = kind === 'prep' ? continuity(o.digest, state.confirmed, state.carried) : null;
-    const digest = kind === 'band' ? draftDigest(o.digest, pack)
-      : compactDigest(o.digest, pack, { previousPlan: history?.previousPlan ?? state.confirmed?.plan ?? null });
+    const digest =
+      kind === 'band'
+        ? draftDigest(o.digest, pack)
+        : compactDigest(o.digest, pack, { previousPlan: history?.previousPlan ?? state.confirmed?.plan ?? null });
     const choices = compactChoices(o.digest);
     const table = kind === 'band' ? bandTable(o.digest, pack) : null;
     // §37.23 [ASSUMED] Opt-in policy: preserve default thinking in solo and ample-budget co-op; below 90 s
     // choose low. This threshold is experimental, not a guarantee of timely or stronger plans. Use the host's
     // clock pair (bench clocks are virtual), not Date.now(); unknown/expired timing keeps the provider default.
     // Resolve per decision, never mutate shared configuration; existing retries keep this choice.
-    const hostBudget = Number.isFinite(o.context.deadline) && Number.isFinite(o.public?.serverNow)
-      ? o.context.deadline - o.public.serverNow : NaN;
-    const shortCoop = typeof pack.modeId === 'string' && pack.modeId.startsWith('mode_multi_')
-      && Number.isFinite(hostBudget) && hostBudget > 0 && Math.min(timeoutMs, hostBudget) < 90000;
+    const hostBudget =
+      Number.isFinite(o.context.deadline) && Number.isFinite(o.public?.serverNow)
+        ? o.context.deadline - o.public.serverNow
+        : NaN;
+    const shortCoop =
+      typeof pack.modeId === 'string' &&
+      pack.modeId.startsWith('mode_multi_') &&
+      Number.isFinite(hostBudget) &&
+      hostBudget > 0 &&
+      Math.min(timeoutMs, hostBudget) < 90000;
     const selectedEffort = effort === 'adaptive' ? (shortCoop ? 'low' : undefined) : effort;
-    const info = { id: o.id, matchId: o.context.matchId, playerId: o.digest.playerId, kind: o.context.kind, round: o.digest.round,
-      ...(effort === 'adaptive' ? { reasoningEffort: selectedEffort || 'default' } : {}) };
+    const info = {
+      id: o.id,
+      matchId: o.context.matchId,
+      playerId: o.digest.playerId,
+      kind: o.context.kind,
+      round: o.digest.round,
+      ...(effort === 'adaptive' ? { reasoningEffort: selectedEffort || 'default' } : {}),
+    };
     const choiceOnly = CHOICE_KINDS.has(kind);
-    const question = table ? { kind, task: BAND_TASK, digest, bands: table.rows, ...(table.skip ? { skip: table.skip } : {}) }
-      : choiceOnly ? { kind, task: CHOICE_TASK, digest, choices }
+    const question = table
+      ? { kind, task: BAND_TASK, digest, bands: table.rows, ...(table.skip ? { skip: table.skip } : {}) }
+      : choiceOnly
+        ? { kind, task: CHOICE_TASK, digest, choices }
         : { kind, digest, continuity: history, choices };
-    const messages = [...(anthropic ? [] : [{ role: 'system', content: system }]), { role: 'user', content: JSON.stringify(question) }];
-    const body = { model: env.SP_LLM_MODEL,
-      ...(anthropic ? { system: [{ type: 'text', text: system, ...(cache === '1' ? { cache_control: { type: 'ephemeral' } } : {}) }] }
-        : { response_format: { type: 'json_object' } }), max_tokens: maxTokens, ...thinkingOptions(selectedEffort), messages };
+    const messages = [
+      ...(anthropic ? [] : [{ role: 'system', content: system }]),
+      { role: 'user', content: JSON.stringify(question) },
+    ];
+    const body = {
+      model: env.SP_LLM_MODEL,
+      ...(anthropic
+        ? {
+            system: [
+              { type: 'text', text: system, ...(cache === '1' ? { cache_control: { type: 'ephemeral' } } : {}) },
+            ],
+          }
+        : { response_format: { type: 'json_object' } }),
+      max_tokens: maxTokens,
+      ...thinkingOptions(selectedEffort),
+      messages,
+    };
     // Shared bounded transport rejects redirects, including credential forwarding; errors are intentionally generic.
     const started = Date.now();
     let rateRetries = 0;
-    const headers = { ...extraHeaders, 'user-agent': userAgent, ...(anthropic ? { 'anthropic-version': '2023-06-01' } : {}),
-      ...(sessionHeader ? { [sessionHeader]: createHash('sha256').update(key).digest('hex').slice(0, 32) } : {}) };
-    const ask = async b => {
-      for (;;) { // loop-cap: at most three rate-limit retries across this decision, including the length retry
+    const headers = {
+      ...extraHeaders,
+      'user-agent': userAgent,
+      ...(anthropic ? { 'anthropic-version': '2023-06-01' } : {}),
+      ...(sessionHeader ? { [sessionHeader]: createHash('sha256').update(key).digest('hex').slice(0, 32) } : {}),
+    };
+    const ask = async (b) => {
+      for (;;) {
+        // loop-cap: at most three rate-limit retries across this decision, including the length retry
         // Exact provider messages/body, never the transport config, endpoint, token or headers.
         record(captureFile, { ...info, body: b });
-        try { return await request({ url: url.href, token: env.SP_LLM_API_KEY, authType, headers, timeoutMs: Math.max(1, timeoutMs - (Date.now() - started)), maxBytes: 262144 }, b, new AbortController().signal); }
-        catch (error) {
-          const status = Number.isInteger(error?.status) && error.status >= 100 && error.status <= 599 ? error.status : undefined;
+        try {
+          return await request(
+            {
+              url: url.href,
+              token: env.SP_LLM_API_KEY,
+              authType,
+              headers,
+              timeoutMs: Math.max(1, timeoutMs - (Date.now() - started)),
+              maxBytes: 262144,
+            },
+            b,
+            new AbortController().signal,
+          );
+        } catch (error) {
+          const status =
+            Number.isInteger(error?.status) && error.status >= 100 && error.status <= 599 ? error.status : undefined;
           if (status === 429 || status === 503) {
             // [ASSUMED] A full retry reserves half the original request budget (as with the length retry).
             // Wait at most 30 s, default 10 s; never extend the original deadline or retry other HTTP failures.
-            const waitMs = Number.isFinite(error.retryAfterMs) && error.retryAfterMs >= 0 ? Math.min(30000, error.retryAfterMs) : 10000;
+            const waitMs =
+              Number.isFinite(error.retryAfterMs) && error.retryAfterMs >= 0
+                ? Math.min(30000, error.retryAfterMs)
+                : 10000;
             const retry = rateRetries < 3 && timeoutMs - (Date.now() - started) >= waitMs + Math.ceil(timeoutMs / 2);
-            note({ ...info, stage: 'rate-limit', status, waitMs, retry, attempt: rateRetries + 1, ms: Date.now() - started });
+            note({
+              ...info,
+              stage: 'rate-limit',
+              status,
+              waitMs,
+              retry,
+              attempt: rateRetries + 1,
+              ms: Date.now() - started,
+            });
             if (retry) {
               rateRetries++;
-              await new Promise(resolve => setTimeout(resolve, waitMs));
+              await new Promise((resolve) => setTimeout(resolve, waitMs));
               // A suspended process / busy event loop can consume the reserved attempt while waiting.
               if (timeoutMs - (Date.now() - started) >= Math.ceil(timeoutMs / 2)) continue;
             }
           }
-          note({ ...info, stage: 'http', error: 'request-failed', ...(status ? { status } : {}), usage: total, reasoningTokens, cacheWriteTokens, ms: Date.now() - started });
+          note({
+            ...info,
+            stage: 'http',
+            error: 'request-failed',
+            ...(status ? { status } : {}),
+            usage: total,
+            reasoningTokens,
+            cacheWriteTokens,
+            ms: Date.now() - started,
+          });
           throw new Error('LLM request');
         }
       }
     };
     let total, reasoningTokens, cacheWriteTokens;
-    const count = r => {
+    const count = (r) => {
       const u = r.usage;
       if (!u) return;
       total ||= { inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
       if (anthropic) {
-        const read = u.cache_read_input_tokens || 0, write = u.cache_creation_input_tokens || 0;
+        const read = u.cache_read_input_tokens || 0,
+          write = u.cache_creation_input_tokens || 0;
         // Anthropic input_tokens excludes both cache reads and writes; the host's inputTokens includes both.
         total.inputTokens += (u.input_tokens || 0) + read + write;
         total.outputTokens += u.output_tokens || 0;
         total.cachedTokens += read;
         cacheWriteTokens = (cacheWriteTokens || 0) + write;
       } else {
-        total.inputTokens += u.prompt_tokens || 0; total.outputTokens += u.completion_tokens || 0;
+        total.inputTokens += u.prompt_tokens || 0;
+        total.outputTokens += u.completion_tokens || 0;
         total.cachedTokens += u.prompt_tokens_details?.cached_tokens ?? u.prompt_cache_hit_tokens ?? 0;
       }
-      const reasoning = anthropic ? u.output_tokens_details?.reasoning_tokens ?? u.opencode?.tokens?.reasoning
+      const reasoning = anthropic
+        ? (u.output_tokens_details?.reasoning_tokens ?? u.opencode?.tokens?.reasoning)
         : u.completion_tokens_details?.reasoning_tokens;
       if (Number.isInteger(reasoning) && reasoning >= 0) reasoningTokens = (reasoningTokens || 0) + reasoning;
     };
-    const replyText = r => anthropic
-      ? (Array.isArray(r.content) ? r.content.filter(b => b?.type === 'text' && typeof b.text === 'string').map(b => b.text).join('') : '')
-      : String(r.choices?.[0]?.message?.content ?? '');
-    const replyFinish = r => anthropic
-      ? (r.stop_reason === 'end_turn' ? 'stop' : r.stop_reason === 'max_tokens' ? 'length' : 'other') : r.choices?.[0]?.finish_reason;
+    const replyText = (r) =>
+      anthropic
+        ? Array.isArray(r.content)
+          ? r.content
+              .filter((b) => b?.type === 'text' && typeof b.text === 'string')
+              .map((b) => b.text)
+              .join('')
+          : ''
+        : String(r.choices?.[0]?.message?.content ?? '');
+    const replyFinish = (r) =>
+      anthropic
+        ? r.stop_reason === 'end_turn'
+          ? 'stop'
+          : r.stop_reason === 'max_tokens'
+            ? 'length'
+            : 'other'
+        : r.choices?.[0]?.finish_reason;
     let response = await ask(body);
     count(response);
     let content = replyText(response);
@@ -375,89 +546,181 @@ export function createLLMAgent(env = process.env, request = httpDecision) {
     // the 58 solo ones with no text at all), while at least half the HTTP limit remains. SP_LLM_RETRY_EFFORT optionally
     // asks for less reasoning on that retry (reasoning_effort or Anthropic output_config.effort).
     if (finish === 'length' && Date.now() - started < timeoutMs / 2) {
-      note({ ...info, stage: 'retry', finish, chars: content.length, head: content.slice(0, 300), usage: total, reasoningTokens, cacheWriteTokens, ms: Date.now() - started });
-      response = await ask({ ...body, ...(retryEffort ? thinkingOptions(retryEffort) : {}), messages: [...messages, { role: 'user', content: RETRY_TEXT }] });
+      note({
+        ...info,
+        stage: 'retry',
+        finish,
+        chars: content.length,
+        head: content.slice(0, 300),
+        usage: total,
+        reasoningTokens,
+        cacheWriteTokens,
+        ms: Date.now() - started,
+      });
+      response = await ask({
+        ...body,
+        ...(retryEffort ? thinkingOptions(retryEffort) : {}),
+        messages: [...messages, { role: 'user', content: RETRY_TEXT }],
+      });
       count(response);
       content = replyText(response);
       finish = replyFinish(response);
     }
     const usage = total;
     const diagnostic = { ...info, usage, reasoningTokens, cacheWriteTokens, ms: Date.now() - started };
-    const failureText = { chars: content.length, head: content.slice(0, 300), tail: content.slice(-300),
-      ...(fullReply ? { content } : {}) };
+    const failureText = {
+      chars: content.length,
+      head: content.slice(0, 300),
+      tail: content.slice(-300),
+      ...(fullReply ? { content } : {}),
+    };
     // Usage goes into every diagnostic line: a reply the host already abandoned still cost tokens.
-    if (finish !== 'stop') { note({ ...diagnostic, stage: 'incomplete', finish, ...failureText }); throw new Error('incomplete'); }
+    if (finish !== 'stop') {
+      note({ ...diagnostic, stage: 'incomplete', finish, ...failureText });
+      throw new Error('incomplete');
+    }
     let parsed;
     const syntaxRepairs = [];
-    try { parsed = parseReply(content, syntaxRepairs); } catch { note({ ...diagnostic, stage: 'json', ...failureText }); throw new Error('JSON'); }
+    try {
+      parsed = parseReply(content, syntaxRepairs);
+    } catch {
+      note({ ...diagnostic, stage: 'json', ...failureText });
+      throw new Error('JSON');
+    }
     let plan, repairs, why, pivot;
     try {
       // Bare plans remain compatible with §35.9. Metadata never enters validPlan or the game's reply/journal.
       const wrapped = parsed && Object.hasOwn(parsed, 'plan');
       if (wrapped && typeof parsed.why !== 'string') throw new Error('plan');
-      why = shortText(wrapped ? parsed.why : '').match(/[^.!?。！？]+[.!?。！？]*/gu)?.slice(0, 3).join('').trim() || '';
+      why =
+        shortText(wrapped ? parsed.why : '')
+          .match(/[^.!?。！？]+[.!?。！？]*/gu)
+          ?.slice(0, 3)
+          .join('')
+          .trim() || '';
       let input = wrapped ? parsed.plan : parsed;
       const early = [];
       // Round 65: {"choice":"bot"} (or choiceName "bot" without a choice) lets the built-in bot pick this window.
-      const botPick = choiceOnly && input && typeof input === 'object' && !Array.isArray(input)
-        && (BOT_CHOICE.test(String(input.choice ?? '')) || (input.choice === undefined && BOT_CHOICE.test(String(parsed?.choiceName ?? ''))));
+      const botPick =
+        choiceOnly &&
+        input &&
+        typeof input === 'object' &&
+        !Array.isArray(input) &&
+        (BOT_CHOICE.test(String(input.choice ?? '')) ||
+          (input.choice === undefined && BOT_CHOICE.test(String(parsed?.choiceName ?? ''))));
       if (botPick && input.choice !== undefined) {
-        const { choice: _bot, ...rest } = input; input = rest;
+        const { choice: _bot, ...rest } = input;
+        input = rest;
         early.push({ path: 'choice', value: 'bot', reason: 'the built-in bot picks' });
       }
       ({ plan, repairs } = repairPlan(input, pack, o.digest, choices, { deferKeep: !choiceOnly }));
       repairs.unshift(...syntaxRepairs, ...early);
       if (choiceOnly) {
         // Only plan.choice is executed outside prep: drop the rest instead of carrying a re-planned prep around.
-        const others = Object.keys(plan).filter(k => k !== 'choice');
-        if (others.length) repairs.push({ path: others.join(','), reason: 'choice-only call: only plan.choice is executed' });
+        const others = Object.keys(plan).filter((k) => k !== 'choice');
+        if (others.length)
+          repairs.push({ path: others.join(','), reason: 'choice-only call: only plan.choice is executed' });
         plan = plan.choice ? { choice: plan.choice } : {};
-        const named = table ? table.rows.map(r => ({ id: r.choice, card: { name: r.name, nameZh: pack.bands?.find(b => b.id === r.id)?.nameZh } }))
+        const named = table
+          ? table.rows.map((r) => ({
+              id: r.choice,
+              card: { name: r.name, nameZh: pack.bands?.find((b) => b.id === r.id)?.nameZh },
+            }))
           : choices;
         if (!botPick) checkChoiceName(plan, parsed?.choiceName, named, repairs, { fill: true });
         pivot = { pivot: false, pivotReason: '' };
       } else {
         // The mains the seat may lead with before a member is held: the bot's focus / second, the band's 职业队 bond and
         // the main-bond panels (round 65; were the strategy candidates' mains).
-        const intent = [o.digest.bot?.focus, o.digest.bot?.second, ...(pack.playbook?.bands || []).find(b => b.id === o.digest.band?.id)?.bondIds || [],
-          ...(digest.mainBonds || []).map(p => p.id)].filter(id => typeof id === 'string');
-        pivot = focusPlan(plan, { pivot: parsed?.pivot, pivotReason: shortText(parsed?.pivotReason, 160) }, digest, history?.previousPlan, repairs, intent);
+        const intent = [
+          o.digest.bot?.focus,
+          o.digest.bot?.second,
+          ...((pack.playbook?.bands || []).find((b) => b.id === o.digest.band?.id)?.bondIds || []),
+          ...(digest.mainBonds || []).map((p) => p.id),
+        ].filter((id) => typeof id === 'string');
+        pivot = focusPlan(
+          plan,
+          { pivot: parsed?.pivot, pivotReason: shortText(parsed?.pivotReason, 160) },
+          digest,
+          history?.previousPlan,
+          repairs,
+          intent,
+        );
         mainAtFive(plan, pack, repairs);
-        filterKeep(plan, pack, o.digest, (path, value, reason) => repairs.push({ path, value: shortText(String(value), 128), reason }));
+        filterKeep(plan, pack, o.digest, (path, value, reason) =>
+          repairs.push({ path, value: shortText(String(value), 128), reason }),
+        );
         checkChoiceName(plan, parsed?.choiceName, choices, repairs);
       }
       if (!validPlan(plan)) throw new Error('plan');
     } catch {
-      note({ ...diagnostic, stage: 'plan', ...failureText }); throw new Error('plan');
+      note({ ...diagnostic, stage: 'plan', ...failureText });
+      throw new Error('plan');
     }
-    if (kind === 'prep' && state.latest === o.id) state.pending = {
-      id: o.id, round: digest.round, plan: structuredClone(plan), digest, through: o.digest.feedback?.through,
-    };
+    if (kind === 'prep' && state.latest === o.id)
+      state.pending = {
+        id: o.id,
+        round: digest.round,
+        plan: structuredClone(plan),
+        digest,
+        through: o.digest.feedback?.through,
+      };
     // §37.84: the model's line for its teammates' seats (co-op prep and band turns); a solo host never shows it
     const teamLine = kind === 'prep' || kind === 'band' ? shortText(parsed?.team, TEAM_LINE_MAX) : '';
-    note({ ...diagnostic, stage: 'ok', why, ...pivot, ...(teamLine ? { team: teamLine } : {}), plan, repairs: repairs.slice(0, 128), repairCount: repairs.length });
+    note({
+      ...diagnostic,
+      stage: 'ok',
+      why,
+      ...pivot,
+      ...(teamLine ? { team: teamLine } : {}),
+      plan,
+      repairs: repairs.slice(0, 128),
+      repairCount: repairs.length,
+    });
     return { v: o.v, id: o.id, plan, ...(usage ? { usage } : {}), ...(teamLine ? { note: teamLine } : {}) };
   };
 }
 
 export function serveAgent(decide, input = process.stdin, output = process.stdout) {
-  let buffer = Buffer.alloc(0), pending = 0;
-  input.on('data', chunk => {
+  let buffer = Buffer.alloc(0),
+    pending = 0;
+  input.on('data', (chunk) => {
     buffer = Buffer.concat([buffer, chunk]);
     let end;
-    while ((end = buffer.indexOf(10)) !== -1) { // loop-cap: bounded input bytes, at most 16 concurrent requests
-      if (end > 2097152 || pending >= 16) { input.destroy(); return; }
+    while ((end = buffer.indexOf(10)) !== -1) {
+      // loop-cap: bounded input bytes, at most 16 concurrent requests
+      if (end > 2097152 || pending >= 16) {
+        input.destroy();
+        return;
+      }
       let o;
-      try { o = JSON.parse(buffer.subarray(0, end).toString('utf8')); } catch { input.destroy(); return; }
+      try {
+        o = JSON.parse(buffer.subarray(0, end).toString('utf8'));
+      } catch {
+        input.destroy();
+        return;
+      }
       buffer = buffer.subarray(end + 1);
       pending++;
-      Promise.resolve().then(() => decide(o)).then(reply => output.write(`${JSON.stringify(reply)}\n`), () =>
-        output.write(`${JSON.stringify({ v: o.v, id: o.id, plan: null })}\n`)).finally(() => { pending--; });
+      Promise.resolve()
+        .then(() => decide(o))
+        .then(
+          (reply) => output.write(`${JSON.stringify(reply)}\n`),
+          () => output.write(`${JSON.stringify({ v: o.v, id: o.id, plan: null })}\n`),
+        )
+        .finally(() => {
+          pending--;
+        });
     }
     if (buffer.length > 2097152) input.destroy();
   });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try { serveAgent(createLLMAgent()); } catch { process.stderr.write('LLM configuration invalid\n'); process.exitCode = 1; }
+  try {
+    serveAgent(createLLMAgent());
+  } catch {
+    process.stderr.write('LLM configuration invalid\n');
+    process.exitCode = 1;
+  }
 }

@@ -7,8 +7,16 @@
 
 import { TICK } from '../../constants.js';
 import {
-  num, talentBb, traitBb, batMod, enemiesInGrid, byEnemyAttack, giveSp, freeTileAround,
-  summonTileFree, cheb,
+  num,
+  talentBb,
+  traitBb,
+  batMod,
+  enemiesInGrid,
+  byEnemyAttack,
+  giveSp,
+  freeTileAround,
+  summonTileFree,
+  cheb,
 } from '../kits/shared/tier1.js';
 import { enemyStealthed } from '../../targeting.js';
 import { charge, trackTimer, DEFAULT_BUDGET } from './budget.js';
@@ -17,16 +25,45 @@ import { clampDsl } from './bounds.js';
 export { TICK, DEFAULT_BUDGET };
 
 export const TRIGGERS = Object.freeze([
-  'always', 'deploy', 'battleStart', 'attack', 'hitDealt', 'damageDealt', 'hitTaken', 'kill', 'allyDeath',
-  'skillStart', 'skillEnd', 'every', 'hpBelow',
+  'always',
+  'deploy',
+  'battleStart',
+  'attack',
+  'hitDealt',
+  'damageDealt',
+  'hitTaken',
+  'kill',
+  'allyDeath',
+  'skillStart',
+  'skillEnd',
+  'every',
+  'hpBelow',
 ]);
 
 export const CONDITIONS = Object.freeze([
-  'chance', 'targetHas', 'selfHpBelow', 'enemiesInRange', 'bondActive', 'skillActive', 'damageType',
+  'chance',
+  'targetHas',
+  'selfHpBelow',
+  'enemiesInRange',
+  'bondActive',
+  'skillActive',
+  'damageType',
 ]);
 
 export const ACTIONS = Object.freeze([
-  'buff', 'status', 'statusZone', 'damage', 'heal', 'sp', 'dp', 'push', 'pull', 'spawnToken', 'layers', 'shield', 'fx',
+  'buff',
+  'status',
+  'statusZone',
+  'damage',
+  'heal',
+  'sp',
+  'dp',
+  'push',
+  'pull',
+  'spawnToken',
+  'layers',
+  'shield',
+  'fx',
 ]);
 
 export const DAMAGE_TYPES = Object.freeze(['phys', 'arts', 'true', 'elemental']);
@@ -36,17 +73,41 @@ export const MAX_ZONE_RADIUS = 10;
 const ZONE_PULSE = 3 * TICK;
 
 export const TARGETS = Object.freeze([
-  'self', 'target', 'source', 'alliesInRange', 'enemiesInRange', 'enemiesInRadius', 'lowestHpAlly', 'allAllies',
+  'self',
+  'target',
+  'source',
+  'alliesInRange',
+  'enemiesInRange',
+  'enemiesInRadius',
+  'lowestHpAlly',
+  'allAllies',
 ]);
 
 export const META_TRIGGERS = Object.freeze([
-  'roundStart', 'income', 'buy', 'sell', 'refresh', 'merge', 'levelUp', 'battleResult',
+  'roundStart',
+  'income',
+  'buy',
+  'sell',
+  'refresh',
+  'merge',
+  'levelUp',
+  'battleResult',
 ]);
 
 export const META_ACTIONS = Object.freeze(['funds', 'layers', 'gainItem']);
 
 export const VALUE_OPS = Object.freeze([
-  'bb', 'talent', 'trait', 'stat', 'batMod', 'mul', 'add', 'sub', 'div', 'min', 'max',
+  'bb',
+  'talent',
+  'trait',
+  'stat',
+  'batMod',
+  'mul',
+  'add',
+  'sub',
+  'div',
+  'min',
+  'max',
 ]);
 
 export const SKILL_KINDS = Object.freeze(['instant', 'duration', 'ammo', 'charges', 'toggle', 'passive']);
@@ -60,7 +121,7 @@ const TIMES_MAX = 8;
 export const PLUGIN_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 function list(v) {
-  return Array.isArray(v) ? v : (v == null ? [] : [v]);
+  return Array.isArray(v) ? v : v == null ? [] : [v];
 }
 
 function finite(n) {
@@ -95,7 +156,10 @@ export function resolveValue(expr, env, rt = null) {
   if (Object.prototype.hasOwnProperty.call(expr, 'trait')) return num(traitBb(chess)[expr.trait], num(expr.default, 0));
   if (Object.prototype.hasOwnProperty.call(expr, 'stat')) return readStat(expr, rt);
   if (Object.prototype.hasOwnProperty.call(expr, 'batMod')) {
-    const desc = (env && env.def && env.def.skill && env.def.skill.description) ?? (chess && chess.skill && chess.skill.desc) ?? '';
+    const desc =
+      (env && env.def && env.def.skill && env.def.skill.description) ??
+      (chess && chess.skill && chess.skill.desc) ??
+      '';
     return batMod(resolveValue(expr.batMod, env, rt), chess, desc);
   }
   if (Object.prototype.hasOwnProperty.call(expr, 'mul')) {
@@ -125,11 +189,15 @@ export function resolveValue(expr, env, rt = null) {
     return finite(a) ? a : 0;
   }
   if (Object.prototype.hasOwnProperty.call(expr, 'min')) {
-    const xs = list(expr.min).map((x) => resolveValue(x, env, rt)).filter(finite);
+    const xs = list(expr.min)
+      .map((x) => resolveValue(x, env, rt))
+      .filter(finite);
     return xs.length ? Math.min(...xs) : 0;
   }
   if (Object.prototype.hasOwnProperty.call(expr, 'max')) {
-    const xs = list(expr.max).map((x) => resolveValue(x, env, rt)).filter(finite);
+    const xs = list(expr.max)
+      .map((x) => resolveValue(x, env, rt))
+      .filter(finite);
     return xs.length ? Math.max(...xs) : 0;
   }
   return 0;
@@ -148,12 +216,18 @@ function readStat(expr, rt) {
   if (!u) return 0;
   const s = u.s || {};
   switch (expr.stat) {
-    case 'atk': return num(s.atk, 0);
-    case 'maxHp': return num(s.maxHp, 0);
-    case 'hp': return num(u.hp, 0);
-    case 'def': return num(s.def, 0);
-    case 'res': return num(s.res, 0);
-    default: return 0;
+    case 'atk':
+      return num(s.atk, 0);
+    case 'maxHp':
+      return num(s.maxHp, 0);
+    case 'hp':
+      return num(u.hp, 0);
+    case 'def':
+      return num(s.def, 0);
+    case 'res':
+      return num(s.res, 0);
+    default:
+      return 0;
   }
 }
 
@@ -260,8 +334,9 @@ export function resolveTargets(spec, rt) {
   }
   if (spec === 'allAllies') return battle.alliesFor(unit, unit && unit.ownerId);
   if (spec && typeof spec === 'object' && typeof spec.ownedToken === 'string') {
-    return battle.allyUnits.filter(t => t.alive && t.deployed && t.kind === 'token'
-      && t.ownerUnit === unit && t.defId === spec.ownedToken);
+    return battle.allyUnits.filter(
+      (t) => t.alive && t.deployed && t.kind === 'token' && t.ownerUnit === unit && t.defId === spec.ownedToken,
+    );
   }
   if (spec && typeof spec === 'object' && Object.prototype.hasOwnProperty.call(spec, 'enemiesInRadius')) {
     const r = resolveValue(spec.enemiesInRadius, rt.env, rt);
@@ -313,7 +388,8 @@ function doFx(body, rt) {
 
 function doStatusZone(body, rt) {
   const { battle, unit, env, pluginId } = rt;
-  const anchor = body.at === 'firstEnemyInRange' ? enemiesInGrid(battle, unit, null, { n: 1 })[0] : anchorOf(body.at, rt);
+  const anchor =
+    body.at === 'firstEnemyInRange' ? enemiesInGrid(battle, unit, null, { n: 1 })[0] : anchorOf(body.at, rt);
   if (!anchor || !finite(anchor.x) || !finite(anchor.y)) return;
   const { x, y } = anchor;
   const radius = Math.min(MAX_ZONE_RADIUS, resolveValue(body.radius, env, rt));
@@ -343,13 +419,22 @@ function doStatusZone(body, rt) {
     apply(remaining);
     if (remaining <= ZONE_PULSE + 1e-9) timer.cancel();
   }); // The field is independent of the caster's deployment.
-  trackTimer(battle, pluginId, visual ? {
-    get cancelled() { return timer.cancelled; },
-    cancel() {
-      timer.cancel();
-      visual[5] = Math.min(visual[5], lastStatusEnd);
-    },
-  } : timer, env.budget);
+  trackTimer(
+    battle,
+    pluginId,
+    visual
+      ? {
+          get cancelled() {
+            return timer.cancelled;
+          },
+          cancel() {
+            timer.cancel();
+            visual[5] = Math.min(visual[5], lastStatusEnd);
+          },
+        }
+      : timer,
+    env.budget,
+  );
 }
 
 function tokenIdOf(body, env) {
@@ -361,7 +446,9 @@ function tokenIdOf(body, env) {
     const ov = env.chess && env.chess.skill && env.chess.skill.overrideTokenKey;
     if (typeof ov === 'string' && ov) return ov;
     const needles = Array.isArray(t.match) ? t.match : [];
-    const found = (env.chess && env.chess.tokens || []).find((x) => needles.some((n) => String(x).includes(String(n))));
+    const found = ((env.chess && env.chess.tokens) || []).find((x) =>
+      needles.some((n) => String(x).includes(String(n))),
+    );
     if (found) return found;
     return typeof t.fallback === 'string' ? t.fallback : null;
   }
@@ -415,10 +502,16 @@ function doDamage(body, target, rt) {
         if (battle.time + 1e-9 < appliedAt + pulse * interval) return;
         const last = pulse++ === times;
         battle.dealDamage({
-          source: src, target: unit, amount, type: body.type || 'phys',
-          attackType: 'BUFF', calculation: 'precomputed',
-          canDodge: body.canDodge ?? false, ignoreSelect: true,
-          isSkill: !!body.isSkill, tags: tags.slice(),
+          source: src,
+          target: unit,
+          amount,
+          type: body.type || 'phys',
+          attackType: 'BUFF',
+          calculation: 'precomputed',
+          canDodge: body.canDodge ?? false,
+          ignoreSelect: true,
+          isSkill: !!body.isSkill,
+          tags: tags.slice(),
         });
         if (last) battle.removeBuff(unit, buff);
       },
@@ -452,8 +545,14 @@ function applyBody(verb, body, rt, thenList) {
   const unit = rt.unit;
   const env = rt.env;
   const pluginId = rt.pluginId;
-  if (verb === 'fx') { doFx(body, rt); return; }
-  if (verb === 'statusZone') { doStatusZone(body, rt); return; }
+  if (verb === 'fx') {
+    doFx(body, rt);
+    return;
+  }
+  if (verb === 'statusZone') {
+    doStatusZone(body, rt);
+    return;
+  }
   if (verb === 'dp') {
     const n = resolveValue(body.amount, env, rt);
     if (!finite(n)) return;
@@ -470,14 +569,25 @@ function applyBody(verb, body, rt, thenList) {
   }
   if (verb === 'spawnToken') {
     const tokenId = tokenIdOf(body, env);
-    if (body.uniqueOwner && battle.allyUnits.some(t => t.alive && t.deployed && t.kind === 'token'
-      && t.ownerUnit === unit && t.defId === tokenId)) return;
+    if (
+      body.uniqueOwner &&
+      battle.allyUnits.some(
+        (t) => t.alive && t.deployed && t.kind === 'token' && t.ownerUnit === unit && t.defId === tokenId,
+      )
+    )
+      return;
     const tile = tileOf(body, rt);
-    if (!tokenId || !tile) { if (body.stop) rt.halt = true; return; }
+    if (!tokenId || !tile) {
+      if (body.stop) rt.halt = true;
+      return;
+    }
     const opts = {};
     if (body.duration != null) opts.duration = resolveValue(body.duration, env, rt);
     const tok = battle.spawnToken(unit, tokenId, tile[0], tile[1], opts);
-    if (!tok) { if (body.stop) rt.halt = true; return; }
+    if (!tok) {
+      if (body.stop) rt.halt = true;
+      return;
+    }
     rt.lastSpawn = tok;
     if (typeof body.mem === 'string' && body.mem) unit.mem[body.mem] = tok;
     if (body.fx) {
@@ -556,9 +666,16 @@ export function runActions(list, rt, depth = 0) {
     if (!charge(rt.battle, rt.unit, rt.pluginId, limit)) return false;
     const body = node[verb];
     if (!body || typeof body !== 'object') continue;
-    const thenList = Array.isArray(node.then) ? node.then : (Array.isArray(body.then) ? body.then : null);
-    const perTarget = verb === 'damage' || verb === 'status' || verb === 'buff' || verb === 'heal'
-      || verb === 'sp' || verb === 'push' || verb === 'pull' || verb === 'shield';
+    const thenList = Array.isArray(node.then) ? node.then : Array.isArray(body.then) ? body.then : null;
+    const perTarget =
+      verb === 'damage' ||
+      verb === 'status' ||
+      verb === 'buff' ||
+      verb === 'heal' ||
+      verb === 'sp' ||
+      verb === 'push' ||
+      verb === 'pull' ||
+      verb === 'shield';
     applyBody(verb, body, rt, perTarget ? thenList : null);
     if (!perTarget && thenList) runActions(thenList, rt, depth + 1);
   }
@@ -627,13 +744,20 @@ export function installTrigger(talent, battle, unit, env) {
   };
   const fire = (ctx) => tryFire(talent, battle, unit, env, ctx || {}, state);
   if (when === 'always') {
-    if (unit.alive) { fire({ hook: 'always' }); return; }
+    if (unit.alive) {
+      fire({ hook: 'always' });
+      return;
+    }
     let done = false;
-    battle.on('deploy', (ctx) => {
-      if (done || !ctx || ctx.unit !== unit || !unit.alive) return;
-      done = true;
-      fire({ ...ctx, hook: 'always' });
-    }, { owner: unit });
+    battle.on(
+      'deploy',
+      (ctx) => {
+        if (done || !ctx || ctx.unit !== unit || !unit.alive) return;
+        done = true;
+        fire({ ...ctx, hook: 'always' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'every') {
@@ -647,15 +771,29 @@ export function installTrigger(talent, battle, unit, env) {
     const check = () => {
       if (!unit.alive) return;
       const under = unit.hpRatio < below;
-      if (under && !state.latched) { state.latched = true; fire({ hook: 'hpBelow' }); }
-      else if (!under) state.latched = false;
+      if (under && !state.latched) {
+        state.latched = true;
+        fire({ hook: 'hpBelow' });
+      } else if (!under) state.latched = false;
     };
     battle.on('tick', check, { owner: unit });
-    battle.on('damaged', (ctx) => { if (ctx.target === unit) check(); }, { owner: unit });
+    battle.on(
+      'damaged',
+      (ctx) => {
+        if (ctx.target === unit) check();
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'deploy') {
-    battle.on('deploy', (ctx) => { if (ctx.unit === unit) fire(ctx); }, { owner: unit });
+    battle.on(
+      'deploy',
+      (ctx) => {
+        if (ctx.unit === unit) fire(ctx);
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'battleStart') {
@@ -663,56 +801,86 @@ export function installTrigger(talent, battle, unit, env) {
     return;
   }
   if (when === 'attack') {
-    battle.on('attack', (ctx) => {
-      if (ctx.attacker !== unit) return;
-      fire({ ...ctx, source: unit, target: (ctx.targets && ctx.targets[0]) || null, hook: 'attack' });
-    }, { owner: unit });
+    battle.on(
+      'attack',
+      (ctx) => {
+        if (ctx.attacker !== unit) return;
+        fire({ ...ctx, source: unit, target: (ctx.targets && ctx.targets[0]) || null, hook: 'attack' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'hitDealt') {
-    battle.on('hit', (ctx) => {
-      if (ctx.source !== unit) return;
-      if (ctx.dmg && Array.isArray(ctx.dmg.tags) && ctx.dmg.tags.includes('dsl')) return;
-      fire({ ...ctx, hook: 'hitDealt' });
-    }, { owner: unit });
+    battle.on(
+      'hit',
+      (ctx) => {
+        if (ctx.source !== unit) return;
+        if (ctx.dmg && Array.isArray(ctx.dmg.tags) && ctx.dmg.tags.includes('dsl')) return;
+        fire({ ...ctx, hook: 'hitDealt' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'damageDealt') {
-    battle.on('damageApplied', (ctx) => {
-      if (ctx.source !== unit || ctx.target.side === unit.side || !ctx.target.alive || ctx.target.hp <= 0) return;
-      if (Array.isArray(ctx.dmg?.tags) && ctx.dmg.tags.includes('dsl')) return;
-      fire({ ...ctx, hook: 'damageDealt' });
-    }, { owner: unit });
+    battle.on(
+      'damageApplied',
+      (ctx) => {
+        if (ctx.source !== unit || ctx.target.side === unit.side || !ctx.target.alive || ctx.target.hp <= 0) return;
+        if (Array.isArray(ctx.dmg?.tags) && ctx.dmg.tags.includes('dsl')) return;
+        fire({ ...ctx, hook: 'damageDealt' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'hitTaken') {
-    battle.on('damaged', (ctx) => {
-      if (ctx.target !== unit) return;
-      if (ctx.dmg && Array.isArray(ctx.dmg.tags) && ctx.dmg.tags.includes('dsl')) return;
-      if (!byEnemyAttack(ctx)) return;
-      fire({ ...ctx, hook: 'hitTaken' });
-    }, { owner: unit });
+    battle.on(
+      'damaged',
+      (ctx) => {
+        if (ctx.target !== unit) return;
+        if (ctx.dmg && Array.isArray(ctx.dmg.tags) && ctx.dmg.tags.includes('dsl')) return;
+        if (!byEnemyAttack(ctx)) return;
+        fire({ ...ctx, hook: 'hitTaken' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'kill') {
-    battle.on('kill', (ctx) => {
-      if (ctx.killer !== unit) return;
-      fire({ ...ctx, target: ctx.victim, source: ctx.killer, hook: 'kill' });
-    }, { owner: unit });
+    battle.on(
+      'kill',
+      (ctx) => {
+        if (ctx.killer !== unit) return;
+        fire({ ...ctx, target: ctx.victim, source: ctx.killer, hook: 'kill' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'allyDeath') {
-    battle.on('death', (ctx) => {
-      const u = ctx.unit;
-      if (!u || u === unit || u.side !== 'ally') return;
-      if (u.ownerId != null && unit.ownerId != null && u.ownerId !== unit.ownerId) return;
-      fire({ ...ctx, target: u, source: ctx.killer ?? ctx.source ?? null, hook: 'allyDeath' });
-    }, { owner: unit });
+    battle.on(
+      'death',
+      (ctx) => {
+        const u = ctx.unit;
+        if (!u || u === unit || u.side !== 'ally') return;
+        if (u.ownerId != null && unit.ownerId != null && u.ownerId !== unit.ownerId) return;
+        fire({ ...ctx, target: u, source: ctx.killer ?? ctx.source ?? null, hook: 'allyDeath' });
+      },
+      { owner: unit },
+    );
     return;
   }
   if (when === 'skillStart' || when === 'skillEnd') {
     const name = when === 'skillStart' ? 'skillStart' : 'skillEnd';
-    battle.on(name, (ctx) => { if (ctx.unit === unit) fire({ ...ctx, hook: name }); }, { owner: unit });
+    battle.on(
+      name,
+      (ctx) => {
+        if (ctx.unit === unit) fire({ ...ctx, hook: name });
+      },
+      { owner: unit },
+    );
   }
 }
 

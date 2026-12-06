@@ -67,6 +67,7 @@ Each `meta.on` entry supports `when`: `roundStart`, `income`, `buy`, `sell`, `re
 ## 7. OfficialParity Examples
 
 Verified bit-for-bit in tests against official kits (without modifying vanilla kits):
+
 - **Duration**: Earthspirit (+ATK% over default 25s).
 - **Ammo**: Insider default skill (`ammo` + `batMod` + `taunt: -1` + ranged priority).
 - **Talent Trigger**: Texas S2 (Sword Rain: +DP + Fx -> 2× Arts damage + Stun, opening talent +1 DP silent, `targeting.rangeGrid: "skill"`, `noRangeExtend: true`).
@@ -94,5 +95,5 @@ New gameplay plugin characters should each declare a trait. For a layer-based pl
 ] } }
 ```
 
-- **Prep Triggers**: `gain` (per obtained copy; not Promotion output), `deploy` (Bench/temp-Bench -> board only), plus `roundStart`, `buy`, `sell` (fires once per sold piece's form `[ASSUMED]`), `merge`, `levelUp`, `battleResult` (once per held character prioritizing Elite). Suzuran / *SERVER_GAIN* respects forced-trigger Investor multipliers cleanly (`gainItem.count`: `1..64` `[ASSUMED]`).
+- **Prep Triggers**: `gain` (per obtained copy; not Promotion output), `deploy` (Bench/temp-Bench -> board only), plus `roundStart`, `buy`, `sell` (fires once per sold piece's form `[ASSUMED]`), `merge`, `levelUp`, `battleResult` (once per held character prioritizing Elite). Suzuran / _SERVER_GAIN_ respects forced-trigger Investor multipliers cleanly (`gainItem.count`: `1..64` `[ASSUMED]`).
 - **`elementBurst` & Per-Battle Caps**: supports `element` (`neural`, `erosion`, `burn`, `apoptosis`, `necrosis`), `targetOnField`, `selfOnField`, and `layers.bond: "selfActive"` with `maxPerBattle` (`1..1000000` `[ASSUMED]`; Thief/Theresa bonus stacks outside node cap, capped globally at `999`). `[ASSUMED]` Battles deploying units with stack-granting combat Traits simulate server-side from `BattleSpec` even when `SP_VERIFY=off`. Cross-plugin references validate against sibling plugin folders via `check --strict`.

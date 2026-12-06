@@ -14,7 +14,11 @@ let memoryKey = '';
 
 /** The studio's key this browser keeps ('' when none). */
 export function studioKey() {
-  try { return globalThis.localStorage?.getItem(KEY_STORE) || memoryKey; } catch { return memoryKey; }
+  try {
+    return globalThis.localStorage?.getItem(KEY_STORE) || memoryKey;
+  } catch {
+    return memoryKey;
+  }
 }
 
 /**
@@ -27,7 +31,11 @@ export function keepStudioKey(text) {
   const key = m ? m[1] : KEY_RE.test(s) ? s : '';
   if (!key) return false;
   memoryKey = key;
-  try { globalThis.localStorage?.setItem(KEY_STORE, key); } catch { /* this visit only */ }
+  try {
+    globalThis.localStorage?.setItem(KEY_STORE, key);
+  } catch {
+    /* this visit only */
+  }
   return true;
 }
 
@@ -64,19 +72,31 @@ export async function call(method, path, body) {
   let payload;
   if (body !== undefined && body !== null) {
     if (body instanceof Blob || body instanceof ArrayBuffer) payload = body;
-    else { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+    else {
+      headers['Content-Type'] = 'application/json';
+      payload = JSON.stringify(body);
+    }
   }
   let res;
-  try { res = await fetch(API + path, { method, headers, body: payload, cache: 'no-store' }); } catch (e) {
+  try {
+    res = await fetch(API + path, { method, headers, body: payload, cache: 'no-store' });
+  } catch (e) {
     throw new StudioApiError('PLUGIN_STUDIO_REQUEST', { detail: String(e?.message || e) }, String(e?.message || e), 0);
   }
   const type = res.headers.get('content-type') || '';
   const data = type.includes('json') ? await res.json().catch(() => null) : null;
   if (!res.ok) {
     // the key is missing or wrong: the page asks for it (main.js KeyBar)
-    if (data?.error === 'PLUGIN_STUDIO_KEY') globalThis.dispatchEvent?.(new CustomEvent('studio-key', { detail: key ? 'wrong' : 'missing' }));
-    if (data && typeof data.error === 'string') throw new StudioApiError(data.error, data.params || {}, data.detail || '', res.status);
-    throw new StudioApiError('PLUGIN_STUDIO_REQUEST', { detail: `HTTP ${res.status}` }, `HTTP ${res.status}`, res.status);
+    if (data?.error === 'PLUGIN_STUDIO_KEY')
+      globalThis.dispatchEvent?.(new CustomEvent('studio-key', { detail: key ? 'wrong' : 'missing' }));
+    if (data && typeof data.error === 'string')
+      throw new StudioApiError(data.error, data.params || {}, data.detail || '', res.status);
+    throw new StudioApiError(
+      'PLUGIN_STUDIO_REQUEST',
+      { detail: `HTTP ${res.status}` },
+      `HTTP ${res.status}`,
+      res.status,
+    );
   }
   return data;
 }
@@ -92,7 +112,10 @@ export const pluginPath = (id, sub = '') => `plugins/${encodeURIComponent(id)}${
 export function fileBase64(file) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
-    r.onload = () => { const s = String(r.result || ''); resolve(s.slice(s.indexOf(',') + 1)); };
+    r.onload = () => {
+      const s = String(r.result || '');
+      resolve(s.slice(s.indexOf(',') + 1));
+    };
     r.onerror = () => reject(r.error || new Error('read failed'));
     r.readAsDataURL(file);
   });
@@ -105,8 +128,22 @@ export function fileBase64(file) {
 export async function nameAuthor() {
   if (!studioKey()) return 0; // a change: the key first
   let tokens;
-  try { const v = JSON.parse(globalThis.localStorage?.getItem('sp.tokens') || '[]'); tokens = Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 8) : []; } catch { tokens = []; }
-  try { const tok = globalThis.sessionStorage?.getItem('sp.token'); if (tok && !tokens.includes(tok)) tokens.unshift(tok); } catch { /* none */ }
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem('sp.tokens') || '[]');
+    tokens = Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 8) : [];
+  } catch {
+    tokens = [];
+  }
+  try {
+    const tok = globalThis.sessionStorage?.getItem('sp.token');
+    if (tok && !tokens.includes(tok)) tokens.unshift(tok);
+  } catch {
+    /* none */
+  }
   if (!tokens.length) return 0;
-  try { return (await post('authors', { tokens })).players || 0; } catch { return 0; }
+  try {
+    return (await post('authors', { tokens })).players || 0;
+  } catch {
+    return 0;
+  }
 }

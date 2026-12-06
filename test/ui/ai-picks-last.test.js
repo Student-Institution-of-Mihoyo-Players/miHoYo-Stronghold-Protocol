@@ -13,8 +13,17 @@ const EN = JSON.parse(readFileSync(path.join(ROOT, 'public/i18n/en.json'), 'utf8
 const mod = () => import(pathToFileURL(path.join(ROOT, 'public/js/screens/room.js')).href);
 
 const room = (o = {}) => ({
-  code: 'ABCD', hostId: 'h', mode: 'coop', difficulty: 'NORMAL', aiPicksLast: false,
-  seats: [{ seat: 0, playerId: 'h', name: 'Host', isBot: false, ready: false, connected: true }, { seat: 1, playerId: 'g', name: 'G', isBot: false, ready: false, connected: true }, null, null],
+  code: 'ABCD',
+  hostId: 'h',
+  mode: 'coop',
+  difficulty: 'NORMAL',
+  aiPicksLast: false,
+  seats: [
+    { seat: 0, playerId: 'h', name: 'Host', isBot: false, ready: false, connected: true },
+    { seat: 1, playerId: 'g', name: 'G', isBot: false, ready: false, connected: true },
+    null,
+    null,
+  ],
   ...o,
 });
 
@@ -24,7 +33,11 @@ test('aiLastOption: hidden in solo, editable by the host only, the state from ro
   assert.deepEqual(aiLastOption(room(), 'h'), { on: false, editable: true });
   assert.deepEqual(aiLastOption(room({ aiPicksLast: true }), 'h'), { on: true, editable: true });
   assert.deepEqual(aiLastOption(room({ aiPicksLast: true }), 'g'), { on: true, editable: false });
-  assert.deepEqual(aiLastOption(room({ aiPicksLast: undefined }), 'g'), { on: false, editable: false }, 'an older server');
+  assert.deepEqual(
+    aiLastOption(room({ aiPicksLast: undefined }), 'g'),
+    { on: false, editable: false },
+    'an older server',
+  );
   assert.equal(aiLastOption(null, 'h'), null);
 });
 

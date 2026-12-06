@@ -9,9 +9,44 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MEDIA_DIRS = ['plugins/', 'local-art/', 'public/assets/'];
 const MEDIA_EXTENSIONS = new Set([
-  '.avif', '.bmp', '.dds', '.gif', '.ico', '.jpeg', '.jpg', '.ktx', '.ktx2', '.png', '.psd', '.svg', '.tga', '.tif', '.tiff', '.webp',
-  '.atlas', '.skel', '.spine', '.blend', '.dae', '.fbx', '.glb', '.gltf', '.obj', '.ab', '.assetbundle', '.unitypackage',
-  '.aac', '.flac', '.m4a', '.mp3', '.mp4', '.oga', '.ogg', '.opus', '.wav', '.webm',
+  '.avif',
+  '.bmp',
+  '.dds',
+  '.gif',
+  '.ico',
+  '.jpeg',
+  '.jpg',
+  '.ktx',
+  '.ktx2',
+  '.png',
+  '.psd',
+  '.svg',
+  '.tga',
+  '.tif',
+  '.tiff',
+  '.webp',
+  '.atlas',
+  '.skel',
+  '.spine',
+  '.blend',
+  '.dae',
+  '.fbx',
+  '.glb',
+  '.gltf',
+  '.obj',
+  '.ab',
+  '.assetbundle',
+  '.unitypackage',
+  '.aac',
+  '.flac',
+  '.m4a',
+  '.mp3',
+  '.mp4',
+  '.oga',
+  '.ogg',
+  '.opus',
+  '.wav',
+  '.webm',
   '.zip',
 ]);
 const TEMPLATE_SAMPLES = new Set([
@@ -24,13 +59,18 @@ function git(cwd, ...args) {
 }
 
 function assertNoTrackedPluginMedia(root) {
-  const violations = git(root, 'ls-files', '--cached', '-z', '--', ...MEDIA_DIRS).split('\0')
+  const violations = git(root, 'ls-files', '--cached', '-z', '--', ...MEDIA_DIRS)
+    .split('\0')
     .filter((file) => MEDIA_EXTENSIONS.has(extname(file).toLowerCase()) && !TEMPLATE_SAMPLES.has(file));
-  assert.equal(violations.length, 0, [
-    'Move these files out of Git and package the character media in a separate release ZIP.',
-    'See docs/PLUGINS.md#plugin-asset-locations for the ZIP workflow.',
-    ...violations.map((file) => `  - ${file}`),
-  ].join('\n'));
+  assert.equal(
+    violations.length,
+    0,
+    [
+      'Move these files out of Git and package the character media in a separate release ZIP.',
+      'See docs/PLUGINS.md#plugin-asset-locations for the ZIP workflow.',
+      ...violations.map((file) => `  - ${file}`),
+    ].join('\n'),
+  );
 }
 
 test('character media and release ZIPs stay out of the repository', () => {
@@ -73,10 +113,13 @@ test('the media guard checks the Git index and only exempts the named template s
   ];
   for (const file of blocked) put(file);
   git(root, 'add', '--force', '--', ...blocked);
-  assert.throws(() => assertNoTrackedPluginMedia(root), (error) => {
-    assert.match(error.message, /separate release ZIP/);
-    const lines = error.message.split('\n');
-    for (const file of blocked) assert.ok(lines.includes(`  - ${file}`), file);
-    return true;
-  });
+  assert.throws(
+    () => assertNoTrackedPluginMedia(root),
+    (error) => {
+      assert.match(error.message, /separate release ZIP/);
+      const lines = error.message.split('\n');
+      for (const file of blocked) assert.ok(lines.includes(`  - ${file}`), file);
+      return true;
+    },
+  );
 });

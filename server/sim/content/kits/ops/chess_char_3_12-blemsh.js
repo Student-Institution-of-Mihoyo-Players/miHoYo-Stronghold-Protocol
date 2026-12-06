@@ -3,7 +3,19 @@
 
 import { bodyKeys, bodyOnTile } from '../../../body.js';
 import {
-  num, defOf, talentBb, traitBb, altSkills, instantKindOf, alive, onTiles, gridKeys, fx, copyGrid, NINE, isLeader,
+  num,
+  defOf,
+  talentBb,
+  traitBb,
+  altSkills,
+  instantKindOf,
+  alive,
+  onTiles,
+  gridKeys,
+  fx,
+  copyGrid,
+  NINE,
+  isLeader,
   giveSp,
 } from '../shared/tier3.js';
 
@@ -24,7 +36,8 @@ export default {
   //      精锐 module GUA-X: her heals on allies under hp_ratio HP × heal_scale
   chess_char_3_12_a: (bb, chess, def) => {
     const d = defOf(chess, def);
-    const t0 = talentBb(d, 0), t1 = talentBb(d, 1);
+    const t0 = talentBb(d, 0),
+      t1 = talentBb(d, 1);
     const tb = traitBb(d);
     const bonus = num(bb['attack@blemsh_s_3_extra_dmg[magic].atk_scale'], 0);
     const heal = num(bb.heal_scale, 0);
@@ -32,7 +45,11 @@ export default {
     const mercy = num(t1.atk_scale, 1);
     const sleepersInRange = (battle, unit) => {
       const set = unit.rangeKeySet;
-      return set ? battle.enemies.filter((e) => e.alive && !e.hidden && e.s.flags.sleep && !e.s.flags.untargetable && !e.isFlying && onTiles(e, set)) : [];
+      return set
+        ? battle.enemies.filter(
+            (e) => e.alive && !e.hidden && e.s.flags.sleep && !e.s.flags.untargetable && !e.isFlying && onTiles(e, set),
+          )
+        : [];
     };
     const kit = {
       trait: { hitSleep: true }, // 仁慈: 自身可以攻击…沉睡的目标 (沉睡 = 无敌 for everyone else)
@@ -46,9 +63,17 @@ export default {
         trigger: 'DEFAULT',
         mods: { atkPct: num(bb.atk), defPct: num(bb.def) },
         heal: false,
-        attack: { onHit({ battle, unit, target }) {
-          if (bonus > 0 && target && target.alive) battle.dealDamage(unit, target, { amount: unit.s.atk * bonus, type: 'arts', isSkill: true, tags: ['skill', 'blemshBonus'] });
-        } },
+        attack: {
+          onHit({ battle, unit, target }) {
+            if (bonus > 0 && target && target.alive)
+              battle.dealDamage(unit, target, {
+                amount: unit.s.atk * bonus,
+                type: 'arts',
+                isSkill: true,
+                tags: ['skill', 'blemshBonus'],
+              });
+          },
+        },
         onAttack({ battle, unit }) {
           if (!(heal > 0)) return;
           const ally = battle.injuredAlliesInKeys(new Set(gridKeys(healGrid, unit)), unit).find((a) => a !== unit);
@@ -64,7 +89,8 @@ export default {
             heal: false,
             attack: {
               atkScale: num(s.bb.atk_scale, 1),
-              onHit({ battle, unit }) { // "恢复周围一名友方单位"
+              onHit({ battle, unit }) {
+                // "恢复周围一名友方单位"
                 const ally = hs > 0 ? battle.injuredAlliesInKeys(new Set(gridKeys(grid, unit)), unit)[0] : null;
                 if (ally) battle.heal(unit, ally, unit.s.atk * hs);
               },
@@ -83,7 +109,15 @@ export default {
             const keys = new Set(gridKeys(grid, unit));
             const v = unit.s.atk * ratio;
             for (const a of battle.allyUnits) {
-              if (!a.alive || !a.deployed || a.hidden || a.kind === 'device' || !onTiles(a, keys) || !battle.allySelectable(a, unit)) continue;
+              if (
+                !a.alive ||
+                !a.deployed ||
+                a.hidden ||
+                a.kind === 'device' ||
+                !onTiles(a, keys) ||
+                !battle.allySelectable(a, unit)
+              )
+                continue;
               battle.addBuff(a, { key: regenKey(unit), duration: REGEN_IV * 2, source: unit, mods: { hpRegen: v } });
             }
           };
@@ -149,37 +183,70 @@ export default {
         },
       }),
       talents: [
-        { install(battle, unit) {
-          unit.mem.blemshKnight = true;
-          battle.on('attack', (ctx) => {
-            const a = ctx.attacker;
-            if (!a || a.kind !== 'op' || a.ownerId !== unit.ownerId || a.skill?.spType !== 'hurt') return;
-            if (!alive(unit) || !isLeader(battle, unit, 'blemshKnight')) return;
-            giveSp(a, num(t0.sp, 1), 'talent');
-          }, { owner: unit });
-        } },
-        { install(battle, unit) {
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit) return;
-            const s = sleepersInRange(battle, unit);
-            if (s.length) ctx.targets = [s[0], ...ctx.targets.filter((t) => t !== s[0])].slice(0, Math.max(1, ctx.targets.length));
-          }, { owner: unit });
-          battle.on('hit', (ctx) => {
-            if (ctx.source === unit && ctx.target.side === 'enemy' && ctx.target.s.flags.sleep) ctx.dmg.mul *= mercy;
-          }, { owner: unit });
-          // (a lone sleeper is found by the engine's own target search: `trait.hitSleep` makes sleepers targetable
-          // and damageable for her only)
-        } },
+        {
+          install(battle, unit) {
+            unit.mem.blemshKnight = true;
+            battle.on(
+              'attack',
+              (ctx) => {
+                const a = ctx.attacker;
+                if (!a || a.kind !== 'op' || a.ownerId !== unit.ownerId || a.skill?.spType !== 'hurt') return;
+                if (!alive(unit) || !isLeader(battle, unit, 'blemshKnight')) return;
+                giveSp(a, num(t0.sp, 1), 'talent');
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                if (ctx.attacker !== unit) return;
+                const s = sleepersInRange(battle, unit);
+                if (s.length)
+                  ctx.targets = [s[0], ...ctx.targets.filter((t) => t !== s[0])].slice(
+                    0,
+                    Math.max(1, ctx.targets.length),
+                  );
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'hit',
+              (ctx) => {
+                if (ctx.source === unit && ctx.target.side === 'enemy' && ctx.target.s.flags.sleep)
+                  ctx.dmg.mul *= mercy;
+              },
+              { owner: unit },
+            );
+            // (a lone sleeper is found by the engine's own target search: `trait.hitSleep` makes sleepers targetable
+            // and damageable for her only)
+          },
+        },
       ],
     };
     if (num(tb.damage_resistance) > 0) {
-      kit.install = (battle, unit) => battle.addBuff(unit, { key: 'trait:blemsh_guard', mods: { dmgTakenMul: 1 - num(tb.damage_resistance) }, persist: true, allowDead: true });
+      kit.install = (battle, unit) =>
+        battle.addBuff(unit, {
+          key: 'trait:blemsh_guard',
+          mods: { dmgTakenMul: 1 - num(tb.damage_resistance) },
+          persist: true,
+          allowDead: true,
+        });
     } else if (num(tb.heal_scale) > 0) {
       // GUA-X "治疗生命值低于50%的友方单位时治疗量提升15%" (the HP before the heal; strictly below — the client's blemsh_e_trait
       // is set_heal_scale_by_hpratio, FilterByTargetHpRatio LT, unlike 黍's heal_scale_up[hpratio][LE])
-      kit.install = (battle, unit) => battle.on('heal', (ctx) => {
-        if (ctx.source === unit && ctx.target && ctx.target.hpRatio < num(tb.hp_ratio, 0.5)) ctx.amount *= num(tb.heal_scale, 1);
-      }, { owner: unit });
+      kit.install = (battle, unit) =>
+        battle.on(
+          'heal',
+          (ctx) => {
+            if (ctx.source === unit && ctx.target && ctx.target.hpRatio < num(tb.hp_ratio, 0.5))
+              ctx.amount *= num(tb.heal_scale, 1);
+          },
+          { owner: unit },
+        );
     }
     return kit;
   },

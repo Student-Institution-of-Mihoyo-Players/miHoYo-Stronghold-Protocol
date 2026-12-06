@@ -15,15 +15,38 @@ const ULPIA = 'chess_char_5_05_a';
 const dummy = enemyRec({ key: 'enemy_anchor_dummy', hp: 1e9, speed: 0, mass: 0, atk: 0 });
 
 /** 乌尔比安 cast S3 on `tile` of `kind`'s field; `enemy` = a parked enemy's tile or null. Returns where he stands after the cast. */
-function cast({ kind = 'unite', stageId = 'act1autochess_escaped_single', tile = [10, 7], enemy = null, colOffset = 0 } = {}) {
+function cast({
+  kind = 'unite',
+  stageId = 'act1autochess_escaped_single',
+  tile = [10, 7],
+  enemy = null,
+  colOffset = 0,
+} = {}) {
   const h = makeBattle({
-    kind, stageId, seed: 5, autoFinish: false, timeLimit: 120, defs: { enemies: { enemy_anchor_dummy: dummy } },
-    players: [{ playerId: 'p1', seat: 0, side: 'L', colOffset, units: [{ uid: 1, kind: 'chess', chessId: ULPIA, row: tile[0], col: tile[1] }], bonds: {} }],
+    kind,
+    stageId,
+    seed: 5,
+    autoFinish: false,
+    timeLimit: 120,
+    defs: { enemies: { enemy_anchor_dummy: dummy } },
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset,
+        units: [{ uid: 1, kind: 'chess', chessId: ULPIA, row: tile[0], col: tile[1] }],
+        bonds: {},
+      },
+    ],
   });
   h.step();
   const u = h.unit(ULPIA);
   const home = [u.tileR, u.tileC];
-  if (enemy) { h.spawn('enemy_anchor_dummy', { pos: enemy }); h.step(); }   // (one tick: the enemy joins the tile index)
+  if (enemy) {
+    h.spawn('enemy_anchor_dummy', { pos: enemy });
+    h.step();
+  } // (one tick: the enemy joins the tile index)
   u.skill.gainSp(999, 'test');
   // (its CUSTOM_RANGE trigger waits for an enemy on the line: with none the cast is made by hand, as a player's would be)
   if (!u.skill.active) assert.ok(u.skill.activate('test'), 'S3 cast');
@@ -39,7 +62,11 @@ test('one-helper 联防: an anchor that meets no enemy flies on past the middle 
   assert.ok(h.b.rect.c1 >= 13, 'the 联防 field spans both halves');
   assert.deepEqual(at, home, `stays on (10,7) — not ${at}`);
   assert.ok(h.b.onOwnBoard(u.player, 10, 7) && !h.b.onOwnBoard(u.player, 10, 13), 'cols 11+ are not his board');
-  assert.equal(h.b.allyUnits.filter((a) => a.kind === 'token' && a.alive).length, 0, 'no 从不混淆的方向: nothing to return from');
+  assert.equal(
+    h.b.allyUnits.filter((a) => a.kind === 'token' && a.alive).length,
+    0,
+    'no 从不混淆的方向: nothing to return from',
+  );
 });
 
 test('one-helper 联防: an enemy on his half still draws the anchor and he moves next to it (own board)', () => {
@@ -47,7 +74,7 @@ test('one-helper 联防: an enemy on his half still draws the anchor and he move
   assert.deepEqual(at, [10, 8], 'he moves onto the anchor tile on his half');
 });
 
-test('two-helper 联防: the left helper never lands on the right helper\'s half; the right helper moves on its own half', () => {
+test("two-helper 联防: the left helper never lands on the right helper's half; the right helper moves on its own half", () => {
   const left = cast({ stageId: 'act1autochess_escaped_multi', tile: [10, 7] });
   assert.deepEqual(left.at, left.home, `left helper stays (${left.at})`);
   // the right-hand helper (colOffset 8): board col 3 → field col 11, enemy 3 tiles ahead on its own half

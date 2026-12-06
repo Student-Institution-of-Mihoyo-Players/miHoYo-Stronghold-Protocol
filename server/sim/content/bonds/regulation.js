@@ -58,7 +58,9 @@ const YAN_ELEMENTS = Object.freeze(['neural', 'erosion', 'burn', 'apoptosis', 'n
 
 let legacy = {};
 /** core.js passes its 盟约 installers once they exist. */
-export function bindLegacy(map) { legacy = map || {}; }
+export function bindLegacy(map) {
+  legacy = map || {};
+}
 
 function effectBb(effectId, key) {
   return S.buffParams(S.effectRecord(effectId), key);
@@ -91,7 +93,8 @@ function tagged(dmg, tag) {
 }
 function rider(dmg) {
   if (!dmg || isHpLoss(dmg) || dmg.type === 'element' || dmg.type === 'elemental') return true;
-  if (damageAttackType(dmg) === 'ADDITION' || tagged(dmg, 'addition') || tagged(dmg, 'dot') || tagged(dmg, 'periodic')) return true;
+  if (damageAttackType(dmg) === 'ADDITION' || tagged(dmg, 'addition') || tagged(dmg, 'dot') || tagged(dmg, 'periodic'))
+    return true;
   return false;
 }
 function onLayers(battle, pid, bondId, fn) {
@@ -101,13 +104,20 @@ function onLayers(battle, pid, bondId, fn) {
   st.map.get(k).push(fn);
   if (st.hooked) return;
   st.hooked = true;
-  battle.on('layerGain', (c) => {
-    const key = `${c.playerId}|${c.bondId}`;
-    const list = st.map.get(key);
-    if (!list || st.pending.has(key)) return;
-    st.pending.add(key);
-    battle.after(0, () => { st.pending.delete(key); for (const f of list) f(); });
-  }, { priority: -100 });
+  battle.on(
+    'layerGain',
+    (c) => {
+      const key = `${c.playerId}|${c.bondId}`;
+      const list = st.map.get(key);
+      if (!list || st.pending.has(key)) return;
+      st.pending.add(key);
+      battle.after(0, () => {
+        st.pending.delete(key);
+        for (const f of list) f();
+      });
+    },
+    { priority: -100 },
+  );
 }
 
 /** Temp layers (乌萨斯 kill node `_isTemp`). Not normal layers; a garrison may convert them later. */
@@ -134,20 +144,25 @@ function talentBb(raw) {
 /** Chebyshev radius. [ASSUMED] range id `x-5` is 5 tiles from the anchor, the square the summon node names. */
 function nearestOpen(battle, fromR, fromC, radius) {
   const R = battle.rect;
-  let best = null, bestD = Infinity;
+  let best = null,
+    bestD = Infinity;
   for (let r = R.r0; r <= R.r1; r++) {
     for (let c = R.c0; c <= R.c1; c++) {
       if (radius != null && Math.max(Math.abs(r - fromR), Math.abs(c - fromC)) > radius) continue;
       if (!battle.grid.canStand(r, c)) continue;
       if (battle.unitAt(r, c) || battle.downOn(r, c)) continue;
       const d = Math.abs(r - fromR) + Math.abs(c - fromC);
-      if (d < bestD) { bestD = d; best = [r, c]; }
+      if (d < bestD) {
+        bestD = d;
+        best = [r, c];
+      }
     }
   }
   return best;
 }
 function inRadius(u, x, y, r) {
-  const dx = u.x - x, dy = u.y - y;
+  const dx = u.x - x,
+    dy = u.y - y;
   return dx * dx + dy * dy <= r * r + 1e-9;
 }
 
@@ -156,17 +171,22 @@ function handSwitch(battle, dead, bondId, { meleeOnly = false, cap = Infinity, c
   const pid = dead.ownerId;
   const key = counter || bondId;
   if (num(st.n[`${pid}|${key}`]) >= cap) return false;
-  const pieces = (S.contentInfo(battle, pid).handPieces || []).filter((p) => p && Array.isArray(p.bonds) && p.bonds.includes(bondId));
+  const pieces = (S.contentInfo(battle, pid).handPieces || []).filter(
+    (p) => p && Array.isArray(p.bonds) && p.bonds.includes(bondId),
+  );
   pieces.sort((a, b) => num(b.slot) - num(a.slot) || String(b.id).localeCompare(String(a.id)));
-  const r = dead.tileR, c = dead.tileC;
+  const r = dead.tileR,
+    c = dead.tileC;
   for (const p of pieces) {
     const slotKey = `${pid}:${p.slot}`;
     if (st.taken.has(slotKey)) continue;
     if (meleeOnly && String(p.position || '').toUpperCase() !== 'MELEE') continue;
     dead.removed = true;
-    const spawned = typeof battle.spawnOperator === 'function'
-      ? battle.spawnOperator(pid, p.id, r, c, {}) : null;
-    if (!spawned) { dead.removed = false; continue; }
+    const spawned = typeof battle.spawnOperator === 'function' ? battle.spawnOperator(pid, p.id, r, c, {}) : null;
+    if (!spawned) {
+      dead.removed = false;
+      continue;
+    }
     st.taken.add(slotKey);
     st.n[`${pid}|${key}`] = num(st.n[`${pid}|${key}`]) + 1;
     return true;
@@ -188,10 +208,18 @@ function installYan2(battle, pid, effectId, members) {
   onLayers(battle, pid, 'yanShip', apply);
   const set = new Set(members);
   battle.on('damaged', (c) => {
-    const u = c.source, t = c.target, dmg = c.dmg;
+    const u = c.source,
+      t = c.target,
+      dmg = c.dmg;
     if (!set.has(u) || !t || t.side !== 'enemy' || !t.alive || rider(dmg) || tagged(dmg, 'bond:yan')) return;
     if (!reached(battle, pid, 'yanShip', bb.power_bond_char_cnt)) return;
-    const scale = scaled(bb, 'ex_atk_scale_base', 'ex_atk_scale_per_stack', S.bondLayers(battle, pid, 'yanShip'), 'ex_atk_scale_max');
+    const scale = scaled(
+      bb,
+      'ex_atk_scale_base',
+      'ex_atk_scale_per_stack',
+      S.bondLayers(battle, pid, 'yanShip'),
+      'ex_atk_scale_max',
+    );
     if (!(scale > 0)) return;
     const roll = Math.floor(battle.rng() * YAN_ELEMENTS.length);
     const element = YAN_ELEMENTS[roll] || 'burn';
@@ -200,7 +228,13 @@ function installYan2(battle, pid, effectId, members) {
   if (!reached(battle, pid, 'yanShip', enemy.power_bond_char_cnt)) return;
   const rateOf = () => {
     const L = S.bondLayers(battle, pid, 'yanShip');
-    return scaled(enemy, 'ep_break_recover_speed_base', 'ep_break_recover_speed_per_stack', L, 'ep_break_recover_speed_max');
+    return scaled(
+      enemy,
+      'ep_break_recover_speed_base',
+      'ep_break_recover_speed_per_stack',
+      L,
+      'ep_break_recover_speed_max',
+    );
   };
   // The attribute is EP_BREAK_RECOVER_SPEED. Same reading as 异客 S3: it shortens the burst lock, not the gauge fill.
   battle.every(0.5, () => {
@@ -229,7 +263,10 @@ function installSargon2(battle, pid, effectId, members) {
     for (const m of members) {
       if (!S.onField(m)) continue;
       battle.addBuff(m, {
-        key: 'bond:sargon', duration: dur, refresh: 'independent', maxStacks,
+        key: 'bond:sargon',
+        duration: dur,
+        refresh: 'independent',
+        maxStacks,
         mods: { aspd: num(bb.base_attack_speed) },
       });
     }
@@ -254,8 +291,16 @@ function installSargon2(battle, pid, effectId, members) {
     const inside = new Set(covered());
     for (const e of battle.enemies) {
       if (!e.alive) continue;
-      if (!inside.has(e)) { if (e.findBuff && e.findBuff('bond:sargon:slow')) battle.removeBuff(e, 'bond:sargon:slow'); continue; }
-      battle.addBuff(e, { key: 'bond:sargon:slow', duration: 1.25, refresh: 'replace', mods: { moveMul: Math.max(0, 1 - slow) } });
+      if (!inside.has(e)) {
+        if (e.findBuff && e.findBuff('bond:sargon:slow')) battle.removeBuff(e, 'bond:sargon:slow');
+        continue;
+      }
+      battle.addBuff(e, {
+        key: 'bond:sargon:slow',
+        duration: 1.25,
+        refresh: 'replace',
+        mods: { moveMul: Math.max(0, 1 - slow) },
+      });
     }
   };
   refreshSlow();
@@ -264,11 +309,24 @@ function installSargon2(battle, pid, effectId, members) {
   if (iv > 0) {
     battle.every(iv, () => {
       const L = S.bondLayers(battle, pid, 'sargonShip');
-      const amount = scaled(tile, `${magKey}.magic_damage_base`, `${magKey}.magic_damage_per_stack`, L, `${magKey}.magic_damage_max`);
+      const amount = scaled(
+        tile,
+        `${magKey}.magic_damage_base`,
+        `${magKey}.magic_damage_per_stack`,
+        L,
+        `${magKey}.magic_damage_max`,
+      );
       const bind = num(tile[`${magKey}.unmovable_duration`], 0);
       if (!(amount > 0)) return;
       for (const e of covered()) {
-        battle.dealDamage({ source: null, target: e, amount, type: 'arts', attackType: 'BUFF', tags: ['bond:sargon', 'periodic'] });
+        battle.dealDamage({
+          source: null,
+          target: e,
+          amount,
+          type: 'arts',
+          attackType: 'BUFF',
+          tags: ['bond:sargon', 'periodic'],
+        });
         if (e.alive && bind > 0) battle.applyStatus(e, 'bind', { duration: bind, source: null });
       }
     });
@@ -277,10 +335,23 @@ function installSargon2(battle, pid, effectId, members) {
   battle.every(1, () => {
     if (!skillOn()) return;
     const L = S.bondLayers(battle, pid, 'sargonShip');
-    const amount = scaled(tile, `${mag2Key}.magic_damage_base`, `${mag2Key}.magic_damage_per_stack`, L, `${mag2Key}.magic_damage_max`);
+    const amount = scaled(
+      tile,
+      `${mag2Key}.magic_damage_base`,
+      `${mag2Key}.magic_damage_per_stack`,
+      L,
+      `${mag2Key}.magic_damage_max`,
+    );
     if (!(amount > 0)) return;
     for (const e of covered()) {
-      battle.dealDamage({ source: null, target: e, amount, type: 'arts', attackType: 'BUFF', tags: ['bond:sargon', 'periodic'] });
+      battle.dealDamage({
+        source: null,
+        target: e,
+        amount,
+        type: 'arts',
+        attackType: 'BUFF',
+        tags: ['bond:sargon', 'periodic'],
+      });
     }
   });
 }
@@ -291,31 +362,36 @@ function installKjerag2(battle, pid, effectId, members) {
   if (typeof legacy.kjerag === 'function') legacy.kjerag(battle, pid, { ...bb, power_bond_char_cnt: 0 }, members);
   const power = bbOf('kjeragShip', effectId, K.kjeragPower);
   if (!reached(battle, pid, 'kjeragShip', power.power_bond_char_cnt || bb.power_bond_char_cnt)) return;
-  battle.on('battleStart', () => {
-    const anchor = members.find((u) => S.onField(u) || u.tileR != null);
-    if (!anchor) return;
-    const tile = nearestOpen(battle, anchor.tileR, anchor.tileC, 5);
-    if (!tile) return;
-    const raw = enemyRaw(battle, GIANT);
-    if (!raw) return;
-    const tb = talentBb(raw);
-    const step = num(tb['BondBuff.stackStep'], 0);
-    const steps = step > 0 ? Math.floor(S.bondLayers(battle, pid, 'kjeragShip') / step) : 0;
-    // BondBuff on the enemy talent: ATK / HP scale by floor(layers / stackStep). The official summon is a
-    // controller trap on mode change; this remake has no controller, so one allied token at battle start is
-    // [ASSUMED]. SwitchMode and FrozenBreak stay on the enemy record and are not run here.
-    const atkMul = 1 + num(tb['BondBuff.base_atk']) + num(tb['BondBuff.attack_per_stack']) * steps;
-    const hpMul = 1 + num(tb['BondBuff.base_max_hp']) + num(tb['BondBuff.max_hp_per_stack']) * steps;
-    const st = raw.stats || {};
-    battle.spawnToken(anchor, GIANT, tile[0], tile[1], {
-      def: raw, anySource: true,
-      stats: {
-        atk: num(st.atk) * atkMul,
-        maxHp: num(st.maxHp) * hpMul,
-        blockCnt: num(tb['BlockEnemy.block_cnt'], st.blockCnt),
-      },
-    });
-  }, { once: true });
+  battle.on(
+    'battleStart',
+    () => {
+      const anchor = members.find((u) => S.onField(u) || u.tileR != null);
+      if (!anchor) return;
+      const tile = nearestOpen(battle, anchor.tileR, anchor.tileC, 5);
+      if (!tile) return;
+      const raw = enemyRaw(battle, GIANT);
+      if (!raw) return;
+      const tb = talentBb(raw);
+      const step = num(tb['BondBuff.stackStep'], 0);
+      const steps = step > 0 ? Math.floor(S.bondLayers(battle, pid, 'kjeragShip') / step) : 0;
+      // BondBuff on the enemy talent: ATK / HP scale by floor(layers / stackStep). The official summon is a
+      // controller trap on mode change; this remake has no controller, so one allied token at battle start is
+      // [ASSUMED]. SwitchMode and FrozenBreak stay on the enemy record and are not run here.
+      const atkMul = 1 + num(tb['BondBuff.base_atk']) + num(tb['BondBuff.attack_per_stack']) * steps;
+      const hpMul = 1 + num(tb['BondBuff.base_max_hp']) + num(tb['BondBuff.max_hp_per_stack']) * steps;
+      const st = raw.stats || {};
+      battle.spawnToken(anchor, GIANT, tile[0], tile[1], {
+        def: raw,
+        anySource: true,
+        stats: {
+          atk: num(st.atk) * atkMul,
+          maxHp: num(st.maxHp) * hpMul,
+          blockCnt: num(tb['BlockEnemy.block_cnt'], st.blockCnt),
+        },
+      });
+    },
+    { once: true },
+  );
 }
 
 function installSiracusa2(battle, pid, effectId, members) {
@@ -328,14 +404,17 @@ function installSiracusa2(battle, pid, effectId, members) {
     const dur = num(bb.base_duration) + num(bb.duration_per_stack) * L;
     if (!(dur > 0)) return;
     battle.addBuff(unit, {
-      key: 'bond:siracusa', duration: dur,
+      key: 'bond:siracusa',
+      duration: dur,
       mods: { aspd: num(bb.base_attack_speed) + num(bb.attack_speed_per_stack) * L },
     });
   });
   if (!six) return;
   const prob = num(bb.prob, 0);
   battle.on('damaged', (c) => {
-    const u = c.source, t = c.target, dmg = c.dmg;
+    const u = c.source,
+      t = c.target,
+      dmg = c.dmg;
     if (!set.has(u) || !t || t.side !== 'enemy' || !t.alive || rider(dmg) || tagged(dmg, 'bond:siracusa')) return;
     if (!(battle.rng() < prob)) return;
     const L = S.bondLayers(battle, pid, 'siracusaShip');
@@ -353,8 +432,15 @@ function installSiracusa2(battle, pid, effectId, members) {
       if (!e.alive || abnormalCount(e) < limit) continue;
       for (const o of battle.enemies) {
         if (!o.alive || !inRadius(o, e.x, e.y, radius)) continue;
-        battle.dealDamage({ source: null, credit: members[0] || null, target: o, amount, type: 'true',
-          attackType: 'BUFF', tags: ['bond:siracusa', 'periodic'] });
+        battle.dealDamage({
+          source: null,
+          credit: members[0] || null,
+          target: o,
+          amount,
+          type: 'true',
+          attackType: 'BUFF',
+          tags: ['bond:siracusa', 'periodic'],
+        });
       }
     }
   });
@@ -379,30 +465,49 @@ function installKazimierz2(battle, pid, effectId, members) {
   const set = new Set(members);
   const window = num(bb.ex_damage_duration, 0);
   battle.on('damaged', (c) => {
-    const u = c.source, t = c.target, dmg = c.dmg;
+    const u = c.source,
+      t = c.target,
+      dmg = c.dmg;
     if (!set.has(u) || !t || t.side !== 'enemy' || !t.alive || rider(dmg) || tagged(dmg, 'bond:kazimierz')) return;
     const fresh = window > 0 && battle.time <= num(u.deployedAt, -Infinity) + window + 1e-9;
     const casting = !!(u.skill && u.skill.active);
     if (!fresh && !casting) return;
-    const scale = scaled(bb, 'ex_atk_scale_base', 'ex_atk_scale_per_stack', S.bondLayers(battle, pid, 'kazimierzShip'), 'ex_atk_scale_max');
+    const scale = scaled(
+      bb,
+      'ex_atk_scale_base',
+      'ex_atk_scale_per_stack',
+      S.bondLayers(battle, pid, 'kazimierzShip'),
+      'ex_atk_scale_max',
+    );
     if (!(scale > 0)) return;
-    battle.dealDamage({ source: u, target: t, amount: scale * num(u.s.atk), type: 'true', attackType: 'ADDITION',
-      tags: ['addition', 'bond:kazimierz'] });
+    battle.dealDamage({
+      source: u,
+      target: t,
+      amount: scale * num(u.s.atk),
+      type: 'true',
+      attackType: 'ADDITION',
+      tags: ['addition', 'bond:kazimierz'],
+    });
   });
   const ops = new Set(members.filter((u) => S.isOp(u) && S.isGroundOp(u)));
-  battle.on('death', (c) => {
-    const u = c.unit;
-    if (!u || c.reason !== 'killed' || c.revivedBy || !ops.has(u) || u.alive || u.removed) return;
-    if (!S.isGroundOp(u)) return;
-    // 不屈 (priority 10) and 阿戈尔's free redeploy (11) run first. A unit still down is replaced from the bench.
-    handSwitch(battle, u, 'kazimierzShip', { meleeOnly: true });
-  }, { priority: 0 });
+  battle.on(
+    'death',
+    (c) => {
+      const u = c.unit;
+      if (!u || c.reason !== 'killed' || c.revivedBy || !ops.has(u) || u.alive || u.removed) return;
+      if (!S.isGroundOp(u)) return;
+      // 不屈 (priority 10) and 阿戈尔's free redeploy (11) run first. A unit still down is replaced from the bench.
+      handSwitch(battle, u, 'kazimierzShip', { meleeOnly: true });
+    },
+    { priority: 0 },
+  );
 }
 
 function installVictoria2(battle, pid, effectId, members) {
   const bb = bbOf('victoriaShip', effectId, K.victoria);
   const apply = () => {
-    const mul = num(bb.base_damage_scale, 1) + num(bb.damage_scale_per_stack) * S.bondLayers(battle, pid, 'victoriaShip');
+    const mul =
+      num(bb.base_damage_scale, 1) + num(bb.damage_scale_per_stack) * S.bondLayers(battle, pid, 'victoriaShip');
     for (const u of members) {
       if (S.itemsOf(u).length >= 1) S.passiveBuff(battle, u, 'bond:victoria', { dmgDealtMul: mul });
     }
@@ -414,7 +519,13 @@ function installVictoria2(battle, pid, effectId, members) {
   battle.on('skillStart', ({ unit }) => {
     if (!set.has(unit) || !S.itemsOf(unit).length) return;
     const L = S.bondLayers(battle, pid, 'victoriaShip');
-    const duration = scaled(bb, 'share_equip_duration_base', 'share_equip_duration_per_stack', L, 'share_equip_duration_max');
+    const duration = scaled(
+      bb,
+      'share_equip_duration_base',
+      'share_equip_duration_per_stack',
+      L,
+      'share_equip_duration_max',
+    );
     if (!(duration > 0) || typeof lendItemEffects !== 'function') return;
     for (const a of S.alliesAround(battle, unit, S.N8)) {
       if (!S.isOp(a)) continue;
@@ -430,11 +541,15 @@ function installEgir2(battle, pid, effectId, members) {
   const cap = Math.max(0, Math.floor(num(bb.switch_cnt_max, 0)));
   if (!(cap > 0)) return;
   const ops = new Set(members.filter(S.isOp));
-  battle.on('death', (c) => {
-    const u = c.unit;
-    if (!u || c.reason !== 'killed' || c.revivedBy || !ops.has(u) || u.alive || u.removed) return;
-    handSwitch(battle, u, 'egirShip', { meleeOnly: false, cap, counter: 'egir2' });
-  }, { priority: 0 });
+  battle.on(
+    'death',
+    (c) => {
+      const u = c.unit;
+      if (!u || c.reason !== 'killed' || c.revivedBy || !ops.has(u) || u.alive || u.removed) return;
+      handSwitch(battle, u, 'egirShip', { meleeOnly: false, cap, counter: 'egir2' });
+    },
+    { priority: 0 },
+  );
 }
 
 // =====================================================================================================================
@@ -464,7 +579,8 @@ function installUrsus(battle, pid, effectId, members) {
     addTemp(battle, pid, 'ursusShip', n + (extra > 0 ? extra : 0));
   });
   battle.on('hit', (c) => {
-    const u = c.target, dmg = c.dmg;
+    const u = c.target,
+      dmg = c.dmg;
     if (!set.has(u) || !dmg || dmg.type === 'true' || tagged(dmg, 'bond:ursus')) return;
     const L = S.bondLayers(battle, pid, 'ursusShip');
     const r = scaled(bb, 'damage_one_minus_base', 'damage_one_minus_per_stack', L, 'damage_one_minus_max');
@@ -477,11 +593,18 @@ function installUrsus(battle, pid, effectId, members) {
     if (!(bleed > 0) || !src) return;
     if (u.mem.ursusBleed) u.mem.ursusBleed.cancel();
     let ticks = 0;
-    const timer = battle.every(1, () => {
-      ticks++;
-      if (ticks > 10 || !u.alive || !src.alive) { timer.cancel(); return; }
-      battle.dealDamage({ source: src, target: u, amount: bleed, type: 'true', tags: ['bond:ursus', 'periodic'] });
-    }, { owner: u, immediate: true });
+    const timer = battle.every(
+      1,
+      () => {
+        ticks++;
+        if (ticks > 10 || !u.alive || !src.alive) {
+          timer.cancel();
+          return;
+        }
+        battle.dealDamage({ source: src, target: u, amount: bleed, type: 'true', tags: ['bond:ursus', 'periodic'] });
+      },
+      { owner: u, immediate: true },
+    );
     u.mem.ursusBleed = timer;
   });
   if (!six) return;
@@ -515,12 +638,16 @@ function installIberia(battle, pid, effectId, members) {
     return null;
   };
   battle.on('damaged', (c) => {
-    const t = c.target, dmg = c.dmg;
+    const t = c.target,
+      dmg = c.dmg;
     if (!t || t.side !== 'enemy' || !t.alive || !dmg || tagged(dmg, 'bond:iberia') || rider(dmg)) return;
     const who = whoOf(c.source);
     if (!who) return;
     let stamp = cd.get(t);
-    if (!stamp) { stamp = new Map(); cd.set(t, stamp); }
+    if (!stamp) {
+      stamp = new Map();
+      cd.set(t, stamp);
+    }
     const now = battle.time;
     if (now < num(stamp.get(who), -Infinity)) return;
     stamp.set(who, now + 0.2);
@@ -534,7 +661,9 @@ function installIberia(battle, pid, effectId, members) {
     st.slowUntil = now + num(bb[`${speedKey}.speed_duration`], 10);
     const move = num(bb[`${speedKey}.move_speed`], -0.04);
     battle.addBuff(t, {
-      key: 'bond:iberia:slow', duration: num(bb[`${speedKey}.speed_duration`], 10), refresh: 'replace',
+      key: 'bond:iberia:slow',
+      duration: num(bb[`${speedKey}.speed_duration`], 10),
+      refresh: 'replace',
       // [ASSUMED] move_speed is an additive attribute-style factor (1 + value × stacks), floored at 0.
       mods: { moveMul: Math.max(0, 1 + move * st.slow) },
     });
@@ -545,22 +674,42 @@ function installIberia(battle, pid, effectId, members) {
       if (amount > 0) {
         for (const e of battle.enemies) {
           if (!e.alive || e === t || !inRadius(e, t.x, t.y, radius)) continue;
-          battle.dealDamage({ source: who, target: e, amount, type: 'arts', isSplash: true, tags: ['bond:iberia', 'addition'] });
+          battle.dealDamage({
+            source: who,
+            target: e,
+            amount,
+            type: 'arts',
+            isSplash: true,
+            tags: ['bond:iberia', 'addition'],
+          });
         }
       }
     }
     // One timer for the enemy's life. Expiry clears stacks but keeps the timer, so a later stack does not start a second one.
     if (st.timer) return;
-    st.timer = battle.every(1, () => {
-      if (!t.alive) return;
-      if (!(st.stacks > 0) || battle.time > st.until + 1e-9) { st.stacks = 0; return; }
-      const L = S.bondLayers(battle, pid, 'iberiaShip');
-      let scale = (num(bb.dot_atk_scale_base) + num(bb.dot_atk_scale_per_stack) * L) * st.stacks;
-      if (st.power) scale += scale; // template BlackboardAdd of the scale onto itself when is_power > 0
-      if (scale > 0) {
-        battle.dealDamage({ source: who, target: t, amount: scale * st.atk, type: 'arts', tags: ['bond:iberia', 'dot', 'periodic'] });
-      }
-    }, { owner: t });
+    st.timer = battle.every(
+      1,
+      () => {
+        if (!t.alive) return;
+        if (!(st.stacks > 0) || battle.time > st.until + 1e-9) {
+          st.stacks = 0;
+          return;
+        }
+        const L = S.bondLayers(battle, pid, 'iberiaShip');
+        let scale = (num(bb.dot_atk_scale_base) + num(bb.dot_atk_scale_per_stack) * L) * st.stacks;
+        if (st.power) scale += scale; // template BlackboardAdd of the scale onto itself when is_power > 0
+        if (scale > 0) {
+          battle.dealDamage({
+            source: who,
+            target: t,
+            amount: scale * st.atk,
+            type: 'arts',
+            tags: ['bond:iberia', 'dot', 'periodic'],
+          });
+        }
+      },
+      { owner: t },
+    );
   });
 }
 
@@ -568,7 +717,9 @@ function installLethania(battle, pid, effectId, members) {
   const bb = bbOf('lethaniaShip', effectId, K.lethania);
   const power = reached(battle, pid, 'lethaniaShip', bb.power_bond_char_cnt);
   const apply = () => {
-    const mods = S.directMods({ atk: num(bb.atk_base) + num(bb.atk_per_stack) * S.bondLayers(battle, pid, 'lethaniaShip') });
+    const mods = S.directMods({
+      atk: num(bb.atk_base) + num(bb.atk_per_stack) * S.bondLayers(battle, pid, 'lethaniaShip'),
+    });
     for (const u of members) S.passiveBuff(battle, u, 'bond:lethania', mods);
     for (const u of battle.allyUnits) {
       if (u.ownerId === pid && u.kind === 'token' && (u.defId === NOTE || u.defId === CHORUS)) {
@@ -578,8 +729,10 @@ function installLethania(battle, pid, effectId, members) {
   };
   apply();
   onLayers(battle, pid, 'lethaniaShip', apply);
-  const aliveNotes = () => battle.allyUnits.filter((u) => u.ownerId === pid && u.alive && u.kind === 'token'
-    && (u.defId === NOTE || u.defId === CHORUS)).length;
+  const aliveNotes = () =>
+    battle.allyUnits.filter(
+      (u) => u.ownerId === pid && u.alive && u.kind === 'token' && (u.defId === NOTE || u.defId === CHORUS),
+    ).length;
   const summonOne = (anchor) => {
     const cap = power ? num(bb.summon_cnt_max_2, 20) : num(bb.summon_cnt_max_1, 10);
     // [ASSUMED] the cap counts living notes, not every summon ever created.
@@ -602,7 +755,9 @@ function installLethania(battle, pid, effectId, members) {
     // [ASSUMED] the note and the chorus are allied tokens built from the enemy record (they are not in tokens.json).
     // They appear at the death cell center, even on non-deployable floor, another pursuer, an ally, or a downed body.
     const u = battle.spawnToken(pid, id, row, col, {
-      ...lethaniaSummon(id, raw), lethaniaPursuit: true, position: { x: col, y: row },
+      ...lethaniaSummon(id, raw),
+      lethaniaPursuit: true,
+      position: { x: col, y: row },
     });
     if (!u) return;
     if (id === NOTE) captureLethaniaBirthMode(battle, u);
@@ -612,17 +767,30 @@ function installLethania(battle, pid, effectId, members) {
     const ratio = num(tb['Bleeding.hp_ratio']);
     const iv = num(tb['Bleeding.interval'], 1);
     if (ratio > 0 && iv > 0) {
-      battle.every(iv, () => {
-        if (!u.alive) return;
-        battle.dealHPLose({ source: u, target: u, amount: ratio * u.s.maxHp, type: 'true', tags: ['bond:lethania:bleed'] });
-      }, { owner: u });
+      battle.every(
+        iv,
+        () => {
+          if (!u.alive) return;
+          battle.dealHPLose({
+            source: u,
+            target: u,
+            amount: ratio * u.s.maxHp,
+            type: 'true',
+            tags: ['bond:lethania:bleed'],
+          });
+        },
+        { owner: u },
+      );
     }
     apply();
   };
   battle.on('death', (c) => {
     const u = c.unit;
     if (!u || c.reason !== 'killed') return;
-    if (u.side === 'enemy') { summonOne(u); return; }
+    if (u.side === 'enemy') {
+      summonOne(u);
+      return;
+    }
     if (power && u.side === 'ally' && u.kind === 'op' && u.ownerId === pid) summonOne(u);
   });
 }
@@ -710,15 +878,28 @@ export function installArcaneExtra(battle) {
   // a season without the act3 rider (第一期 has no 奥术 at all: null) keeps its own path
   if (!sample || sample.base_damage_scale != null || sample.atk_base == null) return;
   battle.on('damaged', (c) => {
-    const t = c.target, dmg = c.dmg;
-    if (!t || t.side !== 'enemy' || !t.alive || !dmg || dmg.type === 'element' || dmg.type === 'elemental' || isHpLoss(dmg)) return;
+    const t = c.target,
+      dmg = c.dmg;
+    if (
+      !t ||
+      t.side !== 'enemy' ||
+      !t.alive ||
+      !dmg ||
+      dmg.type === 'element' ||
+      dmg.type === 'elemental' ||
+      isHpLoss(dmg)
+    )
+      return;
     const src = c.source;
     const pid = src && src.ownerId;
     if (!pid || !S.bondActive(battle, pid, 'arcaneShip')) return;
     const enemy = bondBb('arcaneShip', K.arcaneEnemy);
     if (!reached(battle, pid, 'arcaneShip', enemy.power_bond_char_cnt)) return;
     const L = S.bondLayers(battle, pid, 'arcaneShip');
-    const floor = Math.max(num(enemy.magic_res_max_min, -100), num(enemy.magic_res_max_base, -30) + num(enemy.magic_res_max_per_stack) * L);
+    const floor = Math.max(
+      num(enemy.magic_res_max_min, -100),
+      num(enemy.magic_res_max_base, -30) + num(enemy.magic_res_max_per_stack) * L,
+    );
     const hits = (t.mem.arcaneResHits || 0) + 1;
     t.mem.arcaneResHits = hits;
     const acc = Math.max(floor, hits * num(enemy.magic_res_add, -1));
@@ -746,12 +927,18 @@ export function installArcaneExtra(battle) {
 
 /** Extra arts hit of the act3 奥术 rider. addon calls this only when base_damage_scale is absent. */
 export function arcaneRider(battle, ctx, bb) {
-  const dmg = ctx.dmg, src = ctx.source, t = ctx.target;
+  const dmg = ctx.dmg,
+    src = ctx.source,
+    t = ctx.target;
   if (!src || !t || !dmg || rider(dmg) || tagged(dmg, 'bond:arcane')) return;
   const scale = Math.abs(num(bb.atk_base) + num(bb.atk_per_stack) * S.bondLayers(battle, src.ownerId, 'arcaneShip'));
   if (!(scale > 0)) return;
   battle.dealDamage({
-    source: src, target: t, amount: scale * num(src.s.atk), type: 'arts', attackType: 'ADDITION',
+    source: src,
+    target: t,
+    amount: scale * num(src.s.atk),
+    type: 'arts',
+    attackType: 'ADDITION',
     tags: ['addition', 'bond:arcane'],
   });
 }
@@ -780,6 +967,7 @@ export function payKjeragIce(ctx) {
       if (id && ctx.grantItem(id, { source: 'bond:kjeragShip' })) granted++;
     }
   }
-  if (granted && typeof ctx.toast === 'function') ctx.toast(msg('【谢拉格】获得{n}件谢拉格不融冰', { n: granted }), 'info');
+  if (granted && typeof ctx.toast === 'function')
+    ctx.toast(msg('【谢拉格】获得{n}件谢拉格不融冰', { n: granted }), 'info');
   return granted;
 }

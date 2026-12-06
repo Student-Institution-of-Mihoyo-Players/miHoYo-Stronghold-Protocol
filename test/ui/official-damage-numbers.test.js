@@ -12,7 +12,11 @@ const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
 test('official damage numbers default off and only a real boolean is kept', () => {
   assert.equal(sanitizeSettings(null).officialDamageNumbers, false);
-  assert.equal(sanitizeSettings({}).officialDamageNumbers, false, 'a profile saved before the setting stays on today\'s numbers');
+  assert.equal(
+    sanitizeSettings({}).officialDamageNumbers,
+    false,
+    "a profile saved before the setting stays on today's numbers",
+  );
   assert.equal(sanitizeSettings({ officialDamageNumbers: true }).officialDamageNumbers, true);
   assert.equal(sanitizeSettings({ officialDamageNumbers: true, damageNumbers: false }).damageNumbers, false);
   for (const bad of ['yes', 1, null, undefined]) {
@@ -29,12 +33,27 @@ test('the settings screen, the field view and the simplified board follow the sa
   // (an official hit drawn by the official battle effects passes NO_SPARK as well: render/vfx/wiring.js damage)
   assert.match(app, /fx\.damage\(v, amt, e\[3\], src, e\[4\](, official \? NO_SPARK : undefined)?\)/);
   assert.deepEqual(fallbackFloat(['dmg', 7, 40, 'phys'], { damageNumbers: true }), { id: 7, text: '40', type: 'phys' });
-  assert.deepEqual(fallbackFloat(['heal', 7, 12], { damageNumbers: true, officialDamageNumbers: false }), { id: 7, text: '+12', type: 'heal' });
+  assert.deepEqual(fallbackFloat(['heal', 7, 12], { damageNumbers: true, officialDamageNumbers: false }), {
+    id: 7,
+    text: '+12',
+    type: 'heal',
+  });
   assert.equal(fallbackFloat(['dmg', 7, 40, 'phys'], { damageNumbers: true, officialDamageNumbers: true }), null);
   assert.equal(fallbackFloat(['heal', 7, 12], { damageNumbers: true, officialDamageNumbers: true }), null);
-  assert.deepEqual(fallbackFloat(['dmg', 7, 0, 'phys', 'r'], { damageNumbers: true, officialDamageNumbers: true }), { id: 7, text: '0', type: 'crit' });
-  assert.deepEqual(fallbackFloat(['dmg', 7, 80, 'arts', 'r'], { damageNumbers: true, officialDamageNumbers: true }), { id: 7, text: '80', type: 'crit' });
-  assert.deepEqual(fallbackFloat(['fx', 'dodge', 1, 2, { id: 7, num: 'm' }], { damageNumbers: true, officialDamageNumbers: true }), { id: 7, text: 'MISS', type: 'miss' });
+  assert.deepEqual(fallbackFloat(['dmg', 7, 0, 'phys', 'r'], { damageNumbers: true, officialDamageNumbers: true }), {
+    id: 7,
+    text: '0',
+    type: 'crit',
+  });
+  assert.deepEqual(fallbackFloat(['dmg', 7, 80, 'arts', 'r'], { damageNumbers: true, officialDamageNumbers: true }), {
+    id: 7,
+    text: '80',
+    type: 'crit',
+  });
+  assert.deepEqual(
+    fallbackFloat(['fx', 'dodge', 1, 2, { id: 7, num: 'm' }], { damageNumbers: true, officialDamageNumbers: true }),
+    { id: 7, text: 'MISS', type: 'miss' },
+  );
   assert.equal(fallbackFloat(['fx', 'dodge', 1, 2, { id: 7, num: 'm' }], { damageNumbers: true }), null);
   assert.equal(fallbackFloat(['dmg', 7, 80, 'phys', 'r'], { damageNumbers: false, officialDamageNumbers: true }), null);
 });

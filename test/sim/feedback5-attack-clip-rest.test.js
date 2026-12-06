@@ -20,21 +20,37 @@ import { attackStand, attackWindup } from '../../server/sim/ai.js';
 import { enemyStealthed } from '../../server/sim/targeting.js';
 
 const E = JSON.parse(readFileSync(new URL('../../data/enemies.json', import.meta.url), 'utf8'));
-const DOG = 'enemy_2034_sythef_2';     // 流泪小子 (the 鸭爵 strategy's version: 4500 HP, 3.5 s stun)
-const ENVOY = 'enemy_1438_dspred';     // 复核洋流使者: a plain melee enemy (stats only) with a 2.133 s clip, strike at 0.733 s
-const WALL = (id, hp = 1e7) => chessRec({ id, profession: 'TANK', stats: { atk: 0, maxHp: hp, def: 0, blockCnt: 1 }, rangeGrid: [[0, 0]], skill: null });
+const DOG = 'enemy_2034_sythef_2'; // 流泪小子 (the 鸭爵 strategy's version: 4500 HP, 3.5 s stun)
+const ENVOY = 'enemy_1438_dspred'; // 复核洋流使者: a plain melee enemy (stats only) with a 2.133 s clip, strike at 0.733 s
+const WALL = (id, hp = 1e7) =>
+  chessRec({
+    id,
+    profession: 'TANK',
+    stats: { atk: 0, maxHp: hp, def: 0, blockCnt: 1 },
+    rangeGrid: [[0, 0]],
+    skill: null,
+  });
 const NOATK = () => ({ trait: { noAttack: true } });
 
 function arena(units) {
   return makeBattle({
-    content: 'generic', extraContent: [enemiesMod], seed: 7, autoFinish: false, timeLimit: 600,
-    defs: { chess: { w1: WALL('w1'), w2: WALL('w2'), weak: WALL('weak', 100) } }, kits: { w1: NOATK, w2: NOATK, weak: NOATK },
-    units, hooks: ['statusApplied', 'attack', 'death'],
+    content: 'generic',
+    extraContent: [enemiesMod],
+    seed: 7,
+    autoFinish: false,
+    timeLimit: 600,
+    defs: { chess: { w1: WALL('w1'), w2: WALL('w2'), weak: WALL('weak', 100) } },
+    kits: { w1: NOATK, w2: NOATK, weak: NOATK },
+    units,
+    hooks: ['statusApplied', 'attack', 'death'],
   });
 }
 /** Walk an enemy down route 0 (row 9, from the gate at col 10 towards col 2) until its first strike; returns its time. */
 function untilStrike(h, e) {
-  assert.ok(h.runUntil(() => e.stats.attacks >= 1, 60), 'it strikes');
+  assert.ok(
+    h.runUntil(() => e.stats.attacks >= 1, 60),
+    'it strikes',
+  );
   return h.b.time;
 }
 
@@ -58,7 +74,10 @@ test('流泪小子: its strike stuns the blocker, which lets it go at once (晕�
   h.step();
   const wall = h.unit('w1');
   const e = h.spawn(DOG, { routeIndex: 0 });
-  assert.ok(h.runUntil(() => e.blockedBy === wall, 30), 'blocked by the wall');
+  assert.ok(
+    h.runUntil(() => e.blockedBy === wall, 30),
+    'blocked by the wall',
+  );
   assert.equal(enemyStealthed(e), false, 'revealed while blocked');
   const t0 = h.b.time;
   const ts = untilStrike(h, e);
@@ -79,20 +98,35 @@ test('流泪小子: its strike stuns the blocker, which lets it go at once (晕�
 });
 
 test('流泪小子 down a lane of two operators: the second one is reached a stand later, struck 0.767 s after the contact, and the first one takes it over again once its stun ends (contact rule)', () => {
-  const h = arena([{ chessId: 'w1', row: 9, col: 7 }, { chessId: 'w2', row: 9, col: 6 }]);
+  const h = arena([
+    { chessId: 'w1', row: 9, col: 7 },
+    { chessId: 'w2', row: 9, col: 6 },
+  ]);
   h.step();
   const [w1, w2] = [h.unit('w1'), h.unit('w2')];
   const e = h.spawn(DOG, { routeIndex: 0 });
   const ts1 = untilStrike(h, e);
-  assert.ok(h.runUntil(() => e.blockedBy === w2, 10), 'the second operator blocks it');
+  assert.ok(
+    h.runUntil(() => e.blockedBy === w2, 10),
+    'the second operator blocks it',
+  );
   const tb2 = h.b.time;
   // 0.8 s stand + 1 tile at 0.4 tiles/s (moveSpeed 0.8 × the level's 0.5) between the two contacts
-  assert.ok(tb2 - ts1 > attackStand(e).rest + 2.4, `${(tb2 - ts1).toFixed(3)} s from the first strike to the second contact`);
+  assert.ok(
+    tb2 - ts1 > attackStand(e).rest + 2.4,
+    `${(tb2 - ts1).toFixed(3)} s from the first strike to the second contact`,
+  );
   assert.ok(h.runUntil(() => e.stats.attacks >= 2, 5));
-  assert.ok(Math.abs(h.b.time - tb2 - attackWindup(e)) < 2 * TICK + 1e-9, 'its cooldown ran on the walk: struck after the wind-up');
+  assert.ok(
+    Math.abs(h.b.time - tb2 - attackWindup(e)) < 2 * TICK + 1e-9,
+    'its cooldown ran on the walk: struck after the wind-up',
+  );
   assert.ok(w2.s.flags.stun);
   // it stands 0.8 s inside w1's block radius (0.7071): w1, whose 3.5 s stun is over by then, blocks it again
-  assert.ok(h.runUntil(() => e.blockedBy === w1, 2), 'the first operator takes it over again');
+  assert.ok(
+    h.runUntil(() => e.blockedBy === w1, 2),
+    'the first operator takes it over again',
+  );
   checkInvariants(h.b);
 });
 
@@ -121,9 +155,9 @@ test('a blocker leaving later in the clip leaves only the rest of it; a displace
   assert.ok(h.runUntil(() => e.stats.attacks >= 2, 10));
   assert.ok(Math.abs(h.b.time - ts - e.s.interval) < 2 * TICK + 1e-9, 'one strike per interval while blocked');
   const t2 = h.b.time;
-  h.run(1);                                    // 1 s into the 1.4 s rest: the wall is gone
+  h.run(1); // 1 s into the 1.4 s rest: the wall is gone
   h.b.releaseBlocked(wall);
-  wall.s.flags.noBlock = true;                 // (keeps it from taking the enemy over again: _blockerFor)
+  wall.s.flags.noBlock = true; // (keeps it from taking the enemy over again: _blockerFor)
   const x0 = e.x;
   h.run(t2 + attackStand(e).rest - h.b.time - 2 * TICK);
   assert.equal(e.x, x0, 'it stands until its clip is over');

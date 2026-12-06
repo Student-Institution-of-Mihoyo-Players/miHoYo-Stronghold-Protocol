@@ -11,6 +11,10 @@ export function writeTrialDraftFile(dir, rel, text) {
   // Replace a candidate hardlink, never write through its shared inode.
   const tmp = path.join(path.dirname(target), `.studio-${randomBytes(6).toString('hex')}.tmp`);
   fs.writeFileSync(tmp, text, { flag: 'wx' });
-  try { fs.renameSync(tmp, target); }
-  catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
+  try {
+    fs.renameSync(tmp, target);
+  } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    throw e;
+  }
 }

@@ -18,47 +18,65 @@ function bluep(_bb, chess, def) {
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
     const extra = extraTargets(descOf(rec));
     const maxTargets = extra > 0 ? 1 + extra : undefined;
-    if (id === S1) return {
-      kind: 'instant',
-      attack: { atkScale: num(sbb.atk_scale, 1) },
-      targeting: maxTargets ? { maxTargets } : undefined,
-    };
-    if (id === S2) return {
-      kind: 'duration', duration: posDur(rec),
-      mods: { atkPct: num(sbb.atk) },
-      targeting: maxTargets ? { maxTargets } : undefined,
-    };
+    if (id === S1)
+      return {
+        kind: 'instant',
+        attack: { atkScale: num(sbb.atk_scale, 1) },
+        targeting: maxTargets ? { maxTargets } : undefined,
+      };
+    if (id === S2)
+      return {
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { atkPct: num(sbb.atk) },
+        targeting: maxTargets ? { maxTargets } : undefined,
+      };
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
-      if (poisonDur > 0 && poisonDmg > 0) onHitBy(battle, unit, ({ target, dmg }) => {
-        if (!isMainHit(dmg) || !hasHp(target)) return;
-        const key = `bluep:poison:${unit.id}`;
-        battle.addBuff(target, {
-          key, duration: poisonDur, refresh: 'extend', interval: 1, source: unit, tags: ['talent', 'dot'],
-          data: { dmg: poisonDmg },
-          onTick({ battle: bt, unit: tgt }) {
-            if (!tgt.alive || !hasHp(tgt)) return;
-            bt.dealDamage({
-              source: unit, target: tgt, amount: poisonDmg, type: 'arts',
-              calculation: 'precomputed', tags: ['talent', 'dot', 'bluep:poison'],
-            });
-          },
+      if (poisonDur > 0 && poisonDmg > 0)
+        onHitBy(battle, unit, ({ target, dmg }) => {
+          if (!isMainHit(dmg) || !hasHp(target)) return;
+          const key = `bluep:poison:${unit.id}`;
+          battle.addBuff(target, {
+            key,
+            duration: poisonDur,
+            refresh: 'extend',
+            interval: 1,
+            source: unit,
+            tags: ['talent', 'dot'],
+            data: { dmg: poisonDmg },
+            onTick({ battle: bt, unit: tgt }) {
+              if (!tgt.alive || !hasHp(tgt)) return;
+              bt.dealDamage({
+                source: unit,
+                target: tgt,
+                amount: poisonDmg,
+                type: 'arts',
+                calculation: 'precomputed',
+                tags: ['talent', 'dot', 'bluep:poison'],
+              });
+            },
+          });
         });
-      });
       if (!(ground > 0)) return;
       const key = 'bluep:ground';
       let on = false;
-      battle.every(0.1, () => {
-        const n = upGround(battle, unit);
-        const want = n >= 1;
-        if (want === on && (!want || unit.findBuff(key))) return;
-        on = want;
-        if (want) battle.addBuff(unit, { key, mods: { aspd: ground }, tags: ['talent'] });
-        else battle.removeBuff(unit, key);
-      }, { owner: unit });
+      battle.every(
+        0.1,
+        () => {
+          const n = upGround(battle, unit);
+          const want = n >= 1;
+          if (want === on && (!want || unit.findBuff(key))) return;
+          on = want;
+          if (want) battle.addBuff(unit, { key, mods: { aspd: ground }, tags: ['talent'] });
+          else battle.removeBuff(unit, key);
+        },
+        { owner: unit },
+      );
     },
   };
 }

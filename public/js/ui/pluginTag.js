@@ -21,7 +21,12 @@ import { DEFAULT_VERSION, versionById } from '../../../shared/versions.js';
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
 /** A size in KB / MB. @param {number} n */
-export const sizeText = (n) => (!Number.isFinite(n) ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+export const sizeText = (n) =>
+  !Number.isFinite(n)
+    ? ''
+    : n >= 1048576
+      ? `${(n / 1048576).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 /**
  * What the room's plugins are for this player: `count` (0 = the original art), the ids switched on and those switched on
@@ -30,7 +35,9 @@ export const sizeText = (n) => (!Number.isFinite(n) ? '' : n >= 1048576 ? `${(n 
  * @param {any} myId
  */
 export function roomPluginFacts(room, myId) {
-  const list = Array.isArray(room?.content?.plugins) ? room.content.plugins.filter((p) => p && typeof p.id === 'string') : [];
+  const list = Array.isArray(room?.content?.plugins)
+    ? room.content.plugins.filter((p) => p && typeof p.id === 'string')
+    : [];
   const c = room?.content;
   return {
     count: list.length,
@@ -86,7 +93,10 @@ export const pluginTagText = (room) => {
 };
 
 /** A label for a catalogue entry's micro line in 设置 (ui/settings.js). @param {any} p */
-export const pluginMicro = (p) => [p?.id, p?.version ? `v${p.version}` : null, Number.isFinite(p?.artBytes) ? sizeText(p.artBytes) : null].filter(Boolean).join(' · ');
+export const pluginMicro = (p) =>
+  [p?.id, p?.version ? `v${p.version}` : null, Number.isFinite(p?.artBytes) ? sizeText(p.artBytes) : null]
+    .filter(Boolean)
+    .join(' · ');
 
 /** The tag at the top of the room: 「原版」 or 「插件 ×N」; a tap loads the panel and opens it. */
 export function PluginTag({ room, myId }) {
@@ -95,7 +105,10 @@ export function PluginTag({ room, myId }) {
   const f = roomPluginFacts(room, myId);
   const rulesText = ruleLine(f.rules);
   const open = () => {
-    import('./pluginPanel.js').then((m) => setPanel(() => m.PluginPanel), (err) => console.warn('[plugins] the panel did not load', err));
+    import('./pluginPanel.js').then(
+      (m) => setPanel(() => m.PluginPanel),
+      (err) => console.warn('[plugins] the panel did not load', err),
+    );
   };
   return html`<button type="button" class=${cx('plugtag', f.count && 'is-modded', f.modded && 'is-unofficial', rulesText && 'plugtag--rules')} data-testid="plugin-tag" onClick=${open}
       title=${f.modded ? t('本房间使用了改变玩法的插件（非官方）') : t('插件')} aria-label=${pluginTagText(room)}>

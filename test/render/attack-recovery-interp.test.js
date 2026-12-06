@@ -9,13 +9,20 @@ import { TICK } from '../../server/sim/constants.js';
 import { rupture } from '../../server/sim/content/kits/ops/op-weedy.js';
 
 const tuple = (x, anim = ANIM.ATTACK) => [1, x, 9, 100, 100, 0, 0, 0, anim];
-const frame = (t, x, until, anim) => ({ t, units: [tuple(x, anim)], ...(until === undefined ? {} : { stand: [[1, until]] }) });
+const frame = (t, x, until, anim) => ({
+  t,
+  units: [tuple(x, anim)],
+  ...(until === undefined ? {} : { stand: [[1, until]] }),
+});
 const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-8, `${got} ≠ ${want}`);
 
 test('stand：仅保留快照中存在的单位与有限、未来的结束时间', () => {
-  const valid = normalizeSnapshot({ t: 'b.snap', gt: 1, units: [tuple(0)], stand: [
-    null, 'x', [1], [2, 2], [1, '2'], [1, NaN], [1, Infinity], [1, 1], [1, 0.9], [1, 1.08],
-  ] });
+  const valid = normalizeSnapshot({
+    t: 'b.snap',
+    gt: 1,
+    units: [tuple(0)],
+    stand: [null, 'x', [1], [2, 2], [1, '2'], [1, NaN], [1, Infinity], [1, 1], [1, 0.9], [1, 1.08]],
+  });
   assert.deepEqual([...valid.stand], [[1, 1.08]]);
   for (const stand of [undefined, null, {}, [], [[1, 1]], [[2, 2]]]) {
     assert.equal(normalizeSnapshot({ t: 1, units: [tuple(0)], stand }).stand, null);
@@ -23,14 +30,27 @@ test('stand：仅保留快照中存在的单位与有限、未来的结束时间
 });
 
 test('standCut：仅保留已有单位的有限、非负且不晚于快照的时间', () => {
-  const valid = normalizeSnapshot({ t: 'b.snap', gt: 1, units: [tuple(0)], standCut: [
-    null, 'x', [1], [2, 0.9], [1, '0.9'], [1, NaN], [1, Infinity], [1, -1], [1, 1.01], [1, 0.9],
-  ] });
+  const valid = normalizeSnapshot({
+    t: 'b.snap',
+    gt: 1,
+    units: [tuple(0)],
+    standCut: [null, 'x', [1], [2, 0.9], [1, '0.9'], [1, NaN], [1, Infinity], [1, -1], [1, 1.01], [1, 0.9]],
+  });
   assert.deepEqual([...valid.standCut], [[1, 0.9]]);
   for (const standCut of [undefined, null, {}, [], [[1, -1]], [[2, 0]], [[1, 1.01]]]) {
     assert.equal(normalizeSnapshot({ t: 1, units: [tuple(0)], standCut }).standCut, null);
   }
-  assert.equal(normalizeSnapshot({ t: 1, units: [tuple(0)], standCut: [[1, 0], [1, 1]] }).standCut.get(1), 1);
+  assert.equal(
+    normalizeSnapshot({
+      t: 1,
+      units: [tuple(0)],
+      standCut: [
+        [1, 0],
+        [1, 1],
+      ],
+    }).standCut.get(1),
+    1,
+  );
 });
 
 test('后摇结束前保持位置，结束后插值剩余区间；HP/SP 仍按整段时间插值', () => {
@@ -128,7 +148,10 @@ test('停步期间及网络停顿越过结束时间后，都不使用攻击前�
 });
 
 test('瞬移与重新部署的跳转优先于后摇插值', () => {
-  for (const [x, anim] of [[8, ANIM.MOVE], [0.1, ANIM.DEPLOY]]) {
+  for (const [x, anim] of [
+    [8, ANIM.MOVE],
+    [0.1, ANIM.DEPLOY],
+  ]) {
     const b = new SnapshotBuffer({ teleport: 2 });
     b.push(frame(1, 0, 1.04), 0);
     b.push(frame(1.1, x, undefined, anim), 0.05);
@@ -157,7 +180,8 @@ test('死亡或眩晕的最新帧不沿用旧速度外推；恢复移动后仍�
 });
 
 test('最新帧中已消失的单位不外推，并从复用的采样结果中删除', () => {
-  const b = new SnapshotBuffer(), out = new Map();
+  const b = new SnapshotBuffer(),
+    out = new Map();
   b.push(frame(0.9, -0.1, undefined, ANIM.MOVE), 0);
   b.push(frame(1, 0, 1.08), 0.05);
   b.push({ t: 1.1, units: [] }, 0.1);
@@ -171,7 +195,9 @@ function arena(key, wallRow = 10) {
     defs: { chess: { t_wall: chessRec({ id: 't_wall', stats: { maxHp: 1e9, atk: 0, def: 1e6 }, skill: null }) } },
     units: [{ chessId: 't_wall', row: wallRow, col: 6 }],
     enemies: [{ key, time: 0, route: 0 }],
-    content: 'none', autoFinish: false, timeLimit: 60,
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
   });
 }
 
@@ -183,9 +209,11 @@ test('真实隐形弩手：Battle → b.snap → SnapshotBuffer 在后摇结束�
     if (i % 3 !== 2) continue;
     const next = h.b.snapshot();
     const e = h.enemy('enemy_1019_jshoot');
-    const a = prev?.units.find((u) => u[0] === e.id), z = next.units.find((u) => u[0] === e.id);
+    const a = prev?.units.find((u) => u[0] === e.id),
+      z = next.units.find((u) => u[0] === e.id);
     const until = prev?.stand?.find((v) => v[0] === e.id)?.[1];
-    if (a && z && until > prev.t && until < next.t && (a[1] !== z[1] || a[2] !== z[2])) pair = { a, z, until, prev, next };
+    if (a && z && until > prev.t && until < next.t && (a[1] !== z[1] || a[2] !== z[2]))
+      pair = { a, z, until, prev, next };
     prev = next;
   }
   assert.ok(pair, '真实攻击后摇跨越两帧且随后恢复移动');
@@ -207,11 +235,14 @@ test('真实隐形弩手：Battle → b.snap → SnapshotBuffer 在后摇结束�
 
 test('真实隐形弩手：失衡跨帧打断时不按旧后摇时间冻结和集中追赶', () => {
   const h = arena('enemy_1019_jshoot');
-  assert.ok(h.runUntil(() => {
-    const e = h.enemy('enemy_1019_jshoot');
-    return e && e.atkStandUntil - h.b.time > TICK && e.atkStandUntil - h.b.time < 3 * TICK;
-  }, 10));
-  const e = h.enemy('enemy_1019_jshoot'), A = h.b.snapshot();
+  assert.ok(
+    h.runUntil(() => {
+      const e = h.enemy('enemy_1019_jshoot');
+      return e && e.atkStandUntil - h.b.time > TICK && e.atkStandUntil - h.b.time < 3 * TICK;
+    }, 10),
+  );
+  const e = h.enemy('enemy_1019_jshoot'),
+    A = h.b.snapshot();
   const until = A.stand.find((s) => s[0] === e.id)[1];
   h.step();
   const cutAt = Math.round(h.b.time * 1000) / 1000;
@@ -223,7 +254,8 @@ test('真实隐形弩手：失衡跨帧打断时不按旧后摇时间冻结和�
   const b = new SnapshotBuffer();
   b.push(snapFrame('test', A), 0);
   b.push(snapFrame('test', B), 0.05);
-  const a = A.units.find((u) => u[0] === e.id), z = B.units.find((u) => u[0] === e.id);
+  const a = A.units.find((u) => u[0] === e.id),
+    z = B.units.find((u) => u[0] === e.id);
   near(b.sample((A.t + B.t) / 2).get(e.id).x, (a[1] + z[1]) / 2);
   near(b.sample(B.t + 1e-6).get(e.id).vx, (z[1] - a[1]) / (B.t - A.t));
   checkInvariants(h.b);
@@ -232,11 +264,14 @@ test('真实隐形弩手：失衡跨帧打断时不按旧后摇时间冻结和�
 
 test('真实隐形弩手：后摇中击退并被移动创伤击杀，死亡帧保留打断且尸体不外推', () => {
   const h = arena('enemy_1019_jshoot');
-  assert.ok(h.runUntil(() => {
-    const e = h.enemy('enemy_1019_jshoot');
-    return e && e.atkStandUntil - h.b.time > TICK && e.atkStandUntil - h.b.time < 3 * TICK;
-  }, 10));
-  const e = h.enemy('enemy_1019_jshoot'), A = h.b.snapshot();
+  assert.ok(
+    h.runUntil(() => {
+      const e = h.enemy('enemy_1019_jshoot');
+      return e && e.atkStandUntil - h.b.time > TICK && e.atkStandUntil - h.b.time < 3 * TICK;
+    }, 10),
+  );
+  const e = h.enemy('enemy_1019_jshoot'),
+    A = h.b.snapshot();
   const until = A.stand.find((s) => s[0] === e.id)[1];
   h.step();
   const cutAt = Math.round(h.b.time * 1000) / 1000;
@@ -249,7 +284,8 @@ test('真实隐形弩手：后摇中击退并被移动创伤击杀，死亡帧�
   assert.ok(until > A.t && until < B.t);
   assert.equal(B.standCut?.find((s) => s[0] === e.id)?.[1], cutAt);
   assert.equal(B.stand?.some((s) => s[0] === e.id) ?? false, false);
-  const a = A.units.find((u) => u[0] === e.id), z = B.units.find((u) => u[0] === e.id);
+  const a = A.units.find((u) => u[0] === e.id),
+    z = B.units.find((u) => u[0] === e.id);
   assert.equal(z[8], ANIM.DIE);
   const b = new SnapshotBuffer();
   b.push(snapFrame('test', A), 0);
@@ -265,7 +301,10 @@ test('真实隐形弩手：后摇中击退并被移动创伤击杀，死亡帧�
   assert.equal(b.sample().get(e.id).x, z[1]);
   h.run(0.9);
   const C = h.b.snapshot();
-  assert.equal(C.units.some((u) => u[0] === e.id), false);
+  assert.equal(
+    C.units.some((u) => u[0] === e.id),
+    false,
+  );
   assert.equal(C.standCut?.some((s) => s[0] === e.id) ?? false, false);
   b.push(snapFrame('test', C), 0.5);
   assert.equal(b.sample(C.t + 0.1).has(e.id), false);
@@ -294,11 +333,13 @@ for (const status of ['stun', 'freeze', 'sleep', 'levitate']) {
   test(`真实隐形弩手：移动后${status}的最新帧不继续滑动，解除后恢复移动`, () => {
     const h = arena('enemy_1019_jshoot');
     h.step(3);
-    const e = h.enemy('enemy_1019_jshoot'), A = h.b.snapshot();
+    const e = h.enemy('enemy_1019_jshoot'),
+      A = h.b.snapshot();
     h.step();
     assert.equal(h.b.applyStatus(e, status, { duration: 1, force: true, source: h.unit('t_wall') }), true);
     h.step(2);
-    const B = h.b.snapshot(), z = B.units.find((u) => u[0] === e.id);
+    const B = h.b.snapshot(),
+      z = B.units.find((u) => u[0] === e.id);
     assert.equal(z[8], ANIM.STUN);
     assert.notEqual(A.units.find((u) => u[0] === e.id)[1], z[1]);
     const b = new SnapshotBuffer();
@@ -323,9 +364,12 @@ test('真实隐形弩手：刚被阻挡的最新帧不继续滑动，阻挡者�
   for (let i = 0; i < 1200 && !pair; i++) {
     h.step();
     if (i % 3 !== 2) continue;
-    const next = h.b.snapshot(), e = h.enemy('enemy_1019_jshoot');
-    const a = prev?.units.find((u) => u[0] === e.id), z = next.units.find((u) => u[0] === e.id);
-    if (a && z && (z[7] & UF.BLOCKED) && a[1] !== z[1] && !next.stand?.some((s) => s[0] === e.id)) pair = { A: prev, B: next, e, z };
+    const next = h.b.snapshot(),
+      e = h.enemy('enemy_1019_jshoot');
+    const a = prev?.units.find((u) => u[0] === e.id),
+      z = next.units.find((u) => u[0] === e.id);
+    if (a && z && z[7] & UF.BLOCKED && a[1] !== z[1] && !next.stand?.some((s) => s[0] === e.id))
+      pair = { A: prev, B: next, e, z };
     prev = next;
   }
   assert.ok(pair, '移动与首次阻挡发生于同一个快照间隔，且没有后摇元数据');
@@ -348,11 +392,14 @@ test('真实隐形弩手：刚被阻挡的最新帧不继续滑动，阻挡者�
 
 test('真实隐形弩手：恐惧打断在延迟帧之后仍恢复线性插值', () => {
   const h = arena('enemy_1019_jshoot');
-  assert.ok(h.runUntil(() => {
-    const e = h.enemy('enemy_1019_jshoot');
-    return e && e.atkStandUntil - h.b.time > 4 * TICK && e.atkStandUntil - h.b.time < 5 * TICK;
-  }, 10));
-  const e = h.enemy('enemy_1019_jshoot'), A = h.b.snapshot();
+  assert.ok(
+    h.runUntil(() => {
+      const e = h.enemy('enemy_1019_jshoot');
+      return e && e.atkStandUntil - h.b.time > 4 * TICK && e.atkStandUntil - h.b.time < 5 * TICK;
+    }, 10),
+  );
+  const e = h.enemy('enemy_1019_jshoot'),
+    A = h.b.snapshot();
   const until = A.stand.find((s) => s[0] === e.id)[1];
   h.step();
   assert.equal(h.b.applyStatus(e, 'fear', { duration: 1, source: h.unit('t_wall') }), true);
@@ -364,7 +411,8 @@ test('真实隐形弩手：恐惧打断在延迟帧之后仍恢复线性插值',
   const b = new SnapshotBuffer();
   b.push(snapFrame('test', A), 0);
   b.push(snapFrame('test', B), (B.t - A.t) / 2);
-  const a = A.units.find((u) => u[0] === e.id), z = B.units.find((u) => u[0] === e.id);
+  const a = A.units.find((u) => u[0] === e.id),
+    z = B.units.find((u) => u[0] === e.id);
   const s = b.sample((A.t + until) / 2).get(e.id);
   const alpha = (until - A.t) / (2 * (B.t - A.t));
   near(s.x, a[1] + (z[1] - a[1]) * alpha);
@@ -375,14 +423,16 @@ test('真实隐形弩手：恐惧打断在延迟帧之后仍恢复线性插值',
 
 test('真实枯朽之种：命中帧即动画末尾，没有后摇时仍连续移动', () => {
   const h = arena('enemy_1269_nhfly');
-  let prev, checked = false;
+  let prev,
+    checked = false;
   for (let i = 0; i < 1200 && !checked; i++) {
     h.step();
     if (i % 3 !== 2) continue;
     const next = h.b.snapshot();
     const e = h.enemy('enemy_1269_nhfly');
     assert.ok(!next.stand?.some((s) => s[0] === e.id), '零后摇不发送 stand');
-    const a = prev?.units.find((u) => u[0] === e.id), z = next.units.find((u) => u[0] === e.id);
+    const a = prev?.units.find((u) => u[0] === e.id),
+      z = next.units.find((u) => u[0] === e.id);
     if (a && z && a[8] === ANIM.ATTACK && z[8] === ANIM.MOVE && (a[1] !== z[1] || a[2] !== z[2])) {
       const b = new SnapshotBuffer();
       b.push(prev, 0);

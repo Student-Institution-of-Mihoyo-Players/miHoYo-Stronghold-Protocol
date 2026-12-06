@@ -23,7 +23,11 @@ const MODELS = JSON.parse(readFileSync(path.join(ROOT, 'tools/assets/local-token
 const IDS = Object.keys(MODELS).sort();
 const extracted = IDS.every((id) => existsSync(path.join(ROOT, 'public/assets/local/spine/token', id)));
 const enabled = process.env.RENDER_E2E === '1' && existsSync(CHROME) && existsSync(path.join(ROOT, 'public/assets'));
-const skip = !enabled ? 'set RENDER_E2E=1 (needs Chrome and downloaded assets)' : !extracted ? 'token models not extracted (tools/local-extract --only spine/token)' : false;
+const skip = !enabled
+  ? 'set RENDER_E2E=1 (needs Chrome and downloaded assets)'
+  : !extracted
+    ? 'token models not extracted (tools/local-extract --only spine/token)'
+    : false;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 describe('the local-client summon models on the prep board (headless Chrome)', { skip }, () => {
@@ -32,7 +36,11 @@ describe('the local-client summon models on the prep board (headless Chrome)', {
     const puppeteer = (await import('puppeteer-core')).default;
     const { startServer } = await import('../../server/index.js');
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run', '--force-device-scale-factor=1'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-first-run', '--force-device-scale-factor=1'],
+    });
     mkdirSync(OUT, { recursive: true });
   });
   after(async () => {
@@ -44,26 +52,59 @@ describe('the local-client summon models on the prep board (headless Chrome)', {
     const page = await browser.newPage();
     const problems = [];
     let least = { drawn: Infinity };
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.setViewport({ width: 1600, height: 900 });
     await page.goto(`http://127.0.0.1:${srv.port}/dev/render-demo.html?scene=prep&panel=0&pen=0&board=2d`);
     await page.waitForFunction('window.__demo && (window.__demo.ready || window.__demo.error)', { timeout: 40000 });
     assert.equal(await page.evaluate(() => window.__demo.error || null), null, 'demo boot');
-    assert.ok(await page.evaluate(async () => { const { assets } = await import('/js/assets.js'); return !!(await assets.local()); }), 'data/local-assets.json');
+    assert.ok(
+      await page.evaluate(async () => {
+        const { assets } = await import('/js/assets.js');
+        return !!(await assets.local());
+      }),
+      'data/local-assets.json',
+    );
     for (let b = 0; b * 10 < IDS.length; b++) {
       const group = IDS.slice(b * 10, b * 10 + 10);
       for (const dir of ['RIGHT', 'LEFT']) {
-        await page.evaluate((group, dir) => {
-          let uid = 900;
-          const cols = [1, 3, 5, 7, 9];
-          const board = group.map((id, i) => ({ uid: uid++, kind: 'token', id, golden: false, tier: 1, items: [], count: 1, row: i < 5 ? 11 : 9, col: cols[i % 5], dir }));
-          window.__demo.view.setPrep({ hand: Array(10).fill(null), temp: Array(5).fill(null), board, nextEnemies: [] }, { editable: false });
-        }, group, dir);
+        await page.evaluate(
+          (group, dir) => {
+            let uid = 900;
+            const cols = [1, 3, 5, 7, 9];
+            const board = group.map((id, i) => ({
+              uid: uid++,
+              kind: 'token',
+              id,
+              golden: false,
+              tier: 1,
+              items: [],
+              count: 1,
+              row: i < 5 ? 11 : 9,
+              col: cols[i % 5],
+              dir,
+            }));
+            window.__demo.view.setPrep(
+              { hand: Array(10).fill(null), temp: Array(5).fill(null), board, nextEnemies: [] },
+              { editable: false },
+            );
+          },
+          group,
+          dir,
+        );
         await sleep(3000);
         const got = await page.evaluate((group) => {
-          const R = window.__demo.view.debug, app = R.app, rd = app.renderer, gl = rd.gl, res = rd.resolution, H = rd.view.height;
+          const R = window.__demo.view.debug,
+            app = R.app,
+            rd = app.renderer,
+            gl = rd.gl,
+            res = rd.resolution,
+            H = rd.view.height;
           const out = {};
           for (const v of R.views.values()) {
             const id = v?.info?.defId;
@@ -71,17 +112,32 @@ describe('the local-client summon models on the prep board (headless Chrome)', {
             const sp = v.actor?.spine;
             // share of the pixels over the body that change when the view is hidden (≈ 0: nothing drawn)
             const bb = v.bounds();
-            const x0 = Math.max(0, Math.floor(bb.x * res)), y0 = Math.max(0, Math.floor(bb.y * res));
-            const w = Math.max(1, Math.min(Math.floor(bb.width * res), rd.view.width - x0)), h = Math.max(1, Math.min(Math.floor(bb.height * res), H - y0));
-            const read = () => { R.ctx.impostors?.flush?.(); rd.render(app.stage); const px = new Uint8Array(w * h * 4); gl.readPixels(x0, H - y0 - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+            const x0 = Math.max(0, Math.floor(bb.x * res)),
+              y0 = Math.max(0, Math.floor(bb.y * res));
+            const w = Math.max(1, Math.min(Math.floor(bb.width * res), rd.view.width - x0)),
+              h = Math.max(1, Math.min(Math.floor(bb.height * res), H - y0));
+            const read = () => {
+              R.ctx.impostors?.flush?.();
+              rd.render(app.stage);
+              const px = new Uint8Array(w * h * 4);
+              gl.readPixels(x0, H - y0 - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              return px;
+            };
             const a = read();
             v.root.visible = false;
             const c = read();
             v.root.visible = true;
             let diff = 0;
-            for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 40) diff++;
-            out[id] = { ready: !!(v.actor && v.spineReady), local: !!v.actor?.entry?.local, skel: v.actor?.entry?.skel || null,
-              anim: sp?.state?.tracks?.[0]?.animation?.name || null, sx: sp ? Math.sign(sp.scale.x) : 0, drawn: diff / (w * h) };
+            for (let i = 0; i < a.length; i += 4)
+              if (Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]) > 40) diff++;
+            out[id] = {
+              ready: !!(v.actor && v.spineReady),
+              local: !!v.actor?.entry?.local,
+              skel: v.actor?.entry?.skel || null,
+              anim: sp?.state?.tracks?.[0]?.animation?.name || null,
+              sx: sp ? Math.sign(sp.scale.x) : 0,
+              drawn: diff / (w * h),
+            };
           }
           return out;
         }, group);

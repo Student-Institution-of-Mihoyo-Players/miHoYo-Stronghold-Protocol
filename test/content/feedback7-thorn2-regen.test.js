@@ -13,7 +13,12 @@ import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.
 function field(skillIndex) {
   const h = makeBattle({
     defs: { enemies: { e_dummy: enemyRec({ key: 'e_dummy', hp: 1e9, speed: 0, atk: 0 }) } },
-    timeLimit: 20, autoFinish: false, seed: 2, flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 }, hooks: ['heal'], captureNoisy: true,
+    timeLimit: 20,
+    autoFinish: false,
+    seed: 2,
+    flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 },
+    hooks: ['heal'],
+    captureNoisy: true,
     units: [
       { uid: 1, chessId: 'chess_char_5_15_a', row: 10, col: 4, dir: 'RIGHT', skillIndex },
       { uid: 2, chessId: 'chess_char_1_02_a', row: 10, col: 5 },
@@ -23,9 +28,9 @@ function field(skillIndex) {
   });
   h.step();
   const [thorn, plain, unyield, banned] = [1, 2, 3, 4].map((uid) => h.b.allyUnits.find((u) => u.uid === uid));
-  h.b.addBuff(banned, { key: 'test:healFree', status: 'healFree', flags: { noHeal: true, healFree: true } });   // 禁疗
+  h.b.addBuff(banned, { key: 'test:healFree', status: 'healFree', flags: { noHeal: true, healFree: true } }); // 禁疗
   plain.hp = plain.s.maxHp * 0.3;
-  unyield.hp = unyield.s.maxHp * 0.2;   // S1 picks the lowest HP ratio: its 3×3 covers all three
+  unyield.hp = unyield.s.maxHp * 0.2; // S1 picks the lowest HP ratio: its 3×3 covers all three
   banned.hp = banned.s.maxHp * 0.3;
   const hp0 = new Map([plain, unyield, banned].map((a) => [a, a.hp]));
   h.spawn('e_dummy', { pos: [10, 6] });
@@ -35,7 +40,10 @@ function field(skillIndex) {
   return { h, thorn, plain, unyield, banned, gained: (a) => a.hp - hp0.get(a) };
 }
 
-for (const [skillIndex, id, key] of [[0, 'skchr_thorn2_1', 'hp_recovery_per_sec_ratio'], [1, 'skchr_thorn2_2', 'hp_recovery_per_sec_ratio_chr']]) {
+for (const [skillIndex, id, key] of [
+  [0, 'skchr_thorn2_1', 'hp_recovery_per_sec_ratio'],
+  [1, 'skchr_thorn2_2', 'hp_recovery_per_sec_ratio_chr'],
+]) {
   test(`引星棘刺 ${id}: the alchemy unit's 生命回复速度 reaches 不屈者 (折桠) and 禁疗 operators as much as the others`, () => {
     const { h, thorn, plain, unyield, banned, gained } = field(skillIndex);
     assert.equal(thorn.skill.id, id);
@@ -49,7 +57,11 @@ for (const [skillIndex, id, key] of [[0, 'skchr_thorn2_1', 'hp_recovery_per_sec_
     }
     assert.ok(Math.abs(gained(unyield) - gained(plain)) < 1, 'the same for 不屈者');
     assert.ok(Math.abs(gained(banned) - gained(plain)) < 1, 'the same under 禁疗');
-    assert.equal(h.hooksOf('heal').filter((c) => c.source === thorn).length, 0, 'no heal of hers (治疗加成 does not apply)');
+    assert.equal(
+      h.hooksOf('heal').filter((c) => c.source === thorn).length,
+      0,
+      'no heal of hers (治疗加成 does not apply)',
+    );
     checkInvariants(h.b);
   });
 }

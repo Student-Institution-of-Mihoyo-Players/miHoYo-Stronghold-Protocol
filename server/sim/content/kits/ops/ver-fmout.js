@@ -16,7 +16,8 @@ function fmout(_bb, chess, def) {
     if (id === S2) {
       const g = gridOf(rec);
       return {
-        kind: 'duration', duration: rec?.duration,
+        kind: 'duration',
+        duration: rec?.duration,
         mods: { atkPct: num(sbb.atk) },
         targeting: g ? { rangeGrid: g, allInRange: true } : { allInRange: true },
         onEnd({ battle, unit, reason }) {
@@ -29,21 +30,24 @@ function fmout(_bb, chess, def) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       applyModuleRange(battle, unit, def);
       // 占卜: one of the three, once per deployment. [ASSUMED] the next deployment rolls again.
-      const choices = [
-        { aspd: num(t0.attack_speed) },
-        { atkPct: num(t0.atk) },
-        { hpPct: num(t0.max_hp) },
-      ].filter((m) => Object.values(m)[0]);
+      const choices = [{ aspd: num(t0.attack_speed) }, { atkPct: num(t0.atk) }, { hpPct: num(t0.max_hp) }].filter(
+        (m) => Object.values(m)[0],
+      );
       if (!choices.length) return;
-      battle.on('deploy', (c) => {
-        if (c.unit !== unit) return;
-        battle.removeBuff(unit, 'fmout:omen');
-        battle.addBuff(unit, { key: 'fmout:omen', mods: battle.rng.pick(choices), persist: true, tags: ['talent'] });
-      }, { owner: unit });
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== unit) return;
+          battle.removeBuff(unit, 'fmout:omen');
+          battle.addBuff(unit, { key: 'fmout:omen', mods: battle.rng.pick(choices), persist: true, tags: ['talent'] });
+        },
+        { owner: unit },
+      );
     },
   };
 }

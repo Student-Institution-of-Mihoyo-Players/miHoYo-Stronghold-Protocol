@@ -31,18 +31,43 @@ function loadRuntime() {
  * @returns {boolean}
  */
 export function skelParserAvailable() {
-  try { loadRuntime(); return true; } catch { return false; }
+  try {
+    loadRuntime();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function makeLoader(r, regions, missing) {
-  const check = (path) => { if (regions && !regions.has(path)) missing.add(path); };
+  const check = (path) => {
+    if (regions && !regions.has(path)) missing.add(path);
+  };
   return {
-    newRegionAttachment(skin, name, path) { check(path); const a = new r.RegionAttachment(name); a.updateRegion = () => {}; return a; },
-    newMeshAttachment(skin, name, path) { check(path); const a = new r.MeshAttachment(name); a.updateRegion = () => {}; return a; },
-    newBoundingBoxAttachment(skin, name) { return new r.BoundingBoxAttachment(name); },
-    newPathAttachment(skin, name) { return new r.PathAttachment(name); },
-    newPointAttachment(skin, name) { return new r.PointAttachment(name); },
-    newClippingAttachment(skin, name) { return new r.ClippingAttachment(name); },
+    newRegionAttachment(skin, name, path) {
+      check(path);
+      const a = new r.RegionAttachment(name);
+      a.updateRegion = () => {};
+      return a;
+    },
+    newMeshAttachment(skin, name, path) {
+      check(path);
+      const a = new r.MeshAttachment(name);
+      a.updateRegion = () => {};
+      return a;
+    },
+    newBoundingBoxAttachment(skin, name) {
+      return new r.BoundingBoxAttachment(name);
+    },
+    newPathAttachment(skin, name) {
+      return new r.PathAttachment(name);
+    },
+    newPointAttachment(skin, name) {
+      return new r.PointAttachment(name);
+    },
+    newClippingAttachment(skin, name) {
+      return new r.ClippingAttachment(name);
+    },
   };
 }
 
@@ -168,7 +193,8 @@ function guardSpineCounts(runtime) {
       return array;
     };
     proto.readVertices = function readVertices(input, vertexCount) {
-      if (typeof vertexCount === 'number' && vertexCount > SPINE_CAP.vertices) throw spineCountError('vertex', vertexCount, SPINE_CAP.vertices);
+      if (typeof vertexCount === 'number' && vertexCount > SPINE_CAP.vertices)
+        throw spineCountError('vertex', vertexCount, SPINE_CAP.vertices);
       return saved.readVertices.call(this, input, vertexCount);
     };
   }
@@ -234,10 +260,12 @@ export function parseSkel(bytes, atlasRegions) {
     }
     if (hits[a.name]) hits[a.name].sort((x, y) => x - y);
   }
-  const w = Number(data.width); const h = Number(data.height);
-  const bounds = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0
-    ? { x: round3(data.x), y: round3(data.y), width: round3(w), height: round3(h) }
-    : null;
+  const w = Number(data.width);
+  const h = Number(data.height);
+  const bounds =
+    Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0
+      ? { x: round3(data.x), y: round3(data.y), width: round3(w), height: round3(h) }
+      : null;
   return {
     version: String(data.version ?? ''),
     animations,

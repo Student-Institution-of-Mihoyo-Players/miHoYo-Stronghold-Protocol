@@ -34,7 +34,8 @@ describe('recordings', { skip: !has && 'no recordings (node tools/record-battle.
       for (const k of ['r0', 'r1', 'c0', 'c1']) assert.ok(Number.isInteger(f.rect[k]));
       assert.ok(Array.isArray(f.units));
       const info = (u) => {
-        for (const k of ['id', 'kind', 'side', 'defId', 'x', 'y', 'facing', 'maxHp']) assert.ok(u[k] !== undefined, `UnitInfo.${k}`);
+        for (const k of ['id', 'kind', 'side', 'defId', 'x', 'y', 'facing', 'maxHp'])
+          assert.ok(u[k] !== undefined, `UnitInfo.${k}`);
         assert.ok(u.side === 'ally' || u.side === 'enemy');
       };
       f.units.forEach(info);
@@ -50,13 +51,20 @@ describe('recordings', { skip: !has && 'no recordings (node tools/record-battle.
           for (const v of u) assert.ok(Number.isFinite(v), 'finite tuple values');
           // server/sim/snapshot.js sends ceil(hp) but round(maxHp): hp may exceed maxHp by 1 (the renderer clamps)
           assert.ok(u[3] >= 0 && u[3] <= u[4] + 1, 'hp within maxHp');
-          assert.ok(u[1] >= f.rect.c0 - 1 && u[1] <= f.rect.c1 + 1 && u[2] >= f.rect.r0 - 1 && u[2] <= f.rect.r1 + 1, 'inside the rect');
+          assert.ok(
+            u[1] >= f.rect.c0 - 1 && u[1] <= f.rect.c1 + 1 && u[2] >= f.rect.r0 - 1 && u[2] <= f.rect.r1 + 1,
+            'inside the rect',
+          );
         }
         for (const e of fr.ev) {
           assert.ok(EV_KINDS.has(e[0]), `known event ${e[0]}`);
-          if (e[0] === 'spawn') { info(e[1]); ids.add(e[1].id); }
+          if (e[0] === 'spawn') {
+            info(e[1]);
+            ids.add(e[1].id);
+          }
         }
-        for (const u of s.units) assert.ok(ids.has(u[0]), `unit ${u[0]} announced (m.field or spawn) before its first snapshot`);
+        for (const u of s.units)
+          assert.ok(ids.has(u[0]), `unit ${u[0]} announced (m.field or spawn) before its first snapshot`);
       }
     });
 
@@ -65,7 +73,8 @@ describe('recordings', { skip: !has && 'no recordings (node tools/record-battle.
       const buf = new SnapshotBuffer();
       const out = new Map();
       const prev = new Map();
-      let fi = 0, events = 0;
+      let fi = 0,
+        events = 0;
       const t0 = rec.frames[0].snap.t;
       const end = (rec.frames[rec.frames.length - 1].snap.t - t0) / 2 + 0.5;
       let maxStep = 0;

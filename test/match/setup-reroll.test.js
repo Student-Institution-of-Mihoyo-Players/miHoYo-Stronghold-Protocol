@@ -7,8 +7,15 @@ import { createRng, deriveSeed } from '../../server/sim/rng.js';
 import { setupMatchWaves } from '../../server/match/waves.js';
 import { drawDisabledBonds } from '../../server/match/pool.js';
 
-const snapshot = (m) => ({ stageId: m.stageId, bossId: m.bossId, hiddenBossId: m.hiddenBossId,
-  factions: [...m.factions], schedule: m.factions.schedule, bans: [...m.bannedChess], drawn: [...m.disabledBonds] });
+const snapshot = (m) => ({
+  stageId: m.stageId,
+  bossId: m.bossId,
+  hiddenBossId: m.hiddenBossId,
+  factions: [...m.factions],
+  schedule: m.factions.schedule,
+  bans: [...m.bannedChess],
+  drawn: [...m.disabledBonds],
+});
 const approve = (m, id, voteId = m.setupVote.id) => m.handle(id, { t: 'g.rerollVote', voteId, agree: true });
 
 test('reroll with one second left gives everyone a fresh full countdown; old timeout cannot advance it', (t) => {
@@ -36,10 +43,16 @@ test('protocol requires setup revisions and vote identities; old initial ready r
   assert.equal(validateC2S({ t: 'g.rerollVote', voteId: 1, agree: false }), null);
   assert.equal(validateC2S({ t: 'g.infoReady' }), null);
   assert.equal(validateC2S({ t: 'g.infoReady', setupRevision: 2 }), null);
-  for (const msg of [{ t: 'room.rerollSetup' }, { t: 'room.rerollSetup', setupRevision: -1 },
-    { t: 'room.rerollSetup', setupRevision: 0.5 }, { t: 'g.rerollVote', voteId: 0, agree: true },
-    { t: 'g.rerollVote', voteId: 1 }, { t: 'g.rerollVote', voteId: 1, agree: 'yes' },
-    { t: 'room.cancelReroll' }, { t: 'g.infoReady', setupRevision: -1 }]) {
+  for (const msg of [
+    { t: 'room.rerollSetup' },
+    { t: 'room.rerollSetup', setupRevision: -1 },
+    { t: 'room.rerollSetup', setupRevision: 0.5 },
+    { t: 'g.rerollVote', voteId: 0, agree: true },
+    { t: 'g.rerollVote', voteId: 1 },
+    { t: 'g.rerollVote', voteId: 1, agree: 'yes' },
+    { t: 'room.cancelReroll' },
+    { t: 'g.infoReady', setupRevision: -1 },
+  ]) {
     assert.notEqual(validateC2S(msg), null, JSON.stringify(msg));
   }
 });
@@ -74,8 +87,15 @@ test('four humans must agree; rerolls the entire official setup and stock, prese
   const rng = createRng(deriveSeed(m.seed, 'reroll-setup:1'));
   const setup = setupMatchWaves(m.gd, rng);
   const bans = drawDisabledBonds(m.gd, rng);
-  assert.deepEqual(snapshot(m), { stageId: setup.stageId, bossId: setup.bossId, hiddenBossId: setup.hiddenBossId,
-    factions: [...setup.factions], schedule: setup.factions.schedule, bans: bans.banned, drawn: bans.drawn });
+  assert.deepEqual(snapshot(m), {
+    stageId: setup.stageId,
+    bossId: setup.bossId,
+    hiddenBossId: setup.hiddenBossId,
+    factions: [...setup.factions],
+    schedule: setup.factions.schedule,
+    bans: bans.banned,
+    drawn: bans.drawn,
+  });
   assert.notDeepEqual(snapshot(m), before);
   assert.equal(m.stage, m.gd.stage(m.stageId));
   assert.notEqual(m.pool, pool);
@@ -85,7 +105,10 @@ test('four humans must agree; rerolls the entire official setup and stock, prese
   assert.notEqual(p0.diyStock, stock);
   const off = new Set([...bans.drawn, ...bans.staticOff]);
   const diy = p0.gd.chess('chess_char_5_diy1_a');
-  assert.equal(p0.diyBanned.includes(diy.chessId), diy.bonds.every((b) => off.has(b)));
+  assert.equal(
+    p0.diyBanned.includes(diy.chessId),
+    diy.bonds.every((b) => off.has(b)),
+  );
   assert.equal(p0.diyStock.has(diy.chessId), !p0.diyBanned.includes(diy.chessId));
   for (const [r, state] of rngs) assert.equal(r.state(), state);
   for (const id of m.gd.visibleChess) assert.equal(m.pool.has(id), !bans.banned.includes(id));
@@ -222,18 +245,30 @@ test('autoplay humans still explicitly consent; dispose stops a paused vote and 
 test('failed DIY stock preparation leaves every opening field and player stock intact', (t) => {
   const h = makeMatch({ humans: 2, difficulty: 'HARD' }).start();
   t.after(() => h.m.dispose());
-  const m = h.m, before = snapshot(m), pool = m.pool, stage = m.stage;
-  const stocks = m.order.map((ps) => ps.diyStock), banned = m.order.map((ps) => ps.diyBanned);
+  const m = h.m,
+    before = snapshot(m),
+    pool = m.pool,
+    stage = m.stage;
+  const stocks = m.order.map((ps) => ps.diyStock),
+    banned = m.order.map((ps) => ps.diyBanned);
   h.sched.advance(1000);
   const remaining = m.deadline - h.sched.now();
   m.requestSetupReroll('p_0', 0);
   const original = h.ps('p_1').buildDiyStock;
-  h.ps('p_1').buildDiyStock = () => { throw Error('stock preparation failed'); };
+  h.ps('p_1').buildDiyStock = () => {
+    throw Error('stock preparation failed');
+  };
   assert.equal(approve(m, 'p_1').error, ERR.INTERNAL);
   h.ps('p_1').buildDiyStock = original;
-  assert.deepEqual(snapshot(m), before); assert.equal(m.pool, pool); assert.equal(m.stage, stage);
-  for (const [i, ps] of m.order.entries()) { assert.equal(ps.diyStock, stocks[i]); assert.equal(ps.diyBanned, banned[i]); }
-  assert.equal(m.setupRevision, 0); assert.equal(m.setupVote, null);
+  assert.deepEqual(snapshot(m), before);
+  assert.equal(m.pool, pool);
+  assert.equal(m.stage, stage);
+  for (const [i, ps] of m.order.entries()) {
+    assert.equal(ps.diyStock, stocks[i]);
+    assert.equal(ps.diyBanned, banned[i]);
+  }
+  assert.equal(m.setupRevision, 0);
+  assert.equal(m.setupVote, null);
   assert.equal(m.deadline - h.sched.now(), remaining);
   assert.equal(h.logs.error.length, 1, 'failure is reported once');
 });

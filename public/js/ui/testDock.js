@@ -67,7 +67,11 @@ const rootOf = (size, w, h) => (Number(size?.rem) > 0 ? Number(size.rem) : remOf
 export function dockMetricsFromStyle(style, fallback = DOCK_REM) {
   const num = (name, fb) => {
     let raw = '';
-    try { raw = style?.getPropertyValue?.(name) ?? ''; } catch { /* a thrown getter keeps the fallback */ }
+    try {
+      raw = style?.getPropertyValue?.(name) ?? '';
+    } catch {
+      /* a thrown getter keeps the fallback */
+    }
     const n = parseFloat(String(raw));
     return Number.isFinite(n) ? n : fb;
   };
@@ -126,20 +130,31 @@ export function dockObstacles(size, metrics = DOCK_REM) {
   const handTop = h - px(metrics.handClear);
   return {
     topBar: { x: 0, y: 0, w, h: px(metrics.topBar) },
-    team: { x: px(metrics.teamLeft), y: px(metrics.teamTop), w: px(metrics.teamRight - metrics.teamLeft), h: px(teamH) },
+    team: {
+      x: px(metrics.teamLeft),
+      y: px(metrics.teamTop),
+      w: px(metrics.teamRight - metrics.teamLeft),
+      h: px(teamH),
+    },
     bonds: {
-      x: px(metrics.bondLeft), y: px(metrics.bondTop),
-      w: px(metrics.bondSlot * 2 + metrics.bondGap), h: px(metrics.bondBottom - metrics.bondTop),
+      x: px(metrics.bondLeft),
+      y: px(metrics.bondTop),
+      w: px(metrics.bondSlot * 2 + metrics.bondGap),
+      h: px(metrics.bondBottom - metrics.bondTop),
     },
     hand: { x: px(metrics.handLeft), y: handTop, w: Math.max(0, w - px(metrics.handLeft)), h: h - handTop },
     ready: {
-      x: w - px(metrics.readyRight + metrics.readyWidth), y: px(0.2),
-      w: px(metrics.readyWidth), h: px(metrics.readyHeight - 0.2),
+      x: w - px(metrics.readyRight + metrics.readyWidth),
+      y: px(0.2),
+      w: px(metrics.readyWidth),
+      h: px(metrics.readyHeight - 0.2),
     },
     shop: { x: 0, y: h - px(metrics.shopTop), w, h: px(metrics.shopTop) },
     funds: {
-      x: w - px(metrics.shopRight + metrics.fundsWidth), y: h - px(metrics.shopTop),
-      w: px(metrics.fundsWidth), h: px(metrics.shopTop),
+      x: w - px(metrics.shopRight + metrics.fundsWidth),
+      y: h - px(metrics.shopTop),
+      w: px(metrics.fundsWidth),
+      h: px(metrics.shopTop),
     },
   };
 }

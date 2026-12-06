@@ -30,15 +30,29 @@ const at = (d, h, m = 0) => new Date(2026, 9, d, h, m).getTime();
 
 /** A stored record (ui/stats.js shape) whose own row earned `reward` over `rounds`. */
 const rec = (id, t, { reward = 0, rounds = 0, trophies = 0, end = 'settled', content = undefined } = {}) => ({
-  id, t, end, selfId: 'me', ...(content ? { content } : {}),
-  players: [{ playerId: 'me', seat: 0, roundsPassed: rounds, reward, trophies }, { playerId: 'mate', seat: 1, roundsPassed: rounds, reward: 999, trophies: 9 }],
+  id,
+  t,
+  end,
+  selfId: 'me',
+  ...(content ? { content } : {}),
+  players: [
+    { playerId: 'me', seat: 0, roundsPassed: rounds, reward, trophies },
+    { playerId: 'mate', seat: 1, roundsPassed: rounds, reward: 999, trophies: 9 },
+  ],
 });
 
 test('the data: 60 cumulative levels and the daily goal from the official tables', () => {
   assert.equal(MS.length, 60);
-  assert.deepEqual(MS.slice(0, 3), [{ level: 1, tokens: 100 }, { level: 2, tokens: 200 }, { level: 3, tokens: 350 }]);
+  assert.deepEqual(MS.slice(0, 3), [
+    { level: 1, tokens: 100 },
+    { level: 2, tokens: 200 },
+    { level: 3, tokens: 350 },
+  ]);
   assert.equal(MS.at(-1).level, 60);
-  assert.ok(MS.every((m, i) => i === 0 || m.tokens > MS[i - 1].tokens), 'cumulative: rising');
+  assert.ok(
+    MS.every((m, i) => i === 0 || m.tokens > MS[i - 1].tokens),
+    'cumulative: rising',
+  );
   assert.equal(DAILY.name, '每日防卫目标');
   assert.deepEqual([DAILY.need, DAILY.bonus, DAILY.resetHour], [200, 300, 4]);
 });
@@ -62,7 +76,7 @@ test('daily points by rounds passed, and the day turning over at 04:00 local tim
   assert.notEqual(S.dayKey(at(16, 4)), S.dayKey(at(16, 3, 59)));
 });
 
-test('levelProgress: official settled matches before this one, each day\'s bonus once, this match\'s gain and bonus', () => {
+test("levelProgress: official settled matches before this one, each day's bonus once, this match's gain and bonus", () => {
   const now = at(16, 20);
   const records = [
     rec('old-a', at(14, 10), { reward: 200, rounds: 14 }), // a full day: 200 points → the bonus that day
@@ -79,17 +93,30 @@ test('levelProgress: official settled matches before this one, each day\'s bonus
   assert.equal(p.bonus, 300, 'today reaches 200 with this match: the bonus now');
   assert.equal(p.after, p.before + 425 + 300);
   assert.deepEqual(p.daily, { name: '每日防卫目标', need: 200, today: 200 });
-  assert.equal(p.trophies, 5, 'my trophies so far (the records\' rows hold none here) and this match\'s');
+  assert.equal(p.trophies, 5, "my trophies so far (the records' rows hold none here) and this match's");
   // the goal reached already today: no second bonus
-  const again = S.levelProgress([...records, rec('today-2', at(16, 12), { reward: 200, rounds: 14 })],
-    { id: 'own', gain: 425, rounds: 14, at: now, rewards: REWARDS });
+  const again = S.levelProgress([...records, rec('today-2', at(16, 12), { reward: 200, rounds: 14 })], {
+    id: 'own',
+    gain: 425,
+    rounds: 14,
+    at: now,
+    rewards: REWARDS,
+  });
   assert.equal(again.bonus, 0);
-  assert.equal(again.before, p.before + 200 + 300, 'today\'s earlier full match earned the day\'s bonus');
+  assert.equal(again.before, p.before + 200 + 300, "today's earlier full match earned the day's bonus");
 });
 
 test('levelProgress: a match with gameplay plugins earns nothing and leaves the daily goal', () => {
   const now = at(16, 20);
-  const p = S.levelProgress([rec('a', at(16, 9), { reward: 100, rounds: 10 })], { id: 'own', gain: 425, rounds: 14, trophies: 5, at: now, counted: false, rewards: REWARDS });
+  const p = S.levelProgress([rec('a', at(16, 9), { reward: 100, rounds: 10 })], {
+    id: 'own',
+    gain: 425,
+    rounds: 14,
+    trophies: 5,
+    at: now,
+    counted: false,
+    rewards: REWARDS,
+  });
   assert.deepEqual([p.gain, p.bonus, p.before, p.after, p.counted], [0, 0, 100, 100, false]);
   assert.equal(p.daily.today, 100);
   assert.equal(p.trophies, 0);
@@ -97,8 +124,13 @@ test('levelProgress: a match with gameplay plugins earns nothing and leaves the 
 
 test('levelProgress: a record marked test (0.3.1 测试 mode) counts toward neither the level nor the daily goal', () => {
   const now = at(16, 20);
-  const p = S.levelProgress([rec('a', at(16, 9), { reward: 100, rounds: 10 }), { ...rec('b', at(16, 10), { reward: 900, rounds: 14 }), test: true }],
-    { id: 'own', gain: 0, rounds: 0, at: now, rewards: REWARDS });
+  const p = S.levelProgress(
+    [
+      rec('a', at(16, 9), { reward: 100, rounds: 10 }),
+      { ...rec('b', at(16, 10), { reward: 900, rounds: 14 }), test: true },
+    ],
+    { id: 'own', gain: 0, rounds: 0, at: now, rewards: REWARDS },
+  );
   assert.equal(p.before, 100, 'the test record adds no 卫戍认证 (and does not complete the daily goal)');
   assert.equal(p.daily.today, 100, 'nor daily points');
 });
@@ -110,19 +142,27 @@ test('the result flow marks a 测试 match on both pages and counts it toward no
   assert.match(src, /counted: !isTest && !isModdedRoom/);
 });
 
-test('levelProgress without the data\'s rewards: the rewards only, no daily goal', () => {
+test("levelProgress without the data's rewards: the rewards only, no daily goal", () => {
   const p = S.levelProgress([rec('a', 1, { reward: 30 })], { id: 'own', gain: 10, at: 2 });
   assert.deepEqual([p.before, p.after, p.bonus, p.daily], [30, 40, 0, null]);
 });
 
-test('the card helpers: actual promotion status, the ace, time and date, a row\'s own outcome', () => {
+test("the card helpers: actual promotion status, the ace, time and date, a row's own outcome", () => {
   for (const [id, status] of [
-    ['chess_char_1_01_a', { phase: 1, level: 55 }], ['chess_char_2_01_b', { phase: 2, level: 55 }],
-    ['chess_char_5_01_a', { phase: 2, level: 1 }], ['chess_char_6_01_b', { phase: 2, level: 60 }],
-  ]) assert.deepEqual(S.opLevel(data.lookup('chess', id)), status);
+    ['chess_char_1_01_a', { phase: 1, level: 55 }],
+    ['chess_char_2_01_b', { phase: 2, level: 55 }],
+    ['chess_char_5_01_a', { phase: 2, level: 1 }],
+    ['chess_char_6_01_b', { phase: 2, level: 60 }],
+  ])
+    assert.deepEqual(S.opLevel(data.lookup('chess', id)), status);
   assert.deepEqual(S.opLevel({ tier: 1, isGolden: true, status: { phase: 0, level: 30 } }), { phase: 0, level: 30 });
   assert.deepEqual(S.opLevel(null), { phase: undefined, level: '—' }, 'a missing record invents no status');
-  const lineup = [{ id: 'a', tier: 4 }, { id: 'b', tier: 5 }, { id: 'c', tier: 5, golden: true }, { id: 't', tier: 6, kind: 'token' }];
+  const lineup = [
+    { id: 'a', tier: 4 },
+    { id: 'b', tier: 5 },
+    { id: 'c', tier: 5, golden: true },
+    { id: 't', tier: 6, kind: 'token' },
+  ];
   assert.equal(S.aceOf(lineup).id, 'c', 'the highest tier, elite first; a token never');
   assert.equal(S.aceOf([]), null);
   assert.equal(S.fmtDuration(52 * 60000), '00时52分00秒');
@@ -130,27 +170,31 @@ test('the card helpers: actual promotion status, the ace, time and date, a row\'
   assert.equal(S.fmtDuration(null), '—');
   assert.equal(S.fmtDate(at(16, 7, 5)), '2026/10/16 07:05');
   assert.equal(S.fmtDate('nope'), '—');
-  assert.equal(S.rowCleared({ victory: false }, { alive: true }, true), false, 'the server\'s per-row outcome first');
+  assert.equal(S.rowCleared({ victory: false }, { alive: true }, true), false, "the server's per-row outcome first");
   assert.equal(S.rowCleared(null, { alive: true }, true), true);
   assert.equal(S.rowCleared(null, { alive: false }, true), false);
   assert.equal(S.rowCleared(null, { left: true }, true), false);
 });
 
-test('the stylesheet keeps to the project\'s rules', () => {
+test("the stylesheet keeps to the project's rules", () => {
   const css = readFileSync(path.join(ROOT, 'public/css/screens/settle.css'), 'utf8');
   assert.doesNotMatch(css, /!important/);
   assert.doesNotMatch(css, /:has\(/);
   assert.doesNotMatch(css, /--t\s*:/, 'the text size setting (--t) is followed, not reset');
   const js = readFileSync(path.join(ROOT, 'public/js/screens/settle.js'), 'utf8');
-  assert.equal(js.match(/data-ui-slot="result\.tab"/g)?.length, 1, 'one 结算 tab plugin slot (the team page); the detail view drops its own');
+  assert.equal(
+    js.match(/data-ui-slot="result\.tab"/g)?.length,
+    1,
+    'one 结算 tab plugin slot (the team page); the detail view drops its own',
+  );
   assert.match(js, /slot=\$\{false\}/);
 });
 
 test('#745: translated titles fit both dimensions without enlarging a short title', () => {
   assert.equal(S.titleScale(780, 104, 360, 104), 1);
-  assert.equal(S.titleScale(780, 104, 1200, 104), .65);
+  assert.equal(S.titleScale(780, 104, 1200, 104), 0.65);
   assert.equal(S.titleScale(280, 90, 840, 90), 1 / 3);
-  assert.equal(S.titleScale(280, 90, 280, 180), .5, 'enlarged text also stays within the height');
+  assert.equal(S.titleScale(280, 90, 280, 180), 0.5, 'enlarged text also stays within the height');
   assert.equal(S.titleScale(280, 90, 0, 0), 1, 'an empty label never produces Infinity');
 });
 
@@ -166,7 +210,10 @@ test('#745: official buttons supply decoration only through the missing/failed S
 });
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const c of v) yield* walk(c); return; }
+  if (Array.isArray(v)) {
+    for (const c of v) yield* walk(c);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -187,7 +234,7 @@ test('#745: equipped settlement rows render two bounded slots, with two/one/no i
   assert.match(css, /\.sop__slot img \{[^}]*max-width: 100%;[^}]*max-height: 100%;[^}]*object-fit: contain/);
 });
 
-test('the mode tag names 规程\'s solo ladder like the official settlement (规程等级20), other modes by difficulty', async () => {
+test("the mode tag names 规程's solo ladder like the official settlement (规程等级20), other modes by difficulty", async () => {
   await data.loadAll('config');
   const regulation = JSON.parse(readFileSync(path.join(ROOT, 'data/versions/act3autochess-v3_1/config.json'), 'utf8'));
   assert.equal(S.modePillName({ difficulty: 'ABYSS', modeId: 'mode_multi_abyss' }), '终极模拟');

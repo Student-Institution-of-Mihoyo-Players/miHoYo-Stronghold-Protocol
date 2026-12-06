@@ -8,5 +8,9 @@
 import { install as installBattle } from './addon/battle.js';
 import { registerMeta as registerAddonMeta } from './addon/meta.js';
 
-export function install(battle) { installBattle(battle); }
-export function registerMeta(registry) { registerAddonMeta(registry); }
+export function install(battle) {
+  installBattle(battle);
+}
+export function registerMeta(registry) {
+  registerAddonMeta(registry);
+}

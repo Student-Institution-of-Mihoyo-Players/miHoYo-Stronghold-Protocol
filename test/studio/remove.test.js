@@ -28,9 +28,14 @@ describe('removing plugins in the studio', () => {
   /** The headers of a change: the studio's key, JSON. */
   let H;
   const open = [];
-  const skin = (dir) => writePlugin(dir, cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(2, 2) });
+  const skin = (dir) =>
+    writePlugin(dir, cosmetic({ assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }), { 'a.png': png(2, 2) });
   const post = async (body, headers = H) => {
-    const r = await fetch(`${srv.url}/studio/api/plugins/remove`, { method: 'POST', headers, body: JSON.stringify(body) });
+    const r = await fetch(`${srv.url}/studio/api/plugins/remove`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
     const type = r.headers.get('content-type') || '';
     return { status: r.status, body: type.includes('json') ? await r.json() : await r.text() };
   };
@@ -48,8 +53,26 @@ describe('removing plugins in the studio', () => {
   before(async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-studio-remove-'));
     plugins = path.join(tmp, 'plugins');
-    for (const id of ['old-skin', 'pair-a', 'pair-b', 'ok-skin', 'room-skin', 'back-skin', 'stuck-skin', 'locked-skin', 'remove']) skin(path.join(plugins, id));
-    srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, pluginsDir: plugins, assetIndex: false, MatchClass: StubMatch });
+    for (const id of [
+      'old-skin',
+      'pair-a',
+      'pair-b',
+      'ok-skin',
+      'room-skin',
+      'back-skin',
+      'stuck-skin',
+      'locked-skin',
+      'remove',
+    ])
+      skin(path.join(plugins, id));
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      pluginsDir: plugins,
+      assetIndex: false,
+      MatchClass: StubMatch,
+    });
     H = { 'x-sp-studio': srv.studio.key, 'content-type': 'application/json' };
   });
   after(async () => {
@@ -63,7 +86,10 @@ describe('removing plugins in the studio', () => {
     const r = await remove(['old-skin']);
     assert.equal(r.status, 200);
     assert.deepEqual(r.body.refused, []);
-    assert.deepEqual(r.body.removed.map((x) => x.id), ['old-skin']);
+    assert.deepEqual(
+      r.body.removed.map((x) => x.id),
+      ['old-skin'],
+    );
     const { to } = r.body.removed[0];
     assert.match(to, stamped('old-skin'), 'relative to plugins/: no absolute path in the answer');
     assert.equal(fs.existsSync(path.join(plugins, 'old-skin')), false);
@@ -81,7 +107,10 @@ describe('removing plugins in the studio', () => {
   test('several at once, in their order; an id named twice counts once; the limit is in /studio/api/info', async () => {
     const r = await remove(['pair-b', 'pair-a', 'pair-b']);
     assert.equal(r.status, 200);
-    assert.deepEqual(r.body.removed.map((x) => x.id), ['pair-b', 'pair-a']);
+    assert.deepEqual(
+      r.body.removed.map((x) => x.id),
+      ['pair-b', 'pair-a'],
+    );
     assert.deepEqual(r.body.refused, []);
     for (const x of r.body.removed) {
       assert.match(x.to, stamped(x.id));
@@ -102,25 +131,51 @@ describe('removing plugins in the studio', () => {
     const target = skin(path.join(tmp, 'linked-target'));
     fs.symlinkSync(target, path.join(plugins, 'linked-skin'));
     srv.packs.rescan();
-    const r = await remove(['Bad_ID', '../old-skin', 'nope-skin', 'mixed-case', '_keep', '.hidden', 'linked-skin', 'ok-skin']);
-    assert.equal(r.status, 200);
-    assert.deepEqual(r.body.removed.map((x) => x.id), ['ok-skin']);
-    assert.deepEqual(r.body.refused.map((x) => [x.id, x.error]), [
-      ['Bad_ID', 'PLUGIN_ID'], ['../old-skin', 'PLUGIN_ID'], ['nope-skin', 'PLUGIN_UNKNOWN'], ['mixed-case', 'PLUGIN_UNKNOWN'],
-      ['_keep', 'PLUGIN_ID'], ['.hidden', 'PLUGIN_ID'], ['linked-skin', 'PLUGIN_STUDIO_PATH'],
+    const r = await remove([
+      'Bad_ID',
+      '../old-skin',
+      'nope-skin',
+      'mixed-case',
+      '_keep',
+      '.hidden',
+      'linked-skin',
+      'ok-skin',
     ]);
+    assert.equal(r.status, 200);
+    assert.deepEqual(
+      r.body.removed.map((x) => x.id),
+      ['ok-skin'],
+    );
+    assert.deepEqual(
+      r.body.refused.map((x) => [x.id, x.error]),
+      [
+        ['Bad_ID', 'PLUGIN_ID'],
+        ['../old-skin', 'PLUGIN_ID'],
+        ['nope-skin', 'PLUGIN_UNKNOWN'],
+        ['mixed-case', 'PLUGIN_UNKNOWN'],
+        ['_keep', 'PLUGIN_ID'],
+        ['.hidden', 'PLUGIN_ID'],
+        ['linked-skin', 'PLUGIN_STUDIO_PATH'],
+      ],
+    );
     assert.deepEqual(r.body.refused[2].params, { id: 'nope-skin' });
     assert.match(r.body.refused[6].params.detail, /symbolic link/);
     for (const x of r.body.refused) assert.ok(PLUGIN_ERRORS[x.error], `${x.error}: the error catalogue explains it`);
     assert.ok(fs.existsSync(path.join(plugins, '_keep', 'notes.txt')));
     assert.ok(fs.statSync(path.join(plugins, '.hidden')).isDirectory());
-    assert.ok(fs.existsSync(path.join(plugins, 'Mixed-Case', 'plugin.json')), 'another case of the name is not that plugin (a case-insensitive disk)');
+    assert.ok(
+      fs.existsSync(path.join(plugins, 'Mixed-Case', 'plugin.json')),
+      'another case of the name is not that plugin (a case-insensitive disk)',
+    );
     assert.ok(fs.lstatSync(path.join(plugins, 'linked-skin')).isSymbolicLink(), 'the link stays where it was');
     assert.deepEqual(fs.readdirSync(target).sort(), ['a.png', 'plugin.json'], 'nothing of its target moved');
     assert.ok(fs.existsSync(path.join(plugins, 'old-skin', 'plugin.json')), '../old-skin never reaches old-skin');
     // every one refused: 200 all the same, nothing removed
     const none = await remove(['nope-skin', 'linked-skin']);
-    assert.deepEqual([none.status, none.body.removed, none.body.refused.map((x) => x.error)], [200, [], ['PLUGIN_UNKNOWN', 'PLUGIN_STUDIO_PATH']]);
+    assert.deepEqual(
+      [none.status, none.body.removed, none.body.refused.map((x) => x.error)],
+      [200, [], ['PLUGIN_UNKNOWN', 'PLUGIN_STUDIO_PATH']],
+    );
     fs.rmSync(path.join(plugins, 'linked-skin'));
     fs.rmSync(path.join(plugins, 'Mixed-Case'), { recursive: true });
     srv.packs.rescan();
@@ -134,15 +189,24 @@ describe('removing plugins in the studio', () => {
     await host.waitFor('room.state', (s) => !!s.content?.plugins?.some((p) => p.id === 'room-skin'));
     let r = await remove(['room-skin', 'back-skin']);
     assert.equal(r.status, 200);
-    assert.deepEqual(r.body.removed.map((x) => x.id), ['back-skin'], 'the others still go');
-    assert.deepEqual(r.body.refused, [{ id: 'room-skin', error: 'PLUGIN_STUDIO_IN_USE', params: { id: 'room-skin', rooms: s0.code, matches: 0 } }]);
+    assert.deepEqual(
+      r.body.removed.map((x) => x.id),
+      ['back-skin'],
+      'the others still go',
+    );
+    assert.deepEqual(r.body.refused, [
+      { id: 'room-skin', error: 'PLUGIN_STUDIO_IN_USE', params: { id: 'room-skin', rooms: s0.code, matches: 0 } },
+    ]);
     assert.ok(fs.existsSync(path.join(plugins, 'room-skin', 'plugin.json')));
     assert.equal(srv.packs.plugin('room-skin')?.status, 'loaded');
     // its match running
     assert.equal((await host.request({ t: 'room.start' })).t, 'ok');
     await host.waitFor('room.state', (s) => s.inMatch === true);
     r = await remove(['room-skin']);
-    assert.deepEqual(r.body.refused.map((x) => [x.error, x.params.rooms, x.params.matches]), [['PLUGIN_STUDIO_IN_USE', s0.code, 1]]);
+    assert.deepEqual(
+      r.body.refused.map((x) => [x.error, x.params.rooms, x.params.matches]),
+      [['PLUGIN_STUDIO_IN_USE', s0.code, 1]],
+    );
     assert.ok(fs.existsSync(path.join(plugins, 'room-skin', 'plugin.json')));
     // the room gone (its only player left): nothing uses it now
     assert.equal((await host.request({ t: 'room.leave' })).t, 'ok');
@@ -150,9 +214,13 @@ describe('removing plugins in the studio', () => {
     assert.deepEqual([r.body.removed.map((x) => x.id), r.body.refused], [['room-skin'], []]);
   });
 
-  test('the studio\'s gate and key: a forwarded public client, no header or another origin get the 404 page, a wrong key 403 PLUGIN_STUDIO_KEY — nothing moved', async () => {
+  test("the studio's gate and key: a forwarded public client, no header or another origin get the 404 page, a wrong key 403 PLUGIN_STUDIO_KEY — nothing moved", async () => {
     const JSONH = { 'content-type': 'application/json' };
-    assert.equal((await remove(['stuck-skin'], { ...H, 'x-forwarded-for': '203.0.113.9' })).status, 404, 'this machine and the LAN only, whatever the key');
+    assert.equal(
+      (await remove(['stuck-skin'], { ...H, 'x-forwarded-for': '203.0.113.9' })).status,
+      404,
+      'this machine and the LAN only, whatever the key',
+    );
     assert.equal((await remove(['stuck-skin'], JSONH)).status, 404);
     assert.equal((await remove(['stuck-skin'], { ...H, origin: 'http://evil.example.com' })).status, 404);
     const wrong = await remove(['stuck-skin'], { ...JSONH, 'x-sp-studio': 'A'.repeat(22) });
@@ -181,7 +249,16 @@ describe('removing plugins in the studio', () => {
     try {
       const r = await remove(['stuck-skin']);
       assert.equal(r.status, 200);
-      assert.deepEqual(r.body, { removed: [], refused: [{ id: 'stuck-skin', error: 'PLUGIN_STUDIO_REMOVE', params: { id: 'stuck-skin', detail: 'plugins/_removed is not a real folder' } }] });
+      assert.deepEqual(r.body, {
+        removed: [],
+        refused: [
+          {
+            id: 'stuck-skin',
+            error: 'PLUGIN_STUDIO_REMOVE',
+            params: { id: 'stuck-skin', detail: 'plugins/_removed is not a real folder' },
+          },
+        ],
+      });
       assert.ok(fs.existsSync(path.join(plugins, 'stuck-skin', 'plugin.json')));
       assert.deepEqual(fs.readdirSync(elsewhere), [], 'nothing went through the link');
     } finally {
@@ -190,15 +267,25 @@ describe('removing plugins in the studio', () => {
     }
   });
 
-  test('a file system error answers with its code only — never the message, which names the absolute path', { skip: (process.platform === 'win32' || process.getuid?.() === 0) && 'needs a folder the server cannot write' }, async () => {
-    fs.chmodSync(plugins, 0o555);
-    let r;
-    try { r = await remove(['locked-skin']); } finally { fs.chmodSync(plugins, 0o755); }
-    assert.equal(r.status, 200);
-    assert.deepEqual(r.body.refused, [{ id: 'locked-skin', error: 'PLUGIN_STUDIO_REMOVE', params: { id: 'locked-skin', detail: 'EACCES' } }]);
-    assert.doesNotMatch(JSON.stringify(r.body), /\//, 'no path in the answer');
-    assert.ok(fs.existsSync(path.join(plugins, 'locked-skin', 'plugin.json')));
-  });
+  test(
+    'a file system error answers with its code only — never the message, which names the absolute path',
+    { skip: (process.platform === 'win32' || process.getuid?.() === 0) && 'needs a folder the server cannot write' },
+    async () => {
+      fs.chmodSync(plugins, 0o555);
+      let r;
+      try {
+        r = await remove(['locked-skin']);
+      } finally {
+        fs.chmodSync(plugins, 0o755);
+      }
+      assert.equal(r.status, 200);
+      assert.deepEqual(r.body.refused, [
+        { id: 'locked-skin', error: 'PLUGIN_STUDIO_REMOVE', params: { id: 'locked-skin', detail: 'EACCES' } },
+      ]);
+      assert.doesNotMatch(JSON.stringify(r.body), /\//, 'no path in the answer');
+      assert.ok(fs.existsSync(path.join(plugins, 'locked-skin', 'plugin.json')));
+    },
+  );
 
   test('the page hears the removed ids (the change event of the hot reload); a plugin named "remove" keeps its own routes', async () => {
     const own = await fetch(`${srv.url}/studio/api/plugins/remove`);
@@ -213,15 +300,23 @@ describe('removing plugins in the studio', () => {
       for (let i = 0; i < 50 && !re.test(text); i++) {
         pending ||= reader.read();
         const got = await Promise.race([pending, sleep(200).then(() => null)]);
-        if (got) { pending = null; if (got.value) text += Buffer.from(got.value).toString('utf8'); }
+        if (got) {
+          pending = null;
+          if (got.value) text += Buffer.from(got.value).toString('utf8');
+        }
       }
     };
     try {
       await until(/event: hello/);
       const r = await remove(['remove', 'stuck-skin']);
-      assert.deepEqual(r.body.removed.map((x) => x.id), ['remove', 'stuck-skin']);
+      assert.deepEqual(
+        r.body.removed.map((x) => x.id),
+        ['remove', 'stuck-skin'],
+      );
       await until(/"stuck-skin"/);
       assert.match(text, /event: change\ndata: \{"ids":\[[^\]]*"remove"[^\]]*"stuck-skin"[^\]]*\]\}/);
-    } finally { ctrl.abort(); }
+    } finally {
+      ctrl.abort();
+    }
   });
 });

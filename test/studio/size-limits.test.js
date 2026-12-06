@@ -10,7 +10,9 @@ import { pluginByteLimit } from '../../shared/plugins/manifest.js';
 function setup(t, cls) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-studio-size-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
-  const files = createPluginFiles(base), id = 'size-test', dir = files.root(id, { create: true });
+  const files = createPluginFiles(base),
+    id = 'size-test',
+    dir = files.root(id, { create: true });
   const manifest = Buffer.from(JSON.stringify({ manifest: 2, id, name: 'Size test', version: '1.0.0', class: cls }));
   files.write(id, 'plugin.json', manifest);
   const large = path.join(dir, 'large.txt');
@@ -19,7 +21,7 @@ function setup(t, cls) {
 }
 
 for (const cls of ['content', 'cosmetic']) {
-  test(`${cls}: Studio accepts the exact class cap and rejects another byte before writing`, t => {
+  test(`${cls}: Studio accepts the exact class cap and rejects another byte before writing`, (t) => {
     const { files, id, dir, manifest, large } = setup(t, cls);
     fs.truncateSync(large, pluginByteLimit(cls) - manifest.length - 1);
     files.write(id, 'a.txt', Buffer.from('a'));
@@ -32,7 +34,7 @@ for (const cls of ['content', 'cosmetic']) {
   });
 }
 
-test('changing a large cosmetic manifest to content enforces the incoming cap atomically', t => {
+test('changing a large cosmetic manifest to content enforces the incoming cap atomically', (t) => {
   const { files, id, dir, manifest, large } = setup(t, 'cosmetic');
   fs.truncateSync(large, pluginByteLimit('content') + 1);
   const content = Buffer.from(manifest.toString().replace('cosmetic', 'content'));
@@ -43,7 +45,7 @@ test('changing a large cosmetic manifest to content enforces the incoming cap at
   assert.throws(() => candidateLimits({ dir }), { code: 'PLUGIN_STUDIO_SIZE', status: 413 });
 });
 
-test('Studio class detection never follows a linked manifest', t => {
+test('Studio class detection never follows a linked manifest', (t) => {
   const { files, id, dir, manifest } = setup(t, 'content');
   const outside = path.join(path.dirname(dir), 'outside.json');
   fs.writeFileSync(outside, manifest);

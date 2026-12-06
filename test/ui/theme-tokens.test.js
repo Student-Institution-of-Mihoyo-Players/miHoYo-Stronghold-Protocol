@@ -11,21 +11,28 @@ import { themeDeclarations } from '../../shared/uiTheme.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const CSS_DIRS = ['public/css', 'public/css/screens', 'public/studio'];
-const sheets = CSS_DIRS.flatMap((d) => readdirSync(join(ROOT, d)).filter((f) => f.endsWith('.css')).map((f) => join(d, f)));
+const sheets = CSS_DIRS.flatMap((d) =>
+  readdirSync(join(ROOT, d))
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => join(d, f)),
+);
 const themeCss = readFileSync(join(ROOT, 'public/css/theme.css'), 'utf8');
 /** @type {Record<string, string>} */
 const root = {};
 for (const block of themeCss.matchAll(/:root\s*\{([^}]+)\}/g)) {
-  for (const [, name, value] of block[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) root[name] = value.trim();
+  for (const [, name, value] of block[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g))
+    root[name] = value.trim();
 }
 /** The colour roles: settable, current names, a literal value on :root (not a wash, not --bk-c). */
-const roles = Object.keys(THEME_TOKENS).filter((n) => THEME_TOKENS[n] === 'colour' && !Object.hasOwn(LEGACY_TOKEN_NAMES, n)
-  && colourChannels(root[n] ?? '') != null);
+const roles = Object.keys(THEME_TOKENS).filter(
+  (n) => THEME_TOKENS[n] === 'colour' && !Object.hasOwn(LEGACY_TOKEN_NAMES, n) && colourChannels(root[n] ?? '') != null,
+);
 
 test('the Classic preset paints exactly the colour roles of the built-in look', () => {
   assert.ok(roles.length > 40);
   assert.deepEqual(Object.keys(CLASSIC_TOKENS).sort(), roles.sort());
-  for (const [name, value] of Object.entries(CLASSIC_TOKENS)) assert.ok(colourChannels(value), `${name} is a colour literal`);
+  for (const [name, value] of Object.entries(CLASSIC_TOKENS))
+    assert.ok(colourChannels(value), `${name} is a colour literal`);
 });
 
 test('every see-through role has a twin on :root, in the preset too', () => {
@@ -50,11 +57,18 @@ test('every twin a stylesheet reads is defined, and no stylesheet repeats a surf
     }
   }
   for (const file of sheets) {
-    const text = readFileSync(join(ROOT, file), 'utf8').replace(/:root\s*\{[^}]*\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const [, twin] of text.matchAll(/var\((--[\w-]+-rgb)\)/g)) assert.ok(root[twin], `${file}: ${twin} is defined`);
+    const text = readFileSync(join(ROOT, file), 'utf8')
+      .replace(/:root\s*\{[^}]*\}/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, twin] of text.matchAll(/var\((--[\w-]+-rgb)\)/g))
+      assert.ok(root[twin], `${file}: ${twin} is defined`);
     for (const m of text.matchAll(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)v]*\)/g)) {
       const ch = colourChannels(m[0]);
-      assert.equal(ch && values.has(ch) ? `${m[0]} is ${values.get(ch)}` : '', '', `${file}: use var(${values.get(ch)})`);
+      assert.equal(
+        ch && values.has(ch) ? `${m[0]} is ${values.get(ch)}` : '',
+        '',
+        `${file}: use var(${values.get(ch)})`,
+      );
     }
   }
 });
@@ -62,7 +76,7 @@ test('every twin a stylesheet reads is defined, and no stylesheet repeats a surf
 test('an official-art pack paints over the Classic palette; other packs and the built-in look do not', () => {
   const official = withPresetBase({ id: 'x', official: true, tokens: { '--gold': '#123456' } });
   assert.equal(official.tokens['--accent-500'], '#4ed8af');
-  assert.equal(official.tokens['--gold'], '#123456', 'the pack\'s own token wins');
+  assert.equal(official.tokens['--gold'], '#123456', "the pack's own token wins");
   const imported = { id: 'y', tokens: { '--gold': '#123456' } };
   assert.equal(withPresetBase(imported), imported);
   assert.equal(withPresetBase(null), null);
@@ -74,7 +88,10 @@ function pageSources() {
   const walk = (dir) => {
     for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
       const rel = `${dir}/${e.name}`;
-      if (e.isDirectory()) { if (!['public/assets', 'public/vendor', 'public/i18n'].includes(rel)) walk(rel); continue; }
+      if (e.isDirectory()) {
+        if (!['public/assets', 'public/vendor', 'public/i18n'].includes(rel)) walk(rel);
+        continue;
+      }
       if (/\.(css|html|js|mjs)$/.test(e.name)) out.push(rel);
     }
   };
@@ -88,7 +105,11 @@ test('no page source reads a 0.4 token name or an undefined twin, inline styles 
   for (const file of files) {
     const text = readFileSync(join(ROOT, file), 'utf8');
     for (const [, name] of text.matchAll(/var\(\s*(--[\w-]+)/g)) {
-      assert.equal(Object.hasOwn(LEGACY_TOKEN_NAMES, name), false, `${file}: var(${name}) → var(${LEGACY_TOKEN_NAMES[name]})`);
+      assert.equal(
+        Object.hasOwn(LEGACY_TOKEN_NAMES, name),
+        false,
+        `${file}: var(${name}) → var(${LEGACY_TOKEN_NAMES[name]})`,
+      );
       if (/-rgb$/.test(name)) assert.ok(root[name], `${file}: ${name} is defined on :root`);
     }
   }
@@ -100,14 +121,19 @@ test('a role name is never a class modifier: the --ice / --mint variants keep th
   assert.deepEqual(css.match(/\.[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*(?:__[\w-]+)?--(?:info|accent|paper)\b/g) ?? [], []);
   const shop = readFileSync(join(ROOT, 'public/js/ui/shopBar.js'), 'utf8');
   assert.match(shop, /'toolbtn--ice'/);
-  for (const sel of ['.toolbtn--ice', '.shopbar--reg .toolbtn--ice', '.btn--ice']) assert.ok(css.includes(sel), `${sel} is styled`);
+  for (const sel of ['.toolbtn--ice', '.shopbar--reg .toolbtn--ice', '.btn--ice'])
+    assert.ok(css.includes(sel), `${sel} is styled`);
   assert.match(readFileSync(join(ROOT, 'public/js/ui/matchChrome.js'), 'utf8'), /variant="ice"/);
 });
 
 /** A fake <html>: a style map with setProperty / removeProperty and a dataset. */
 function fakeRoot() {
   const props = new Map();
-  return { props, dataset: {}, style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } };
+  return {
+    props,
+    dataset: {},
+    style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) },
+  };
 }
 
 test('a cosmetic plugin layers over the selected preset: switching it off shows the preset again, not the built-in look', async () => {
@@ -158,28 +184,72 @@ test('presets have their own id namespace: a stored pack named classic is not sh
 // ---- the roles keep to their kind (review P2 on #9): text roles paint text and drawn marks, surface roles paint surfaces.
 // Each declaration is resolved twice: with the built-in values, and with one family swapped for a contrasting but valid
 // custom theme. Only the properties of that family may move.
-const TEXT_ROLES = ['--text-hi', '--text-md', '--text-lo', '--text-dim', '--text-on-accent', '--text-on-paper', '--text-on-action', '--text-on-commit'];
-const SURFACE_ROLES = ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--bg-4', '--bg-glass', '--line', '--line-2', '--line-3', '--paper', '--paper-2', '--rim', '--rim-hi', '--action', '--commit', '--commit-hi'];
-const SURFACE_PROPS = /^(background(-image|-color)?|box-shadow|--sky-\d|--ridge-[a-z]+|--fog|--btn-bg(-hover)?|--btn-sheen|--hex-bg|--sw-panel|--sw-tile(-2)?)$/;
+const TEXT_ROLES = [
+  '--text-hi',
+  '--text-md',
+  '--text-lo',
+  '--text-dim',
+  '--text-on-accent',
+  '--text-on-paper',
+  '--text-on-action',
+  '--text-on-commit',
+];
+const SURFACE_ROLES = [
+  '--bg-0',
+  '--bg-1',
+  '--bg-2',
+  '--bg-3',
+  '--bg-4',
+  '--bg-glass',
+  '--line',
+  '--line-2',
+  '--line-3',
+  '--paper',
+  '--paper-2',
+  '--rim',
+  '--rim-hi',
+  '--action',
+  '--commit',
+  '--commit-hi',
+];
+const SURFACE_PROPS =
+  /^(background(-image|-color)?|box-shadow|--sky-\d|--ridge-[a-z]+|--fog|--btn-bg(-hover)?|--btn-sheen|--hex-bg|--sw-panel|--sw-tile(-2)?)$/;
 const TEXT_PROPS = /^(color|-webkit-text-fill-color|--btn-fg|--hex-fg|--sw-ink|--pl-ink)$/;
 /** Small drawn marks (dots, plus bars, knobs, pips, a ring's tick) and ink plates on an accent fill: text colour is right there. */
 const TEXT_MARKS = [
-  /\.readybtn\.is-on \.readybtn__box$/, /\.team__spmark\.is-turn i$/, /\.rseat__plus::before, \.rseat__plus::after$/,
-  /\.status-dot$/, /\.lo-op__pot i\.is-on$/, /\.lo-op__bond \.lo-bond__dot$/, /\.set-toggle i::after$/, /\.eqr__aline::before$/, /\.lo-mglyph__slash::after$/,
-  /\.medal__check$/, /\.gtop__frame::before, \.gtop__frame::after$/, /^\.gtop__frame/, /^\.gtop__plus$/,
+  /\.readybtn\.is-on \.readybtn__box$/,
+  /\.team__spmark\.is-turn i$/,
+  /\.rseat__plus::before, \.rseat__plus::after$/,
+  /\.status-dot$/,
+  /\.lo-op__pot i\.is-on$/,
+  /\.lo-op__bond \.lo-bond__dot$/,
+  /\.set-toggle i::after$/,
+  /\.eqr__aline::before$/,
+  /\.lo-mglyph__slash::after$/,
+  /\.medal__check$/,
+  /\.gtop__frame::before, \.gtop__frame::after$/,
+  /^\.gtop__frame/,
+  /^\.gtop__plus$/,
 ];
 
 /** A box-shadow without its rings (0 0 0 <spread> <colour>): a ring is an outline, drawn like a border. */
-const withoutRings = (v) => v.split(/,(?![^(]*\))/).filter((part) => !/^\s*(inset\s+)?0 0 0 [\d.]+(px|rem)\s/.test(part)).join(',');
+const withoutRings = (v) =>
+  v
+    .split(/,(?![^(]*\))/)
+    .filter((part) => !/^\s*(inset\s+)?0 0 0 [\d.]+(px|rem)\s/.test(part))
+    .join(',');
 
 /** Every declaration of the stylesheets outside :root: { file, sel, prop, value }. */
 function declarations() {
   const out = [];
   for (const file of sheets) {
-    const text = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\s*\{[^}]*\}/g, '');
+    const text = readFileSync(join(ROOT, file), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/:root\s*\{[^}]*\}/g, '');
     for (const block of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const sel = block[1].trim().replace(/\s+/g, ' ');
-      for (const [, prop, value] of block[2].matchAll(/([\w-]+)\s*:\s*([^;]+)/g)) out.push({ file, sel, prop: prop.toLowerCase(), value });
+      for (const [, prop, value] of block[2].matchAll(/([\w-]+)\s*:\s*([^;]+)/g))
+        out.push({ file, sel, prop: prop.toLowerCase(), value });
     }
   }
   return out;
@@ -187,7 +257,10 @@ function declarations() {
 
 /** A declaration's value with the root roles (and their twins) put in from `vals`. */
 function resolve(value, vals) {
-  return value.replace(/rgb\(var\((--[\w-]+)-rgb\) \/ ([.\d]+)\)/g, (m, n, a) => (vals[n] ? `rgb(${colourChannels(vals[n])} / ${a})` : m))
+  return value
+    .replace(/rgb\(var\((--[\w-]+)-rgb\) \/ ([.\d]+)\)/g, (m, n, a) =>
+      vals[n] ? `rgb(${colourChannels(vals[n])} / ${a})` : m,
+    )
     .replace(/var\((--[\w-]+)\)/g, (m, n) => vals[n] ?? m);
 }
 
@@ -201,15 +274,28 @@ function contrasting(names, pick) {
 test('a contrasting text theme (white on a dark accent) moves no surface, gradient, overlay or panel', () => {
   // valid custom values: light ink on accents and papers, dark body text
   const [base, swapped] = contrasting(TEXT_ROLES, (n) => (/on-/.test(n) ? '#ffffff' : '#101010'));
-  const moved = declarations().filter((d) => SURFACE_PROPS.test(d.prop) && !TEXT_MARKS.some((re) => re.test(d.sel))
-    && resolve(d.prop === 'box-shadow' ? withoutRings(d.value) : d.value, base) !== resolve(d.prop === 'box-shadow' ? withoutRings(d.value) : d.value, swapped));
-  assert.deepEqual(moved.map((d) => `${d.file}: ${d.sel} { ${d.prop} }`), []);
+  const moved = declarations().filter(
+    (d) =>
+      SURFACE_PROPS.test(d.prop) &&
+      !TEXT_MARKS.some((re) => re.test(d.sel)) &&
+      resolve(d.prop === 'box-shadow' ? withoutRings(d.value) : d.value, base) !==
+        resolve(d.prop === 'box-shadow' ? withoutRings(d.value) : d.value, swapped),
+  );
+  assert.deepEqual(
+    moved.map((d) => `${d.file}: ${d.sel} { ${d.prop} }`),
+    [],
+  );
 });
 
 test('a contrasting surface theme (light panels) moves no text colour', () => {
   const [base, swapped] = contrasting(SURFACE_ROLES, () => '#fafafa');
-  const moved = declarations().filter((d) => TEXT_PROPS.test(d.prop) && resolve(d.value, base) !== resolve(d.value, swapped));
-  assert.deepEqual(moved.map((d) => `${d.file}: ${d.sel} { ${d.prop}: ${d.value.trim()} }`), []);
+  const moved = declarations().filter(
+    (d) => TEXT_PROPS.test(d.prop) && resolve(d.value, base) !== resolve(d.value, swapped),
+  );
+  assert.deepEqual(
+    moved.map((d) => `${d.file}: ${d.sel} { ${d.prop}: ${d.value.trim()} }`),
+    [],
+  );
 });
 
 test('the new roles keep both looks: text-on-paper and paper-2 take the values those places had', () => {

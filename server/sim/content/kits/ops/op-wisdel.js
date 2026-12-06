@@ -83,7 +83,13 @@ const OVERLOAD_AT = 0.5;
 /** "4连发". */
 const OVERLOAD_SHOTS = 4;
 /** The shadow's x-5 (PRTS 魂灵之影 备注 "登场时给予自身及周围4格的其他我方单位迷彩"). */
-const X5 = Object.freeze([[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]]);
+const X5 = Object.freeze([
+  [1, 0],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, 0],
+]);
 const GROUND = Object.freeze({ canHitFly: false });
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
@@ -104,10 +110,17 @@ function markOf(battle, host, e) {
 /** 好礼's explosion on marked enemy `e` (the mark is spent). */
 function detonate(battle, unit, e, bomb) {
   battle.removeBuff(e, markKey(unit));
-  const x = e.x, y = e.y;
+  const x = e.x,
+    y = e.y;
   battle.fx('aoe', { x, y, radius: bomb.radius, id: unit.id, skill: 'wisdel:bomb' });
-  for (const v of battle.foesInRadius(x, y, bomb.radius, true)) { // 爆炸效果可对空
-    battle.dealDamage(unit, v, { amount: unit.s.atk * bomb.scale * unit.s.atkScaleMul, type: 'phys', isSplash: true, tags: ['wisdel:bomb'] });
+  for (const v of battle.foesInRadius(x, y, bomb.radius, true)) {
+    // 爆炸效果可对空
+    battle.dealDamage(unit, v, {
+      amount: unit.s.atk * bomb.scale * unit.s.atkScaleMul,
+      type: 'phys',
+      isSplash: true,
+      tags: ['wisdel:bomb'],
+    });
     if (bomb.stun > 0 && hasHp(v)) battle.applyStatus(v, 'stun', { duration: bomb.stun, source: unit });
   }
 }
@@ -124,10 +137,17 @@ function shocks({ count, atkScale, shockScale, radius, prob, stun, mainScale, bo
         for (const e of battle.foesInRadius(hctx.x, hctx.y, radius, true)) {
           if (e.isFlying) continue; // 余震: 地面敌人
           const boost = e === target ? mainScale : 1;
-          battle.dealDamage(unit, e, { amount: unit.s.atk * atkScale * shockScale * boost * unit.s.atkScaleMul, type: 'phys', isSplash: true, isSkill: !!hctx.isSkill, tags: ['aftershock', 'wisdel:shock'] });
+          battle.dealDamage(unit, e, {
+            amount: unit.s.atk * atkScale * shockScale * boost * unit.s.atkScaleMul,
+            type: 'phys',
+            isSplash: true,
+            isSkill: !!hctx.isSkill,
+            tags: ['aftershock', 'wisdel:shock'],
+          });
           if (!hasHp(e)) continue;
           if (stun > 0) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
-          if (prob > 0 && e.findBuff(markKey(unit)) && (prob >= 1 || battle.rng.chance(prob))) detonate(battle, unit, e, bomb);
+          if (prob > 0 && e.findBuff(markKey(unit)) && (prob >= 1 || battle.rng.chance(prob)))
+            detonate(battle, unit, e, bomb);
         }
       });
     }
@@ -138,12 +158,23 @@ function shocks({ count, atkScale, shockScale, radius, prob, stun, mainScale, bo
  *  Deployable = on a board of this field (Battle.onFieldBoard): a teammate's half counts, a boss field's hand /
  *  临时整备区 rows and an empty half do not (#557, PR #558). */
 function shadowTile(battle, host) {
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   for (const k of host.rangeKeys ?? []) {
-    const r = Math.floor(k / COLS), c = k % COLS;
-    if (!battle.grid.inRect(r, c) || !battle.onFieldBoard(r, c) || !battle.grid.canStand(r, c, { ranged: true }) || battle.isReservedTile(r, c)) continue;
+    const r = Math.floor(k / COLS),
+      c = k % COLS;
+    if (
+      !battle.grid.inRect(r, c) ||
+      !battle.onFieldBoard(r, c) ||
+      !battle.grid.canStand(r, c, { ranged: true }) ||
+      battle.isReservedTile(r, c)
+    )
+      continue;
     const d = hypot(r - host.tileR, c - host.tileC);
-    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && (r < best[0] || (r === best[0] && c < best[1])))) { bd = d; best = [r, c]; }
+    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && (r < best[0] || (r === best[0] && c < best[1])))) {
+      bd = d;
+      best = [r, c];
+    }
   }
   return best;
 }
@@ -170,7 +201,12 @@ function shadowKit(host) {
         unit.mem.wisdelTarget = null;
         if (e && e.alive) {
           battle.fx('strike', { x: e.x, y: e.y, id: unit.id, target: e.id });
-          battle.dealDamage(unit, e, { amount: unit.s.atk * unit.s.atkScaleMul, type: 'arts', isSkill: true, tags: ['skill', 'wisdel:shadow'] });
+          battle.dealDamage(unit, e, {
+            amount: unit.s.atk * unit.s.atkScaleMul,
+            type: 'arts',
+            isSkill: true,
+            tags: ['skill', 'wisdel:shadow'],
+          });
           if (hasHp(e)) {
             const slug = num(bb.sluggish);
             if (slug > 0) battle.applyStatus(e, 'sluggish', { duration: slug, source: unit });
@@ -178,7 +214,8 @@ function shadowKit(host) {
           }
         }
         // token_wisdel_skill_end: 之后获得0-2点技力 (an integer of [sp_min, sp_max), forced)
-        const lo = Math.floor(num(bb.sp_min)), hi = Math.floor(num(bb.sp_max, lo + 1));
+        const lo = Math.floor(num(bb.sp_min)),
+          hi = Math.floor(num(bb.sp_max, lo + 1));
         const add = lo + battle.rng.int(Math.max(1, hi - lo));
         if (add > 0) unit.skill.gainSp(add, 'init');
       },
@@ -186,17 +223,26 @@ function shadowKit(host) {
     trait: { noAttack: true },
     install(battle, t) {
       battle.addBuff(t, { key: 'trait:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
-      battle.on('tick', () => {
-        const sk = t.skill;
-        if (!t.alive || !t.deployed || !sk || !sk.ready || sk.active || !t.canAct || t.s.flags.silence || !up(host)) return;
-        const e = shadowTarget(battle, host, t);
-        if (!e) return;
-        t.mem.wisdelTarget = e;
-        sk.activate('DEFAULT');
-      }, { owner: t });
-      battle.on('death', (ctx) => {
-        if (ctx.unit === t && host.findBuff(camoKey(t))) battle.removeBuff(host, camoKey(t));
-      }, { owner: t });
+      battle.on(
+        'tick',
+        () => {
+          const sk = t.skill;
+          if (!t.alive || !t.deployed || !sk || !sk.ready || sk.active || !t.canAct || t.s.flags.silence || !up(host))
+            return;
+          const e = shadowTarget(battle, host, t);
+          if (!e) return;
+          t.mem.wisdelTarget = e;
+          sk.activate('DEFAULT');
+        },
+        { owner: t },
+      );
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit === t && host.findBuff(camoKey(t))) battle.removeBuff(host, camoKey(t));
+        },
+        { owner: t },
+      );
     },
   };
 }
@@ -228,20 +274,38 @@ export default {
     const tb = traitBb(chess);
     const shockScale = num(tb['attack@append_atk_scale'], 0.5);
     // [ASSUMED] DESIGN §32.5: shock count follows attack@times. The enable_third_attack branch is the constant 2.
-    const rawCount = num(tb['attack@enable_third_attack']) > 0 ? 2 : Math.max(1, Math.floor(num(tb['attack@times'], 2)) - 1);
+    const rawCount =
+      num(tb['attack@enable_third_attack']) > 0 ? 2 : Math.max(1, Math.floor(num(tb['attack@times'], 2)) - 1);
     const count = Math.min(bbCap('attack@times'), rawCount);
     const t0 = talentBb(chess, 0);
     const mainScale = num(t0['attack@main_atk_scale'], 1);
-    const bomb = { scale: num(t0['attack@bomb_atk_scale']), stun: num(t0['attack@stun']), radius: num(t0['attack@range_radius'], 1.1) };
-    const base = { count, atkScale: 1, shockScale, radius: SPLASH, prob: num(t0['attack@prob']), stun: 0, mainScale, bomb };
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const bomb = {
+      scale: num(t0['attack@bomb_atk_scale']),
+      stun: num(t0['attack@stun']),
+      radius: num(t0['attack@range_radius'], 1.1),
+    };
+    const base = {
+      count,
+      atkScale: 1,
+      shockScale,
+      radius: SPLASH,
+      prob: num(t0['attack@prob']),
+      stun: 0,
+      mainScale,
+      bomb,
+    };
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s1 = skillRec(chess, S1);
     const s3Scale = num(b3['attack@atk_scale_3'], 1);
     return {
       trait: {
         splashRadius: SPLASH,
         ...(mainScale !== 1 ? { dmgMul: () => mainScale } : null), // 好礼: 主目标 ×main_atk_scale (ai.js: the main target only)
-        onEachHit(battle, unit, victim, hc) { if (hc.kind === 'main') markOf(battle, unit, victim); }, // 附着残影
+        onEachHit(battle, unit, victim, hc) {
+          if (hc.kind === 'main') markOf(battle, unit, victim);
+        }, // 附着残影
         afterHit: shocks(base),
       },
       skills: {
@@ -251,22 +315,33 @@ export default {
             splashRadius: S1_SPLASH,
             onEachHit({ battle, unit, target }) {
               const d = num(b1.stun_duration);
-              if (d > 0 && target && target.side === 'enemy' && hasHp(target)) battle.applyStatus(target, 'stun', { duration: d, source: unit });
+              if (d > 0 && target && target.side === 'enemy' && hasHp(target))
+                battle.applyStatus(target, 'stun', { duration: d, source: unit });
             },
-            afterHit: shocks({ ...base, count: count + 2, shockScale: num(b1.append_atk_scale, shockScale), radius: S1_SPLASH, stun: num(b1.stun_duration) }),
+            afterHit: shocks({
+              ...base,
+              count: count + 2,
+              shockScale: num(b1.append_atk_scale, shockScale),
+              radius: S1_SPLASH,
+              stun: num(b1.stun_duration),
+            }),
           },
         },
         [S2]: {
           kind: 'duration',
           mods: { atkPct: num(b2.atk), batPct: batMod(b2.base_attack_time, chess) },
           targeting: { maxTargets: 3 },
-          onStart({ unit }) { unit.mem.wisdelOverload = false; },
+          onStart({ unit }) {
+            unit.mem.wisdelOverload = false;
+          },
           onTick({ battle, unit, skill }) {
             if (unit.mem.wisdelOverload || skill.timeLeft > skill.duration * (1 - OVERLOAD_AT) + 1e-9) return;
             unit.mem.wisdelOverload = true;
             battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
           },
-          onEnd({ unit }) { unit.mem.wisdelOverload = false; },
+          onEnd({ unit }) {
+            unit.mem.wisdelOverload = false;
+          },
         },
         [S3]: {
           kind: 'ammo',
@@ -279,38 +354,60 @@ export default {
             groundOnly: false,
             afterHit: shocks({ ...base, atkScale: s3Scale, radius: S3_SPLASH, prob: num(b3['attack@prob'], 1) }),
           },
-          onStart({ battle, unit }) { summonShadows(battle, unit, Math.max(0, Math.floor(num(b3.max_cnt, 1))), num(b3.sp)); },
+          onStart({ battle, unit }) {
+            summonShadows(battle, unit, Math.max(0, Math.floor(num(b3.max_cnt, 1))), num(b3.sp));
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 好礼: her 残影 leave with her
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
-            const key = markKey(unit);
-            for (const e of battle.enemies) if (e.findBuff(key)) battle.removeBuff(e, key);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 死魂灵的余息: a shadow at each deployment
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) summonShadows(battle, unit, 1); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 好礼: her 残影 leave with her
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                const key = markKey(unit);
+                for (const e of battle.enemies) if (e.findBuff(key)) battle.removeBuff(e, key);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 死魂灵的余息: a shadow at each deployment
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) summonShadows(battle, unit, 1);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // 过载: every attack becomes 4 rounds at attack@atk_scale_ol, each on a random enemy of her range
         if (unit.skill?.id !== S2) return;
         const ol = num(b2['attack@atk_scale_ol'], 1);
         const olShock = shocks({ ...base, atkScale: ol });
-        battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit || !unit.mem.wisdelOverload || !unit.skill?.active || !ctx.profile) return;
-          const pool = battle.enemiesInKeys(unit.rangeKeys, unit, ctx.profile);
-          for (const e of battle.blockedTargets(unit, ctx.profile)) if (!pool.includes(e)) pool.push(e);
-          if (!pool.length) return;
-          const picks = [];
-          for (let i = 0; i < OVERLOAD_SHOTS; i++) picks.push(battle.rng.pick(pool));
-          ctx.targets = picks;
-          // (a per-attack copy while the skill runs: its targeting override makes effectiveProfile copy the profile)
-          ctx.profile.atkScale = ol;
-          ctx.profile.afterHit = olShock;
-        }, { owner: unit, priority: -100 });
+        battle.on(
+          'beforeAttack',
+          (ctx) => {
+            if (ctx.attacker !== unit || !unit.mem.wisdelOverload || !unit.skill?.active || !ctx.profile) return;
+            const pool = battle.enemiesInKeys(unit.rangeKeys, unit, ctx.profile);
+            for (const e of battle.blockedTargets(unit, ctx.profile)) if (!pool.includes(e)) pool.push(e);
+            if (!pool.length) return;
+            const picks = [];
+            for (let i = 0; i < OVERLOAD_SHOTS; i++) picks.push(battle.rng.pick(pool));
+            ctx.targets = picks;
+            // (a per-attack copy while the skill runs: its targeting override makes effectiveProfile copy the profile)
+            ctx.profile.atkScale = ol;
+            ctx.profile.afterHit = olShock;
+          },
+          { owner: unit, priority: -100 },
+        );
       },
     };
   },

@@ -15,7 +15,10 @@ export function RadarScene() {
   const [read, setRead] = useState({ deg: 139, range: 2732 });
   useEffect(() => {
     if (reducedMotion()) return undefined;
-    const id = setInterval(() => setRead((r) => ({ deg: (r.deg + 37) % 360, range: 2600 + Math.floor(Math.random() * 260) })), 1400);
+    const id = setInterval(
+      () => setRead((r) => ({ deg: (r.deg + 37) % 360, range: 2600 + Math.floor(Math.random() * 260) })),
+      1400,
+    );
     return () => clearInterval(id);
   }, []);
   return html`<svg class="mf-radar" viewBox="0 0 600 460" aria-hidden="true" focusable="false">
@@ -52,7 +55,8 @@ export function CreateArt() {
 export function JoinArt() {
   const blocks = [];
   for (let k = 0; k < 10; k++) {
-    const x = 18 + k * 38, lit = k >= 2 && k <= 7;
+    const x = 18 + k * 38,
+      lit = k >= 2 && k <= 7;
     blocks.push(html`<g key=${k} class=${`mf-blk${lit ? ' is-lit' : ''}`} style=${`--k:${k}`}>
       <path class="mf-blk__top" d=${`M${x} 70l18-9 18 9-18 9z`} />
       <path class="mf-blk__l" d=${`M${x} 70l18 9v26l-18-9z`} />

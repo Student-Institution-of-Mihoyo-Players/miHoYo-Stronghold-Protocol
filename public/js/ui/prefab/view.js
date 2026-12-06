@@ -13,7 +13,12 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../../vendor/hooks.module.js';
 import { html } from '../components.js';
-import { importedPrefabDoc, officialAssetUrl, officialThemeById, themeCharacterKey } from '../../../../shared/uiTheme.js';
+import {
+  importedPrefabDoc,
+  officialAssetUrl,
+  officialThemeById,
+  themeCharacterKey,
+} from '../../../../shared/uiTheme.js';
 import { layoutPrefab, applySliders } from './layout.js';
 import { createPose, applyStatuses, clipPose } from './anim.js';
 import { parseHex, mixColor } from './color.js';
@@ -39,9 +44,15 @@ export function fontFace(name) {
 // DOTween's Ease ids (the client's tween components store them) as CSS timing functions; [ASSUMED] that enum.
 const EASE = Object.freeze({
   1: 'linear',
-  2: 'cubic-bezier(.12,0,.39,0)', 3: 'cubic-bezier(.61,1,.88,1)', 4: 'cubic-bezier(.37,0,.63,1)',
-  5: 'cubic-bezier(.11,0,.5,0)', 6: 'cubic-bezier(.5,1,.89,1)', 7: 'cubic-bezier(.45,0,.55,1)',
-  8: 'cubic-bezier(.32,0,.67,0)', 9: 'cubic-bezier(.33,1,.68,1)', 10: 'cubic-bezier(.65,0,.35,1)',
+  2: 'cubic-bezier(.12,0,.39,0)',
+  3: 'cubic-bezier(.61,1,.88,1)',
+  4: 'cubic-bezier(.37,0,.63,1)',
+  5: 'cubic-bezier(.11,0,.5,0)',
+  6: 'cubic-bezier(.5,1,.89,1)',
+  7: 'cubic-bezier(.45,0,.55,1)',
+  8: 'cubic-bezier(.32,0,.67,0)',
+  9: 'cubic-bezier(.33,1,.68,1)',
+  10: 'cubic-bezier(.65,0,.35,1)',
 });
 
 /** @param {any} v @param {number} d */
@@ -77,7 +88,9 @@ export function measureText(text, node, fonts = null) {
       measureCtx.font = `${weight} ${size}px ${family}`;
       w = measureCtx.measureText(String(text)).width;
     }
-  } catch { /* the estimate stays */ }
+  } catch {
+    /* the estimate stays */
+  }
   const out = { w, h: size * 1.2 };
   if (measureCache.size > 2000) measureCache.clear();
   measureCache.set(key, out);
@@ -99,8 +112,15 @@ function packEntry(url) {
   const seeded = importedPrefabDoc(url);
   if (seeded) entry = { doc: prefabDoc(seeded), promise: Promise.resolve(seeded) };
   else {
-    const fetched = { doc: null, promise: fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null) };
-    fetched.promise.then((d) => { fetched.doc = prefabDoc(d); });
+    const fetched = {
+      doc: null,
+      promise: fetch(url)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    };
+    fetched.promise.then((d) => {
+      fetched.doc = prefabDoc(d);
+    });
     entry = fetched;
   }
   packCache.set(url, entry);
@@ -130,12 +150,20 @@ export function usePrefabPack(groups, themeId, opts = {}) {
   const group = officialThemeById(themeId)?.group || '';
   const [doc, setDoc] = useState(() => (url && packEntry(url).doc) || null);
   useEffect(() => {
-    if (!url) { setDoc(null); return undefined; }
+    if (!url) {
+      setDoc(null);
+      return undefined;
+    }
     let live = true;
     const entry = packEntry(url);
     if (entry.doc) setDoc(entry.doc);
-    else entry.promise.then(() => { if (live) setDoc(entry.doc); });
-    return () => { live = false; };
+    else
+      entry.promise.then(() => {
+        if (live) setDoc(entry.doc);
+      });
+    return () => {
+      live = false;
+    };
   }, [url]);
   return useMemo(() => (url && doc ? makePack(groups, group, doc) : null), [url, doc, groups, group]);
 }
@@ -209,7 +237,8 @@ export function imageStyle(img, sprite, over = null, fillAmount = null, texture 
     }
     return st;
   }
-  const size = img.type === 'tiled' ? `${rem(num(img.w) / ppu)} ${rem(num(img.h) / ppu)}` : img.preserve ? 'contain' : '100% 100%';
+  const size =
+    img.type === 'tiled' ? `${rem(num(img.w) / ppu)} ${rem(num(img.h) / ppu)}` : img.preserve ? 'contain' : '100% 100%';
   const repeat = img.type === 'tiled' ? 'repeat' : 'no-repeat';
   if (tint) {
     st.backgroundColor = color;
@@ -236,8 +265,10 @@ export function imageStyle(img, sprite, over = null, fillAmount = null, texture 
     const amount = Math.min(1, Math.max(0, num(fillAmount ?? img.fillAmount, 1)));
     const method = num(img.fillMethod);
     const origin = num(img.fillOrigin);
-    if (method === 0) st.clipPath = origin === 1 ? `inset(0 0 0 ${(1 - amount) * 100}%)` : `inset(0 ${(1 - amount) * 100}% 0 0)`;
-    else if (method === 1) st.clipPath = origin === 1 ? `inset(0 0 ${(1 - amount) * 100}% 0)` : `inset(${(1 - amount) * 100}% 0 0 0)`;
+    if (method === 0)
+      st.clipPath = origin === 1 ? `inset(0 0 0 ${(1 - amount) * 100}%)` : `inset(0 ${(1 - amount) * 100}% 0 0)`;
+    else if (method === 1)
+      st.clipPath = origin === 1 ? `inset(0 0 ${(1 - amount) * 100}% 0)` : `inset(${(1 - amount) * 100}% 0 0 0)`;
     else if (method === 4) {
       const cone = `conic-gradient(from 0deg, #000 ${amount * 360}deg, transparent 0)`;
       st.WebkitMaskImage = st.WebkitMaskImage ? `${st.WebkitMaskImage}, ${cone}` : cone;
@@ -249,7 +280,13 @@ export function imageStyle(img, sprite, over = null, fillAmount = null, texture 
 
 /** Stop animations. @param {Animation[]} anims */
 function cancelAll(anims) {
-  for (const a of anims) { try { a.cancel(); } catch { /* gone */ } }
+  for (const a of anims) {
+    try {
+      a.cancel();
+    } catch {
+      /* gone */
+    }
+  }
 }
 
 /** A status driver entry by name anywhere under the prefab. @param {any} root @param {string} name */
@@ -258,7 +295,10 @@ function statusEntry(root, name) {
   (function walk(n) {
     if (hit || !n) return;
     const e = Array.isArray(n.status) ? n.status.find((x) => x?.name === name) : null;
-    if (e) { hit = e; return; }
+    if (e) {
+      hit = e;
+      return;
+    }
     for (const c of n.children || []) walk(c);
   })(root);
   return hit;
@@ -288,7 +328,11 @@ function playContext(root, laid, prefab, pack, still) {
 
 /** prefers-reduced-motion right now (no clip playback then). */
 function reducedMotionNow() {
-  try { return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+  try {
+    return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -313,12 +357,18 @@ export function effectStyle(img, over, texture) {
   /** @type {Record<string, string>} */
   const st = {
     backgroundColor: `rgb(${Math.round((r * tr) / 255)} ${Math.round((g * tg) / 255)} ${Math.round((b * tb) / 255)})`,
-    WebkitMaskImage: layers, maskImage: layers,
-    WebkitMaskSize: mask ? `${size}, 100% 100%` : size, maskSize: mask ? `${size}, 100% 100%` : size,
-    WebkitMaskRepeat: mask ? 'repeat, no-repeat' : 'repeat', maskRepeat: mask ? 'repeat, no-repeat' : 'repeat',
+    WebkitMaskImage: layers,
+    maskImage: layers,
+    WebkitMaskSize: mask ? `${size}, 100% 100%` : size,
+    maskSize: mask ? `${size}, 100% 100%` : size,
+    WebkitMaskRepeat: mask ? 'repeat, no-repeat' : 'repeat',
+    maskRepeat: mask ? 'repeat, no-repeat' : 'repeat',
     mixBlendMode: 'screen',
   };
-  if (mask) { st.WebkitMaskComposite = 'source-in'; st.maskComposite = 'intersect'; }
+  if (mask) {
+    st.WebkitMaskComposite = 'source-in';
+    st.maskComposite = 'intersect';
+  }
   if (alpha < 1) st.opacity = String(Number(alpha.toFixed(3)));
   return st;
 }
@@ -351,14 +401,22 @@ export function ringStyle(img, over, texture) {
   const band = `radial-gradient(closest-side, transparent ${at(i0)}, #000 ${at(i1)}, #000 ${at(Math.max(i1, o0))}, transparent ${at(Math.max(i1, o1))})`;
   const add = m.add && texture ? texture(m.add) : '';
   /** @type {Record<string, string>} */
-  const st = { backgroundColor: `rgb(${Math.round((r * tr) / 255)} ${Math.round((g * tg) / 255)} ${Math.round((b * tb) / 255)})` };
+  const st = {
+    backgroundColor: `rgb(${Math.round((r * tr) / 255)} ${Math.round((g * tg) / 255)} ${Math.round((b * tb) / 255)})`,
+  };
   if (add) {
     const tile = Array.isArray(m.addTile) ? m.addTile.map((v) => num(v, 1) || 1) : [1, 1];
     const layers = `${band}, url("${add}")`;
     const size = `100% 100%, ${pct(100 / tile[0])} ${pct(100 / tile[1])}`;
     Object.assign(st, {
-      WebkitMaskImage: layers, maskImage: layers, WebkitMaskSize: size, maskSize: size,
-      WebkitMaskRepeat: 'no-repeat, repeat', maskRepeat: 'no-repeat, repeat', WebkitMaskComposite: 'source-in', maskComposite: 'intersect',
+      WebkitMaskImage: layers,
+      maskImage: layers,
+      WebkitMaskSize: size,
+      maskSize: size,
+      WebkitMaskRepeat: 'no-repeat, repeat',
+      maskRepeat: 'no-repeat, repeat',
+      WebkitMaskComposite: 'source-in',
+      maskComposite: 'intersect',
     });
   } else {
     Object.assign(st, { WebkitMaskImage: band, maskImage: band });
@@ -393,13 +451,20 @@ export function sheetStyle(img, over, texture) {
   const pos = `${pct(cols > 1 ? (col / (cols - 1)) * 100 : 0)} ${pct(rows > 1 ? (row / (rows - 1)) * 100 : 0)}`;
   const src = `url("${url}")`;
   /** @type {Record<string, string>} */
-  const st = tr === 255 && tg === 255 && tb === 255
-    ? { backgroundImage: src, backgroundSize: size, backgroundPosition: pos, backgroundRepeat: 'no-repeat' }
-    : {
-      backgroundColor: `rgb(${tr} ${tg} ${tb})`,
-      WebkitMaskImage: src, maskImage: src, WebkitMaskSize: size, maskSize: size,
-      WebkitMaskPosition: pos, maskPosition: pos, WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
-    };
+  const st =
+    tr === 255 && tg === 255 && tb === 255
+      ? { backgroundImage: src, backgroundSize: size, backgroundPosition: pos, backgroundRepeat: 'no-repeat' }
+      : {
+          backgroundColor: `rgb(${tr} ${tg} ${tb})`,
+          WebkitMaskImage: src,
+          maskImage: src,
+          WebkitMaskSize: size,
+          maskSize: size,
+          WebkitMaskPosition: pos,
+          maskPosition: pos,
+          WebkitMaskRepeat: 'no-repeat',
+          maskRepeat: 'no-repeat',
+        };
   if (additiveMaterial(img.material)) st.mixBlendMode = 'screen';
   if (alpha < 1) st.opacity = String(Number(alpha.toFixed(3)));
   return st;
@@ -431,7 +496,13 @@ export function effectImageStyle(img, sprite, over = null, fillAmount = null, te
   let st;
   if (m?.rgbCtrl) {
     const [, g, , a] = mixColor(img.color, over);
-    st = imageStyle({ ...img, color: '#FFFFFF' }, sprite, { a: Math.max(0, Math.min(1, a * (g / 255))) }, fillAmount, texture);
+    st = imageStyle(
+      { ...img, color: '#FFFFFF' },
+      sprite,
+      { a: Math.max(0, Math.min(1, a * (g / 255))) },
+      fillAmount,
+      texture,
+    );
   } else {
     st = imageStyle(img, sprite, over, fillAmount, texture);
   }
@@ -448,7 +519,10 @@ export function effectImageStyle(img, sprite, over = null, fillAmount = null, te
     st.maskSize = st.WebkitMaskSize;
     st.WebkitMaskRepeat = own ? `${st.maskRepeat || 'no-repeat'}, repeat` : 'repeat';
     st.maskRepeat = st.WebkitMaskRepeat;
-    if (own) { st.WebkitMaskComposite = 'source-in'; st.maskComposite = 'intersect'; }
+    if (own) {
+      st.WebkitMaskComposite = 'source-in';
+      st.maskComposite = 'intersect';
+    }
   }
   return st;
 }
@@ -489,11 +563,16 @@ function ensureKeyframes(name, body) {
       keyframesSheet = el.sheet;
     }
     keyframesSheet?.insertRule(`@keyframes ${name} { ${body} }`, keyframesSheet.cssRules.length);
-  } catch { /* an unsupported property: the layer stays still */ }
+  } catch {
+    /* an unsupported property: the layer stays still */
+  }
 }
 
 /** A number as a keyframes-name token. @param {number} n */
-const tok = (n) => String(Number(Number(n).toFixed(3))).replace('-', 'm').replace('.', 'p');
+const tok = (n) =>
+  String(Number(Number(n).toFixed(3)))
+    .replace('-', 'm')
+    .replace('.', 'p');
 
 /**
  * CSS animation for a node's looping tweens (the first of each kind): opacity, or the individual translate / rotate /
@@ -582,7 +661,8 @@ function BitmapText({ text, font, align }) {
     const tw = uw ? gw / uw : gw;
     const th = uh ? gh / uh : gh;
     return html`<span key=${i} class="pf__glyph" style=${{
-      width: rem(num(g.advance, gw)), height: rem(gh),
+      width: rem(num(g.advance, gw)),
+      height: rem(gh),
       backgroundImage: `url("${font.url}")`,
       backgroundSize: `${rem(tw)} ${rem(th)}`,
       backgroundPosition: `${rem(-ux * tw)} ${rem(-(1 - uy - uh) * th)}`,
@@ -605,7 +685,8 @@ function PNodeView({ box, pack, fit, pose, idx, spine = null }) {
   const rot = pose?.rot.has(n) ? pose.rot.get(n) : n.rot;
   const scl = pose?.scale.get(n) || n.scale;
   if (rot) tf.push(`rotate(${-num(rot)}deg)`);
-  if (Array.isArray(scl) && (num(scl[0], 1) !== 1 || num(scl[1], 1) !== 1)) tf.push(`scale(${num(scl[0], 1)}, ${num(scl[1], 1)})`);
+  if (Array.isArray(scl) && (num(scl[0], 1) !== 1 || num(scl[1], 1) !== 1))
+    tf.push(`scale(${num(scl[0], 1)}, ${num(scl[1], 1)})`);
   if (tf.length) {
     style.transform = tf.join(' ');
     style.transformOrigin = `${box.pivot[0] * 100}% ${(1 - box.pivot[1]) * 100}%`;
@@ -625,14 +706,21 @@ function PNodeView({ box, pack, fit, pose, idx, spine = null }) {
       if (fy > 0) grads.push(`linear-gradient(180deg, transparent, #000 ${fy}%, #000 ${100 - fy}%, transparent)`);
       style.WebkitMaskImage = grads.join(', ');
       style.maskImage = grads.join(', ');
-      if (grads.length > 1) { style.WebkitMaskComposite = 'source-in'; style.maskComposite = 'intersect'; }
+      if (grads.length > 1) {
+        style.WebkitMaskComposite = 'source-in';
+        style.maskComposite = 'intersect';
+      }
     }
   }
   let graphic = null;
   if (n.image) {
     const st = imageStyle(n.image, pack.sprite, pose?.color.get(n), pose?.fill.get(n), pack.texture);
-    const scroll = st && !n.image.sprite && n.image.material?.base && box.shown ? effectScroll(n.image.material, box) : null;
-    if (scroll) { ensureKeyframes(scroll.name, scroll.body); st.animation = scroll.animation; }
+    const scroll =
+      st && !n.image.sprite && n.image.material?.base && box.shown ? effectScroll(n.image.material, box) : null;
+    if (scroll) {
+      ensureKeyframes(scroll.name, scroll.body);
+      st.animation = scroll.animation;
+    }
     if (st) graphic = html`<i class=${scroll ? 'pf__g pf__fx' : 'pf__g'} style=${st}></i>`;
   } else if (n.text && box.text != null && box.text !== '') {
     const t = n.text;
@@ -647,7 +735,10 @@ function PNodeView({ box, pack, fit, pose, idx, spine = null }) {
       const row = Math.floor(align / 3);
       const col = align % 3;
       graphic = html`<i class="pf__g pf__t" style=${{
-        color: `rgb(${r} ${g} ${b} / ${a})`, fontFamily: family, fontWeight: String(weight), fontSize: rem(size),
+        color: `rgb(${r} ${g} ${b} / ${a})`,
+        fontFamily: family,
+        fontWeight: String(weight),
+        fontSize: rem(size),
         fontStyle: t.style === 2 || t.style === 3 ? 'italic' : undefined,
         justifyContent: col === 0 ? 'flex-start' : col === 2 ? 'flex-end' : 'center',
         alignItems: row === 0 ? 'flex-start' : row === 2 ? 'flex-end' : 'center',
@@ -736,7 +827,22 @@ export function indexIds(root) {
  *   alpha?: Map<number, number>|null, sliders?: Map<number, number>|null, size?: number[]|null }} binds
  *   size: the root's size in units (a stretched root drawn over a box of the caller's: an avatar's badges)
  */
-export function buildPose(pack, prefab, { status = null, texts = null, active = null, alpha = null, sliders = null, textFor = null, poses = null, fills = null, hide = null, size = null } = {}) {
+export function buildPose(
+  pack,
+  prefab,
+  {
+    status = null,
+    texts = null,
+    active = null,
+    alpha = null,
+    sliders = null,
+    textFor = null,
+    poses = null,
+    fills = null,
+    hide = null,
+    size = null,
+  } = {},
+) {
   const pose = createPose();
   if (Array.isArray(size) && size.length === 2) pose.size.set(prefab, [num(size[0]), num(size[1])]);
   const ids = indexIds(prefab);
@@ -747,9 +853,19 @@ export function buildPose(pack, prefab, { status = null, texts = null, active = 
     const clip = clips[p?.clip];
     if (!clip) continue;
     const on = (Number.isInteger(p.on) ? ids.get(p.on) : null) || prefab;
-    clipPose(clip, on, p.at === 'start' ? 0 : p.at === 'end' || p.at == null ? Number(clip.len) || 0 : Number(p.at) || 0, pose);
+    clipPose(
+      clip,
+      on,
+      p.at === 'start' ? 0 : p.at === 'end' || p.at == null ? Number(clip.len) || 0 : Number(p.at) || 0,
+      pose,
+    );
   }
-  for (const [map, into] of [[active, pose.active], [alpha, pose.alpha], [texts, pose.texts], [fills, pose.fill]]) {
+  for (const [map, into] of [
+    [active, pose.active],
+    [alpha, pose.alpha],
+    [texts, pose.texts],
+    [fills, pose.fill],
+  ]) {
     if (!map) continue;
     for (const [id, v] of map) {
       const n = ids.get(id);
@@ -792,9 +908,28 @@ export function buildPose(pack, prefab, { status = null, texts = null, active = 
  *   texts: node id → string (null hides the text); status: status driver names applied in order; active / alpha: extra
  *   overrides after the statuses; sliders: slider node id → value; still: no tween animations
  */
-export function PrefabView({ pack, prefab, texts = null, status = null, active = null, alpha = null, sliders = null,
-  scale = 1, className = '', still = false, label = null, textFor = null, poses = null, fills = null, hide = null,
-  play = null, playKey = null, auto = true, spine = null, size = null }) {
+export function PrefabView({
+  pack,
+  prefab,
+  texts = null,
+  status = null,
+  active = null,
+  alpha = null,
+  sliders = null,
+  scale = 1,
+  className = '',
+  still = false,
+  label = null,
+  textFor = null,
+  poses = null,
+  fills = null,
+  hide = null,
+  play = null,
+  playKey = null,
+  auto = true,
+  spine = null,
+  size = null,
+}) {
   const rootRef = useRef(null);
   const statusKey = (status || []).join('|');
   const posesKey = (poses || []).map((p) => `${p.on}:${p.clip}:${p.at}`).join('|');
@@ -807,7 +942,20 @@ export function PrefabView({ pack, prefab, texts = null, status = null, active =
     const own = out.box.w > 0 && out.box.h > 0;
     const frame = own ? { left: out.box.left, top: out.box.top, w: out.box.w, h: out.box.h } : out.bounds;
     return { ...out, bounds: frame, pose, fit: bestFit(out.box, pack) };
-  }, [pack, prefab, texts, statusKey, posesKey, active, alpha, sliders, textFor, fills, (hide || []).join('|'), sizeKey]);
+  }, [
+    pack,
+    prefab,
+    texts,
+    statusKey,
+    posesKey,
+    active,
+    alpha,
+    sliders,
+    textFor,
+    fills,
+    (hide || []).join('|'),
+    sizeKey,
+  ]);
   const laidRef = useRef(null);
   laidRef.current = laid;
   const prevStatus = useRef(/** @type {string[]|null} */ (null));
@@ -839,13 +987,25 @@ export function PrefabView({ pack, prefab, texts = null, status = null, active =
         for (const op of statusEntry(prefab, name)?.ops || []) {
           if (!op.anim?.clip || op.fast) continue;
           const clip = ctx.clips[op.anim.clip];
-          if (clip) jobs.push({ clip, on: (Number.isInteger(op.anim.on) ? ctx.ids.get(op.anim.on) : null) || prefab, reverse: op.t === 3 && !op.show });
+          if (clip)
+            jobs.push({
+              clip,
+              on: (Number.isInteger(op.anim.on) ? ctx.ids.get(op.anim.on) : null) || prefab,
+              reverse: op.t === 3 && !op.show,
+            });
         }
       }
     }
     for (const p of play || []) {
       const clip = ctx.clips[p?.clip];
-      if (clip) jobs.push({ clip, on: (Number.isInteger(p.on) ? ctx.ids.get(p.on) : null) || prefab, reverse: !!p.reverse, delay: p.delay || 0, rate: p.rate || 1 });
+      if (clip)
+        jobs.push({
+          clip,
+          on: (Number.isInteger(p.on) ? ctx.ids.get(p.on) : null) || prefab,
+          reverse: !!p.reverse,
+          delay: p.delay || 0,
+          rate: p.rate || 1,
+        });
     }
     const anims = jobs.length ? runClips(jobs, ctx.elOf, ctx.refOf) : [];
     return () => cancelAll(anims);

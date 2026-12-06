@@ -25,7 +25,11 @@ const tuple = (id, x = 5, y = 10, hp = 1000) => [id, x, y, hp, 1000, 0, 0, 0, 0]
 
 describe('interp: b.snap `elem` and `down`', () => {
   test('`elem` entries are appended to their unit tuple and sampled as el / elFill / elUntil / elDur', () => {
-    const s = normalizeSnapshot({ t: 3, units: [tuple(1), tuple(2), tuple(3)], elem: [[1, 'burn', 0.4, 0, 0], [2, 'neural', 1, 12.5, 10], [9, 'burn', 0.5, 0, 0], [3, 'lava', 0.5, 0, 0], 'x'] });
+    const s = normalizeSnapshot({
+      t: 3,
+      units: [tuple(1), tuple(2), tuple(3)],
+      elem: [[1, 'burn', 0.4, 0, 0], [2, 'neural', 1, 12.5, 10], [9, 'burn', 0.5, 0, 0], [3, 'lava', 0.5, 0, 0], 'x'],
+    });
     assert.deepEqual(s.units.get(1).slice(TUPLE.EL), ['burn', 0.4, 0, 0]);
     assert.deepEqual(s.units.get(2).slice(TUPLE.EL), ['neural', 1, 12.5, 10]);
     assert.equal(s.units.get(3).length, 9, 'unknown element dropped');
@@ -47,16 +51,36 @@ describe('interp: b.snap `elem` and `down`', () => {
     buf.push({ t: 1.1, units: [], down: [[7, 20.5, 18, 0], ['bad'], [8, 'x', -3, 1.7]] }, 0.05);
     buf.push({ t: 1.2, units: [] }, 0.1);
     assert.equal(buf.downAt(1.05), null);
-    assert.deepEqual(buf.downAt(1.15), [[7, 20.5, 18, 0], ['bad', 0, 0, 0], [8, 0, 0, 1]]);
+    assert.deepEqual(buf.downAt(1.15), [
+      [7, 20.5, 18, 0],
+      ['bad', 0, 0, 0],
+      [8, 0, 0, 1],
+    ]);
     assert.equal(buf.downAt(1.25), null);
   });
 });
 
 function view(info = {}) {
   const ctx = fakeViewCtx(fake.P, { cam });
-  return new UnitView(ctx, { id: 1, side: 'ally', kind: 'chess', defId: 'char_x', tier: 3, x: 5, y: 10, maxHp: 1000, dir: 'RIGHT', ...info });
+  return new UnitView(ctx, {
+    id: 1,
+    side: 'ally',
+    kind: 'chess',
+    defId: 'char_x',
+    tier: 3,
+    x: 5,
+    y: 10,
+    maxHp: 1000,
+    dir: 'RIGHT',
+    ...info,
+  });
 }
-const frames = (v, n, dt = 1 / 60, gameT = null) => { for (let i = 0; i < n; i++) { if (gameT) v.gameT = gameT(i); v.update(dt, cam(), i * dt); } };
+const frames = (v, n, dt = 1 / 60, gameT = null) => {
+  for (let i = 0; i < n; i++) {
+    if (gameT) v.gameT = gameT(i);
+    v.update(dt, cam(), i * dt);
+  }
+};
 
 describe('knocked-down operator (UnitView.setDown)', () => {
   test('stays on its tile greyed under a redeploy ring counting down, then "DP", then redeploys', () => {
@@ -65,7 +89,7 @@ describe('knocked-down operator (UnitView.setDown)', () => {
     v.setDown([1, 30, 20, DOWN_STATE.COUNTING], 10);
     assert.equal(v.alive, false, 'knocked down');
     assert.ok(v.down);
-    frames(v, 400, 1 / 60, () => 10);   // 6.7 s: a dying view would long be gone
+    frames(v, 400, 1 / 60, () => 10); // 6.7 s: a dying view would long be gone
     assert.equal(v.remove, false, 'never removed while down');
     assert.ok(v.alpha > 0.85, `drawn (alpha ${v.alpha})`);
     const r = v._downRing;
@@ -92,7 +116,7 @@ describe('knocked-down operator (UnitView.setDown)', () => {
     const kids = v.hud.children.length;
     frames(v, 30);
     assert.equal(v.hud.children.length, kids, 'no per-frame allocation');
-    v.onDeploy();                        // the redeploy (b.ev 'deploy')
+    v.onDeploy(); // the redeploy (b.ev 'deploy')
     assert.equal(v.alive, true);
     assert.equal(v.down, null);
     frames(v, 2);
@@ -100,14 +124,16 @@ describe('knocked-down operator (UnitView.setDown)', () => {
   });
 
   test('rings showing the same label share one rasterised texture, drawn once (textures.js downLabel)', () => {
-    const a = view({ id: 11 }), b = view({ id: 12 });
+    const a = view({ id: 11 }),
+      b = view({ id: 12 });
     frames(a, 2);
     frames(b, 2);
     a.setDown([11, 30, 20, DOWN_STATE.COUNTING], 17.5);
-    b.setDown([12, 31, 20, DOWN_STATE.COUNTING], 18.5);   // both 12.5 s left → "13"
+    b.setDown([12, 31, 20, DOWN_STATE.COUNTING], 18.5); // both 12.5 s left → "13"
     frames(a, 1, 1 / 60, () => 17.5);
     frames(b, 1, 1 / 60, () => 18.5);
-    const ra = a._downRing, rb = b._downRing;
+    const ra = a._downRing,
+      rb = b._downRing;
     assert.equal(ra.label, '13');
     assert.equal(rb.label, '13');
     assert.equal(ra.text.texture, rb.text.texture, 'one texture for both rings');
@@ -124,11 +150,22 @@ describe('knocked-down operator (UnitView.setDown)', () => {
 
   test('the shared labels are redrawn in place once the web fonts land (refreshDownLabels)', () => {
     const tex = T.downLabel('47', '#ffffff', 1);
-    const proto = fake.P.Text.prototype, up = proto.updateText;
+    const proto = fake.P.Text.prototype,
+      up = proto.updateText;
     const redrawn = [];
-    proto.updateText = function (respectDirty) { redrawn.push([this.text, respectDirty]); return up.call(this, respectDirty); };
-    try { T.refreshDownLabels(); } finally { proto.updateText = up; }
-    assert.ok(redrawn.some(([t, d]) => t === '47' && d === false), 'the cached label re-rasterised (forced)');
+    proto.updateText = function (respectDirty) {
+      redrawn.push([this.text, respectDirty]);
+      return up.call(this, respectDirty);
+    };
+    try {
+      T.refreshDownLabels();
+    } finally {
+      proto.updateText = up;
+    }
+    assert.ok(
+      redrawn.some(([t, d]) => t === '47' && d === false),
+      'the cached label re-rasterised (forced)',
+    );
     assert.equal(T.downLabel('47', '#ffffff', 1), tex, 'same texture object, so every ring showing it updates');
   });
 
@@ -150,10 +187,10 @@ describe('knocked-down operator (UnitView.setDown)', () => {
     assert.equal(showsDeathFx(info, false, 'killed'), true, 'a knock-out keeps them');
     const v = view();
     frames(v, 2);
-    v.die(true);                          // b.ev ['die', id, 'forcedExit'] (render/app.js handleEvent)
+    v.die(true); // b.ev ['die', id, 'forcedExit'] (render/app.js handleEvent)
     assert.equal(v.alive, false);
     assert.ok(v.dieT >= 30, 'no fall: the end of the Die clip');
-    v.setDown([1, 70, 70, DOWN_STATE.COUNTING], 0.03);   // b.snap down, same frame
+    v.setDown([1, 70, 70, DOWN_STATE.COUNTING], 0.03); // b.snap down, same frame
     frames(v, 240, 1 / 60, () => 2);
     assert.equal(v.remove, false, 'stays on its tile');
     assert.ok(v._downRing.root.visible);
@@ -180,7 +217,23 @@ describe('knocked-down operator (UnitView.setDown)', () => {
 });
 
 describe('element gauge row (official: element icon + white bar of the remaining 元素值; user playtest #6)', () => {
-  const sample = (o = {}) => ({ x: 5, y: 10, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0, el: null, elFill: 0, elUntil: 0, elDur: 0, ...o });
+  const sample = (o = {}) => ({
+    x: 5,
+    y: 10,
+    hp: 1000,
+    maxHp: 1000,
+    sp: 0,
+    spMax: 0,
+    flags: 0,
+    anim: 0,
+    vx: 0,
+    vy: 0,
+    el: null,
+    elFill: 0,
+    elUntil: 0,
+    elDur: 0,
+    ...o,
+  });
   /** The white bar's drawn share of its track (the track is 2 px wider: its dark outline). */
   const share = (r) => (r.fill.visible ? r.fill.width / (r.bg.width - 2) : 0);
 
@@ -235,12 +288,18 @@ describe('element gauge row (official: element icon + white bar of the remaining
     // the burst: 神经 stun + 1000 true damage while the bar refills over the 10 s cooldown
     op.sync(sample({ el: 'neural', elFill: 1, elUntil: 40.5, elDur: 10 }), 34);
     const alphas = new Set();
-    for (let i = 0; i < 40; i++) { op.update(1 / 60, cam(), 100 + i / 60); alphas.add(Math.round(r.disc.alpha * 100)); }
+    for (let i = 0; i < 40; i++) {
+      op.update(1 / 60, cam(), 100 + i / 60);
+      alphas.add(Math.round(r.disc.alpha * 100));
+    }
     assert.ok(op.elementCooling());
     assert.ok(Math.abs(share(r) - 0.35) < 1e-9, `refilled by the cooldown run (${share(r)})`);
-    assert.equal(r.fill.tint, T.ELEMENT_RING.neural.tint, 'the refill is drawn in the element\'s colour');
+    assert.equal(r.fill.tint, T.ELEMENT_RING.neural.tint, "the refill is drawn in the element's colour");
     assert.notEqual(r.fill.tint, 0xffffff);
-    assert.ok(alphas.size > 5 && Math.min(...alphas) >= 44 && Math.max(...alphas) <= 100, `the disc pulses (${[...alphas]})`);
+    assert.ok(
+      alphas.size > 5 && Math.min(...alphas) >= 44 && Math.max(...alphas) <= 100,
+      `the disc pulses (${[...alphas]})`,
+    );
     for (const el of ['erosion', 'burn', 'apoptosis']) {
       op.sync(sample({ el, elFill: 1, elUntil: 44, elDur: 10 }), 35);
       frames(op, 1);
@@ -266,7 +325,10 @@ describe('element gauge row (official: element icon + white bar of the remaining
   test('the atlas: one ring frame per step (the redeploy ring), every element disc in both styles', () => {
     const R = T.hudRings();
     assert.equal(R.arcs.length, T.RING_STEPS + 1);
-    for (const el of ['neural', 'erosion', 'burn', 'apoptosis', 'necrosis']) { assert.ok(R.disc[el]); assert.ok(R.discEnemy[el]); }
+    for (const el of ['neural', 'erosion', 'burn', 'apoptosis', 'necrosis']) {
+      assert.ok(R.disc[el]);
+      assert.ok(R.discEnemy[el]);
+    }
     assert.equal(T.ringArc(0.001), R.arcs[1], 'a sliver never shows as empty');
     assert.equal(T.ringArc(2), R.arcs[T.RING_STEPS]);
   });

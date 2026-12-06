@@ -83,10 +83,12 @@ export function chessIllustrationUrl(m, chess, { skin = null } = {}) {
   const chars = obj(obj(m)?.chars);
   const id = str(chess?.charId) || str(chess?.assets?.portrait);
   const own = chars && id ? chars[id] || chars[id.replace(/_(1|2)$/, '')] : null;
-  return skinPicture(m, chess, skin, 'illust')
-    || skinPicture(m, chess, skin, 'portrait')
-    || str(own?.illust)
-    || chessPortraitUrl(m, chess);
+  return (
+    skinPicture(m, chess, skin, 'illust') ||
+    skinPicture(m, chess, skin, 'portrait') ||
+    str(own?.illust) ||
+    chessPortraitUrl(m, chess)
+  );
 }
 
 /** Skill icon of a chess record (manifest `skills[iconId]`, else the empty skill sprite). */
@@ -115,8 +117,14 @@ export function skillRecordIconUrl(m, skill, { empty = true } = {}) {
 }
 
 const PROF_KEY = {
-  PIONEER: 'pioneer', WARRIOR: 'warrior', TANK: 'tank', SNIPER: 'sniper', CASTER: 'caster', MEDIC: 'medic',
-  SUPPORT: 'support', SPECIAL: 'special',
+  PIONEER: 'pioneer',
+  WARRIOR: 'warrior',
+  TANK: 'tank',
+  SNIPER: 'sniper',
+  CASTER: 'caster',
+  MEDIC: 'medic',
+  SUPPORT: 'support',
+  SPECIAL: 'special',
 };
 
 /** Profession icon (small white glyph). */
@@ -205,7 +213,7 @@ export function medalIconUrl(m, iconId) {
 }
 
 /** Greek type letters of some modules (ISW-α, …) → the Latin letter of the client's icon file names (isw-a). */
-const GREEK = { 'α': 'a', 'β': 'b', 'γ': 'g', 'δ': 'd', 'Δ': 'd' };
+const GREEK = { α: 'a', β: 'b', γ: 'g', δ: 'd', Δ: 'd' };
 /** Lower-cased key → path index of a local `groups.module` object (built once per manifest object). */
 const moduleIconIndex = new WeakMap();
 
@@ -244,9 +252,11 @@ export function moduleTypeIconUrl(local, typeName) {
 export function effectIconUrl(m, eff) {
   const kind = eff?.iconKind;
   const id = str(eff?.iconId);
-  if (kind === 'band') return bandIconUrl(m, id) || (id && id.startsWith('icon_') ? bandIconUrl(m, `band_${id.slice(5)}`) : null);
+  if (kind === 'band')
+    return bandIconUrl(m, id) || (id && id.startsWith('icon_') ? bandIconUrl(m, `band_${id.slice(5)}`) : null);
   if (kind === 'item') return itemIconUrl(m, id);
-  if (kind === 'garrison') return uiUrl(m, `garrisonTypeIcon/${id || 's_icon_bond'}`) || uiUrl(m, 'garrisonTypeIcon/s_icon_bond');
+  if (kind === 'garrison')
+    return uiUrl(m, `garrisonTypeIcon/${id || 's_icon_bond'}`) || uiUrl(m, 'garrisonTypeIcon/s_icon_bond');
   if (kind === 'team') return uiUrl(m, `buffIcon/${id && id.startsWith('icon_') ? id : 'icon_team_buff'}`);
   if (kind === 'choice') return uiUrl(m, `buffIcon/${id && id.startsWith('icon_') ? id : 'icon_player_buff'}`);
   return id ? uiUrl(m, `buffIcon/${id}`) : null;

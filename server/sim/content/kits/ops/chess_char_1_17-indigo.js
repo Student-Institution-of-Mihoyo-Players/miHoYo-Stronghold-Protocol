@@ -25,7 +25,8 @@ export default {
     return {
       skills: {
         skchr_indigo_1: {
-          kind: 'duration', mods: { batPct: Math.max(-0.95, Math.min(0, num(b1.base_attack_time))) },
+          kind: 'duration',
+          mods: { batPct: Math.max(-0.95, Math.min(0, num(b1.base_attack_time))) },
           targeting: { rangeGrid: r1?.rangeGrid ?? null },
           attack: { atkScale: num(b1['attack@atk_scale'], 1) },
         },
@@ -35,40 +36,63 @@ export default {
         // target: she holds her fire and the mystic trait stores an energy at the attack check (professions.js
         // installMystic; a bind on her only target included)
         canAttack(battle, u) {
-          return battle.enemiesInKeys(u.rangeKeys, u, u.profile).some((e) => !bound(e)) || battle.blockedTargets(u, u.profile).some((e) => !bound(e));
+          return (
+            battle.enemiesInKeys(u.rangeKeys, u, u.profile).some((e) => !bound(e)) ||
+            battle.blockedTargets(u, u.profile).some((e) => !bound(e))
+          );
         },
         afterHit(battle, u, target) {
           if (!target || !target.alive || target.side !== 'enemy') return;
           const p = num(t.prob) * (u.skill?.active ? num(bb.talent_scale, 1) : 1);
-          if (p > 0 && battle.rng.chance(Math.min(1, p))) battle.applyStatus(target, 'bind', { duration: num(t.duration), source: u });
+          if (p > 0 && battle.rng.chance(Math.min(1, p)))
+            battle.applyStatus(target, 'bind', { duration: num(t.duration), source: u });
         },
       },
       skill: {
-        kind: 'duration', mods: { batPct: batMod(bb.base_attack_time, chess, def?.skill?.description ?? chess?.skill?.desc) },
-        onStart({ unit }) { unit.mem.indigoAcc = 0; },
+        kind: 'duration',
+        mods: { batPct: batMod(bb.base_attack_time, chess, def?.skill?.description ?? chess?.skill?.desc) },
+        onStart({ unit }) {
+          unit.mem.indigoAcc = 0;
+        },
         onTick({ battle, unit, dt }) {
           if (!(dScale > 0) || !(dIv > 0)) return;
           unit.mem.indigoAcc = (unit.mem.indigoAcc ?? 0) + dt;
           let guard = 0;
-          while (unit.mem.indigoAcc >= dIv - 1e-9 && guard++ < STEP_PER_TICK) { // loop-cap: stepOf interval
+          while (unit.mem.indigoAcc >= dIv - 1e-9 && guard++ < STEP_PER_TICK) {
+            // loop-cap: stepOf interval
             unit.mem.indigoAcc -= dIv;
             for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
-              if (bound(e)) battle.dealDamage(unit, e, { amount: unit.s.atk * dScale, type: 'arts', isSkill: true, canDodge: false, tags: ['dot'] });
+              if (bound(e))
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * dScale,
+                  type: 'arts',
+                  isSkill: true,
+                  canDodge: false,
+                  tags: ['dot'],
+                });
             }
           }
         },
       },
-      talents: [{ install(battle, unit) {
-        battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit || !ctx.targets.some(bound)) return;
-          const prof = ctx.profile || unit.profile;
-          const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-          for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
-          for (let i = cands.length - 1; i >= 0; i--) if (bound(cands[i])) cands.splice(i, 1);
-          sortEnemyTargets(battle, unit, cands, prof.priority);
-          ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                if (ctx.attacker !== unit || !ctx.targets.some(bound)) return;
+                const prof = ctx.profile || unit.profile;
+                const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+                for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
+                for (let i = cands.length - 1; i >= 0; i--) if (bound(cands[i])) cands.splice(i, 1);
+                sortEnemyTargets(battle, unit, cands, prof.priority);
+                ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

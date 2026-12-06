@@ -13,7 +13,8 @@ export default {
     const d = defOf(chess, def);
     const t0 = talentBb(d, 0);
     const slow = num(bb['attack@move_speed'], 0);
-    const up = num(bb['attack@talent_up'], 0), upMax = num(bb['attack@max_talent_up'], 1);
+    const up = num(bb['attack@talent_up'], 0),
+      upMax = num(bb['attack@max_talent_up'], 1);
     const mt = Math.floor(num(bb['attack@max_target'], 1));
     const kit = {
       skill: {
@@ -22,12 +23,24 @@ export default {
         onStart({ battle, unit }) {
           unit.mem.hainiMul = 1;
           if (!unit.mem.hainiSlow) {
-            unit.mem.hainiSlow = aura(battle, unit, { key: 'skill:haini_slow', side: 'enemy', interval: 0, tiles: () => unit.rangeKeySet, filter: isNormalEnemy, mods: { moveMul: Math.max(0, 1 + slow) } });
+            unit.mem.hainiSlow = aura(battle, unit, {
+              key: 'skill:haini_slow',
+              side: 'enemy',
+              interval: 0,
+              tiles: () => unit.rangeKeySet,
+              filter: isNormalEnemy,
+              mods: { moveMul: Math.max(0, 1 + slow) },
+            });
           }
           unit.mem.hainiSlow();
         },
-        onTick({ unit }) { unit.mem.hainiSlow?.(); },
-        onEnd({ unit }) { unit.mem.hainiSlow?.clear(); unit.mem.hainiMul = 1; },
+        onTick({ unit }) {
+          unit.mem.hainiSlow?.();
+        },
+        onEnd({ unit }) {
+          unit.mem.hainiSlow?.clear();
+          unit.mem.hainiMul = 1;
+        },
       },
       // S1 迷惑性洋流图: next attack ×atk_scale on max_target enemies at once
       skills: altSkills(chess, d, bb, {
@@ -37,19 +50,30 @@ export default {
           attack: { atkScale: num(s.bb.atk_scale, 1) },
         }),
       }),
-      talents: [{ install(battle, unit) {
-        unit.mem.hainiMul = 1;
-        aura(battle, unit, {
-          key: 'talent:haini_fragile', side: 'enemy', tiles: () => unit.rangeKeySet, filter: isNormalEnemy,
-          mods: () => ({ dmgTakenMul: 1 + (num(t0.damage_scale, 1) - 1) * (unit.mem.hainiMul ?? 1) }),
-        });
-        battle.on('kill', (ctx) => {
-          const v = ctx.victim;
-          if (!unit.skill?.active || !alive(unit) || v.side !== 'enemy' || !isNormalEnemy(v)) return;
-          if (!unit.rangeKeySet || !onTiles(v, unit.rangeKeySet)) return;
-          unit.mem.hainiMul = Math.min(upMax, (unit.mem.hainiMul ?? 1) + up);
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            unit.mem.hainiMul = 1;
+            aura(battle, unit, {
+              key: 'talent:haini_fragile',
+              side: 'enemy',
+              tiles: () => unit.rangeKeySet,
+              filter: isNormalEnemy,
+              mods: () => ({ dmgTakenMul: 1 + (num(t0.damage_scale, 1) - 1) * (unit.mem.hainiMul ?? 1) }),
+            });
+            battle.on(
+              'kill',
+              (ctx) => {
+                const v = ctx.victim;
+                if (!unit.skill?.active || !alive(unit) || v.side !== 'enemy' || !isNormalEnemy(v)) return;
+                if (!unit.rangeKeySet || !onTiles(v, unit.rangeKeySet)) return;
+                unit.mem.hainiMul = Math.min(upMax, (unit.mem.hainiMul ?? 1) + up);
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
     if (mt > 1) kit.skill.targeting = { maxTargets: mt };
     return kit;

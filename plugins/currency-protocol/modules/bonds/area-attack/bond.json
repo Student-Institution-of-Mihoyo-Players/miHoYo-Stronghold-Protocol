@@ -7,9 +7,7 @@
       "value": {
         "name": "群攻",
         "desc": "流派羁绊：成员可对多个敌人造成伤害。",
-        "thresholds": [
-          1
-        ],
+        "thresholds": [1],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

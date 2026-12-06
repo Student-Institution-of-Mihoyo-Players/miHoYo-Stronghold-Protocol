@@ -13,18 +13,29 @@ import { makeBattle } from '../helpers/battleHarness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const EN = JSON.parse(readFileSync(path.join(ROOT, 'data/enemies.json'), 'utf8'));
-const OPS = [{ uid: 1, chessId: 'chess_char_1_02_a', row: 9, col: 5, dir: 'RIGHT' }, { uid: 2, chessId: 'chess_char_2_02_a', row: 10, col: 4, dir: 'RIGHT' }];
+const OPS = [
+  { uid: 1, chessId: 'chess_char_1_02_a', row: 9, col: 5, dir: 'RIGHT' },
+  { uid: 2, chessId: 'chess_char_2_02_a', row: 10, col: 4, dir: 'RIGHT' },
+];
 const tough = (key) => ({ ...EN[key], stats: { ...EN[key].stats, maxHp: 1e8 } });
 
 function run(key, seconds, opts = {}) {
-  const h = makeBattle({ timeLimit: 600, autoFinish: false, seed: 3, flags: { dpPerSec: 0, dpMax: 999 }, units: OPS,
-    enemies: [{ key, pos: [9, 8] }], defs: { enemies: { [key]: tough(key) } }, ...opts });
+  const h = makeBattle({
+    timeLimit: 600,
+    autoFinish: false,
+    seed: 3,
+    flags: { dpPerSec: 0, dpMax: 999 },
+    units: OPS,
+    enemies: [{ key, pos: [9, 8] }],
+    defs: { enemies: { [key]: tough(key) } },
+    ...opts,
+  });
   h.run(seconds);
   return h;
 }
 
 test("a multi-skill leader (鼠王 enemy_1509_mousek) names each skill's slot: DriftSand 0, SandStorm 1 (its duration with it)", () => {
-  const h = run('enemy_1509_mousek', 75);   // (SandStorm's initial cooldown is 60 s)
+  const h = run('enemy_1509_mousek', 75); // (SandStorm's initial cooldown is 60 s)
   const e = h.enemy('enemy_1509_mousek');
   const casts = h.events.filter((ev) => ev[0] === 'cast' && ev[1] === e.id);
   const slots = new Set(casts.map((ev) => ev[2]));
@@ -44,7 +55,8 @@ test("an SP skill (粉碎攻坚手 enemy_1045_hammer stuncombat, spCost 2): the 
   const casts = mine.filter((ev) => ev[0] === 'cast');
   assert.ok(atks >= 3, `attacks ${atks}`);
   assert.equal(casts.length, Math.floor(atks / 3));
-  for (let i = 0; i < mine.length; i++) if (mine[i][0] === 'cast') assert.equal(mine[i + 1]?.[0], 'atk', 'the skill attack follows');
+  for (let i = 0; i < mine.length; i++)
+    if (mine[i][0] === 'cast') assert.equal(mine[i + 1]?.[0], 'atk', 'the skill attack follows');
   assert.ok(casts.every((ev) => ev[2] === 0));
 });
 

@@ -16,8 +16,15 @@ before(async () => {
 after(() => fake.restore());
 
 const cam = () => presetCamera('normal', { width: 1280, height: 720 });
-const view = (defId, id) => new UnitView(fakeViewCtx(fake.P, { cam }), { id, side: 'ally', kind: 'summon', defId, tier: 1, x: 11, y: 10, maxHp: 1000, hp: 1000 }, {});
-const frames = (v) => { for (let i = 0; i < 2; i++) v.update(1 / 60, cam(), i / 60); };
+const view = (defId, id) =>
+  new UnitView(
+    fakeViewCtx(fake.P, { cam }),
+    { id, side: 'ally', kind: 'summon', defId, tier: 1, x: 11, y: 10, maxHp: 1000, hp: 1000 },
+    {},
+  );
+const frames = (v) => {
+  for (let i = 0; i < 2; i++) v.update(1 / 60, cam(), i / 60);
+};
 const bar = (v) => [v.hpBg.visible, v.hpFill.visible, v.hpGhost.visible];
 
 test('香槟炸弹 shows no HP bar at full HP, below it, or healed back up', () => {

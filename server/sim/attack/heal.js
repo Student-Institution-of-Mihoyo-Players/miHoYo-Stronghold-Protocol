@@ -17,12 +17,19 @@ export function heal(battle, source, target, amount, opts = {}) {
   if (!target || !target.alive || target.removed || !target.deployed || target.bossPool) return 0;
   const restore = opts.mode === 'restore';
   const self = source === target || !!opts.self;
-  const through = !!(source && source.profile && typeof source.profile.healThrough === 'function' && source.profile.healThrough(source, target));
+  const through = !!(
+    source &&
+    source.profile &&
+    typeof source.profile.healThrough === 'function' &&
+    source.profile.healThrough(source, target)
+  );
   if (!restore && !self && ((target.s.flags.noHeal && !through) || (target.profile && target.profile.noHeal))) return 0;
   const regen = !!opts.regen || opts.mode === 'regen';
   const bypassModifiers = regen || restore;
   if (target.s.flags.healFree && !bypassModifiers && !opts.ignoreHealFree && !through) return 0;
-  let amt = bypassModifiers ? amount : amount * (source && source.s ? source.s.healingDealtMul : 1) * target.s.healingTakenMul;
+  let amt = bypassModifiers
+    ? amount
+    : amount * (source && source.s ? source.s.healingDealtMul : 1) * target.s.healingTakenMul;
   if (!(amt > 0) || !Number.isFinite(amt)) return 0;
   if (!restore && battle._hooks.heal) {
     const ctx = { source, target, amount: amt, opts };
@@ -42,12 +49,30 @@ export function heal(battle, source, target, amount, opts = {}) {
   }
   if (source && !restore) {
     source.stats.heal += actual;
-    if (source.side === 'ally' && source.ownerId != null) { const pp = battle._pp(source.ownerId); if (pp) pp.healingDone += actual; }
+    if (source.side === 'ally' && source.ownerId != null) {
+      const pp = battle._pp(source.ownerId);
+      if (pp) pp.healingDone += actual;
+    }
   }
-  if (actual > 0 && battle._hooks.hpChanged) battle.emit('hpChanged', { source, credit: source, target, kind: restore ? 'restore' : regen ? 'regen' : 'heal', amount: actual, delta: actual });
-  if (!bypassModifiers && amt > 0 && battle._hooks.modifierApplied) battle.emit('modifierApplied', {
-    source, credit: source, target, kind: 'heal', amount: amt, hpRestored: actual, opts,
-  });
+  if (actual > 0 && battle._hooks.hpChanged)
+    battle.emit('hpChanged', {
+      source,
+      credit: source,
+      target,
+      kind: restore ? 'restore' : regen ? 'regen' : 'heal',
+      amount: actual,
+      delta: actual,
+    });
+  if (!bypassModifiers && amt > 0 && battle._hooks.modifierApplied)
+    battle.emit('modifierApplied', {
+      source,
+      credit: source,
+      target,
+      kind: 'heal',
+      amount: amt,
+      hpRestored: actual,
+      opts,
+    });
   if (actual >= 0.5 && !opts.silent) battle._ev(['heal', target.id, Math.round(actual)]);
   return actual;
 }

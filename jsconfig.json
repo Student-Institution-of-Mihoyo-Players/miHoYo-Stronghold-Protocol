@@ -23,8 +23,5 @@
     "server/sim/constants.js",
     "types/**/*.js"
   ],
-  "exclude": [
-    "shared/protocol.js",
-    "shared/bandBonds.js"
-  ]
+  "exclude": ["shared/protocol.js", "shared/bandBonds.js"]
 }

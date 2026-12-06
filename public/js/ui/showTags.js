@@ -31,17 +31,22 @@ export function fillShowTags(text, values, fallback = null) {
 
 /** An item record's starting values: 定期存折 → [params.value]. */
 export function itemShowStart(rec) {
-  return Array.isArray(rec?.buffs) && rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin') ? [num(rec.params?.value) ?? 0] : null;
+  return Array.isArray(rec?.buffs) && rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin')
+    ? [num(rec.params?.value) ?? 0]
+    : null;
 }
 
 /** A 特质 record's starting values: an upgrading one's first grant (`count`); the round counters start at 0. */
 export function garrisonShowStart(g) {
-  if (g?.effectKey === 'SERVER_ADD_BOND_UPGRADE_LAYER' || g?.effectKey === 'SERVER_GAIN_FREE_REFRESH_UPGRADE_COUNT') return [num(g.bb?.count) ?? 0];
+  if (g?.effectKey === 'SERVER_ADD_BOND_UPGRADE_LAYER' || g?.effectKey === 'SERVER_GAIN_FREE_REFRESH_UPGRADE_COUNT')
+    return [num(g.bb?.count) ?? 0];
   return null;
 }
 
 /** The text of an item record, its placeholders filled from the piece's live values (or the record's start). */
-export const itemText = (rec, piece = null) => fillShowTags(rec?.descRaw || rec?.desc || '', piece?.showTag, itemShowStart(rec));
+export const itemText = (rec, piece = null) =>
+  fillShowTags(rec?.descRaw || rec?.desc || '', piece?.showTag, itemShowStart(rec));
 
 /** The text of a 特质 record, filled from the operator piece's `garrisonTags` (or the record's start). */
-export const garrisonText = (g, piece = null) => fillShowTags(g?.descRaw || g?.desc || '', piece?.garrisonTags?.[g?.garrisonId], garrisonShowStart(g));
+export const garrisonText = (g, piece = null) =>
+  fillShowTags(g?.descRaw || g?.desc || '', piece?.garrisonTags?.[g?.garrisonId], garrisonShowStart(g));

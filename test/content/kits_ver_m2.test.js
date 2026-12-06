@@ -53,7 +53,10 @@ function diyHome(charId) {
 
 function numbersIn(obj, out = [], depth = 0) {
   if (obj == null || depth > 8) return out;
-  if (typeof obj === 'number' && Number.isFinite(obj)) { out.push(obj); return out; }
+  if (typeof obj === 'number' && Number.isFinite(obj)) {
+    out.push(obj);
+    return out;
+  }
   if (typeof obj !== 'object') return out;
   for (const v of Object.values(obj)) if (typeof v !== 'function') numbersIn(v, out, depth + 1);
   return out;
@@ -61,8 +64,9 @@ function numbersIn(obj, out = [], depth = 0) {
 
 function hasBbNumber(spec, bb) {
   const got = numbersIn(spec);
-  return Object.values(bb || {}).some((n) => typeof n === 'number' && n !== 0 && n !== 1
-    && got.some((g) => Math.abs(g - n) < 1e-9));
+  return Object.values(bb || {}).some(
+    (n) => typeof n === 'number' && n !== 0 && n !== 1 && got.some((g) => Math.abs(g - n) < 1e-9),
+  );
 }
 
 /** The tier row whose shop-default skill is `id`, else the row ver-diy.js borrows first. */
@@ -75,15 +79,22 @@ function authorKey(charId, skillId) {
 function tierSpec(charId, skillId, def) {
   const key = authorKey(charId, skillId);
   const built = KITS[key](def.skill?.bb ?? {}, def.raw, def);
-  if (built?.skills && Object.prototype.hasOwnProperty.call(built.skills, skillId) && built.skills[skillId]) return built.skills[skillId];
+  if (built?.skills && Object.prototype.hasOwnProperty.call(built.skills, skillId) && built.skills[skillId])
+    return built.skills[skillId];
   if (built?.skill) return built.skill;
   return null;
 }
 
 function castBattle(data, unit) {
   return makeBattle({
-    data: new DataSource(data), seed: 3, timeLimit: 20, autoFinish: false,
-    units: [unit, { uid: 2, chessId: chessId(data, 'char_473_mberry', false), row: 9, col: 5, carryState: { hpPct: 0.4, sp: 0 } }],
+    data: new DataSource(data),
+    seed: 3,
+    timeLimit: 20,
+    autoFinish: false,
+    units: [
+      unit,
+      { uid: 2, chessId: chessId(data, 'char_473_mberry', false), row: 9, col: 5, carryState: { hpPct: 0.4, sp: 0 } },
+    ],
     enemies: [{ key: 'enemy_1000_gopro_2', time: 0, pos: [10, 5] }],
   });
 }
@@ -173,7 +184,12 @@ for (const charId of DIY_BORROW_CHARS) {
       const s1 = ds.getChess(slot, { diy: { charId, skillIndex: i1, uniEquipId: null } });
       const scale = s1.skill.bb['attack@heal_scale'];
       const hv = makeBattle({
-        data: ds, seed: 5, timeLimit: 20, autoFinish: false, hooks: ['heal'], captureNoisy: true,
+        data: ds,
+        seed: 5,
+        timeLimit: 20,
+        autoFinish: false,
+        hooks: ['heal'],
+        captureNoisy: true,
         flags: { dpInit: 60, dpMax: 99 },
         units: [{ uid: 1, diy: { slot: 6, charId, skillIndex: i1, uniEquipId: null }, row: 10, col: 4 }],
       });
@@ -182,7 +198,10 @@ for (const charId of DIY_BORROW_CHARS) {
       assert.ok(op?.skill?.active, '琳琅 S1');
       op.hp = op.s.maxHp * 0.5;
       assert.ok((op.mem.coins ?? 0) >= 1, '琳琅 S1 coin');
-      assert.ok(hv.runUntil(() => hv.hooksOf('heal').some((c) => c.source === op), 8), '琳琅 S1 heal');
+      assert.ok(
+        hv.runUntil(() => hv.hooksOf('heal').some((c) => c.source === op), 8),
+        '琳琅 S1 heal',
+      );
       const heal = hv.hooksOf('heal').find((c) => c.source === op);
       assert.ok(Math.abs(heal.amount - op.s.atk * scale) < 1e-6, `heal ${heal.amount} vs atk ${op.s.atk} × ${scale}`);
       sawNumber = true;
@@ -193,24 +212,49 @@ for (const charId of DIY_BORROW_CHARS) {
       const s3 = ds.getChess(slot, { diy: { charId, skillIndex: i3, uniEquipId: null } });
       const bb = s3.skill.bb;
       const hv = makeBattle({
-        data: ds, seed: 5, timeLimit: 20, autoFinish: false,
-        units: [{ uid: 1, diy: { slot: 6, charId, skillIndex: i3, uniEquipId: null }, row: 10, col: 4, carryState: { sp: 999 } }],
+        data: ds,
+        seed: 5,
+        timeLimit: 20,
+        autoFinish: false,
+        units: [
+          {
+            uid: 1,
+            diy: { slot: 6, charId, skillIndex: i3, uniEquipId: null },
+            row: 10,
+            col: 4,
+            carryState: { sp: 999 },
+          },
+        ],
         enemies: [{ key: 'enemy_1000_gopro_2', time: 0, pos: [10, 6] }],
       });
       const op = hv.unit(1);
-      assert.ok(hv.runUntil(() => op.skill.active, 8), '伺夜 S3');
+      assert.ok(
+        hv.runUntil(() => op.skill.active, 8),
+        '伺夜 S3',
+      );
       const startedAt = op.skill.lastStart;
-      assert.ok(hv.runUntil(() => (op.mem.vigilDp ?? 0) >= 1, 8), '伺夜 S3 packet');
+      assert.ok(
+        hv.runUntil(() => (op.mem.vigilDp ?? 0) >= 1, 8),
+        '伺夜 S3 packet',
+      );
       assert.equal(op.mem.vigilDp, bb.cost);
-      assert.ok(Math.abs(hv.b.time - startedAt - bb.interval) < 0.05, `packet at ${hv.b.time - startedAt}, interval ${bb.interval}`);
+      assert.ok(
+        Math.abs(hv.b.time - startedAt - bb.interval) < 0.05,
+        `packet at ${hv.b.time - startedAt}, interval ${bb.interval}`,
+      );
       sawNumber = true;
     }
     assert.ok(sawNumber, `${charId}: a blackboard number is on a borrowed spec`);
     const allyId = chessId(data, 'char_473_mberry', false);
-    const units = [{ uid: 1, diy: { slot: 6, charId, skillIndex: 0, uniEquipId: null }, row: 10, col: 4, carryState: { sp: 999 } }];
+    const units = [
+      { uid: 1, diy: { slot: 6, charId, skillIndex: 0, uniEquipId: null }, row: 10, col: 4, carryState: { sp: 999 } },
+    ];
     if (allyId) units.push({ uid: 2, chessId: allyId, row: 9, col: 5, carryState: { hpPct: 0.4, sp: 0 } });
     const h = makeBattle({
-      data: ds, seed: 5, timeLimit: 20, autoFinish: false,
+      data: ds,
+      seed: 5,
+      timeLimit: 20,
+      autoFinish: false,
       units,
       enemies: [{ key: 'enemy_1000_gopro_2', time: 0, pos: [10, 5] }],
     });
@@ -218,7 +262,10 @@ for (const charId of DIY_BORROW_CHARS) {
     assert.ok(u, `${charId} deployed`);
     assert.equal(u.def.charId, charId);
     const started = h.runUntil(() => u.skill.activations >= 1 || u.skill.active, 12);
-    assert.ok(started, `${charId} skill 0 did not start (kind ${u.skill?.kind}, rule ${u.skill?.rule}, id ${u.skill?.id})`);
+    assert.ok(
+      started,
+      `${charId} skill 0 did not start (kind ${u.skill?.kind}, rule ${u.skill?.rule}, id ${u.skill?.id})`,
+    );
   });
 }
 
@@ -236,11 +283,15 @@ test('versioned today keeps shop 星熊 on the tier kit; a 第一期 自选 piec
   assert.equal(officialKitKey(diy), 'char_136_hsguma');
 });
 
-test('泥岩: a broken 沃土予身 layer returns 1 SP on 第一期 elite and none on today\'s record', (t) => {
+test("泥岩: a broken 沃土予身 layer returns 1 SP on 第一期 elite and none on today's record", (t) => {
   const talentSp = (data, id) => {
     setGameData(data);
     const h = makeBattle({
-      data: new DataSource(data), seed: 1, timeLimit: 8, autoFinish: false, captureNoisy: true,
+      data: new DataSource(data),
+      seed: 1,
+      timeLimit: 8,
+      autoFinish: false,
+      captureNoisy: true,
       units: [{ uid: 1, chessId: id, row: 10, col: 4, carryState: { sp: 0 } }],
     });
     h.run(0.05);
@@ -256,12 +307,24 @@ test('泥岩: a broken 沃土予身 layer returns 1 SP on 第一期 elite and no
   assert.equal(talentSp(TODAY, 'chess_char_4_18_b'), 0);
 });
 
-test('异客 RA-A: V2_1 module 004 multiplies by 1.2, today\'s full potential by 1.25', (t) => {
+test("异客 RA-A: V2_1 module 004 multiplies by 1.2, today's full potential by 1.25", (t) => {
   const dealt = (data) => {
     setGameData(data);
     const h = makeBattle({
-      data: new DataSource(data), seed: 1, timeLimit: 8, autoFinish: false,
-      units: [{ uid: 1, chessId: 'chess_char_6_05_b', row: 10, col: 4, moduleId: 'uniequip_004_pasngr', carryState: { sp: 0 } }],
+      data: new DataSource(data),
+      seed: 1,
+      timeLimit: 8,
+      autoFinish: false,
+      units: [
+        {
+          uid: 1,
+          chessId: 'chess_char_6_05_b',
+          row: 10,
+          col: 4,
+          moduleId: 'uniequip_004_pasngr',
+          carryState: { sp: 0 },
+        },
+      ],
     });
     h.run(0.05);
     const u = h.unit(1);

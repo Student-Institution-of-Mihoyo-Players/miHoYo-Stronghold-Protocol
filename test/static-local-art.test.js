@@ -13,7 +13,11 @@ import { createStaticHandler } from '../server/index.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function serve(dataDir) {
-  const handler = createStaticHandler({ publicDir: path.join(ROOT, 'public'), dataDir, sharedDir: path.join(ROOT, 'shared') });
+  const handler = createStaticHandler({
+    publicDir: path.join(ROOT, 'public'),
+    dataDir,
+    sharedDir: path.join(ROOT, 'shared'),
+  });
   const srv = http.createServer((req, res) => {
     const [p, q] = req.url.split('?');
     handler(req, res, p, q || '');
@@ -26,7 +30,9 @@ function get(srv, url, method = 'GET') {
     const req = http.request({ host: '127.0.0.1', port: srv.address().port, path: url, method }, (res) => {
       let body = '';
       res.setEncoding('utf8');
-      res.on('data', (d) => { body += d; });
+      res.on('data', (d) => {
+        body += d;
+      });
       res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
     });
     req.on('error', reject);
@@ -63,7 +69,12 @@ test('missing data/local-assets.json → 200 empty manifest (no 404 on installs 
 
 test('present data/local-assets.json is served as-is', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-art-'));
-  const doc = { version: 1, source: 'local-client', count: 1, groups: { module: { 'mar-x': { path: '/assets/local/module/mar-x.png' } } } };
+  const doc = {
+    version: 1,
+    source: 'local-client',
+    count: 1,
+    groups: { module: { 'mar-x': { path: '/assets/local/module/mar-x.png' } } },
+  };
   fs.writeFileSync(path.join(dir, 'local-assets.json'), JSON.stringify(doc));
   const srv = await serve(dir);
   try {
@@ -83,16 +94,36 @@ test('docs and messages say what falls back without the local art and how a serv
     assert.ok(!/不影响游戏|其他功能不受影响|游戏不受影响/.test(read(f)), `${f}: never "the local art does not matter"`);
   }
   for (const re of [/3D 棋盘/, /界面图标/, /源石虫/]) assert.match(LOCAL_ART_FALLBACK, re);
-  assert.ok(!/表情|玩法说明/.test(LOCAL_ART_FALLBACK), 'the emotes and the 玩法说明 pages are downloaded, not local-only');
+  assert.ok(
+    !/表情|玩法说明/.test(LOCAL_ART_FALLBACK),
+    'the emotes and the 玩法说明 pages are downloaded, not local-only',
+  );
   assert.match(LOCAL_ART_COPY_HINT, /同一版本的整合包/);
   // setup's row is printed on every start (scripts/launch.mjs): it names the fallbacks and points to DEPLOY §6; doctor adds the hint
-  const noClientRow = read('tools/setup.mjs').split('\n').find((l) => l.includes("'未检测到本机明日方舟客户端'"));
-  assert.ok(noClientRow && noClientRow.includes('LOCAL_ART_FALLBACK') && noClientRow.includes('DEPLOY.md 第 6 节') && !noClientRow.includes('LOCAL_ART_COPY_HINT'), noClientRow);
+  const noClientRow = read('tools/setup.mjs')
+    .split('\n')
+    .find((l) => l.includes("'未检测到本机明日方舟客户端'"));
+  assert.ok(
+    noClientRow &&
+      noClientRow.includes('LOCAL_ART_FALLBACK') &&
+      noClientRow.includes('DEPLOY.md 第 6 节') &&
+      !noClientRow.includes('LOCAL_ART_COPY_HINT'),
+    noClientRow,
+  );
   assert.match(read('tools/doctor.mjs'), /未提取：\$\{LOCAL_ART_FALLBACK\}（\$\{LOCAL_ART_COPY_HINT\}）/);
   const deploy = read('docs/DEPLOY.md');
   const s6 = deploy.slice(deploy.indexOf('## 6. Local Client Assets'));
   assert.ok(deploy.includes('## 6. Local Client Assets') && s6.length > 200, 'DEPLOY §6');
-  for (const re of [/exact matching version/i, /public\/assets\/local\//, /data\/local-assets\.json/, /3D board/i, /Originium Slug/i, /Emotes/i, /Guide/]) assert.match(s6, re);
+  for (const re of [
+    /exact matching version/i,
+    /public\/assets\/local\//,
+    /data\/local-assets\.json/,
+    /3D board/i,
+    /Originium Slug/i,
+    /Emotes/i,
+    /Guide/,
+  ])
+    assert.match(s6, re);
   // 0.2.0: the summon models of the local client (extract.py TOKEN_SPINES) — named in the fallbacks and DEPLOY §6,
   // and an extraction made before them is reported by setup as lacking them (re-extract with --local)
   assert.match(LOCAL_ART_FALLBACK, /召唤物/);
@@ -101,7 +132,10 @@ test('docs and messages say what falls back without the local art and how a serv
   const { localGaps } = await import('../tools/setup.mjs');
   assert.equal(localGaps({ enemySpines: true, tokenSpines: true }), '');
   assert.equal(localGaps({ enemySpines: true, tokenSpines: false }), '，缺少新版的自选召唤物模型');
-  assert.equal(localGaps({ enemySpines: false, tokenSpines: false }), '，缺少新版的灼热/炽焰源石虫模型和自选召唤物模型');
+  assert.equal(
+    localGaps({ enemySpines: false, tokenSpines: false }),
+    '，缺少新版的灼热/炽焰源石虫模型和自选召唤物模型',
+  );
   const setupSrc = read('tools/setup.mjs');
   assert.match(setupSrc, /localGaps\(local/);
   assert.match(setupSrc, /（重新提取：--local）/);

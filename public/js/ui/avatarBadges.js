@@ -59,7 +59,10 @@ export function rankRefs(prefab) {
   const ranks = [];
   for (const s of prefab?.scripts || []) {
     const list = s?.refs?._rankItems;
-    if (Array.isArray(list)) { for (const id of list) if (Number.isInteger(id)) ranks.push(id); break; }
+    if (Array.isArray(list)) {
+      for (const id of list) if (Number.isInteger(id)) ranks.push(id);
+      break;
+    }
   }
   const ids = indexIds(prefab);
   const texts = ranks.map((id) => {
@@ -89,7 +92,10 @@ const poseCache = new WeakMap();
 /** @param {any} prefab @param {number} level @param {string|null} [count] */
 function cachedPose(prefab, level, count = null) {
   let byKey = poseCache.get(prefab);
-  if (!byKey) { byKey = new Map(); poseCache.set(prefab, byKey); }
+  if (!byKey) {
+    byKey = new Map();
+    poseCache.set(prefab, byKey);
+  }
   const key = `${level}|${count ?? ''}`;
   if (!byKey.has(key)) byKey.set(key, rankPose(prefab, level, count));
   return byKey.get(key);
@@ -99,9 +105,13 @@ function cachedPose(prefab, level, count = null) {
 export function avatarBadgeTips(p) {
   const out = [];
   const streak = Math.trunc(Number(p?.winStreak) || 0);
-  if (Number(p?.winStreakLevel) > 0 && streak > 0) out.push(t('完美连胜：已连续 {n} 回合没有损失目标生命值', { n: streak }));
+  if (Number(p?.winStreakLevel) > 0 && streak > 0)
+    out.push(t('完美连胜：已连续 {n} 回合没有损失目标生命值', { n: streak }));
   const level = Math.trunc(Number(p?.bossDamageLevel) || 0);
-  if (level > 0) out.push(t('领袖伤害：已造成本轮领袖 {pct}% 以上的伤害', { pct: DAMAGE_STEPS[Math.min(level, DAMAGE_STEPS.length) - 1] }));
+  if (level > 0)
+    out.push(
+      t('领袖伤害：已造成本轮领袖 {pct}% 以上的伤害', { pct: DAMAGE_STEPS[Math.min(level, DAMAGE_STEPS.length) - 1] }),
+    );
   return out;
 }
 

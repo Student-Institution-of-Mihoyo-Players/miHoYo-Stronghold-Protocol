@@ -110,8 +110,10 @@ const gone = (e) => !e || !e.alive || e.hidden || !!(e.s.flags.invulnerable && e
 function mineTiles(battle, unit) {
   const out = [];
   for (const k of unit.rangeKeys ?? []) {
-    const r = Math.floor(k / COLS), c = k % COLS;
-    if (!battle.grid.inRect(r, c) || !battle.grid.canStand(r, c, { ranged: true }) || battle.isReservedTile(r, c)) continue;
+    const r = Math.floor(k / COLS),
+      c = k % COLS;
+    if (!battle.grid.inRect(r, c) || !battle.grid.canStand(r, c, { ranged: true }) || battle.isReservedTile(r, c))
+      continue;
     out.push([r, c]);
   }
   return out;
@@ -131,11 +133,15 @@ function mineTile(battle, unit) {
     if (t) return t;
   }
   // 距离其它可选敌人最近地块
-  let best = [], bd = Infinity;
+  let best = [],
+    bd = Infinity;
   for (const t of tiles) {
     let d = Infinity;
     for (const e of foes) d = Math.min(d, hypot(e.x - t[1], e.y - t[0]));
-    if (d < bd - 1e-9) { bd = d; best = [t]; } else if (Math.abs(d - bd) <= 1e-9) best.push(t);
+    if (d < bd - 1e-9) {
+      bd = d;
+      best = [t];
+    } else if (Math.abs(d - bd) <= 1e-9) best.push(t);
   }
   return best.length === 1 ? best[0] : battle.rng.pick(best);
 }
@@ -146,7 +152,8 @@ function mineTile(battle, unit) {
  */
 function mineKit(owner, def) {
   const sk = def?.skill?.bb ?? {};
-  const scale = num(sk.atk_scale), stun = num(sk.stun);
+  const scale = num(sk.atk_scale),
+    stun = num(sk.stun);
   const blocked = num(def?.traitBb?.atk_scale, 1);
   return {
     skill: {
@@ -157,17 +164,33 @@ function mineKit(owner, def) {
         unit.mem.armed = true;
         const atk = up(owner) ? owner.s.atk : 0; // 触发瞬间实时读取W的攻击力
         battle.fx('telegraph', { x: unit.x, y: unit.y, id: unit.id, r: MINE_RADIUS, dur: MINE_DELAY });
-        battle.after(MINE_DELAY, () => {
-          if (!unit.alive) return; // withdrawn meanwhile (W left the field, its time ran out)
-          for (const e of battle.foesInRadius(unit.x, unit.y, MINE_RADIUS, true)) {
-            if (e.isFlying) continue; // 不可对空
-            const mul = blocked !== 1 && e.blockedBy ? blocked : 1;
-            battle.dealDamage(unit, e, { amount: atk * scale * mul, type: 'phys', isSkill: true, tags: ['summon', MINE_TAG] });
-            if (stun > 0 && hasHp(e)) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
-          }
-          battle.fx('aoe', { x: unit.x, y: unit.y, radius: MINE_RADIUS, id: unit.id, skill: MINE_TAG, consumed: true });
-          battle.retreat(unit, { reason: 'expired', permanent: true });
-        }, { owner: unit });
+        battle.after(
+          MINE_DELAY,
+          () => {
+            if (!unit.alive) return; // withdrawn meanwhile (W left the field, its time ran out)
+            for (const e of battle.foesInRadius(unit.x, unit.y, MINE_RADIUS, true)) {
+              if (e.isFlying) continue; // 不可对空
+              const mul = blocked !== 1 && e.blockedBy ? blocked : 1;
+              battle.dealDamage(unit, e, {
+                amount: atk * scale * mul,
+                type: 'phys',
+                isSkill: true,
+                tags: ['summon', MINE_TAG],
+              });
+              if (stun > 0 && hasHp(e)) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
+            }
+            battle.fx('aoe', {
+              x: unit.x,
+              y: unit.y,
+              radius: MINE_RADIUS,
+              id: unit.id,
+              skill: MINE_TAG,
+              consumed: true,
+            });
+            battle.retreat(unit, { reason: 'expired', permanent: true });
+          },
+          { owner: unit },
+        );
       },
     },
     trait: { noAttack: true },
@@ -179,23 +202,40 @@ function mineKit(owner, def) {
  * It sticks to the target and goes off BOMB_DELAY s after it landed, or at once when the target is gone.
  */
 function throwBomb(battle, unit, target, cached, b3, blocked) {
-  const scale = num(b3.atk_scale), stun = num(b3.stun);
+  const scale = num(b3.atk_scale),
+    stun = num(b3.stun);
   const burst = (x, y) => {
     const mul = up(unit) ? blocked : 1; // a withdrawn W lends her bombs no module
     battle.fx('aoe', { x, y, radius: BOMB_RADIUS, id: unit.id, skill: D12_TAG });
     for (const v of battle.foesInRadius(x, y, BOMB_RADIUS, true)) {
       const m = mul !== 1 && v.blockedBy ? mul : 1;
-      battle.dealDamage(unit, v, { amount: cached * scale * m, type: 'phys', sourceless: true, isSkill: true, tags: ['skill', D12_TAG] });
+      battle.dealDamage(unit, v, {
+        amount: cached * scale * m,
+        type: 'phys',
+        sourceless: true,
+        isSkill: true,
+        tags: ['skill', D12_TAG],
+      });
       if (stun > 0 && hasHp(v)) battle.applyStatus(v, 'stun', { duration: stun, source: unit });
     }
   };
   battle.addProjectile({
-    from: unit, target, speed: BOMB_SPEED, visual: 'bomb', source: unit, hitDead: true,
+    from: unit,
+    target,
+    speed: BOMB_SPEED,
+    visual: 'bomb',
+    source: unit,
+    hitDead: true,
     onHit: (c) => {
       const e = c.target;
-      if (gone(e)) { burst(c.x, c.y); return; } // its target fell before it landed: it goes off there [ASSUMED]
+      if (gone(e)) {
+        burst(c.x, c.y);
+        return;
+      } // its target fell before it landed: it goes off there [ASSUMED]
       const spot = { x: e.x, y: e.y };
-      let done = false, watch = null, timer = null;
+      let done = false,
+        watch = null,
+        timer = null;
       const fire = () => {
         if (done) return;
         done = true;
@@ -204,10 +244,20 @@ function throwBomb(battle, unit, target, cached, b3, blocked) {
         burst(spot.x, spot.y);
       };
       watch = battle.on('tick', () => {
-        if (gone(e)) { fire(); return; }
-        spot.x = e.x; spot.y = e.y;
+        if (gone(e)) {
+          fire();
+          return;
+        }
+        spot.x = e.x;
+        spot.y = e.y;
       });
-      timer = battle.after(BOMB_DELAY, () => { if (!gone(e)) { spot.x = e.x; spot.y = e.y; } fire(); });
+      timer = battle.after(BOMB_DELAY, () => {
+        if (!gone(e)) {
+          spot.x = e.x;
+          spot.y = e.y;
+        }
+        fire();
+      });
       battle.fx('lock', { x: e.x, y: e.y, id: e.id, skill: D12_TAG, dur: BOMB_DELAY });
     },
   });
@@ -215,12 +265,13 @@ function throwBomb(battle, unit, target, cached, b3, blocked) {
 
 export default {
   char_113_cqbw: (bb, chess) => {
-    const t0 = talentAt(chess, 0)?.bb ?? {};     // 设伏 (ART-Y stage 3: interval 8)
-    const ramp = talentAt(chess, 2)?.bb ?? {};   // ART-Y stage 3 hidden talent: atk / max_stack_cnt
-    const t1 = talentAt(chess, 1)?.bb ?? {};     // 落井下石 (ART-X stage 2+: damage_scale, sp)
-    const tb = traitBb(chess);                    // ART-X atk_scale · ART-Y def_penetrate_fixed
+    const t0 = talentAt(chess, 0)?.bb ?? {}; // 设伏 (ART-Y stage 3: interval 8)
+    const ramp = talentAt(chess, 2)?.bb ?? {}; // ART-Y stage 3 hidden talent: atk / max_stack_cnt
+    const t1 = talentAt(chess, 1)?.bb ?? {}; // 落井下石 (ART-X stage 2+: damage_scale, sp)
+    const tb = traitBb(chess); // ART-X atk_scale · ART-Y def_penetrate_fixed
     const blocked = num(tb.atk_scale, 1);
-    const b1 = bbOf(chess, S1), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b3 = bbOf(chess, S3);
     return {
       trait: { splashRadius: SPLASH },
       skills: {
@@ -231,7 +282,8 @@ export default {
             splashRadius: GRENADE_RADIUS,
             onEachHit({ battle, unit, target }) {
               const d = num(b1.stun);
-              if (d > 0 && target && target.side === 'enemy' && hasHp(target)) battle.applyStatus(target, 'stun', { duration: d, source: unit });
+              if (d > 0 && target && target.side === 'enemy' && hasHp(target))
+                battle.applyStatus(target, 'stun', { duration: d, source: unit });
             },
           },
         },
@@ -243,7 +295,11 @@ export default {
             unit.mem.cqbwCastAt = battle.time; // this attack plants the mine instead
             const def = battle.tokenDef(MINE, unit);
             const life = num(tokTalent(def, 'duration')?.bb?.duration, MINE_LIFE);
-            const m = battle.spawnToken(unit, MINE, tile[0], tile[1], { kit: mineKit(unit, def), untargetable: true, duration: life });
+            const m = battle.spawnToken(unit, MINE, tile[0], tile[1], {
+              kit: mineKit(unit, def),
+              untargetable: true,
+              duration: life,
+            });
             if (m) battle.fx('summon', { x: m.x, y: m.y, id: unit.id, token: MINE });
           },
         },
@@ -262,75 +318,143 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 设伏 (+ ART-Y stage 3: ATK ramp, reset by damage)
-          const iv = Math.max(0, num(t0.interval)), prob = num(t0.prob), taunt = num(t0.taunt_level);
-          const per = num(ramp.atk), cap = Math.floor(num(ramp.max_stack_cnt));
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            const seq = unit.deploySeq;
-            if (prob > 0 || taunt) {
-              battle.after(iv, () => {
-                if (!up(unit) || unit.deploySeq !== seq) return;
-                battle.addBuff(unit, { key: AMBUSH_KEY, mods: { dodgePhys: prob, dodgeArts: prob, taunt }, tags: ['talent'], visible: true });
-                battle.fx('buff', { x: unit.x, y: unit.y, id: unit.id, kind: 'cqbw:ambush' });
-              }, { owner: unit });
-            }
+        {
+          install(battle, unit) {
+            // 设伏 (+ ART-Y stage 3: ATK ramp, reset by damage)
+            const iv = Math.max(0, num(t0.interval)),
+              prob = num(t0.prob),
+              taunt = num(t0.taunt_level);
+            const per = num(ramp.atk),
+              cap = Math.floor(num(ramp.max_stack_cnt));
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                const seq = unit.deploySeq;
+                if (prob > 0 || taunt) {
+                  battle.after(
+                    iv,
+                    () => {
+                      if (!up(unit) || unit.deploySeq !== seq) return;
+                      battle.addBuff(unit, {
+                        key: AMBUSH_KEY,
+                        mods: { dodgePhys: prob, dodgeArts: prob, taunt },
+                        tags: ['talent'],
+                        visible: true,
+                      });
+                      battle.fx('buff', { x: unit.x, y: unit.y, id: unit.id, kind: 'cqbw:ambush' });
+                    },
+                    { owner: unit },
+                  );
+                }
+                if (per > 0 && cap > 0) {
+                  battle.every(
+                    RAMP_IV,
+                    (b, sched) => {
+                      if (!up(unit) || unit.deploySeq !== seq) {
+                        sched.cancel();
+                        return;
+                      }
+                      battle.addBuff(unit, {
+                        key: RAMP_KEY,
+                        refresh: 'stack',
+                        maxStacks: cap,
+                        mods: { atkPct: per },
+                        tags: ['talent'],
+                      });
+                    },
+                    { owner: unit },
+                  );
+                }
+              },
+              { owner: unit },
+            );
             if (per > 0 && cap > 0) {
-              battle.every(RAMP_IV, (b, sched) => {
-                if (!up(unit) || unit.deploySeq !== seq) { sched.cancel(); return; }
-                battle.addBuff(unit, { key: RAMP_KEY, refresh: 'stack', maxStacks: cap, mods: { atkPct: per }, tags: ['talent'] });
-              }, { owner: unit });
+              battle.on(
+                'damaged',
+                (ctx) => {
+                  if (ctx.target !== unit || ctx.type === 'element' || isHpLoss(ctx.dmg)) return;
+                  if (unit.findBuff(RAMP_KEY)) battle.removeBuff(unit, RAMP_KEY);
+                },
+                { owner: unit },
+              );
             }
-          }, { owner: unit });
-          if (per > 0 && cap > 0) {
-            battle.on('damaged', (ctx) => {
-              if (ctx.target !== unit || ctx.type === 'element' || isHpLoss(ctx.dmg)) return;
-              if (unit.findBuff(RAMP_KEY)) battle.removeBuff(unit, RAMP_KEY);
-            }, { owner: unit });
-          }
-        } },
-        { install(battle, unit) { // 落井下石 (+ ART-X stage 2+: SP on her projectiles' / mines' knock-outs)
-          const scale = num(t1.damage_scale, 1), sp = num(t1.sp);
-          if (scale !== 1) {
-            battle.on('hit', (ctx) => {
-              const e = ctx.target, d = ctx.dmg;
-              if (!e || e.side !== 'enemy' || d.type !== 'phys' || !up(unit) || !stunned(e) || !bodyInRange(e, unit.rangeKeySet)) return;
-              const prev = STUN_SCALED.get(d) ?? 1;
-              if (!(scale > prev)) return;
-              d.mul *= scale / prev;
-              STUN_SCALED.set(d, scale);
-            }, { owner: unit });
-          }
-          if (sp > 0) {
-            battle.on('damaged', (ctx) => {
-              const e = ctx.target, d = ctx.dmg;
-              if (!e || e.side !== 'enemy' || !d || d.type === 'element' || hasHp(e) || !up(unit) || !unit.skill) return;
-              const src = ctx.source;
-              const shot = (src === unit && d.isAttack) || ((ctx.credit ?? src) === unit && d.tags?.includes(D12_TAG));
-              if (isMineOf(src, unit) || (shot && bodyInRange(e, unit.rangeKeySet))) unit.skill.gainSp(sp, 'init'); // 无视阻回
-            }, { owner: unit });
-          }
-        } },
+          },
+        },
+        {
+          install(battle, unit) {
+            // 落井下石 (+ ART-X stage 2+: SP on her projectiles' / mines' knock-outs)
+            const scale = num(t1.damage_scale, 1),
+              sp = num(t1.sp);
+            if (scale !== 1) {
+              battle.on(
+                'hit',
+                (ctx) => {
+                  const e = ctx.target,
+                    d = ctx.dmg;
+                  if (
+                    !e ||
+                    e.side !== 'enemy' ||
+                    d.type !== 'phys' ||
+                    !up(unit) ||
+                    !stunned(e) ||
+                    !bodyInRange(e, unit.rangeKeySet)
+                  )
+                    return;
+                  const prev = STUN_SCALED.get(d) ?? 1;
+                  if (!(scale > prev)) return;
+                  d.mul *= scale / prev;
+                  STUN_SCALED.set(d, scale);
+                },
+                { owner: unit },
+              );
+            }
+            if (sp > 0) {
+              battle.on(
+                'damaged',
+                (ctx) => {
+                  const e = ctx.target,
+                    d = ctx.dmg;
+                  if (!e || e.side !== 'enemy' || !d || d.type === 'element' || hasHp(e) || !up(unit) || !unit.skill)
+                    return;
+                  const src = ctx.source;
+                  const shot =
+                    (src === unit && d.isAttack) || ((ctx.credit ?? src) === unit && d.tags?.includes(D12_TAG));
+                  if (isMineOf(src, unit) || (shot && bodyInRange(e, unit.rangeKeySet))) unit.skill.gainSp(sp, 'init'); // 无视阻回
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
       ],
       install(battle, unit) {
         const sid = unit.skill?.id;
         // ART-X: 攻击被阻挡的敌人时攻击力提升至110% (her own damage; D12 and the mines apply it themselves)
         if (blocked !== 1) {
-          battle.on('hit', (ctx) => {
-            const t = ctx.target;
-            if (ctx.source !== unit || !t || t.side !== 'enemy' || !t.blockedBy || ctx.dmg.type === 'element') return;
-            ctx.dmg.amount *= blocked;
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (ctx) => {
+              const t = ctx.target;
+              if (ctx.source !== unit || !t || t.side !== 'enemy' || !t.blockedBy || ctx.dmg.type === 'element') return;
+              ctx.dmg.amount *= blocked;
+            },
+            { owner: unit },
+          );
         }
         // ART-Y: 攻击时无视敌人100点的防御力
         statBuff(battle, unit, 'trait:cqbw:pierce', { defIgnoreFlat: num(tb.def_penetrate_fixed) });
         // 惊吓盒子 / D12 are cast like an attack: the attack they are cast for makes no hit of its own
         if (sid === S2 || sid === S3) {
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || unit.mem.cqbwCastAt !== battle.time) return;
-            unit.mem.cqbwCastAt = null;
-            ctx.targets = [];
-          }, { owner: unit, priority: 100 });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || unit.mem.cqbwCastAt !== battle.time) return;
+              unit.mem.cqbwCastAt = null;
+              ctx.targets = [];
+            },
+            { owner: unit, priority: 100 },
+          );
         }
         if (sid === S2) {
           // "攻击范围内不存在可部署位时，技能不会发动": every activation is refused while her range has no free deployable
@@ -339,15 +463,24 @@ export default {
           if (sk && !Object.prototype.hasOwnProperty.call(sk, 'activate')) {
             const activate = sk.activate;
             Object.defineProperty(sk, 'activate', {
-              configurable: true, writable: true, enumerable: false,
-              value(reason, opts) { return mineTiles(battle, unit).length ? activate.call(this, reason, opts) : false; },
+              configurable: true,
+              writable: true,
+              enumerable: false,
+              value(reason, opts) {
+                return mineTiles(battle, unit).length ? activate.call(this, reason, opts) : false;
+              },
             });
           }
           // W撤退时撤退全部此面向敌
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
-            for (const t of battle.allyUnits) if (t.alive && isMineOf(t, unit)) battle.retreat(t, { reason: 'expired', permanent: true });
-          }, { owner: unit });
+          battle.on(
+            'death',
+            (ctx) => {
+              if (ctx.unit !== unit) return;
+              for (const t of battle.allyUnits)
+                if (t.alive && isMineOf(t, unit)) battle.retreat(t, { reason: 'expired', permanent: true });
+            },
+            { owner: unit },
+          );
         }
       },
     };

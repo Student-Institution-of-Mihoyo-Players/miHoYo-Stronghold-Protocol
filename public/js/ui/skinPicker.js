@@ -49,15 +49,9 @@ function SkinTile({ row, chosen, onPick, onPreview }) {
       class=${cx('lo-skin', isDefault && 'lo-skin--default', chosen && 'is-on', row.fallbackArt && 'lo-skin--fallback')}
       title=${title} onClick=${() => (chosen && !isDefault ? onPreview() : onPick())}>
     <span class=${cx('lo-skin__art', row.face && 'lo-skin__art--face')}>
-      ${row.art
-        ? html`<img class="lo-skin__art--big" src=${row.art} alt="" loading="lazy" />`
-        : null}
-      ${row.face
-        ? html`<img class="lo-skin__art--faceimg" src=${row.face} alt="" loading="lazy" />`
-        : null}
-      ${!row.art && !row.face
-        ? html`<span class="lo-skin__art--none"></span>`
-        : null}
+      ${row.art ? html`<img class="lo-skin__art--big" src=${row.art} alt="" loading="lazy" />` : null}
+      ${row.face ? html`<img class="lo-skin__art--faceimg" src=${row.face} alt="" loading="lazy" />` : null}
+      ${!row.art && !row.face ? html`<span class="lo-skin__art--none"></span>` : null}
     </span>
     <span class="lo-skin__text">
       <b class="lo-skin__name">${isDefault ? t('默认') : row.name}</b>
@@ -112,19 +106,25 @@ export function SkinSection({ charId }) {
   // the 立绘 — a 1024 px+ picture — and is only offered for a skin (the 默认 tile's own portrait is not a poster)
   const shown = rows.map((row) => ({ ...row, art: row.portrait || row.avatar || null, face: row.avatar || null }));
   const previewRow = preview ? rows.find((x) => !x.own && x.id === preview) || null : null;
-  const previewArt = previewRow ? (previewRow.illust || previewRow.portrait || previewRow.avatar) : null;
+  const previewArt = previewRow ? previewRow.illust || previewRow.portrait || previewRow.avatar : null;
 
   return html`<section class="lo-sec lo-sec--skin" data-testid="skin-section">
     <header class="lo-sec__head">
       <h3>${t('皮肤')}<${MicroLabel}>SKIN<//></h3>
-      ${/* always the count, 0 included ("0 套外观"): with the global rule an operator that has no skin of its own gets
+      ${
+        /* always the count, 0 included ("0 套外观"): with the global rule an operator that has no skin of its own gets
             this section with the 默认 tile alone, and the count is what says the plugin is on and this operator simply
-            has no 时装 — omitting it would leave the header looking like an empty section. One branch fewer, too. */ null}
+            has no 时装 — omitting it would leave the header looking like an empty section. One branch fewer, too. */ null
+      }
       <span class="lo-sec__note">${t('{n} 套外观', { n: shown.length - 1 })}</span>
     </header>
     <div class="lo-skins" role="radiogroup" aria-label=${t('选择皮肤')}>
-      ${shown.map((row) => html`<${SkinTile} key=${row.own ? 'default' : row.id} row=${row} chosen=${row.own ? !chosen : chosen === row.id}
-        onPick=${() => (row.own ? clearSkin(id) : setSkin(id, row.id))} onPreview=${() => setPreview(row.id)} />`)}
+      ${shown.map(
+        (
+          row,
+        ) => html`<${SkinTile} key=${row.own ? 'default' : row.id} row=${row} chosen=${row.own ? !chosen : chosen === row.id}
+        onPick=${() => (row.own ? clearSkin(id) : setSkin(id, row.id))} onPreview=${() => setPreview(row.id)} />`,
+      )}
     </div>
     <${Modal} open=${!!previewRow} title=${previewRow ? previewRow.name : t('外观预览')} micro="SKIN PREVIEW"
       onClose=${() => setPreview(null)} width="min(92vw, 900px)">
@@ -132,4 +132,3 @@ export function SkinSection({ charId }) {
     <//>
   </section>`;
 }
-

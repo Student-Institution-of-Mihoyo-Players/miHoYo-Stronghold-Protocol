@@ -18,47 +18,68 @@ function folnic(_bb, chess, def) {
     if (id === S1) {
       const g = gridOf(rec);
       return {
-        kind: 'duration', duration: rec?.duration,
+        kind: 'duration',
+        duration: rec?.duration,
         mods: { atkPct: num(sbb.atk) },
         targeting: g ? { rangeGrid: g } : undefined,
       };
     }
-    if (id === S2) return {
-      kind: 'duration', duration: rec?.duration,
-      attack: {
-        dmgType: 'arts', atkScale: num(sbb['attack@atk_scale'], 1),
-        onHit({ battle, unit, target }) {
-          if (!target) return;
-          const scale = num(sbb['attack@heal_scale']);
-          for (const a of battle.alliesInRadius(target.x, target.y, RING1)) battle.heal(unit, a, unit.s.atk * scale);
+    if (id === S2)
+      return {
+        kind: 'duration',
+        duration: rec?.duration,
+        attack: {
+          dmgType: 'arts',
+          atkScale: num(sbb['attack@atk_scale'], 1),
+          onHit({ battle, unit, target }) {
+            if (!target) return;
+            const scale = num(sbb['attack@heal_scale']);
+            for (const a of battle.alliesInRadius(target.x, target.y, RING1)) battle.heal(unit, a, unit.s.atk * scale);
+          },
         },
-      },
-    };
+      };
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const rv = resistValue(t0.one_minus_status_resistance);
       if (rv > 0) {
-        const apply = () => { if (up(unit)) battle.applyStatus(unit, 'resist', { value: rv, source: unit }); };
-        battle.on('deploy', (c) => { if (c.unit === unit) apply(); }, { owner: unit });
+        const apply = () => {
+          if (up(unit)) battle.applyStatus(unit, 'resist', { value: rv, source: unit });
+        };
+        battle.on(
+          'deploy',
+          (c) => {
+            if (c.unit === unit) apply();
+          },
+          { owner: unit },
+        );
         apply();
       }
       if (t0.damage_scale != null) {
         const ds = num(t0.damage_scale, 1);
-        battle.on('hit', (c) => {
-          if (c.target !== unit || !c.dmg) return;
-          if ((c.dmg.tags || []).includes('terrain')) c.dmg.mul *= ds;
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (c) => {
+            if (c.target !== unit || !c.dmg) return;
+            if ((c.dmg.tags || []).includes('terrain')) c.dmg.mul *= ds;
+          },
+          { owner: unit },
+        );
       }
       if (tb.heal_scale != null) {
         const hs = num(tb.heal_scale, 1);
-        battle.on('heal', (c) => {
-          if (c.source !== unit || !c.target || hs === 1) return;
-          const tile = battle.grid.tile(c.target.tileR, c.target.tileC);
-          if (tile && tile.height !== 'HIGH') c.amount *= hs;
-        }, { owner: unit });
+        battle.on(
+          'heal',
+          (c) => {
+            if (c.source !== unit || !c.target || hs === 1) return;
+            const tile = battle.grid.tile(c.target.tileR, c.target.tileC);
+            if (tile && tile.height !== 'HIGH') c.amount *= hs;
+          },
+          { owner: unit },
+        );
       }
     },
   };

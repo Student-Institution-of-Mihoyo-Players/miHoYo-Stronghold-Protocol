@@ -6,8 +6,14 @@ export default async function* testTimingReporter(events) {
   yield '<testsuite name="file timings">\n';
   for await (const { type, data } of events) {
     if (type !== 'test:summary' || !data.file) continue;
-    const file = path.relative(process.cwd(), data.file).split(path.sep).join('/')
-      .replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const file = path
+      .relative(process.cwd(), data.file)
+      .split(path.sep)
+      .join('/')
+      .replaceAll('&', '&amp;')
+      .replaceAll('"', '&quot;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
     yield `  <testcase name="file duration" file="${file}" time="${data.duration_ms / 1000}"/>\n`;
   }
   yield '</testsuite>\n';

@@ -2,7 +2,17 @@
 // Conventions of the tier-3 kits: ../shared/tier3.js; kit contract and rules: ../README.md.
 
 import {
-  num, defOf, talentBb, traitBb, selectedId, altSkills, instantKindOf, alive, fx, textCount, enemiesOn,
+  num,
+  defOf,
+  talentBb,
+  traitBb,
+  selectedId,
+  altSkills,
+  instantKindOf,
+  alive,
+  fx,
+  textCount,
+  enemiesOn,
 } from '../shared/tier3.js';
 
 export default {
@@ -15,7 +25,8 @@ export default {
     const tb = traitBb(d);
     const sel = selectedId(chess, d);
     const S2 = 'skchr_snhunt_2';
-    const s1 = num(bb.atk_scale_1, 1), s2 = num(bb.atk_scale_2, s1);
+    const s1 = num(bb.atk_scale_1, 1),
+      s2 = num(bb.atk_scale_2, s1);
     const charges = Math.max(1, Math.floor(num(d.skill?.maxCharges, num(bb.ct, 1))));
     const shots = textCount(d.skill?.description, /(\d+|[一二两三四五])连击/, 2, 'combo');
     const still = (e) => !!(e.blockedBy || e.s.flags.stun || e.s.flags.noMove || !e.moving);
@@ -28,11 +39,21 @@ export default {
           unit.mem.snTarget = t;
           if (!t) return;
           battle.addProjectile({
-            from: unit, target: t, speed: 16, visual: 'arrow', source: unit,
+            from: unit,
+            target: t,
+            speed: 16,
+            visual: 'arrow',
+            source: unit,
             onHit: ({ target }) => {
               if (!target || !target.alive) return;
               const sc = still(target) ? s2 : s1;
-              for (let i = 0; i < shots && target.alive; i++) battle.dealDamage(unit, target, { amount: unit.s.atk * sc, type: 'phys', isSkill: true, tags: ['skill', 'snhunt'] }); // loop-cap: textCount combo
+              for (let i = 0; i < shots && target.alive; i++)
+                battle.dealDamage(unit, target, {
+                  amount: unit.s.atk * sc,
+                  type: 'phys',
+                  isSkill: true,
+                  tags: ['skill', 'snhunt'],
+                }); // loop-cap: textCount combo
             },
           });
           fx(battle, 'volley', unit, { target: t.id, skill: 'snhunt_2' });
@@ -41,32 +62,67 @@ export default {
       skills: altSkills(chess, d, bb, {
         skchr_snhunt_1: (s) => ({ kind: instantKindOf(s), attack: { atkScale: num(s.bb.atk_scale, 1) } }),
       }),
-      talents: [{ install(battle, unit) {
-        battle.on('skillStart', (ctx) => {
-          if (ctx.unit !== unit) return;
-          // S2 aims its special bullets itself (mem.snTarget); another skill is cast on the enemy about to be shot
-          const t = sel === S2 || sel == null ? unit.mem.snTarget : (enemiesOn(battle, unit, unit.rangeKeys, 1, unit.profile)[0] ?? null);
-          if (!t || !t.alive) return;
-          battle.dealDamage(unit, t, { amount: unit.s.atk * num(t0.atk_scale, 1), type: 'phys', isSkill: true, tags: ['talent', 'cloudbeast'] });
-          if (t.alive) battle.applyStatus(t, 'cold', { duration: num(t0.cold, 3), source: unit });
-          fx(battle, 'strike', t, { src: unit.id, talent: 'snhunt_beast' });
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.on(
+              'skillStart',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                // S2 aims its special bullets itself (mem.snTarget); another skill is cast on the enemy about to be shot
+                const t =
+                  sel === S2 || sel == null
+                    ? unit.mem.snTarget
+                    : (enemiesOn(battle, unit, unit.rangeKeys, 1, unit.profile)[0] ?? null);
+                if (!t || !t.alive) return;
+                battle.dealDamage(unit, t, {
+                  amount: unit.s.atk * num(t0.atk_scale, 1),
+                  type: 'phys',
+                  isSkill: true,
+                  tags: ['talent', 'cloudbeast'],
+                });
+                if (t.alive) battle.applyStatus(t, 'cold', { duration: num(t0.cold, 3), source: unit });
+                fx(battle, 'strike', t, { src: unit.id, talent: 'snhunt_beast' });
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
       install(battle, unit) {
         // special bullets (S2 only): the skill also fires while the magazine is empty (the attack loop cannot run then)
         if (sel === S2 || sel == null) {
-          battle.on('tick', () => {
-            const sk = unit.skill;
-            if (!alive(unit) || !unit.canAct || !sk || !sk.ready || sk.opCooling || unit.s.flags.silence || (unit.trait.ammo ?? 1) > 0) return;
-            if (battle.enemiesInKeys(unit.baseRangeKeys || unit.rangeKeys, unit, unit.profile).length) sk.activate('DEFAULT');
-          }, { owner: unit });
+          battle.on(
+            'tick',
+            () => {
+              const sk = unit.skill;
+              if (
+                !alive(unit) ||
+                !unit.canAct ||
+                !sk ||
+                !sk.ready ||
+                sk.opCooling ||
+                unit.s.flags.silence ||
+                (unit.trait.ammo ?? 1) > 0
+              )
+                return;
+              if (battle.enemiesInKeys(unit.baseRangeKeys || unit.rangeKeys, unit, unit.profile).length)
+                sk.activate('DEFAULT');
+            },
+            { owner: unit },
+          );
         }
         if (extra > 0) {
-          battle.on('tick', () => {
-            const a = unit.trait.ammo ?? 0;
-            if (unit.mem.prevAmmo === 0 && a === 1) unit.trait.ammo = Math.min(Math.max(1, unit.profile.ammoMax ?? 8), a + extra);
-            unit.mem.prevAmmo = unit.trait.ammo;
-          }, { owner: unit });
+          battle.on(
+            'tick',
+            () => {
+              const a = unit.trait.ammo ?? 0;
+              if (unit.mem.prevAmmo === 0 && a === 1)
+                unit.trait.ammo = Math.min(Math.max(1, unit.profile.ammoMax ?? 8), a + extra);
+              unit.mem.prevAmmo = unit.trait.ammo;
+            },
+            { owner: unit },
+          );
         }
       },
     };

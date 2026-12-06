@@ -15,16 +15,41 @@ export default {
   kinds: ['music', 'sound', 'operator', 'token', 'enemy'],
   slots(target) {
     if (!target) return [];
-    if (target.kind === 'music') return [{ at: [...target.container, target.key], kind: 'track', field: 'track', dir: `music/${keyDir(target.key)}`, base: 'loop' }];
-    if (target.kind === 'sound') return [{ at: [...target.container, target.key], kind: 'audio', field: 'sound', dir: `sound/${target.group || 'ui'}/${keyDir(target.key)}`, base: keyDir(target.key) }];
+    if (target.kind === 'music')
+      return [
+        {
+          at: [...target.container, target.key],
+          kind: 'track',
+          field: 'track',
+          dir: `music/${keyDir(target.key)}`,
+          base: 'loop',
+        },
+      ];
+    if (target.kind === 'sound')
+      return [
+        {
+          at: [...target.container, target.key],
+          kind: 'audio',
+          field: 'sound',
+          dir: `sound/${target.group || 'ui'}/${keyDir(target.key)}`,
+          base: keyDir(target.key),
+        },
+      ];
     if (['operator', 'token', 'enemy'].includes(target.kind)) {
-      return UNIT_SOUNDS.map((field) => ({ at: ['audio', 'sfx', 'units', target.key, field], kind: 'audio', field, dir: `sound/units/${keyDir(target.key)}`, base: field }));
+      return UNIT_SOUNDS.map((field) => ({
+        at: ['audio', 'sfx', 'units', target.key, field],
+        kind: 'audio',
+        field,
+        dir: `sound/units/${keyDir(target.key)}`,
+        base: field,
+      }));
     }
     return [];
   },
   overlay(target) {
     if (!target) return {};
-    if (['operator', 'token', 'enemy'].includes(target.kind)) return nestEntry(['audio', 'sfx', 'units'], target.key, {});
+    if (['operator', 'token', 'enemy'].includes(target.kind))
+      return nestEntry(['audio', 'sfx', 'units'], target.key, {});
     // a track or a sound is written once a file fills it
     return nestEntry(target.container, null, null);
   },

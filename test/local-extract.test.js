@@ -16,7 +16,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TOOL = path.join(ROOT, 'tools/local-extract');
 const PY = ['python3', 'python'].find((bin) => spawnSync(bin, ['--version']).status === 0);
 const ENV = { ...process.env, PYTHONDONTWRITEBYTECODE: '1' };
-const manifest = (() => { try { return JSON.parse(readFileSync(path.join(ROOT, 'data/local-assets.json'), 'utf8')); } catch { return null; } })();
+const manifest = (() => {
+  try {
+    return JSON.parse(readFileSync(path.join(ROOT, 'data/local-assets.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+})();
 
 /** Run python code with `extract` imported as `e`; returns the parsed JSON it prints. */
 function py(code) {
@@ -129,14 +135,20 @@ with tempfile.TemporaryDirectory() as tmp:
     const r = spawnSync(PY, [path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV });
     assert.equal(r.status, 0, r.stderr);
     const { jobs } = JSON.parse(r.stdout);
-    for (const sub of ['map/autochess', 'map/autochesssand']) assert.deepEqual(jobs.find((j) => j.sub === sub).kinds, ['Material', 'Texture2D'], sub);
+    for (const sub of ['map/autochess', 'map/autochesssand'])
+      assert.deepEqual(jobs.find((j) => j.sub === sub).kinds, ['Material', 'Texture2D'], sub);
     const mesh = jobs.filter((j) => j.sub.startsWith('mesh/'));
-    assert.deepEqual(mesh.map((j) => j.bundle), [
-      'arts/maps/map_autochess/bkg_mesh.ab', 'arts/maps/common/meshes/s_background_common.ab',
-      'arts/maps/common/meshes/s_common_box_01.ab', 'arts/maps/common/meshes/s_wind_device.ab',
-      // the official 射击台 model (round 40, DESIGN §32.14.10): trap_1106_achplat and 阻隔工事 trap_1105_accrate (#663)
-      'arts/maps/common/trap/trap_110.ab',
-    ]);
+    assert.deepEqual(
+      mesh.map((j) => j.bundle),
+      [
+        'arts/maps/map_autochess/bkg_mesh.ab',
+        'arts/maps/common/meshes/s_background_common.ab',
+        'arts/maps/common/meshes/s_common_box_01.ab',
+        'arts/maps/common/meshes/s_wind_device.ab',
+        // the official 射击台 model (round 40, DESIGN §32.14.10): trap_1106_achplat and 阻隔工事 trap_1105_accrate (#663)
+        'arts/maps/common/trap/trap_110.ab',
+      ],
+    );
     for (const j of mesh) assert.deepEqual(j.kinds, ['GameObject', 'Material', 'Mesh', 'Texture2D']);
     assert.equal(new Set(jobs.map((j) => j.sub)).size, jobs.length, 'one output dir per job');
   });
@@ -162,9 +174,18 @@ with tempfile.TemporaryDirectory() as tmp:
       else assert.equal(web[id]?.spine, undefined, `${id}: no web model`);
     }
     // the 自选 summons whose prefab draws nothing (an EmptyAnimator: displayType HIDDEN / an effect) are left out
-    for (const id of ['token_10039_ulpia_block', 'token_10055_phatm2_mndclv', 'token_10058_sbell2_icetgt', 'token_10065_demetr_dmtpos',
-      'token_10071_aglna2_agairp']) assert.ok(!ids.includes(id), id);
-    assert.ok(!jobs.some((j) => j.sub.startsWith('spine/')), 'the old skinpack job of 乌尔比安\'s block extracted nothing (its skin prefab holds no art)');
+    for (const id of [
+      'token_10039_ulpia_block',
+      'token_10055_phatm2_mndclv',
+      'token_10058_sbell2_icetgt',
+      'token_10065_demetr_dmtpos',
+      'token_10071_aglna2_agairp',
+    ])
+      assert.ok(!ids.includes(id), id);
+    assert.ok(
+      !jobs.some((j) => j.sub.startsWith('spine/')),
+      "the old skinpack job of 乌尔比安's block extracted nothing (its skin prefab holds no art)",
+    );
   });
 
   test('token helpers: prefab container ids, --only selection of model ids, the Front renderer, atlas page names', () => {
@@ -186,7 +207,14 @@ print(json.dumps({
   'pages': e.atlas_pages('\\ntoken_x.png\\nsize: 64,64\\nformat: RGBA8888\\nC_Body\\n  rotate: false\\n  xy: 2, 2\\n\\ntoken_x2.png\\nsize: 32,32\\nC_Leg\\n  xy: 0, 0\\n'),
 }))`);
     assert.deepEqual(out.ids, ['token_10009_weedy_cannon', 'token_10002_kalts_mon3tr', null, null, null]);
-    assert.deepEqual(out.only, [['token_a', 'token_b'], ['token_a', 'token_b'], ['token_a', 'token_b'], ['token_b'], [], []]);
+    assert.deepEqual(out.only, [
+      ['token_a', 'token_b'],
+      ['token_a', 'token_b'],
+      ['token_a', 'token_b'],
+      ['token_b'],
+      [],
+      [],
+    ]);
     // the short form the usage line documents: `--only enemy` selects the enemy list and `--only token` this one, not
     // an empty selection (a prefix naming nothing stays empty: neither list nor job)
     assert.deepEqual(out.short, [[], ['token_a', 'token_b'], []]);
@@ -230,22 +258,51 @@ objs[1]._t['m_Component'] += [{'component': {'m_FileID': 3, 'm_PathID': 999}}, {
 objs[300] = O('MonoBehaviour', err=True)
 nodes = e.prefab_spine_nodes(objs[1].read_typetree(), objs)
 print(json.dumps({'nodes': [[n, a, r['m_PathID']] for n, a, r in nodes], 'pick': e.pick_spine_node(nodes)[2]['m_PathID']}))`);
-    assert.deepEqual(out.nodes, [['Front', true, 41], ['Back', true, 51], ['Spare', false, 61]]);
+    assert.deepEqual(out.nodes, [
+      ['Front', true, 41],
+      ['Back', true, 51],
+      ['Spare', false, 61],
+    ]);
     assert.equal(out.pick, 41, 'the Front skeleton (the fetched tokens use Front / Spine too)');
   });
 
-  test('merge_alpha: the [alpha] texture as A, else the page\'s own alpha; the main RGB stays straight (never clamped to A)', { skip: spawnSync(PY, ['-c', 'import PIL']).status !== 0 && 'no Pillow' }, () => {
-    const out = py(`
+  test(
+    "merge_alpha: the [alpha] texture as A, else the page's own alpha; the main RGB stays straight (never clamped to A)",
+    { skip: spawnSync(PY, ['-c', 'import PIL']).status !== 0 && 'no Pillow' },
+    () => {
+      const out = py(`
 from PIL import Image
 rgb = Image.new('RGB', (2, 1)); rgb.putdata([(200, 100, 50), (90, 90, 90)])
 alpha = Image.new('RGB', (2, 1)); alpha.putdata([(128, 128, 128), (255, 255, 255)])
 rgba = Image.new('RGBA', (2, 1)); rgba.putdata([(60, 200, 10, 100), (0, 0, 0, 0)])
 print(json.dumps({'split': list(e.merge_alpha(rgb, alpha).getdata()), 'own': list(e.merge_alpha(rgba, None).getdata()),
   'opaque': list(e.merge_alpha(rgb, None).getdata())}))`);
-    assert.deepEqual(out.split, [[200, 100, 50, 128], [90, 90, 90, 255]], 'A from the [alpha] texture, the main RGB as it is');
-    assert.deepEqual(out.own, [[60, 200, 10, 100], [0, 0, 0, 0]], 'an RGBA page keeps its own alpha and RGB (the newer tokens: _UseAlphaTex 0)');
-    assert.deepEqual(out.opaque, [[200, 100, 50, 255], [90, 90, 90, 255]], 'no alpha anywhere: opaque');
-  });
+      assert.deepEqual(
+        out.split,
+        [
+          [200, 100, 50, 128],
+          [90, 90, 90, 255],
+        ],
+        'A from the [alpha] texture, the main RGB as it is',
+      );
+      assert.deepEqual(
+        out.own,
+        [
+          [60, 200, 10, 100],
+          [0, 0, 0, 0],
+        ],
+        'an RGBA page keeps its own alpha and RGB (the newer tokens: _UseAlphaTex 0)',
+      );
+      assert.deepEqual(
+        out.opaque,
+        [
+          [200, 100, 50, 255],
+          [90, 90, 90, 255],
+        ],
+        'no alpha anywhere: opaque',
+      );
+    },
+  );
 
   test('material_info: textures by name with tiling, floats, colours, sorted keywords; unresolvable refs → null', () => {
     const out = py(`
@@ -267,11 +324,19 @@ bg = NS(m_Name='BG', m_Shader=P(NS(m_ParsedForm=NS(m_Name='Torappu/Unlit/Texture
   m_SavedProperties=NS(m_TexEnvs=[], m_Floats=[], m_Colors=[]))
 print(json.dumps([e.material_info(mat), e.material_info(bg)]))`);
     assert.deepEqual(out[0], {
-      shader: null, keywords: ['HG_LIGHTMAP', '_NORMALMAP'],
+      shader: null,
+      keywords: ['HG_LIGHTMAP', '_NORMALMAP'],
       textures: { _MainTex: { texture: 'TX_D', scale: [2, 1], offset: [0, 0] } },
-      floats: { _Bad: 0, _Cutoff: 0.408 }, colors: { _EmissionColor: [0.559, 0.559, 0.559, 1] },
+      floats: { _Bad: 0, _Cutoff: 0.408 },
+      colors: { _EmissionColor: [0.559, 0.559, 0.559, 1] },
     });
-    assert.deepEqual(out[1], { shader: 'Torappu/Unlit/Texture', keywords: ['A', 'B'], textures: {}, floats: {}, colors: {} });
+    assert.deepEqual(out[1], {
+      shader: 'Torappu/Unlit/Texture',
+      keywords: ['A', 'B'],
+      textures: {},
+      floats: {},
+      colors: {},
+    });
   });
 
   test('dep_bundles: the shader bundles load beside jobs that export Materials only', () => {
@@ -314,18 +379,39 @@ go = NS(m_Name='S_Background_shadow', m_Component=[
 ])
 print(json.dumps(e.prefab_node(go)))`);
     assert.deepEqual(out, {
-      name: 'S_Background_shadow', parent: 'Root', pos: [0, 3.525424, -8], rot: [0, 0, 0, 1], scale: [0.01, 0.01, 0.01],
-      mesh: 'S_Background_shadow', materials: ['lambert1', null],
+      name: 'S_Background_shadow',
+      parent: 'Root',
+      pos: [0, 3.525424, -8],
+      rot: [0, 0, 0, 1],
+      scale: [0.01, 0.01, 0.01],
+      mesh: 'S_Background_shadow',
+      materials: ['lambert1', null],
     });
-    const raw = spawnSync(PY, ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(TOOL)}); import extract as e, json; print(json.dumps(e.vec(type('V', (), {'x': -0.0, 'y': float('inf'), 'z': 1e-9})())))`], { encoding: 'utf8', env: ENV });
+    const raw = spawnSync(
+      PY,
+      [
+        '-c',
+        `import sys; sys.path.insert(0, ${JSON.stringify(TOOL)}); import extract as e, json; print(json.dumps(e.vec(type('V', (), {'x': -0.0, 'y': float('inf'), 'z': 1e-9})())))`,
+      ],
+      { encoding: 'utf8', env: ENV },
+    );
     assert.equal(raw.stdout.trim(), '[0.0, 0, 0.0]');
   });
 
-  test('guide pages (host bandwidth layer 0): --webp writes a WebP copy of every page PNG (lossy q90 by default, lossless on request), the manifest lists it, the PNG stays',
-    { skip: spawnSync(PY, ['-c', "import sys; from PIL import features; sys.exit(0 if features.check('webp') else 1)"], { env: ENV }).status !== 0 && 'no Pillow with WebP' }, () => {
-      const jobs = JSON.parse(spawnSync(PY, [path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV }).stdout);
+  test(
+    'guide pages (host bandwidth layer 0): --webp writes a WebP copy of every page PNG (lossy q90 by default, lossless on request), the manifest lists it, the PNG stays',
+    {
+      skip:
+        spawnSync(PY, ['-c', "import sys; from PIL import features; sys.exit(0 if features.check('webp') else 1)"], {
+          env: ENV,
+        }).status !== 0 && 'no Pillow with WebP',
+    },
+    () => {
+      const jobs = JSON.parse(
+        spawnSync(PY, [path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV }).stdout,
+      );
       assert.deepEqual(jobs.guideWebp.sub, 'guide');
-      assert.equal(jobs.guideWebp.mode, 'lossy', 'quality 90, the maintainer\'s choice of 2026-10-12');
+      assert.equal(jobs.guideWebp.mode, 'lossy', "quality 90, the maintainer's choice of 2026-10-12");
       assert.ok(!jobs.webp.some((w) => w.sub === 'guide'), 'the board texture table is unchanged');
       const out = py(`
 import tempfile, pathlib
@@ -358,74 +444,124 @@ print(json.dumps({'code': code, 'paths': {k: v['path'] for k, v in g.items()}, '
                   'again': again}))`);
       assert.equal(out.code, 0);
       const at = (n, ext) => `/assets/local/guide/${n}.${ext}`;
-      assert.deepEqual(out.paths, { autochess_home_1: at('autochess_home_1', 'webp'), autochess_shop_2: at('autochess_shop_2', 'webp'), autochess_handbook_9: at('autochess_handbook_9', 'png') });
+      assert.deepEqual(out.paths, {
+        autochess_home_1: at('autochess_home_1', 'webp'),
+        autochess_shop_2: at('autochess_shop_2', 'webp'),
+        autochess_handbook_9: at('autochess_handbook_9', 'png'),
+      });
       assert.deepEqual(out.modes, { autochess_home_1: 'lossy', autochess_shop_2: 'lossy', autochess_handbook_9: null });
       assert.equal(out.other, '/assets/local/ui/battle/x.png', 'other groups keep their PNGs');
       assert.ok(out.png, 'the PNG stays beside the copy');
-      assert.equal(out.again, 2, 'a second run (another GUIDE_WEBP_MODE) rewrites the copies the manifest already lists');
-      assert.deepEqual(out.relisted, { autochess_home_1: 'lossless', autochess_shop_2: 'lossless', autochess_handbook_9: null });
+      assert.equal(
+        out.again,
+        2,
+        'a second run (another GUIDE_WEBP_MODE) rewrites the copies the manifest already lists',
+      );
+      assert.deepEqual(out.relisted, {
+        autochess_home_1: 'lossless',
+        autochess_shop_2: 'lossless',
+        autochess_handbook_9: null,
+      });
       assert.ok(out.same, 'lossless: the same pixels, alpha included');
+    },
+  );
+});
+
+describe(
+  'extracted board-scene files (when a local client was extracted)',
+  { skip: !manifest && 'no data/local-assets.json' },
+  () => {
+    const onDisk = (p) => path.join(ROOT, 'public', p);
+    const hasFiles = existsSync(path.join(ROOT, 'public/assets/local/mesh'));
+
+    test(
+      'map/autochess materials.json: the official material parameters, textures present in the group',
+      { skip: !manifest?.groups?.['map/autochess']?.materials && 'not extracted' },
+      () => {
+        const g = manifest.groups['map/autochess'];
+        assert.equal(g.materials.kind, 'Materials');
+        if (!hasFiles) return;
+        const mats = JSON.parse(readFileSync(onDisk(g.materials.path), 'utf8'));
+        assert.deepEqual(Object.keys(mats), [
+          'MT_autochess',
+          'MT_autochess_Transparent',
+          'MT_autochess_common',
+          'MT_autochessi_BG',
+        ]);
+        assert.equal(mats.MT_autochess.textures._MainTex.texture, 'TX_autochessi_D');
+        assert.equal(mats.MT_autochess.textures._BumpMap.texture, 'TX_autochessi_N');
+        assert.ok(mats.MT_autochess.keywords.includes('_EMISSION'));
+        assert.equal(mats.MT_autochessi_BG.shader, 'Torappu/Unlit/Texture');
+        // external shader references resolve through the shaders/*.ab bundles (they were all null before)
+        for (const k of ['MT_autochess', 'MT_autochess_Transparent', 'MT_autochess_common'])
+          assert.equal(mats[k].shader, 'Torappu/Scene/StandardDirectional', k);
+        const sand = JSON.parse(readFileSync(onDisk(manifest.groups['map/autochesssand'].materials.path), 'utf8'));
+        for (const [k, m] of Object.entries(sand))
+          assert.match(m.shader || '', /^Torappu\/Scene\/(StandardRealtimeShadow|StylizedWater)$/, k);
+        for (const m of Object.values(mats))
+          for (const t of Object.values(m.textures)) assert.ok(g[t.texture], `${t.texture} extracted`);
+      },
+    );
+
+    test(
+      'mesh/*: OBJ files with their vertex counts and a prefab.json each',
+      { skip: !Object.keys(manifest?.groups || {}).some((k) => k.startsWith('mesh/')) && 'not extracted' },
+      () => {
+        const groups = Object.entries(manifest.groups).filter(([k]) => k.startsWith('mesh/'));
+        // mesh/trap_110 (射击台 and, since #663, 阻隔工事) is there once the local art was extracted with 0.3.0's extract.py
+        assert.deepEqual(
+          groups
+            .map(([k]) => k)
+            .filter((k) => k !== 'mesh/trap_110')
+            .sort(),
+          ['mesh/map_autochess_bkg', 'mesh/s_background_common', 'mesh/s_common_box_01', 'mesh/s_wind_device'],
+        );
+        for (const [name, g] of groups) {
+          assert.equal(g.prefab?.kind, 'Prefab', name);
+          const meshes = Object.values(g).filter((x) => x.kind === 'Mesh');
+          assert.ok(meshes.length >= 1, name);
+          if (!hasFiles) continue;
+          const prefab = JSON.parse(readFileSync(onDisk(g.prefab.path), 'utf8'));
+          assert.equal(prefab.length, g.prefab.count);
+          for (const node of prefab) {
+            assert.equal(node.pos.length, 3);
+            assert.equal(node.rot.length, 4);
+            if (node.mesh) assert.ok(g[node.mesh], `${name}: prefab mesh ${node.mesh} exported`);
+          }
+          for (const m of meshes) {
+            const obj = readFileSync(onDisk(m.path), 'utf8');
+            const v = obj.split('\n').filter((l) => l.startsWith('v ')).length;
+            assert.equal(v, m.verts, m.path);
+            assert.ok(
+              obj.split('\n').some((l) => l.startsWith('f ')),
+              `${m.path} has faces`,
+            );
+          }
+        }
+        const bkg = JSON.parse(readFileSync(onDisk(manifest.groups['mesh/map_autochess_bkg'].prefab.path), 'utf8'));
+        assert.deepEqual(
+          bkg.map((n) => n.name),
+          ['S_Background_common', 'S_Background_shadow'],
+        );
+      },
+    );
+  },
+);
+
+describe(
+  'enemy_scales.py (official enemy model sizes → build-data MODEL_SCALES, user playtest #6 item 9)',
+  { skip: !PY && 'no python3' },
+  () => {
+    test('group_table: prefabs off the 0.27 standard, grouped by value, "enemy_" dropped; build-data carries the same values', () => {
+      const src =
+        `import sys, json\nsys.path.insert(0, ${JSON.stringify(TOOL)})\nimport enemy_scales as s\n` +
+        `print(json.dumps(s.group_table({'enemy_1005_yokai_3': 0.16, 'enemy_1005_yokai': 0.2, 'enemy_1040_bombd': 0.2, 'enemy_10083_hlbird': 0.27, 'enemy_x': None})))`;
+      const r = spawnSync(PY, ['-c', src], { encoding: 'utf8', env: ENV });
+      assert.equal(r.status, 0, r.stderr);
+      const lines = JSON.parse(r.stdout);
+      assert.deepEqual(lines, ["  [0.16, ['1005_yokai_3']],", "  [0.2, ['1005_yokai', '1040_bombd']],"]);
+      const bd = readFileSync(path.join(ROOT, 'tools/build-data.mjs'), 'utf8');
+      assert.ok(bd.includes(lines[0].trim()), 'build-data MODEL_SCALES: 威龙 0.16');
     });
-});
-
-describe('extracted board-scene files (when a local client was extracted)', { skip: !manifest && 'no data/local-assets.json' }, () => {
-  const onDisk = (p) => path.join(ROOT, 'public', p);
-  const hasFiles = existsSync(path.join(ROOT, 'public/assets/local/mesh'));
-
-  test('map/autochess materials.json: the official material parameters, textures present in the group', { skip: !manifest?.groups?.['map/autochess']?.materials && 'not extracted' }, () => {
-    const g = manifest.groups['map/autochess'];
-    assert.equal(g.materials.kind, 'Materials');
-    if (!hasFiles) return;
-    const mats = JSON.parse(readFileSync(onDisk(g.materials.path), 'utf8'));
-    assert.deepEqual(Object.keys(mats), ['MT_autochess', 'MT_autochess_Transparent', 'MT_autochess_common', 'MT_autochessi_BG']);
-    assert.equal(mats.MT_autochess.textures._MainTex.texture, 'TX_autochessi_D');
-    assert.equal(mats.MT_autochess.textures._BumpMap.texture, 'TX_autochessi_N');
-    assert.ok(mats.MT_autochess.keywords.includes('_EMISSION'));
-    assert.equal(mats.MT_autochessi_BG.shader, 'Torappu/Unlit/Texture');
-    // external shader references resolve through the shaders/*.ab bundles (they were all null before)
-    for (const k of ['MT_autochess', 'MT_autochess_Transparent', 'MT_autochess_common']) assert.equal(mats[k].shader, 'Torappu/Scene/StandardDirectional', k);
-    const sand = JSON.parse(readFileSync(onDisk(manifest.groups['map/autochesssand'].materials.path), 'utf8'));
-    for (const [k, m] of Object.entries(sand)) assert.match(m.shader || '', /^Torappu\/Scene\/(StandardRealtimeShadow|StylizedWater)$/, k);
-    for (const m of Object.values(mats)) for (const t of Object.values(m.textures)) assert.ok(g[t.texture], `${t.texture} extracted`);
-  });
-
-  test('mesh/*: OBJ files with their vertex counts and a prefab.json each', { skip: !Object.keys(manifest?.groups || {}).some((k) => k.startsWith('mesh/')) && 'not extracted' }, () => {
-    const groups = Object.entries(manifest.groups).filter(([k]) => k.startsWith('mesh/'));
-    // mesh/trap_110 (射击台 and, since #663, 阻隔工事) is there once the local art was extracted with 0.3.0's extract.py
-    assert.deepEqual(groups.map(([k]) => k).filter((k) => k !== 'mesh/trap_110').sort(), ['mesh/map_autochess_bkg', 'mesh/s_background_common', 'mesh/s_common_box_01', 'mesh/s_wind_device']);
-    for (const [name, g] of groups) {
-      assert.equal(g.prefab?.kind, 'Prefab', name);
-      const meshes = Object.values(g).filter((x) => x.kind === 'Mesh');
-      assert.ok(meshes.length >= 1, name);
-      if (!hasFiles) continue;
-      const prefab = JSON.parse(readFileSync(onDisk(g.prefab.path), 'utf8'));
-      assert.equal(prefab.length, g.prefab.count);
-      for (const node of prefab) {
-        assert.equal(node.pos.length, 3);
-        assert.equal(node.rot.length, 4);
-        if (node.mesh) assert.ok(g[node.mesh], `${name}: prefab mesh ${node.mesh} exported`);
-      }
-      for (const m of meshes) {
-        const obj = readFileSync(onDisk(m.path), 'utf8');
-        const v = obj.split('\n').filter((l) => l.startsWith('v ')).length;
-        assert.equal(v, m.verts, m.path);
-        assert.ok(obj.split('\n').some((l) => l.startsWith('f ')), `${m.path} has faces`);
-      }
-    }
-    const bkg = JSON.parse(readFileSync(onDisk(manifest.groups['mesh/map_autochess_bkg'].prefab.path), 'utf8'));
-    assert.deepEqual(bkg.map((n) => n.name), ['S_Background_common', 'S_Background_shadow']);
-  });
-});
-
-describe('enemy_scales.py (official enemy model sizes → build-data MODEL_SCALES, user playtest #6 item 9)', { skip: !PY && 'no python3' }, () => {
-  test('group_table: prefabs off the 0.27 standard, grouped by value, "enemy_" dropped; build-data carries the same values', () => {
-    const src = `import sys, json\nsys.path.insert(0, ${JSON.stringify(TOOL)})\nimport enemy_scales as s\n`
-      + `print(json.dumps(s.group_table({'enemy_1005_yokai_3': 0.16, 'enemy_1005_yokai': 0.2, 'enemy_1040_bombd': 0.2, 'enemy_10083_hlbird': 0.27, 'enemy_x': None})))`;
-    const r = spawnSync(PY, ['-c', src], { encoding: 'utf8', env: ENV });
-    assert.equal(r.status, 0, r.stderr);
-    const lines = JSON.parse(r.stdout);
-    assert.deepEqual(lines, ["  [0.16, ['1005_yokai_3']],", "  [0.2, ['1005_yokai', '1040_bombd']],"]);
-    const bd = readFileSync(path.join(ROOT, 'tools/build-data.mjs'), 'utf8');
-    assert.ok(bd.includes(lines[0].trim()), 'build-data MODEL_SCALES: 威龙 0.16');
-  });
-});
+  },
+);

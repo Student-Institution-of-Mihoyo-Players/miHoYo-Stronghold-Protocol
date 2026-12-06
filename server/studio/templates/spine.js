@@ -15,9 +15,24 @@ export default {
     if (!target) return [];
     const dir = `spine/${keyDir(target.key)}`;
     if (target.kind === 'operator') {
-      return ['front', 'back'].map((side) => ({ at: [...target.container, target.key, 'spine', side], kind: 'spine', field: side, dir: `${dir}/${side}`, base: keyDir(target.key) }));
+      return ['front', 'back'].map((side) => ({
+        at: [...target.container, target.key, 'spine', side],
+        kind: 'spine',
+        field: side,
+        dir: `${dir}/${side}`,
+        base: keyDir(target.key),
+      }));
     }
-    if (target.kind === 'token' || target.kind === 'enemy') return [{ at: [...target.container, target.key, 'spine'], kind: 'spine', field: 'spine', dir, base: keyDir(target.key) }];
+    if (target.kind === 'token' || target.kind === 'enemy')
+      return [
+        {
+          at: [...target.container, target.key, 'spine'],
+          kind: 'spine',
+          field: 'spine',
+          dir,
+          base: keyDir(target.key),
+        },
+      ];
     return [];
   },
   overlay(target) {

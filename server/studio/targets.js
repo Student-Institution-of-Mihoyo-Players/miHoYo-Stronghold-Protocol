@@ -38,12 +38,18 @@ export const TARGET_KINDS = Object.freeze({
 
 /** The words a named BGM track (audio.bgm keys a plugin may write — shared/plugins/visual.js; not combatAlts) is found by. */
 const BGM_WORDS = Object.freeze({
-  lobby: [N_('大厅音乐'), 'lobby music'], prep: [N_('准备阶段音乐'), 'preparation music'], combat: [N_('战斗音乐'), 'battle music'],
-  unite: [N_('联防音乐'), 'joint defence music'], boss: [N_('最终攻势音乐'), 'final assault music'],
+  lobby: [N_('大厅音乐'), 'lobby music'],
+  prep: [N_('准备阶段音乐'), 'preparation music'],
+  combat: [N_('战斗音乐'), 'battle music'],
+  unite: [N_('联防音乐'), 'joint defence music'],
+  boss: [N_('最终攻势音乐'), 'final assault music'],
 });
 /** … a boss track's and a sound's (by group). */
 const BOSS_WORDS = [N_('首领音乐'), 'boss music'];
-const SOUND_WORDS = Object.freeze({ ui: [N_('界面音效'), 'interface sound'], battle: [N_('战斗音效'), 'battle sound'] });
+const SOUND_WORDS = Object.freeze({
+  ui: [N_('界面音效'), 'interface sound'],
+  battle: [N_('战斗音效'), 'battle sound'],
+});
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v) => (typeof v === 'string' && v ? v : null);
@@ -65,18 +71,38 @@ export function buildTargets(data, manifest) {
   /** @type {Target[]} */
   const out = [];
   const seen = new Set();
-  const add = (t) => { const k = `${t.kind}|${t.container.join('.')}|${t.key}`; if (!seen.has(k)) { seen.add(k); out.push(t); } };
+  const add = (t) => {
+    const k = `${t.kind}|${t.container.join('.')}|${t.key}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(t);
+    }
+  };
   const chars = get(manifest, 'chars');
   const avatarOf = (charId) => str(get(get(chars, charId), 'avatar'));
   // operators: the visible chess once per charId, then the 补位 / 自选 operators of backups.json
   for (const c of Object.values(isObj(data.chess) ? data.chess : {})) {
     if (!isObj(c) || c.isGolden || c.isHidden || c.visible === false || !str(c.charId) || !str(c.name)) continue;
-    add({ kind: 'operator', key: c.charId, container: ['chars'], name: c.name, alt: [c.appellation, c.charId].filter(Boolean).join(' '), icon: avatarOf(c.charId) });
+    add({
+      kind: 'operator',
+      key: c.charId,
+      container: ['chars'],
+      name: c.name,
+      alt: [c.appellation, c.charId].filter(Boolean).join(' '),
+      icon: avatarOf(c.charId),
+    });
   }
   for (const [charId, u] of Object.entries(isObj(data.backups?.units) ? data.backups.units : {})) {
     if (!isObj(u) || !str(u.name)) continue;
     const id = str(u.charId) || charId;
-    add({ kind: 'operator', key: id, container: ['chars'], name: u.name, alt: [u.appellation, id].filter(Boolean).join(' '), icon: avatarOf(id) });
+    add({
+      kind: 'operator',
+      key: id,
+      container: ['chars'],
+      name: u.name,
+      alt: [u.appellation, id].filter(Boolean).join(' '),
+      icon: avatarOf(id),
+    });
   }
   const tokens = get(manifest, 'tokens');
   const tokenIcon = (id) => str(get(get(tokens, id), 'avatar')) || avatarOf(str(get(get(tokens, id), 'owner')) || '');
@@ -84,21 +110,45 @@ export function buildTargets(data, manifest) {
     for (const [id, t] of Object.entries(isObj(src) ? src : {})) {
       if (!isObj(t) || !str(t.name)) continue;
       const key = str(t.tokenId) || id;
-      add({ kind: 'token', key, container: ['tokens'], name: t.name, alt: [t.appellation, key].filter(Boolean).join(' '), icon: tokenIcon(key) });
+      add({
+        kind: 'token',
+        key,
+        container: ['tokens'],
+        name: t.name,
+        alt: [t.appellation, key].filter(Boolean).join(' '),
+        icon: tokenIcon(key),
+      });
     }
   }
   const enemies = get(manifest, 'enemies');
   for (const [id, e] of Object.entries(isObj(data.enemies) ? data.enemies : {})) {
     if (!isObj(e) || !str(e.name)) continue;
     const key = str(e.key) || id;
-    add({ kind: 'enemy', key, container: ['enemies'], name: e.name, alt: key, icon: str(get(get(enemies, key), 'icon')) });
+    add({
+      kind: 'enemy',
+      key,
+      container: ['enemies'],
+      name: e.name,
+      alt: key,
+      icon: str(get(get(enemies, key), 'icon')),
+    });
   }
   const items = get(manifest, 'items');
   for (const it of Object.values(isObj(data.items) ? data.items : {})) {
     if (!isObj(it) || it.isGolden || !str(it.name)) continue;
-    const key = [str(it.iconId), str(it.trapId)].find((k) => k && get(items, k) !== undefined) || str(it.iconId) || str(it.trapId);
+    const key =
+      [str(it.iconId), str(it.trapId)].find((k) => k && get(items, k) !== undefined) ||
+      str(it.iconId) ||
+      str(it.trapId);
     if (!key) continue;
-    add({ kind: 'item', key, container: ['items'], name: it.name, alt: [it.id, key].filter(Boolean).join(' '), icon: str(get(items, key)) });
+    add({
+      kind: 'item',
+      key,
+      container: ['items'],
+      name: it.name,
+      alt: [it.id, key].filter(Boolean).join(' '),
+      icon: str(get(items, key)),
+    });
   }
   const bonds = get(manifest, 'bonds');
   for (const [id, b] of Object.entries(isObj(data.bonds) ? data.bonds : {})) {
@@ -118,21 +168,48 @@ export function buildTargets(data, manifest) {
   const audio = get(manifest, 'audio');
   for (const key of Object.keys(BGM_WORDS)) {
     if (!isObj(get(get(audio, 'bgm'), key))) continue;
-    add({ kind: 'music', key, container: ['audio', 'bgm'], group: 'bgm', name: key, alt: BGM_WORDS[key].join(' '), icon: null });
+    add({
+      kind: 'music',
+      key,
+      container: ['audio', 'bgm'],
+      group: 'bgm',
+      name: key,
+      alt: BGM_WORDS[key].join(' '),
+      icon: null,
+    });
   }
   for (const key of Object.keys(isObj(get(audio, 'bossBgm')) ? audio.bossBgm : {})) {
-    add({ kind: 'music', key, container: ['audio', 'bossBgm'], group: 'bossBgm', name: key, alt: BOSS_WORDS.join(' '), icon: null });
+    add({
+      kind: 'music',
+      key,
+      container: ['audio', 'bossBgm'],
+      group: 'bossBgm',
+      name: key,
+      alt: BOSS_WORDS.join(' '),
+      icon: null,
+    });
   }
   for (const group of ['ui', 'battle']) {
     for (const key of Object.keys(isObj(get(get(audio, 'sfx'), group)) ? audio.sfx[group] : {})) {
-      add({ kind: 'sound', key, container: ['audio', 'sfx', group], group, name: key, alt: SOUND_WORDS[group].join(' '), icon: null });
+      add({
+        kind: 'sound',
+        key,
+        container: ['audio', 'sfx', group],
+        group,
+        name: key,
+        alt: SOUND_WORDS[group].join(' '),
+        icon: null,
+      });
     }
   }
   return out;
 }
 
 /** A search text: lower case, without spaces and the middle dot. @param {unknown} s */
-const norm = (s) => String(s ?? '').toLowerCase().replace(/[\s·・]+/g, '');
+const norm = (s) =>
+  String(s ?? '')
+    .toLowerCase()
+    .replace(/[\s·・]+/g, '');
 
 /**
  * The targets matching `q` (official name, another name or the id; an empty query lists the first of each kind), of
@@ -157,7 +234,13 @@ export function searchTargets(targets, q, { kinds = null, limit = 40 } = {}) {
     else continue;
     scored.push({ t, rank });
   }
-  scored.sort((a, b) => a.rank - b.rank || order.indexOf(a.t.kind) - order.indexOf(b.t.kind) || a.t.name.length - b.t.name.length || (a.t.key < b.t.key ? -1 : a.t.key > b.t.key ? 1 : 0));
+  scored.sort(
+    (a, b) =>
+      a.rank - b.rank ||
+      order.indexOf(a.t.kind) - order.indexOf(b.t.kind) ||
+      a.t.name.length - b.t.name.length ||
+      (a.t.key < b.t.key ? -1 : a.t.key > b.t.key ? 1 : 0),
+  );
   return scored.slice(0, Math.max(1, limit)).map((x) => x.t);
 }
 
@@ -173,13 +256,24 @@ export function createTargetIndex(dataDir) {
   let sig = null;
   let state = { targets: [], manifest: null };
   return () => {
-    const parts = FILES.map((f) => { try { const st = fs.statSync(path.join(dataDir, `${f}.json`)); return `${f}:${st.size}:${st.mtimeMs}`; } catch { return `${f}:-`; } });
+    const parts = FILES.map((f) => {
+      try {
+        const st = fs.statSync(path.join(dataDir, `${f}.json`));
+        return `${f}:${st.size}:${st.mtimeMs}`;
+      } catch {
+        return `${f}:-`;
+      }
+    });
     const s = parts.join('|');
     if (s === sig) return state;
     /** @type {Record<string, any>} */
     const data = {};
     for (const f of FILES) {
-      try { data[f] = JSON.parse(fs.readFileSync(path.join(dataDir, `${f}.json`), 'utf8')); } catch { data[f] = null; }
+      try {
+        data[f] = JSON.parse(fs.readFileSync(path.join(dataDir, `${f}.json`), 'utf8'));
+      } catch {
+        data[f] = null;
+      }
     }
     state = { targets: buildTargets(data, data.assets), manifest: data.assets };
     sig = s;

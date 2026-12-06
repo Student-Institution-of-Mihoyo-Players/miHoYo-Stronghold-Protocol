@@ -15,12 +15,18 @@ function harness({ close = () => new Promise(() => {}), timeoutMs } = {}) {
   const logs = [];
   const errors = [];
   const timers = [];
-  const handler = shutdownHandler({ close }, {
-    exit: (code) => exits.push(code),
-    setTimer: (ms, fn) => { timers.push({ ms, fn }); return { unref() {} }; },
-    out: { log: (m) => logs.push(m), error: (m) => errors.push(m) },
-    timeoutMs,
-  });
+  const handler = shutdownHandler(
+    { close },
+    {
+      exit: (code) => exits.push(code),
+      setTimer: (ms, fn) => {
+        timers.push({ ms, fn });
+        return { unref() {} };
+      },
+      out: { log: (m) => logs.push(m), error: (m) => errors.push(m) },
+      timeoutMs,
+    },
+  );
   return { handler, exits, logs, errors, timers };
 }
 
@@ -35,7 +41,8 @@ test('the shutdown window is 5 s by default and takes an explicit 1–300 s', ()
     assert.equal(shutdownTimeoutMs('1000'), 1_000, 'the lower bound itself is accepted');
     assert.equal(shutdownTimeoutMs('300000'), 300_000, 'the upper bound itself is accepted');
   } finally {
-    if (saved === undefined) delete process.env.SP_SHUTDOWN_TIMEOUT_MS; else process.env.SP_SHUTDOWN_TIMEOUT_MS = saved;
+    if (saved === undefined) delete process.env.SP_SHUTDOWN_TIMEOUT_MS;
+    else process.env.SP_SHUTDOWN_TIMEOUT_MS = saved;
   }
 });
 
@@ -53,7 +60,7 @@ test('a shutdown that finishes on its own exits 0 and the timer does nothing', a
   assert.deepEqual(h.exits, [0], 'the finished shutdown is a success');
   assert.equal(h.timers.length, 1, 'one window was armed');
   assert.equal(h.timers[0].ms, 5_000, 'with the default window');
-  h.timers[0].fn();                                 // the process is already gone: the timer must not exit again
+  h.timers[0].fn(); // the process is already gone: the timer must not exit again
   assert.deepEqual(h.exits, [0], 'the timeout after a clean shutdown changes nothing');
   assert.deepEqual(h.errors, [], 'and logs no timeout');
 });
@@ -76,7 +83,10 @@ test('a second signal exits at once', () => {
   h.handler('SIGTERM');
   assert.deepEqual(h.exits, [1], 'the second signal does not wait for the window');
   assert.equal(h.timers.length, 1, 'and does not arm another one');
-  assert.ok(h.logs.some((m) => /forced exit/.test(m)), 'it says why it left immediately');
+  assert.ok(
+    h.logs.some((m) => /forced exit/.test(m)),
+    'it says why it left immediately',
+  );
 });
 
 test('a close that rejects is a failure too', async () => {

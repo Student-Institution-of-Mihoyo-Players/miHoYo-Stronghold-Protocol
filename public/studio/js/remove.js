@@ -18,7 +18,9 @@ export function SelectTools({ count, total, busy, onAll, onClear, onRemove }) {
   return html`<div class="st-select" data-testid="select-tools">
     <div class="st-select__row">
       <label class="st-check"><input type="checkbox" checked=${all} disabled=${busy || !total} data-testid="select-all"
-        ref=${(el) => { if (el) el.indeterminate = count > 0 && !all; }} onChange=${(e) => onAll(e.currentTarget.checked)} /> ${t('全选')}</label>
+        ref=${(el) => {
+          if (el) el.indeterminate = count > 0 && !all;
+        }} onChange=${(e) => onAll(e.currentTarget.checked)} /> ${t('全选')}</label>
       <button type="button" class="st-link-btn" disabled=${busy || !count} onClick=${onClear} data-testid="select-clear">${t('清除选择')}</button>
     </div>
     <${Button} variant="danger" size="sm" block=${true} disabled=${!count} loading=${busy} onClick=${onRemove} data-testid="remove-selected">${t('删除所选（{n}）', { n: count })}<//>
@@ -37,8 +39,10 @@ export function confirmRemoval(chosen) {
     okText: t('删除'),
     text: html`<div class="st-remove" data-testid="remove-confirm">
       <p class="modal__text">${t('下面 {n} 个插件会移到 plugins/_removed/ 文件夹，不会被彻底删除：', { n: chosen.length })}</p>
-      <ul class="st-remove__list" data-testid="remove-list">${chosen.map((p) => html`<li key=${p.id} data-plugin=${p.id}>
-        <span class="st-remove__name">${p.name || p.id}</span> <code>${p.id}</code></li>`)}</ul>
+      <ul class="st-remove__list" data-testid="remove-list">${chosen.map(
+        (p) => html`<li key=${p.id} data-plugin=${p.id}>
+        <span class="st-remove__name">${p.name || p.id}</span> <code>${p.id}</code></li>`,
+      )}</ul>
       <p class="st-note">${t('想恢复的话，把它的文件夹从 plugins/_removed/ 移回 plugins/，并把文件夹名改回插件 id（去掉后面的时间）。')}</p>
     </div>`,
   });
@@ -72,9 +76,11 @@ export function showRefused(refused, chosen, removedCount) {
     title: t('{n} 个插件没有删除', { n: refused.length }),
     text: html`<div class="st-remove" data-testid="remove-refused">
       ${removedCount ? html`<p class="modal__text">${t('其余 {n} 个已移到 plugins/_removed/。', { n: removedCount })}</p>` : null}
-      <ul class="st-remove__list">${refused.map((x) => html`<li key=${x.id} data-plugin=${x.id} data-code=${x.error}>
+      <ul class="st-remove__list">${refused.map(
+        (x) => html`<li key=${x.id} data-plugin=${x.id} data-code=${x.error}>
         <span class="st-remove__name">${nameOf(x.id)}</span> <code>${x.id}</code>
-        <p class="st-remove__why">${errorText({ code: x.error, params: x.params || {} })}</p></li>`)}</ul>
+        <p class="st-remove__why">${errorText({ code: x.error, params: x.params || {} })}</p></li>`,
+      )}</ul>
     </div>`,
   });
 }

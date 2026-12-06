@@ -22,7 +22,10 @@ export function strongestSourceBuff(key, { mods, visible = false, sourceActive =
           sources.delete(src);
           continue;
         }
-        if (val > best) { best = val; bestSource = src; }
+        if (val > best) {
+          best = val;
+          bestSource = src;
+        }
       }
     }
     const cur = target.findBuff(key);
@@ -35,13 +38,15 @@ export function strongestSourceBuff(key, { mods, visible = false, sourceActive =
       cur.source = bestSource;
       return;
     }
-    run(target, () => battle.addBuff(target, {
-      key,
-      source: bestSource,
-      visible,
-      mods: mods(best),
-      data: { v: best },
-    }));
+    run(target, () =>
+      battle.addBuff(target, {
+        key,
+        source: bestSource,
+        visible,
+        mods: mods(best),
+        data: { v: best },
+      }),
+    );
   }
 
   return {
