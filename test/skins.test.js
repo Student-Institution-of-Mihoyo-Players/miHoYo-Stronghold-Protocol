@@ -20,11 +20,29 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isSkinId, isCharId, isSkinSelection, checkSkinSelection, operatorCharIds, validateC2S, SKIN_LIMITS } from '../shared/protocol.js';
+import {
+  isSkinId,
+  isCharId,
+  isSkinSelection,
+  checkSkinSelection,
+  operatorCharIds,
+  validateC2S,
+  SKIN_LIMITS,
+} from '../shared/protocol.js';
 import { makeMatch, DATA } from './match/harness.js';
 import { Battle } from '../server/sim/Battle.js';
 import { makeBattle } from './helpers/battleHarness.js';
-import { avatarUrl, portraitUrl, illustUrl, spineEntry, hasBackSpine, unitPictureUrl, tokenAvatarUrl, skinsOf, skinHasModel } from '../public/js/assets.js';
+import {
+  avatarUrl,
+  portraitUrl,
+  illustUrl,
+  spineEntry,
+  hasBackSpine,
+  unitPictureUrl,
+  tokenAvatarUrl,
+  skinsOf,
+  skinHasModel,
+} from '../public/js/assets.js';
 import { createStore } from '../public/js/store.js';
 import { parseStoredSkins, SKINS_KEY, SKINS_SYNC_KEY } from '../public/js/ui/skins.js';
 import { installSkinsSync } from '../public/js/ui/loadoutSync.js';
@@ -41,16 +59,39 @@ const SKIN_OTHER = 'char_003_kalts@boc#6';
 const MANIFEST = {
   chars: {
     [OPERATOR]: {
-      avatar: '/a/inside.png', avatarE2: '/a/inside_2.png', portrait: '/p/inside_1.png', portraitE2: '/p/inside_2.png',
+      avatar: '/a/inside.png',
+      avatarE2: '/a/inside_2.png',
+      portrait: '/p/inside_1.png',
+      portraitE2: '/p/inside_2.png',
       illust: '/i/inside.png',
-      spine: { front: { skel: '/s/inside/front.skel', atlas: '/s/inside/front.atlas', textures: ['/s/inside/front.png'], anims: { idle: 'Idle' } } },
+      spine: {
+        front: {
+          skel: '/s/inside/front.skel',
+          atlas: '/s/inside/front.atlas',
+          textures: ['/s/inside/front.png'],
+          anims: { idle: 'Idle' },
+        },
+      },
       skins: {
         [SKIN]: {
-          name: '厨房', group: '罗德厨房',
-          avatar: '/a/inside_kitchen.png', portrait: '/p/inside_kitchen_1.png', illust: '/i/inside_kitchen.png',
+          name: '厨房',
+          group: '罗德厨房',
+          avatar: '/a/inside_kitchen.png',
+          portrait: '/p/inside_kitchen_1.png',
+          illust: '/i/inside_kitchen.png',
           spine: {
-            front: { skel: '/s/inside_kitchen/front.skel', atlas: '/s/inside_kitchen/front.atlas', textures: ['/s/inside_kitchen/front.png'], anims: { idle: 'Idle' } },
-            back: { skel: '/s/inside_kitchen/back.skel', atlas: '/s/inside_kitchen/back.atlas', textures: ['/s/inside_kitchen/back.png'], anims: { idle: 'Idle' } },
+            front: {
+              skel: '/s/inside_kitchen/front.skel',
+              atlas: '/s/inside_kitchen/front.atlas',
+              textures: ['/s/inside_kitchen/front.png'],
+              anims: { idle: 'Idle' },
+            },
+            back: {
+              skel: '/s/inside_kitchen/back.skel',
+              atlas: '/s/inside_kitchen/back.atlas',
+              textures: ['/s/inside_kitchen/back.png'],
+              anims: { idle: 'Idle' },
+            },
           },
         },
         // a skin the plugin gives art to, with no model: shown nowhere, offered nowhere
@@ -66,14 +107,31 @@ const MANIFEST = {
     token_10006_vodfox_doll: {
       owner: OPERATOR,
       avatar: '/a/doll.png',
-      spine: { skel: '/s/doll/front.skel', atlas: '/s/doll/front.atlas', textures: ['/s/doll/front.png'], anims: { idle: 'Idle' } },
+      spine: {
+        skel: '/s/doll/front.skel',
+        atlas: '/s/doll/front.atlas',
+        textures: ['/s/doll/front.png'],
+        anims: { idle: 'Idle' },
+      },
       skins: {
         [SKIN]: {
-          name: '厨房', group: '罗德厨房',
-          avatar: '/a/doll_kitchen.png', illust: '/i/doll_kitchen.png',
+          name: '厨房',
+          group: '罗德厨房',
+          avatar: '/a/doll_kitchen.png',
+          illust: '/i/doll_kitchen.png',
           spine: {
-            front: { skel: '/s/doll_kitchen/front.skel', atlas: '/s/doll_kitchen/front.atlas', textures: ['/s/doll_kitchen/front.png'], anims: { idle: 'Idle' } },
-            back: { skel: '/s/doll_kitchen/back.skel', atlas: '/s/doll_kitchen/back.atlas', textures: ['/s/doll_kitchen/back.png'], anims: { idle: 'Idle' } },
+            front: {
+              skel: '/s/doll_kitchen/front.skel',
+              atlas: '/s/doll_kitchen/front.atlas',
+              textures: ['/s/doll_kitchen/front.png'],
+              anims: { idle: 'Idle' },
+            },
+            back: {
+              skel: '/s/doll_kitchen/back.skel',
+              atlas: '/s/doll_kitchen/back.atlas',
+              textures: ['/s/doll_kitchen/back.png'],
+              anims: { idle: 'Idle' },
+            },
           },
         },
         // a picture-only appearance: the token's own model stays
@@ -88,16 +146,45 @@ describe('皮肤: the wire shape of room.skins', () => {
     for (const id of [SKIN, 'char_002_amiya@winter#1', 'char_002_amiya#1+', 'char_1039_thorn2@marthe#9']) {
       assert.ok(isSkinId(id), `should accept ${id}`);
     }
-    for (const bad of ['', ' ', 'a b', 'char/1', 'char\\1', '<script>', 'x'.repeat(SKIN_LIMITS.idLen + 1), 42, null, undefined, {}, []]) {
+    for (const bad of [
+      '',
+      ' ',
+      'a b',
+      'char/1',
+      'char\\1',
+      '<script>',
+      'x'.repeat(SKIN_LIMITS.idLen + 1),
+      42,
+      null,
+      undefined,
+      {},
+      [],
+    ]) {
       assert.ok(!isSkinId(bad), `should reject ${JSON.stringify(bad)}`);
     }
   });
 
   test('isCharId is an operator, never a chess id', () => {
-    for (const id of [OPERATOR, OTHER, 'char_002_amiya', 'char_1012_skadi2', 'char_4145_ulpia', 'char_616_pithst', 'char_x_mod_rose']) {
+    for (const id of [
+      OPERATOR,
+      OTHER,
+      'char_002_amiya',
+      'char_1012_skadi2',
+      'char_4145_ulpia',
+      'char_616_pithst',
+      'char_x_mod_rose',
+    ]) {
       assert.ok(isCharId(id), id);
     }
-    for (const bad of ['chess_char_1_01_a', 'char_498_inside@kitchen#2', 'token_10006_vodfox_doll', '', 'char_', 'char_x_', '__proto__']) {
+    for (const bad of [
+      'chess_char_1_01_a',
+      'char_498_inside@kitchen#2',
+      'token_10006_vodfox_doll',
+      '',
+      'char_',
+      'char_x_',
+      '__proto__',
+    ]) {
       assert.ok(!isCharId(bad), JSON.stringify(bad));
     }
     const ids = operatorCharIds(DATA);
@@ -155,7 +242,7 @@ describe('皮肤: the lobby seat and the match', () => {
     assert.deepEqual(h.ps('ai_0').skins, {}, 'setSkins refuses bots');
   });
 
-  test('Match.setSkins: only the caller\'s own seat, any phase, and the public view carries it', () => {
+  test("Match.setSkins: only the caller's own seat, any phase, and the public view carries it", () => {
     const h = makeMatch({ mode: 'coop', seats });
     const before = { [OPERATOR]: SKIN };
     assert.deepEqual(h.ps('p_0').skins, before);
@@ -172,9 +259,15 @@ describe('皮肤: the lobby seat and the match', () => {
     // an operator the room does not have is dropped; the rest is kept
     assert.equal(h.m.setSkins('p_0', { [OPERATOR]: SKIN, char_999_nope: SKIN }).ok, true);
     assert.deepEqual(h.ps('p_0').skins, { [OPERATOR]: SKIN });
-    assert.equal(checkSkinSelection({ [OPERATOR]: SKIN, char_999_nope: SKIN }, (id) => operatorCharIds(DATA).has(id)).dropped, 1);
-    assert.equal(spineEntry(MANIFEST, OPERATOR, { skin: 'chess_char_1_01_a' }).skel, '/s/inside/front.skel',
-      'a key the manifest does not hold resolves to nothing: the operator\'s own model');
+    assert.equal(
+      checkSkinSelection({ [OPERATOR]: SKIN, char_999_nope: SKIN }, (id) => operatorCharIds(DATA).has(id)).dropped,
+      1,
+    );
+    assert.equal(
+      spineEntry(MANIFEST, OPERATOR, { skin: 'chess_char_1_01_a' }).skel,
+      '/s/inside/front.skel',
+      "a key the manifest does not hold resolves to nothing: the operator's own model",
+    );
     assert.equal(h.m.setSkins('ai_0', { [OPERATOR]: SKIN }).error, 'NOT_IN_ROOM', 'a bot has no seat to change');
     assert.equal(h.m.setSkins('nobody', { [OPERATOR]: SKIN }).error, 'NOT_IN_ROOM');
     const me = h.m.publicView().players.find((p) => p.playerId === 'p_0');
@@ -190,7 +283,10 @@ describe('皮肤: the lobby seat and the match', () => {
     h.start();
     let publicMarked = 0;
     const prev = h.m.markPublic;
-    h.m.markPublic = () => { publicMarked++; return prev.call(h.m); };
+    h.m.markPublic = () => {
+      publicMarked++;
+      return prev.call(h.m);
+    };
     assert.equal(h.m.setSkins('p_0', { [OPERATOR]: SKIN }).ok, true);
     assert.equal(publicMarked, 1);
     assert.deepEqual(h.m.publicView().players.find((p) => p.playerId === 'p_0').skins, { [OPERATOR]: SKIN });
@@ -238,11 +334,24 @@ describe('皮肤: the lobby seat and the match', () => {
   });
 
   test('stand-in board, hand, temp, scouting and battle use the effective operator skin', () => {
-    const rec = Object.values(DATA.chess).find((c) => !c.isGolden && c.backup?.charId && c.backup.charId !== c.charId && c.chessType === 'NORMAL');
+    const rec = Object.values(DATA.chess).find(
+      (c) => !c.isGolden && c.backup?.charId && c.backup.charId !== c.charId && c.chessType === 'NORMAL',
+    );
     const body = rec.backup.charId;
     const selected = `${body}@body#1`;
-    const h = makeMatch({ mode: 'solo', seats: [{ seat: 0, playerId: 'p_0', name: 'P0', connected: true,
-      notOwned: [rec.chessId], skins: { [rec.charId]: `${rec.charId}@original#1`, [body]: selected } }] });
+    const h = makeMatch({
+      mode: 'solo',
+      seats: [
+        {
+          seat: 0,
+          playerId: 'p_0',
+          name: 'P0',
+          connected: true,
+          notOwned: [rec.chessId],
+          skins: { [rec.charId]: `${rec.charId}@original#1`, [body]: selected },
+        },
+      ],
+    });
     const ps = h.ps('p_0');
     const p = ps.newPiece('chess', rec.chessId);
     ps.board.set('10,4', p);
@@ -267,8 +376,11 @@ describe('皮肤: the lobby seat and the match', () => {
     assert.equal(ps.pieceView(p).skin, undefined, 'an original operator choice never dresses its stand-in');
   });
 
-  test('a summon wears its owner operator\'s outfit on the board, the bench, a scout view and the sim', () => {
-    const h = makeMatch({ mode: 'solo', seats: [{ seat: 0, playerId: 'p_0', name: 'P0', connected: true, skins: { [OPERATOR]: SKIN } }] });
+  test("a summon wears its owner operator's outfit on the board, the bench, a scout view and the sim", () => {
+    const h = makeMatch({
+      mode: 'solo',
+      seats: [{ seat: 0, playerId: 'p_0', name: 'P0', connected: true, skins: { [OPERATOR]: SKIN } }],
+    });
     const ps = h.ps('p_0');
     const owner = ps.newPiece('chess', 'chess_char_1_01_a');
     ps.board.set('10,4', owner);
@@ -294,8 +406,19 @@ describe('皮肤: the lobby seat and the match', () => {
     const slot = 'chess_char_6_diy1_a';
     const charId = 'char_250_phatom';
     const selected = `${charId}@sale#4`;
-    const h = makeMatch({ mode: 'solo', seats: [{ seat: 0, playerId: 'p_0', name: 'P0', connected: true,
-      diy: { [slot]: { charId, skillIndex: 2, uniEquipId: null } }, skins: { [charId]: selected } }] });
+    const h = makeMatch({
+      mode: 'solo',
+      seats: [
+        {
+          seat: 0,
+          playerId: 'p_0',
+          name: 'P0',
+          connected: true,
+          diy: { [slot]: { charId, skillIndex: 2, uniEquipId: null } },
+          skins: { [charId]: selected },
+        },
+      ],
+    });
     t.after(() => h.m.dispose());
     const ps = h.ps('p_0');
     assert.equal(ps.diyPickOf(slot)?.charId, charId, 'the real seat selection reaches the owner');
@@ -334,16 +457,26 @@ describe('皮肤: the lobby seat and the match', () => {
     }
   });
 
-  test('a summon listed before its owner still takes the owner\'s outfit, and the skin never reaches Battle.result', () => {
+  test("a summon listed before its owner still takes the owner's outfit, and the skin never reaches Battle.result", () => {
     const units = (skin) => [
       { kind: 'token', tokenId: 'token_10006_vodfox_doll', uid: 't1', row: 9, col: 1, ownerUid: 'u1' },
       { kind: 'chess', chessId: 'chess_char_1_01_a', uid: 'u1', row: 9, col: 0, skin },
     ];
-    const worn = new Battle({ fieldId: 'x', data: DATA, players: [{ playerId: 'p_0', units: units(SKIN) }], spawns: [] });
+    const worn = new Battle({
+      fieldId: 'x',
+      data: DATA,
+      players: [{ playerId: 'p_0', units: units(SKIN) }],
+      spawns: [],
+    });
     worn.start();
     const info = worn.fieldMeta().units.find((u) => u.uid === 't1');
     assert.equal(info.skin, SKIN, 'the late owner link hands the outfit over');
-    const plain = new Battle({ fieldId: 'x', data: DATA, players: [{ playerId: 'p_0', units: units(undefined) }], spawns: [] });
+    const plain = new Battle({
+      fieldId: 'x',
+      data: DATA,
+      players: [{ playerId: 'p_0', units: units(undefined) }],
+      spawns: [],
+    });
     plain.start();
     const plainInfo = plain.fieldMeta().units.find((u) => u.uid === 't1');
     assert.equal(plainInfo.skin, undefined, 'no outfit: the key is dropped from the wire');
@@ -353,7 +486,10 @@ describe('皮肤: the lobby seat and the match', () => {
   });
 
   test('every view of a piece carries the skin, keyed by the operator of the piece', () => {
-    const h = makeMatch({ mode: 'coop', seats: [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, skins: { [OPERATOR]: SKIN } }] });
+    const h = makeMatch({
+      mode: 'coop',
+      seats: [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, skins: { [OPERATOR]: SKIN } }],
+    });
     const ps = h.ps('p_0');
     // the base chess and its elite form are the SAME operator: one entry covers both, which is the whole reason the key
     // is a charId (data/chess.json: assets.spine === charId for 258 of the 266 records)
@@ -363,7 +499,8 @@ describe('皮肤: the lobby seat and the match', () => {
     assert.equal(DATA.chess['chess_char_1_01_b'].charId, OPERATOR);
     assert.equal(ps.pieceView(base).skin, SKIN);
     assert.equal(ps.pieceView(golden).skin, SKIN, 'the elite keeps the appearance chosen before the merge');
-    for (const u of ps.battleInput({ side: 'L' }).units) assert.equal(u.skin, SKIN, 'battleInput carries it into the sim');
+    for (const u of ps.battleInput({ side: 'L' }).units)
+      assert.equal(u.skin, SKIN, 'battleInput carries it into the sim');
     // a 自选 slot's own record has no charId; its piece wears its PICK's operator (server/match/player/round.js)
     const slot = ps.newPiece('chess', 'chess_char_6_diy1_a');
     assert.equal(DATA.chess['chess_char_6_diy1_a'].charId, null);
@@ -373,8 +510,13 @@ describe('皮肤: the lobby seat and the match', () => {
   test('the sim puts the skin on UnitInfo (unit → snapshot) and drops the key when there is none', () => {
     const h = makeMatch({ mode: 'coop', seats });
     const b = new Battle({
-      fieldId: 'n:p_0', kind: 'normal', data: DATA, log: { warn() {}, error() {}, info() {} },
-      players: [{ playerId: 'p_0', units: [{ kind: 'chess', chessId: 'chess_char_1_01_a', row: 9, col: 0, skin: SKIN }] }],
+      fieldId: 'n:p_0',
+      kind: 'normal',
+      data: DATA,
+      log: { warn() {}, error() {}, info() {} },
+      players: [
+        { playerId: 'p_0', units: [{ kind: 'chess', chessId: 'chess_char_1_01_a', row: 9, col: 0, skin: SKIN }] },
+      ],
       spawns: [],
     });
     b.start();
@@ -383,7 +525,10 @@ describe('皮肤: the lobby seat and the match', () => {
     assert.equal(mine.skin, SKIN);
     // `undefined`, not null: JSON.stringify drops it, so an install with no skin is byte-identical to before the feature
     const plain = new Battle({
-      fieldId: 'n:p_0', kind: 'normal', data: DATA, log: { warn() {}, error() {}, info() {} },
+      fieldId: 'n:p_0',
+      kind: 'normal',
+      data: DATA,
+      log: { warn() {}, error() {}, info() {} },
       players: [{ playerId: 'p_0', units: [{ kind: 'chess', chessId: 'chess_char_1_01_a', row: 9, col: 0 }] }],
       spawns: [],
     });
@@ -394,7 +539,12 @@ describe('皮肤: the lobby seat and the match', () => {
   });
 
   test('the same seeded battle ends the same with and without a skin', () => {
-    const spec = { seed: 498, timeLimit: 1, autoFinish: true, units: [{ chessId: 'chess_char_1_01_a', row: 10, col: 4 }] };
+    const spec = {
+      seed: 498,
+      timeLimit: 1,
+      autoFinish: true,
+      units: [{ chessId: 'chess_char_1_01_a', row: 10, col: 4 }],
+    };
     const plain = makeBattle(spec);
     const worn = makeBattle({ ...spec, units: [{ chessId: 'chess_char_1_01_a', row: 10, col: 4, skin: SKIN }] });
     assert.equal(plain.unit('chess_char_1_01_a').skin, null);
@@ -412,18 +562,24 @@ describe('皮肤: the lobby seat and the match', () => {
       for (const ent of readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, ent.name);
         if (ent.isDirectory()) walk(p);
-        else if (ent.name.endsWith('.js') && readFileSync(p, 'utf8').includes('.skin')) hits.push(path.relative(ROOT, p).split(path.sep).join('/'));
+        else if (ent.name.endsWith('.js') && readFileSync(p, 'utf8').includes('.skin'))
+          hits.push(path.relative(ROOT, p).split(path.sep).join('/'));
       }
     };
     walk(root);
     hits.sort();
     // units.js stores it, players.js and summons.js copy the owner's onto a summon, snapshot.js publishes it
-    assert.deepEqual(hits, ['server/sim/battle/players.js', 'server/sim/battle/summons.js', 'server/sim/snapshot.js', 'server/sim/units.js']);
+    assert.deepEqual(hits, [
+      'server/sim/battle/players.js',
+      'server/sim/battle/summons.js',
+      'server/sim/snapshot.js',
+      'server/sim/units.js',
+    ]);
   });
 });
 
 describe('皮肤: the client resolves the appearance (assets.js)', () => {
-  test('spineEntry asks for the skin, falls back to the operator\'s own model, and knows Front from Back', () => {
+  test("spineEntry asks for the skin, falls back to the operator's own model, and knows Front from Back", () => {
     assert.equal(spineEntry(MANIFEST, OPERATOR, { skin: SKIN }).skel, '/s/inside_kitchen/front.skel');
     assert.equal(spineEntry(MANIFEST, OPERATOR, { skin: SKIN, back: true }).skel, '/s/inside_kitchen/back.skel');
     assert.equal(spineEntry(MANIFEST, OPERATOR).skel, '/s/inside/front.skel');
@@ -436,12 +592,12 @@ describe('皮肤: the client resolves the appearance (assets.js)', () => {
     assert.equal(spineEntry(MANIFEST, OTHER, { skin: SKIN_OTHER }), null);
   });
 
-  test('a summon draws the appearance its owner\'s outfit brings, and falls back to its own model', () => {
+  test("a summon draws the appearance its owner's outfit brings, and falls back to its own model", () => {
     const TOKEN = 'token_10006_vodfox_doll';
     assert.equal(spineEntry(MANIFEST, TOKEN, { skin: SKIN }).skel, '/s/doll_kitchen/front.skel');
     assert.equal(spineEntry(MANIFEST, TOKEN, { skin: SKIN, back: true }).skel, '/s/doll_kitchen/back.skel');
     assert.equal(hasBackSpine(MANIFEST, TOKEN, SKIN), true);
-    assert.equal(hasBackSpine(MANIFEST, TOKEN), false, 'the token\'s own model has no Back');
+    assert.equal(hasBackSpine(MANIFEST, TOKEN), false, "the token's own model has no Back");
     assert.equal(spineEntry(MANIFEST, TOKEN).skel, '/s/doll/front.skel');
     assert.equal(spineEntry(MANIFEST, TOKEN, { skin: 'gone' }).skel, '/s/doll/front.skel');
     // a picture-only appearance keeps the token's own model, as it does for an operator
@@ -454,7 +610,7 @@ describe('皮肤: the client resolves the appearance (assets.js)', () => {
     assert.equal(spineEntry(MANIFEST, OPERATOR, { skin: SKIN }).skel, '/s/inside_kitchen/front.skel');
   });
 
-  test('avatarUrl / portraitUrl / illustUrl prefer the skin and fall back to the operator\'s art, never to a placeholder', () => {
+  test("avatarUrl / portraitUrl / illustUrl prefer the skin and fall back to the operator's art, never to a placeholder", () => {
     assert.equal(avatarUrl(MANIFEST, OPERATOR, { skin: SKIN }), '/a/inside_kitchen.png');
     assert.equal(avatarUrl(MANIFEST, OPERATOR, { skin: 'gone' }), '/a/inside.png');
     assert.equal(avatarUrl(MANIFEST, OPERATOR), '/a/inside.png');
@@ -462,7 +618,11 @@ describe('皮肤: the client resolves the appearance (assets.js)', () => {
     assert.equal(portraitUrl(MANIFEST, OPERATOR, { skin: 'gone' }), '/p/inside_1.png');
     assert.equal(illustUrl(MANIFEST, OPERATOR, { skin: SKIN }), '/i/inside_kitchen.png');
     assert.equal(illustUrl(MANIFEST, OPERATOR), '/i/inside.png');
-    assert.equal(illustUrl(MANIFEST, OTHER, { skin: SKIN }), '/i/kalts.png', 'a skin of another operator: the operator\'s own');
+    assert.equal(
+      illustUrl(MANIFEST, OTHER, { skin: SKIN }),
+      '/i/kalts.png',
+      "a skin of another operator: the operator's own",
+    );
     // an art-only skin still resolves its own picture (the picker shows it) but has no model
     assert.equal(avatarUrl(MANIFEST, OPERATOR, { skin: 'char_498_inside@art#9' }), '/a/only_art.png');
     assert.equal(unitPictureUrl(MANIFEST, OPERATOR, { skin: SKIN }), '/a/inside_kitchen.png');
@@ -470,7 +630,7 @@ describe('皮肤: the client resolves the appearance (assets.js)', () => {
 
   test('hasBackSpine asks the skin, then the operator', () => {
     assert.equal(hasBackSpine(MANIFEST, OPERATOR, SKIN), true);
-    assert.equal(hasBackSpine(MANIFEST, OPERATOR), false, 'the operator\'s own model has no Back in this manifest');
+    assert.equal(hasBackSpine(MANIFEST, OPERATOR), false, "the operator's own model has no Back in this manifest");
     assert.equal(hasBackSpine(MANIFEST, OPERATOR, 'gone'), false);
   });
 
@@ -498,28 +658,37 @@ describe('皮肤: the own prep view carries the choice (render/app.js)', () => {
     return APP_SRC.slice(i, end);
   };
 
-  test('pieceInfo hands the piece\'s skin to the view (server/match/player/views.js pieceView sends it)', () => {
+  test("pieceInfo hands the piece's skin to the view (server/match/player/views.js pieceView sends it)", () => {
     const body = appFunctionBody('function pieceInfo(piece, area) {');
-    assert.match(body, /\n      skin: piece\.skin \|\| null,/,
-      'the op branch must carry it: without it the prep board, the hand and the 临时整备区 draw the default model until '
-      + 'the first battle, while a teammate scouting the same board already sees the skin');
+    assert.match(
+      body,
+      /\n\s+skin: piece\.skin \|\| null,/,
+      'the op branch must carry it: without it the prep board, the hand and the 临时整备区 draw the default model until ' +
+        'the first battle, while a teammate scouting the same board already sees the skin',
+    );
   });
 
-  test('the skin is part of the prep signature, so a change rebuilds the piece\'s view (setPrep)', () => {
-    const line = APP_SRC.split('\n').find((l) => l.includes('const sig = `${info.kind}'));
-    assert.ok(line, 'setPrep still signs its prep pieces');
+  test("the skin is part of the prep signature, so a change rebuilds the piece's view (setPrep)", () => {
+    const m = APP_SRC.match(/const sig =\s*[\s\S]{0,200};/);
+    assert.ok(m, 'setPrep still signs its prep pieces');
     // the template the 补位 suite pins verbatim (test/ui/standin-ui.test.js) is not rewritten by this feature …
-    assert.match(APP_SRC, /const sig = `\$\{info\.kind\}\|\$\{info\.defId\}\|\$\{info\.golden \? 1 : 0\}\|\$\{info\.spine \|\| ''\}`/,
-      'the pinned template stays as it is; the appearance is appended after it');
+    assert.match(
+      m[0],
+      /`\$\{info\.kind\}\|\$\{info\.defId\}\|\$\{info\.golden \? 1 : 0\}\|\$\{info\.spine \|\| ''\}`/,
+      'the pinned template stays as it is; the appearance is appended after it',
+    );
     // … the appearance is appended to it, so switching it changes the signature and the view is rebuilt instead of
     // keeping the model it was built on (render/app.js dropView)
-    assert.ok(line.includes("(info.skin ? `|${info.skin}` : '')"), 'a changed skin must change the signature');
+    assert.ok(m[0].includes("(info.skin ? `|${info.skin}` : '')"), 'a changed skin must change the signature');
   });
 
-  test('a boss pair\'s read-only pieces follow 设置「显示其他玩家的皮肤」 too (syncReadOnlyPrepUnits)', () => {
+  test("a boss pair's read-only pieces follow 设置「显示其他玩家的皮肤」 too (syncReadOnlyPrepUnits)", () => {
     const body = appFunctionBody('function syncReadOnlyPrepUnits(units) {');
-    assert.match(body, /info\.skin = shownSkin\(info\);/,
-      'the partner half is another seat\'s board: the switch must reach it like it reaches a battle unit (applyInfo)');
+    assert.match(
+      body,
+      /info\.skin = shownSkin\(info\);/,
+      "the partner half is another seat's board: the switch must reach it like it reaches a battle unit (applyInfo)",
+    );
     const line = body.split('\n').find((l) => l.includes('const sig = `${info.defId}'));
     assert.ok(line && line.includes("|${info.skin || ''}"), 'a partner switching mid-match rebuilds the piece');
   });
@@ -549,13 +718,20 @@ describe('皮肤: the client never sends more than the wire accepts', () => {
   test('room.skins goes out at the limit however the store was filled (installSkinsSync)', async () => {
     const target = createStore({ [SKINS_KEY]: overLimit(), [SKINS_SYNC_KEY]: 'idle' });
     const net = {
-      status: 'online', sent: [], on: () => () => {},
-      request: async (t, body) => { net.sent.push({ t, ...body }); return { t: 'ok' }; },
+      status: 'online',
+      sent: [],
+      on: () => () => {},
+      request: async (t, body) => {
+        net.sent.push({ t, ...body });
+        return { t: 'ok' };
+      },
     };
     const sync = installSkinsSync({ net, target, operatorsReady: async () => new Set(Object.keys(overLimit())) });
     try {
       await sync.flush();
-    } finally { sync.dispose(); }
+    } finally {
+      sync.dispose();
+    }
     assert.equal(net.sent.length, 1, 'one room.skins');
     assert.equal(net.sent[0].t, 'room.skins');
     assert.equal(Object.keys(net.sent[0].skins).length, SKIN_LIMITS.entries);
@@ -567,11 +743,16 @@ describe('皮肤: the client never sends more than the wire accepts', () => {
 describe('皮肤: the install channel is not in this branch', () => {
   test('no server module downloads a skin, and no route writes data/assets.json', () => {
     const lobby = readFileSync(path.join(ROOT, 'server/lobby.js'), 'utf8');
-    assert.ok(!/skinInstall|skin\.install|skins\.changed|installSkinInBackground/.test(lobby),
-      'the installer route of feat/skins must not be ported (upstream #652 closed it: an unauthenticated request let any client make the server download files and rewrite the shared manifest)');
+    assert.ok(
+      !/skinInstall|skin\.install|skins\.changed|installSkinInBackground/.test(lobby),
+      'the installer route of feat/skins must not be ported (upstream #652 closed it: an unauthenticated request let any client make the server download files and rewrite the shared manifest)',
+    );
     assert.ok(!/install-skins/.test(lobby), 'and it must not reach the CLI installer either');
     // the overlay is the only source of an appearance: nothing is read from data/skins*.json
     const skins = readFileSync(path.join(ROOT, 'public/js/ui/skins.js'), 'utf8');
-    assert.ok(!/skinsLocal|skins-local|data\/skins\.json|'skins'\)\.chars/.test(skins), 'the client reads the composed manifest, not a catalogue file');
+    assert.ok(
+      !/skinsLocal|skins-local|data\/skins\.json|'skins'\)\.chars/.test(skins),
+      'the client reads the composed manifest, not a catalogue file',
+    );
   });
 });

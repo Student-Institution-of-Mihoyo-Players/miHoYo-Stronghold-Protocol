@@ -25,8 +25,13 @@ describe('deployOrder — the order the battle deploys the board (Battle.start)'
   test('operators by column from the left, top to bottom within a column, then the summons the same way; no items', () => {
     // board rows 9 (bottom) … 12 (top), cols 2 … 10; given in reading order, as m.private sends it (server board.js boardOrder)
     const board = [
-      chess(1, 12, 5), chess(2, 12, 2), { uid: 3, kind: 'token', id: 'token_a', row: 12, col: 3 }, chess(4, 11, 2),
-      { uid: 5, kind: 'item', id: 'chess_item_6_03_m', row: 10, col: 4 }, chess(6, 10, 5), chess(7, 9, 3),
+      chess(1, 12, 5),
+      chess(2, 12, 2),
+      { uid: 3, kind: 'token', id: 'token_a', row: 12, col: 3 },
+      chess(4, 11, 2),
+      { uid: 5, kind: 'item', id: 'chess_item_6_03_m', row: 10, col: 4 },
+      chess(6, 10, 5),
+      chess(7, 9, 3),
       { uid: 8, kind: 'token', id: 'token_b', row: 9, col: 2 },
     ];
     assert.deepEqual(deployOrder(board), [2, 4, 7, 1, 6, 8, 3]);
@@ -37,7 +42,10 @@ describe('deployOrder — the order the battle deploys the board (Battle.start)'
   test('junk and missing fields are left out; an empty or absent board is no order', () => {
     assert.deepEqual(deployOrder(null), []);
     assert.deepEqual(deployOrder([]), []);
-    assert.deepEqual(deployOrder([null, 'x', { uid: 1, kind: 'chess', row: 10 }, { kind: 'chess', row: 10, col: 3 }, chess(9, 10, 3)]), [9]);
+    assert.deepEqual(
+      deployOrder([null, 'x', { uid: 1, kind: 'chess', row: 10 }, { kind: 'chess', row: 10, col: 3 }, chess(9, 10, 3)]),
+      [9],
+    );
   });
 });
 
@@ -57,7 +65,7 @@ describe('roundStartReplay — once per round, in 回合开始, on the own board
     assert.equal(roundStartReplay({ ...base, round: null }), null);
   });
 
-  test('only the viewer\'s own board: a scouted teammate, a spectator seat or an eliminated player gets none', () => {
+  test("only the viewer's own board: a scouted teammate, a spectator seat or an eliminated player gets none", () => {
     assert.equal(roundStartReplay({ ...base, ownBoard: false }), null);
   });
 
@@ -69,22 +77,40 @@ describe('roundStartReplay — once per round, in 回合开始, on the own board
 
   test('screens/game.js asks after the wiring effect and marks the round only once the view took the sequence', () => {
     const src = readFileSync(path.join(ROOT, 'public/js/screens/game.js'), 'utf8');
-    const wiring = src.indexOf('}, [view, showPrep, priv, editable, field, combat, mode, watchingOther, watching, holdSeq]);');
+    const wiring = src.indexOf(
+      '}, [view, showPrep, priv, editable, field, combat, mode, watchingOther, watching, holdSeq]);',
+    );
     const replay = src.indexOf('const plan = roundStartReplay(');
     assert.ok(wiring > 0 && replay > wiring, 'the replay effect runs after setPrep in the same commit');
-    assert.match(src, /roundStartReplay\(\{ phase, round: pub\?\.round, replayed: replayedRef\.current, ownBoard: showPrep && alive && !spectator, board: priv\?\.board \}\)/);
-    assert.match(src, /if \(plan && view && view\.replayDeploys\?\.\(plan\.uids\) > 0\) replayedRef\.current = plan\.round;/);
-    assert.doesNotMatch(src, /deployPiece|deploySequence/, 'no landing at the wheel\'s confirm: the state that shows the move lands the piece once');
+    assert.match(
+      src,
+      /roundStartReplay\(\{\s+phase,\s+round: pub\?\.round,\s+replayed: replayedRef\.current,\s+ownBoard: showPrep && alive && !spectator,\s+board: priv\?\.board,?\s+\}\)/,
+    );
+    assert.match(
+      src,
+      /if \(plan && view && view\.replayDeploys\?\.\(plan\.uids\) > 0\) replayedRef\.current = plan\.round;/,
+    );
+    assert.doesNotMatch(
+      src,
+      /deployPiece|deploySequence/,
+      "no landing at the wheel's confirm: the state that shows the move lands the piece once",
+    );
     const host = readFileSync(path.join(ROOT, 'public/js/ui/fieldHost.js'), 'utf8');
-    assert.match(host, /'stripesUnder', 'replayDeploys'\]/, 'an optional view method (the simplified board has none)');
+    assert.match(
+      host,
+      /'stripesUnder',\s+'replayDeploys',?\s+\]/,
+      'an optional view method (the simplified board has none)',
+    );
   });
 });
 
 // ---- the landing voices: the real AudioManager (SfxLimiter, _buffer, the nodes) on a fake Web Audio context --------------
 
-const SET = manifest.audio.sfx.battle.deploy;         // b_char_set: 192 of the 210 operators land with it
+const SET = manifest.audio.sfx.battle.deploy; // b_char_set: 192 of the 210 operators land with it
 const TOKEN_SET = manifest.audio.sfx.battle.tokenDeploy;
-const OWN = Object.keys(manifest.audio.sfx.units).find((k) => k.startsWith('char_') && typeof manifest.audio.sfx.units[k].born === 'string');
+const OWN = Object.keys(manifest.audio.sfx.units).find(
+  (k) => k.startsWith('char_') && typeof manifest.audio.sfx.units[k].born === 'string',
+);
 const PLAIN = Object.keys(manifest.chars).filter((k) => !manifest.audio.sfx.units[k]?.born);
 /** Seconds of the files as served (b_char_set 1.41 s, b_char_tokenset 0.50 s — afinfo); 1 s for any other. */
 const durationOf = (url) => (/b_char_set/.test(url) ? 1.41 : /b_char_tokenset/.test(url) ? 0.5 : 1);
@@ -100,30 +126,92 @@ function landingRig({ settings = { sfx: 0.8, muted: false } } = {}) {
   const fetched = [];
   const held = new Map();
   class Param {
-    constructor() { this.value = 1; this.ramps = []; }
-    setValueAtTime(v) { this.value = v; } linearRampToValueAtTime(v, t) { this.ramps.push([v, t]); } setTargetAtTime(v) { this.value = v; }
+    constructor() {
+      this.value = 1;
+      this.ramps = [];
+    }
+    setValueAtTime(v) {
+      this.value = v;
+    }
+    linearRampToValueAtTime(v, t) {
+      this.ramps.push([v, t]);
+    }
+    setTargetAtTime(v) {
+      this.value = v;
+    }
     cancelScheduledValues() {}
   }
-  class Node { connect() {} disconnect() {} }
-  class Gain extends Node { constructor() { super(); this.gain = new Param(); } }
+  class Node {
+    connect() {}
+    disconnect() {}
+  }
+  class Gain extends Node {
+    constructor() {
+      super();
+      this.gain = new Param();
+    }
+  }
   class Src extends Node {
-    constructor() { super(); this.playbackRate = new Param(); this.buffer = null; this.startedAt = null; this.stoppedAt = null; this.stopWhen = null; this.ended = false; sources.push(this); }
-    start() { this.startedAt = clock.ms; }
-    stop(when) { this.stoppedAt = clock.ms; this.stopWhen = when; }
-    get playing() { return this.startedAt != null && this.stoppedAt == null && !this.ended; }
+    constructor() {
+      super();
+      this.playbackRate = new Param();
+      this.buffer = null;
+      this.startedAt = null;
+      this.stoppedAt = null;
+      this.stopWhen = null;
+      this.ended = false;
+      sources.push(this);
+    }
+    start() {
+      this.startedAt = clock.ms;
+    }
+    stop(when) {
+      this.stoppedAt = clock.ms;
+      this.stopWhen = when;
+    }
+    get playing() {
+      return this.startedAt != null && this.stoppedAt == null && !this.ended;
+    }
   }
   class Ctx {
-    constructor() { this.state = 'running'; this.destination = new Node(); this.sampleRate = 44100; }
-    get currentTime() { return clock.ms / 1000; }
-    createGain() { return new Gain(); }
-    createBufferSource() { return new Src(); }
-    createBuffer() { return { duration: 0 }; }
-    decodeAudioData(ab, ok) { ok({ duration: ab.duration, length: 1, numberOfChannels: 1, url: ab.url }); }
-    resume() { return Promise.resolve(); }
-    suspend() { return Promise.resolve(); }
+    constructor() {
+      this.state = 'running';
+      this.destination = new Node();
+      this.sampleRate = 44100;
+    }
+    get currentTime() {
+      return clock.ms / 1000;
+    }
+    createGain() {
+      return new Gain();
+    }
+    createBufferSource() {
+      return new Src();
+    }
+    createBuffer() {
+      return { duration: 0 };
+    }
+    decodeAudioData(ab, ok) {
+      ok({ duration: ab.duration, length: 1, numberOfChannels: 1, url: ab.url });
+    }
+    resume() {
+      return Promise.resolve();
+    }
+    suspend() {
+      return Promise.resolve();
+    }
   }
   const listeners = new Map();
-  const win = { AudioContext: Ctx, document: { hidden: false, addEventListener() {} }, addEventListener(t, fn) { listeners.set(t, fn); }, removeEventListener(t) { listeners.delete(t); } };
+  const win = {
+    AudioContext: Ctx,
+    document: { hidden: false, addEventListener() {} },
+    addEventListener(t, fn) {
+      listeners.set(t, fn);
+    },
+    removeEventListener(t) {
+      listeners.delete(t);
+    },
+  };
   const realFetch = globalThis.fetch;
   const perf = globalThis.performance;
   const realNow = perf.now;
@@ -131,28 +219,55 @@ function landingRig({ settings = { sfx: 0.8, muted: false } } = {}) {
     fetched.push(u);
     const wait = held.get(u);
     if (wait) await wait;
-    return { ok: true, headers: { get: () => 'audio/mpeg' }, arrayBuffer: async () => ({ duration: durationOf(u), url: u }) };
+    return {
+      ok: true,
+      headers: { get: () => 'audio/mpeg' },
+      arrayBuffer: async () => ({ duration: durationOf(u), url: u }),
+    };
   };
   perf.now = () => clock.ms;
   const a = new AudioManager({ win, getManifest: () => manifest, random: () => 0 });
   a.setVolumes(settings);
   a.install();
-  a.warmLandings();   // the field view's wish when the match screen comes up, before any gesture (render/app.js)
-  const flush = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+  a.warmLandings(); // the field view's wish when the match screen comes up, before any gesture (render/app.js)
+  const flush = async () => {
+    for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+  };
   return {
-    a, sources, fetched,
-    unlock: async () => { listeners.get('pointerdown')?.(); await flush(); },
+    a,
+    sources,
+    fetched,
+    unlock: async () => {
+      listeners.get('pointerdown')?.();
+      await flush();
+    },
     /** Move the clock to `ms`: a playing source whose file ran out ends (onended), as Web Audio does. */
     at: async (ms) => {
       clock.ms = ms;
-      for (const s of sources) if (s.playing && s.buffer && ms >= s.startedAt + s.buffer.duration * 1000) { s.ended = true; s.onended?.(); }
+      for (const s of sources)
+        if (s.playing && s.buffer && ms >= s.startedAt + s.buffer.duration * 1000) {
+          s.ended = true;
+          s.onended?.();
+        }
       await flush();
     },
     flush,
-    hold: (url) => { let open; held.set(mediaUrl(url), new Promise((r) => { open = r; })); return () => open(); },
+    hold: (url) => {
+      let open;
+      held.set(
+        mediaUrl(url),
+        new Promise((r) => {
+          open = r;
+        }),
+      );
+      return () => open();
+    },
     playing: () => sources.filter((s) => s.playing && s.buffer?.duration > 0),
     started: () => sources.filter((s) => s.startedAt != null && s.buffer?.duration > 0),
-    restore: () => { globalThis.fetch = realFetch; perf.now = realNow; },
+    restore: () => {
+      globalThis.fetch = realFetch;
+      perf.now = realNow;
+    },
   };
 }
 
@@ -178,7 +293,10 @@ describe('AudioManager.deployCue — the landing sound in its own voices, taken 
         if (i >= LAND_VOICES) {
           const old = started[i - LAND_VOICES];
           assert.equal(old.stoppedAt, i * 50, `#${i} took the voice of #${i - LAND_VOICES}, the oldest still ringing`);
-          assert.ok(Math.abs(old.stopWhen - (i * 50) / 1000 - 0.035) < 1e-9, 'which fades out over 30 ms instead of clicking');
+          assert.ok(
+            Math.abs(old.stopWhen - (i * 50) / 1000 - 0.035) < 1e-9,
+            'which fades out over 30 ms instead of clicking',
+          );
           assert.deepEqual(r.a.landVoices.length, LAND_VOICES);
         }
       }
@@ -192,7 +310,9 @@ describe('AudioManager.deployCue — the landing sound in its own voices, taken 
       assert.equal(r.a.landLimiter.active, 0);
       assert.equal(r.a.limiter.active, 0);
       assert.equal(r.a.limiter.lastByUrl.size, 0, 'the battle limiter knows nothing of landings');
-    } finally { r.restore(); }
+    } finally {
+      r.restore();
+    }
   });
 
   test('a full board of 36 pieces — b_char_set, own deploy sounds and summons — lands every one within the cap', async () => {
@@ -202,8 +322,12 @@ describe('AudioManager.deployCue — the landing sound in its own voices, taken 
       let most = 0;
       for (let i = 0; i < 36; i++) {
         await r.at(i * 50);
-        const info = i % 6 === 5 ? { def: 'token_10000_silent_healrb', defId: 'token_10000_silent_healrb', kind: 'token' }
-          : i % 9 === 4 ? { def: OWN, defId: `chess_${i}`, kind: 'op' } : { def: PLAIN[i], defId: `chess_${i}`, kind: 'op' };
+        const info =
+          i % 6 === 5
+            ? { def: 'token_10000_silent_healrb', defId: 'token_10000_silent_healrb', kind: 'token' }
+            : i % 9 === 4
+              ? { def: OWN, defId: `chess_${i}`, kind: 'op' }
+              : { def: PLAIN[i], defId: `chess_${i}`, kind: 'op' };
         r.a.deployCue(info, `p:${i}`);
         await r.flush();
         most = Math.max(most, r.playing().length, r.a.landVoices.length);
@@ -212,87 +336,133 @@ describe('AudioManager.deployCue — the landing sound in its own voices, taken 
       assert.ok(most <= LAND_VOICES, `never more than ${LAND_VOICES} at once (${most})`);
       assert.equal(r.a.landStats.started, 36);
       const files = new Set(r.started().map((s) => s.buffer.url));
-      assert.ok(files.has(mediaUrl(SET)) && files.has(mediaUrl(manifest.audio.sfx.units[OWN].born)) && files.size >= 3, 'the generic, an own and a summon sound');
+      assert.ok(
+        files.has(mediaUrl(SET)) && files.has(mediaUrl(manifest.audio.sfx.units[OWN].born)) && files.size >= 3,
+        'the generic, an own and a summon sound',
+      );
       await r.at(36 * 50 + 1500);
       assert.equal(r.a.landVoices.length, 0);
       assert.equal(r.a.landLimiter.active, 0);
-    } finally { r.restore(); }
+    } finally {
+      r.restore();
+    }
   });
 
   test('one landing never sounds twice: the same piece within the cooldown takes no voice and stops nothing', async () => {
     const r = landingRig();
     try {
       await r.unlock();
-      for (let i = 0; i < LAND_VOICES; i++) { await r.at(i * 50); r.a.deployCue({ def: PLAIN[i], kind: 'op' }, `p:${i}`); await r.flush(); }
+      for (let i = 0; i < LAND_VOICES; i++) {
+        await r.at(i * 50);
+        r.a.deployCue({ def: PLAIN[i], kind: 'op' }, `p:${i}`);
+        await r.flush();
+      }
       await r.at(LAND_VOICES * 50);
-      r.a.deployCue({ def: PLAIN[LAND_VOICES - 1], kind: 'op' }, `p:${LAND_VOICES - 1}`);   // 50 ms after its own landing
+      r.a.deployCue({ def: PLAIN[LAND_VOICES - 1], kind: 'op' }, `p:${LAND_VOICES - 1}`); // 50 ms after its own landing
       await r.flush();
       assert.equal(r.started().length, LAND_VOICES, 'no second start');
       assert.equal(r.started().filter((s) => s.stoppedAt != null).length, 0, 'and nothing taken over for it');
       await r.at(LAND_VOICES * 50 + 200);
-      r.a.deployCue({ def: PLAIN[0], kind: 'op' }, 'p:0');                                    // a later landing of the same piece
+      r.a.deployCue({ def: PLAIN[0], kind: 'op' }, 'p:0'); // a later landing of the same piece
       await r.flush();
       assert.equal(r.started().length, LAND_VOICES + 1);
-    } finally { r.restore(); }
+    } finally {
+      r.restore();
+    }
   });
 
-  test('the sound of the piece\'s battle deployment at its gain: own ON_UNIT_BORN file, else b_char_set / b_char_tokenset', async () => {
+  test("the sound of the piece's battle deployment at its gain: own ON_UNIT_BORN file, else b_char_set / b_char_tokenset", async () => {
     const r = landingRig();
     try {
       await r.unlock();
       assert.equal(r.a.deployCue({ def: OWN, defId: 'chess_x', kind: 'op' }, 'p:3'), true);
       assert.equal(r.a.deployCue({ def: PLAIN[0], defId: 'chess_y', kind: 'op' }, 'p:4'), true);
-      assert.equal(r.a.deployCue({ def: 'token_10000_silent_healrb', defId: 'token_10000_silent_healrb', kind: 'token' }, 'p:5'), true);
+      assert.equal(
+        r.a.deployCue({ def: 'token_10000_silent_healrb', defId: 'token_10000_silent_healrb', kind: 'token' }, 'p:5'),
+        true,
+      );
       await r.flush();
-      const token = deploySfxUrl(manifest, { def: 'token_10000_silent_healrb', defId: 'token_10000_silent_healrb', kind: 'token', side: 'ally' });
-      assert.deepEqual(r.a.landVoices.map((v) => v.url), [manifest.audio.sfx.units[OWN].born, SET, token]);
-      assert.equal(token, manifest.audio.sfx.units.token_10000_silent_healrb?.born ?? TOKEN_SET, 'a summon: the token sound');
-      assert.equal(r.a.landVoices[1].gain.gain.value, 0.5, 'the generic file at the battle deploy\'s gain');
-      assert.ok(r.a.landVoices[0].gain.gain.value > 0 && r.a.landVoices[0].gain.gain.value <= 0.8, 'an own file at its bank gain');
-    } finally { r.restore(); }
+      const token = deploySfxUrl(manifest, {
+        def: 'token_10000_silent_healrb',
+        defId: 'token_10000_silent_healrb',
+        kind: 'token',
+        side: 'ally',
+      });
+      assert.deepEqual(
+        r.a.landVoices.map((v) => v.url),
+        [manifest.audio.sfx.units[OWN].born, SET, token],
+      );
+      assert.equal(
+        token,
+        manifest.audio.sfx.units.token_10000_silent_healrb?.born ?? TOKEN_SET,
+        'a summon: the token sound',
+      );
+      assert.equal(r.a.landVoices[1].gain.gain.value, 0.5, "the generic file at the battle deploy's gain");
+      assert.ok(
+        r.a.landVoices[0].gain.gain.value > 0 && r.a.landVoices[0].gain.gain.value <= 0.8,
+        'an own file at its bank gain',
+      );
+    } finally {
+      r.restore();
+    }
   });
 
   test('a landing taken over while its file still downloads never starts; the generic files are fetched ahead', async () => {
     const r = landingRig();
     try {
-      assert.equal(r.fetched.length, 0, 'the field view\'s wish waits for the first gesture');
+      assert.equal(r.fetched.length, 0, "the field view's wish waits for the first gesture");
       await r.unlock();
-      assert.deepEqual(r.fetched, [mediaUrl(SET), mediaUrl(TOKEN_SET)], 'fetched at unlock: a round start never waits for them');
+      assert.deepEqual(
+        r.fetched,
+        [mediaUrl(SET), mediaUrl(TOKEN_SET)],
+        'fetched at unlock: a round start never waits for them',
+      );
       const born = manifest.audio.sfx.units[OWN].born;
       const open = r.hold(born);
-      r.a.deployCue({ def: OWN, kind: 'op' }, 'p:1');                     // still downloading …
-      for (let i = 0; i < LAND_VOICES; i++) { await r.at(50 + i * 50); r.a.deployCue({ def: PLAIN[i], kind: 'op' }, `p:${10 + i}`); await r.flush(); }
+      r.a.deployCue({ def: OWN, kind: 'op' }, 'p:1'); // still downloading …
+      for (let i = 0; i < LAND_VOICES; i++) {
+        await r.at(50 + i * 50);
+        r.a.deployCue({ def: PLAIN[i], kind: 'op' }, `p:${10 + i}`);
+        await r.flush();
+      }
       assert.equal(r.a.landStats.stolen, 1, '… when the pool filled up it gave its voice');
       open();
       await r.flush();
       assert.equal(r.started().filter((s) => s.buffer.url === mediaUrl(born)).length, 0, 'and it never starts');
       assert.equal(r.started().length, LAND_VOICES);
-    } finally { r.restore(); }
+    } finally {
+      r.restore();
+    }
   });
 
   for (const [reason, cleanup] of [
-    ['field replacement', a => a.setFieldUnits([])],
-    ['screen cleanup', a => a.stopFieldSounds()],
-  ]) test(`${reason} cancels a downloading landing without affecting a new request for the same file`, async () => {
-    const r = landingRig();
-    try {
-      await r.unlock();
-      const born = manifest.audio.sfx.units[OWN].born;
-      const open = r.hold(born);
-      r.a.deployCue({ def: OWN, kind: 'op' }, 'old-piece');
-      assert.equal(r.a.landLimiter.active, 1);
-      cleanup(r.a); cleanup(r.a);
-      assert.equal(r.a.landLimiter.active, 0, 'the departed field no longer reserves a landing voice');
-      assert.equal(r.a.landVoices.length, 0);
-      r.a.deployCue({ def: OWN, kind: 'op' }, 'new-piece');
-      open(); await r.flush();
-      assert.equal(r.started().length, 1, 'only the new landing plays when their shared download finishes');
-      assert.equal(r.a.landLimiter.active, 1, 'the old callback cannot release the new landing');
-      assert.deepEqual(r.a.landStats, { started: 1, stolen: 0 }, 'cleanup is not a takeover');
-      cleanup(r.a);
-      assert.equal(r.playing().length, 0);
-    } finally { r.restore(); }
-  });
+    ['field replacement', (a) => a.setFieldUnits([])],
+    ['screen cleanup', (a) => a.stopFieldSounds()],
+  ])
+    test(`${reason} cancels a downloading landing without affecting a new request for the same file`, async () => {
+      const r = landingRig();
+      try {
+        await r.unlock();
+        const born = manifest.audio.sfx.units[OWN].born;
+        const open = r.hold(born);
+        r.a.deployCue({ def: OWN, kind: 'op' }, 'old-piece');
+        assert.equal(r.a.landLimiter.active, 1);
+        cleanup(r.a);
+        cleanup(r.a);
+        assert.equal(r.a.landLimiter.active, 0, 'the departed field no longer reserves a landing voice');
+        assert.equal(r.a.landVoices.length, 0);
+        r.a.deployCue({ def: OWN, kind: 'op' }, 'new-piece');
+        open();
+        await r.flush();
+        assert.equal(r.started().length, 1, 'only the new landing plays when their shared download finishes');
+        assert.equal(r.a.landLimiter.active, 1, 'the old callback cannot release the new landing');
+        assert.deepEqual(r.a.landStats, { started: 1, stolen: 0 }, 'cleanup is not a takeover');
+        cleanup(r.a);
+        assert.equal(r.playing().length, 0);
+      } finally {
+        r.restore();
+      }
+    });
 
   test('the SFX volume and mute apply: muted or at 0 nothing is fetched, started or taken over; a manifest without the sound: nothing', async () => {
     const r = landingRig({ settings: { sfx: 0.8, muted: true } });
@@ -306,11 +476,17 @@ describe('AudioManager.deployCue — the landing sound in its own voices, taken 
       assert.deepEqual([r.fetched.length, r.started().length, r.a.landVoices.length], [0, 0, 0]);
       r.a.setVolumes({ sfx: 0.8, muted: false });
       await r.flush();
-      assert.deepEqual(r.fetched, [mediaUrl(SET), mediaUrl(TOKEN_SET)], 'audible again: the kept wish fetches them now');
+      assert.deepEqual(
+        r.fetched,
+        [mediaUrl(SET), mediaUrl(TOKEN_SET)],
+        'audible again: the kept wish fetches them now',
+      );
       r.a.deployCue({ def: PLAIN[2], kind: 'op' }, 'p:3');
       await r.flush();
       assert.equal(r.started().length, 1);
-    } finally { r.restore(); }
+    } finally {
+      r.restore();
+    }
     const bare = new AudioManager({ win: null, getManifest: () => ({ audio: { sfx: { battle: {}, units: {} } } }) });
     assert.equal(bare.deployCue({ def: 'char_x', kind: 'op' }, 1), false);
     const none = new AudioManager({ win: null, getManifest: () => null });

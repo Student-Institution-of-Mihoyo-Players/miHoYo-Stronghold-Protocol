@@ -28,7 +28,10 @@ await data.loadAll('items', 'effects', 'choices', 'assets', 'chess', 'bonds', 'g
 
 /** Every vnode of a preact tree (htm output), depth first. */
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -72,7 +75,10 @@ describe('#354: the card the 猎头顾问 freezes shows its frost', () => {
     h.m.handle('p_0', { t: 'g.freeze' });
     const priv = ps.privateView();
     assert.equal(priv.shop.frozen, true);
-    assert.ok(priv.shop.slots.filter(Boolean).every((s) => s.frozen), 'every slot copies the toggle');
+    assert.ok(
+      priv.shop.slots.filter(Boolean).every((s) => s.frozen),
+      'every slot copies the toggle',
+    );
     assert.equal(slotFrozen(priv.shop.slots[0], priv.shop.frozen), true);
     assert.equal(slotFrozen({ frozen: false }, true), true, 'a frame without per-slot flags: the toggle');
     assert.equal(slotFrozen({ frozen: true }, false), true, 'a slot of its own: its flag');
@@ -92,17 +98,26 @@ describe('#354: the card the 猎头顾问 freezes shows its frost', () => {
     assert.ok(first && frozenNow[0], 'both refreshes froze a card');
     const kept = frozenNow[0].id;
     h.toPrep(2);
-    assert.ok(ps.shop.slots.some((s) => s && s.id === kept), 'the frozen card is still in the shop in the next prep');
+    assert.ok(
+      ps.shop.slots.some((s) => s && s.id === kept),
+      'the frozen card is still in the shop in the next prep',
+    );
     assert.equal(ps.shop.frozen, false);
     h.m.dispose();
   });
 
   test('ShopBar passes slotFrozen(slot, toggle) to the operator and item cards; the frame and the 冻结 button stay on the toggle', () => {
     const src = readFileSync(path.join(ROOT, 'public/js/ui/shopBar.js'), 'utf8');
-    assert.match(src, /<\$\{ChessCard\} key=\$\{`c\$\{i\}:\$\{s\.id\}`\} slot=\$\{s\} idx=\$\{i\} priv=\$\{priv\} frozen=\$\{slotFrozen\(s, frozen\)\}/);
-    assert.match(src, /<\$\{ItemCard\} key=\$\{`i\$\{i\}:\$\{s\.id\}`\} slot=\$\{s\} idx=\$\{i\} frozen=\$\{slotFrozen\(s, frozen\)\}/);
+    assert.match(
+      src,
+      /<\$\{ChessCard\}\s+key=\$\{`c\$\{i\}:\$\{s\.id\}`\}\s+slot=\$\{s\}\s+idx=\$\{i\}\s+priv=\$\{priv\}\s+frozen=\$\{slotFrozen\(s, frozen\)\}/,
+    );
+    assert.match(
+      src,
+      /<\$\{ItemCard\}\s+key=\$\{`i\$\{i\}:\$\{s\.id\}`\}\s+slot=\$\{s\}\s+idx=\$\{i\}\s+frozen=\$\{slotFrozen\(s, frozen\)\}/,
+    );
     assert.match(src, /const frozen = !!shop\.frozen;/);
-    assert.match(src, /cx\('shopbar', frozen && 'is-frozen'/, 'the bar\'s frame is the toggle');
+    assert.match(src, /cx\('shopbar', frozen && 'is-frozen'/, "the bar's frame is the toggle");
     assert.match(src, /cx\('toolbtn', 'toolbtn--ice', frozen && 'is-on'\)/, 'the button is the toggle');
     assert.ok(DATA.bands.band_orchid, 'the band exists in the data');
   });

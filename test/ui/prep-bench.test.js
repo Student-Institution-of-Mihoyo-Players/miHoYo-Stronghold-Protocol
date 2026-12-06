@@ -27,7 +27,7 @@ const { resolveDetail } = await import('../../public/js/ui/detailPanel.js');
 describe('the scouted prep board renders the hand like the own bench', () => {
   test('the game screen frames it with the prep camera in its shop-folded form (source)', () => {
     const game = read('public/js/screens/game.js');
-    assert.match(game, /field\.prep \? 'prep' : \(field\.kind === 'hidden' \? 'boss' : field\.kind \|\| 'normal'\)/);
+    assert.match(game, /field\.prep \? 'prep' : \(?field\.kind === 'hidden' \? 'boss' : field\.kind \|\| 'normal'\)?/);
     assert.match(game, /field\.prep \? \{ shop: false \} : \{\}/);
     // The camera depends on field.prep; the strategy owner also resolves in combat (chiave-progress.e2e.test.js).
     assert.ok(!game.includes('ScoutedBench'), 'the floating strip is gone — the hand rides the board');
@@ -36,7 +36,7 @@ describe('the scouted prep board renders the hand like the own bench', () => {
 
   test('battleView builds an ItemView for a hand item and item pips for a teammate operator (source)', () => {
     const app = read('public/js/render/app.js');
-    assert.match(app, /info\.kind === 'item' \? new ItemView\(ctx, scoutItemInfo\(info\)\)/);
+    assert.match(app, /info\.kind === 'item'\s*\?\s*new ItemView\(ctx, scoutItemInfo\(info\)\)/);
     assert.match(app, /battleMeta\?\.prep && Array\.isArray\(info\.items\) && info\.items\.length/);
     assert.match(app, /function scoutItemInfo\(info\)/);
   });
@@ -49,14 +49,23 @@ describe('the scouted prep board renders the hand like the own bench', () => {
     const start = units.indexOf('export class ItemView');
     assert.ok(start > 0, 'ItemView exists');
     const body = units.slice(start, units.indexOf('export class ', start + 1));
-    assert.match(body, /\bsync\(s\) \{ this\.x = s\.x; this\.y = s\.y; \}/);
+    assert.match(body, /\bsync\(s\) \{\s*this\.x = s\.x;\s*this\.y = s\.y;\s*\}/);
   });
 
   test('tapping a held item on the scouted board opens its card (resolveDetail unit → item)', () => {
     const IT = 'chess_item_1_01_e_a';
-    const d = resolveDetail({ kind: 'unit', unit: { id: 3, kind: 'item', side: 'ally', ownerId: 'p2', defId: IT } }, new Map());
+    const d = resolveDetail(
+      { kind: 'unit', unit: { id: 3, kind: 'item', side: 'ally', ownerId: 'p2', defId: IT } },
+      new Map(),
+    );
     assert.equal(d.type, 'item');
     assert.equal(d.item.itemId || d.item.id, IT);
-    assert.equal(resolveDetail({ kind: 'unit', unit: { id: 4, kind: 'item', side: 'ally', ownerId: 'p2', defId: 'nope' } }, new Map()), null);
+    assert.equal(
+      resolveDetail(
+        { kind: 'unit', unit: { id: 4, kind: 'item', side: 'ally', ownerId: 'p2', defId: 'nope' } },
+        new Map(),
+      ),
+      null,
+    );
   });
 });

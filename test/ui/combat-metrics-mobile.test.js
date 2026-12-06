@@ -37,18 +37,36 @@ describe('作战统计 on short touch screens: the HUD proportion', () => {
   });
 
   test('it is the HUD scale, not the desktop one: 300 px wide, 9–12 px text, 24 px thumbs, 36 px touch rows', () => {
-    assert.match(phone, /\.combat-metrics \{\n(?:.*\n)*?\s*width: min\(max\(5rem, 300px\), calc\(100vw - var\(--sa-l, 0px\) - var\(--sa-r, 0px\) - \.48rem\)\);/,
-      'the card is 300 px wide, still clamped inside the safe area');
-    assert.match(phone, /\.combat-metrics \{\n(?:.*\n)*?\s*font-size: max\(calc\(\.2 \* var\(--t\)\), 9px\);/,
-      'body text at 9 px (was 12) and still on --t');
-    assert.match(phone, /\.combat-metrics__head h2 \{ font-size: max\(calc\(\.3 \* var\(--t\)\), 12px\); \}/,
-      'the title at 12 px (was 16)');
-    assert.match(phone, /\.combat-metrics__row > \.uthumb \{ width: max\(\.5rem, 24px\); height: max\(\.5rem, 24px\); \}/,
-      '24 px thumbs (was 30)');
-    assert.match(phone, /\.combat-metrics__scopes button \{ min-height: 36px; padding: 2px 5px; \}/,
-      '36 px still-tappable tabs (was 44)');
-    assert.match(phone, /\.combat-metrics__close \{ width: max\(\.3rem, 36px\); height: max\(\.3rem, 36px\); min-width: 36px; min-height: 36px; \}/,
-      'the close button shrinks with them, overriding the generic 44 px minimum');
+    assert.match(
+      phone,
+      /\.combat-metrics \{\n(?:.*\n)*?\s*width: min\(\s*max\(5rem, 300px\),\s*calc\(100vw - var\(--sa-l, 0px\) - var\(--sa-r, 0px\) - 0?\.48rem\)\s*\);/,
+      'the card is 300 px wide, still clamped inside the safe area',
+    );
+    assert.match(
+      phone,
+      /\.combat-metrics \{\n(?:.*\n)*?\s*font-size: max\(calc\(0?\.2 \* var\(--t\)\), 9px\);/,
+      'body text at 9 px (was 12) and still on --t',
+    );
+    assert.match(
+      phone,
+      /\.combat-metrics__head h2 \{\s+font-size: max\(calc\(0?\.3 \* var\(--t\)\), 12px\);\s+\}/,
+      'the title at 12 px (was 16)',
+    );
+    assert.match(
+      phone,
+      /\.combat-metrics__row > \.uthumb \{\s+width: max\(0?\.5rem, 24px\);\s+height: max\(0?\.5rem, 24px\);\s+\}/,
+      '24 px thumbs (was 30)',
+    );
+    assert.match(
+      phone,
+      /\.combat-metrics__scopes button \{\s+min-height: 36px;\s+padding: 2px 5px;\s+\}/,
+      '36 px still-tappable tabs (was 44)',
+    );
+    assert.match(
+      phone,
+      /\.combat-metrics__close \{\s+width: max\(0?\.3rem, 36px\);\s+height: max\(0?\.3rem, 36px\);\s+min-width: 36px;\s+min-height: 36px;\s+\}/,
+      'the close button shrinks with them, overriding the generic 44 px minimum',
+    );
   });
 
   test('every font-size in the block still reads --t, so 设置 → 文字大小 lifts the card', () => {
@@ -61,18 +79,29 @@ describe('作战统计 on short touch screens: the HUD proportion', () => {
     const coarse = CSS.indexOf('@media (pointer: coarse), (any-pointer: coarse) {');
     const short = CSS.indexOf('@media (max-height: 460px) {');
     assert.ok(coarse >= 0 && short >= 0);
-    assert.ok(at > CSS.indexOf('.combat-metrics__close, .combat-metrics__scopes button { min-height: 44px; }'),
-      'after the 44 px touch minimum, or min-height would win');
-    assert.ok(at > CSS.indexOf('.combat-metrics__micro { display: none; }'),
-      'after the ≤460 px block, whose padding-top would otherwise win');
+    const touchMin = CSS.search(
+      /\.combat-metrics__close,\s*\.combat-metrics__scopes button \{\s*min-height: 44px;\s*\}/,
+    );
+    const shortMicro = CSS.search(/\.combat-metrics__micro \{\s*display: none;\s*\}/);
+    assert.ok(touchMin >= 0 && at > touchMin, 'after the 44 px touch minimum, or min-height would win');
+    assert.ok(shortMicro >= 0 && at > shortMicro, 'after the ≤460 px block, whose padding-top would otherwise win');
   });
 
   test('desktop and tablet keep the ported sizes', () => {
-    assert.match(CSS, /\.combat-metrics \{\n(?:.*\n)*?\s*width: min\(max\(5\.2rem, 340px\)/,
-      'the base card is still 340 px');
-    assert.match(CSS, /\.combat-metrics \{\n(?:.*\n)*?\s*font-size: max\(calc\(\.14 \* var\(--t\)\), 12px\);/,
-      'the base body text is still 12 px');
-    assert.match(CSS, /\.combat-metrics__row > \.uthumb \{ width: max\(\.42rem, 30px\); height: max\(\.42rem, 30px\); \}/,
-      'the base thumb is still 30 px');
+    assert.match(
+      CSS,
+      /\.combat-metrics \{\n(?:.*\n)*?\s*width: min\(\s*max\(5\.2rem, 340px\)/,
+      'the base card is still 340 px',
+    );
+    assert.match(
+      CSS,
+      /\.combat-metrics \{\n(?:.*\n)*?\s*font-size: max\(calc\(0?\.14 \* var\(--t\)\), 12px\);/,
+      'the base body text is still 12 px',
+    );
+    assert.match(
+      CSS,
+      /\.combat-metrics__row > \.uthumb \{\s+width: max\(0?\.42rem, 30px\);\s+height: max\(0?\.42rem, 30px\);\s+\}/,
+      'the base thumb is still 30 px',
+    );
   });
 });

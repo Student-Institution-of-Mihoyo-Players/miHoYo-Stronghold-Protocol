@@ -5,25 +5,39 @@ import { readFileSync } from 'node:fs';
 import { renderInfo } from '../../public/js/render/app/info.js';
 
 const source = readFileSync(new URL('../../public/js/render/app.js', import.meta.url), 'utf8');
-const OP = 'char_498_inside', SKIN = `${OP}@kitchen#2`;
+const OP = 'char_498_inside',
+  SKIN = `${OP}@kitchen#2`;
 const bodyOf = (name) => {
-  const start = source.indexOf(`  function ${name}(`);
-  return start < 0 ? '' : source.slice(start, source.indexOf('\n  }', start) + 4);
+  const start = source.indexOf(`    function ${name}(`);
+  return start < 0 ? '' : source.slice(start, source.indexOf('\n    }', start) + 6);
 };
 
 function fixture() {
-  const start = source.indexOf('  const skinOf = ');
-  const end = source.indexOf('\n\n', source.indexOf('  const shownSkin = ', start));
-  const s = source.indexOf('    setSettings(s) {');
-  const settingsMethod = source.slice(s, source.indexOf('\n    },', s) + 6).trim();
-  const infos = new Map(), views = new Map(), dropped = [];
-  const ctx = { myPlayerId: 'p_0' }, settings = { otherSkins: true, quality: 'high' };
+  const start = source.indexOf('    const skinOf = ');
+  const end = source.indexOf('\n\n', source.indexOf('    const shownSkin = ', start));
+  const s = source.indexOf('      setSettings(s) {');
+  const settingsMethod = source.slice(s, source.indexOf('\n      },', s) + 8).trim();
+  const infos = new Map(),
+    views = new Map(),
+    dropped = [];
+  const ctx = { myPlayerId: 'p_0' },
+    settings = { otherSkins: true, quality: 'high' };
   class UnitView {
-    constructor(_ctx, info) { this.info = info; }
+    constructor(_ctx, info) {
+      this.info = info;
+    }
     setWorld() {}
     setDir() {}
   }
-  const factory = new Function('renderInfo', 'ctx', 'settings', 'infos', 'views', 'dropView', 'UnitView', `
+  const factory = new Function(
+    'renderInfo',
+    'ctx',
+    'settings',
+    'infos',
+    'views',
+    'dropView',
+    'UnitView',
+    `
     let mode = 'battle', lastPrep = null;
     const board3d = null;
     function resize() {} function syncOfficialFx() {} function heightAt() { return 0; }
@@ -33,11 +47,31 @@ function fixture() {
     return { applyInfo, setMe, setSkins: typeof setSkins === 'function' ? setSkins : undefined,
       ${settingsMethod},
       readOnly(units) { mode = 'prep'; lastPrep = { units }; setPrep(); }
-    };`);
-  const api = factory(renderInfo, ctx, settings, infos, views, (id) => { dropped.push(id); views.delete(id); }, UnitView);
+    };`,
+  );
+  const api = factory(
+    renderInfo,
+    ctx,
+    settings,
+    infos,
+    views,
+    (id) => {
+      dropped.push(id);
+      views.delete(id);
+    },
+    UnitView,
+  );
   return { api, infos, views, dropped };
 }
-const unit = (id, ownerId = 'p_1', skin = SKIN) => ({ id, uid: id, kind: 'op', side: 'ally', ownerId, skin, spine: OP });
+const unit = (id, ownerId = 'p_1', skin = SKIN) => ({
+  id,
+  uid: id,
+  kind: 'op',
+  side: 'ally',
+  ownerId,
+  skin,
+  spine: OP,
+});
 
 test('on → off → on restores loaded skins, including units first received while hidden', () => {
   const { api, infos, dropped } = fixture();

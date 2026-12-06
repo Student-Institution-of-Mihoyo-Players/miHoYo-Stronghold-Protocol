@@ -38,11 +38,22 @@ const getChess = (id) => (Object.hasOwn(DATA.chess, id) ? DATA.chess[id] : null)
 const A = 'chess_char_1_01_a';
 const KAZE = 'chess_char_2_11_a';
 const golden = (id) => DATA.chess[id].goldenId;
-const onBoard = (id, row, col, dir = 'RIGHT', uid = row * 100 + col) => ({ uid, kind: 'chess', id, golden: false, row, col, dir });
+const onBoard = (id, row, col, dir = 'RIGHT', uid = row * 100 + col) => ({
+  uid,
+  kind: 'chess',
+  id,
+  golden: false,
+  row,
+  col,
+  dir,
+});
 const inHand = (id, uid) => ({ uid, kind: 'chess', id, golden: false });
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -52,26 +63,49 @@ const hasClass = (v, c) => typeof v?.props?.class === 'string' && v.props.class.
 describe('gameLogic.mergeTarget (mirror of server board.js mergeTile)', () => {
   test('no merge yet / hand copies only → null; a deployed copy → its tile and facing', () => {
     assert.equal(mergeTarget({ board: [], hand: [inHand(A, 1)] }, A, getChess), null, 'one copy: no merge');
-    assert.equal(mergeTarget({ board: [], hand: [inHand(A, 1), inHand(A, 2)] }, A, getChess), null, 'hand copies: the elite goes to the hand');
-    assert.deepEqual(mergeTarget({ board: [onBoard(A, 10, 4, 'UP')], hand: [inHand(A, 2)] }, A, getChess), { row: 10, col: 4, dir: 'UP' });
-    assert.deepEqual(mergeTarget({ board: [onBoard(A, 10, 4)], temp: [inHand(A, 2)] }, A, getChess), { row: 10, col: 4, dir: 'RIGHT' }, 'temp copies count');
+    assert.equal(
+      mergeTarget({ board: [], hand: [inHand(A, 1), inHand(A, 2)] }, A, getChess),
+      null,
+      'hand copies: the elite goes to the hand',
+    );
+    assert.deepEqual(mergeTarget({ board: [onBoard(A, 10, 4, 'UP')], hand: [inHand(A, 2)] }, A, getChess), {
+      row: 10,
+      col: 4,
+      dir: 'UP',
+    });
+    assert.deepEqual(
+      mergeTarget({ board: [onBoard(A, 10, 4)], temp: [inHand(A, 2)] }, A, getChess),
+      { row: 10, col: 4, dir: 'RIGHT' },
+      'temp copies count',
+    );
   });
   test('two deployed copies → the one that deploys first: col asc, then row desc (by column from the left, Battle.start)', () => {
     const priv = { board: [onBoard(A, 9, 2, 'DOWN'), onBoard(A, 11, 7, 'LEFT')], hand: [] };
-    assert.deepEqual(mergeTarget(priv, A, getChess), { row: 9, col: 2, dir: 'DOWN' }, 'the left column, though lower (row-major until 0.1.3)');
+    assert.deepEqual(
+      mergeTarget(priv, A, getChess),
+      { row: 9, col: 2, dir: 'DOWN' },
+      'the left column, though lower (row-major until 0.1.3)',
+    );
     const same = { board: [onBoard(A, 10, 8, 'UP'), onBoard(A, 10, 3, 'DOWN')], hand: [] };
     assert.deepEqual(mergeTarget(same, A, getChess), { row: 10, col: 3, dir: 'DOWN' });
     const column = { board: [onBoard(A, 9, 4, 'UP'), onBoard(A, 12, 4, 'LEFT')], hand: [] };
     assert.deepEqual(mergeTarget(column, A, getChess), { row: 12, col: 4, dir: 'LEFT' }, 'one column: the top first');
   });
   test('elites and other operators are ignored; 风丸 merges with one deployed copy', () => {
-    const priv = { board: [{ ...onBoard(golden(A), 12, 2), golden: true }, onBoard('chess_char_1_02_a', 12, 3), onBoard(A, 9, 9)], hand: [inHand(A, 5)] };
+    const priv = {
+      board: [{ ...onBoard(golden(A), 12, 2), golden: true }, onBoard('chess_char_1_02_a', 12, 3), onBoard(A, 9, 9)],
+      hand: [inHand(A, 5)],
+    };
     assert.deepEqual(mergeTarget(priv, A, getChess), { row: 9, col: 9, dir: 'RIGHT' });
     assert.equal(mergeProgress({ board: [onBoard(KAZE, 10, 5)] }, KAZE, getChess).need, 2);
-    assert.deepEqual(mergeTarget({ board: [onBoard(KAZE, 10, 5, 'UP')] }, KAZE, getChess), { row: 10, col: 5, dir: 'UP' });
+    assert.deepEqual(mergeTarget({ board: [onBoard(KAZE, 10, 5, 'UP')] }, KAZE, getChess), {
+      row: 10,
+      col: 5,
+      dir: 'UP',
+    });
     assert.equal(mergeTarget({ board: [onBoard(A, 10, 5)] }, A, getChess), null, 'two of three: no merge yet');
   });
-  test('the engine agrees: a real merge puts the elite on mergeTarget\'s tile', () => {
+  test("the engine agrees: a real merge puts the elite on mergeTarget's tile", () => {
     for (const seed of [61, 62, 63]) {
       const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seed }).start();
       h.toPrep(1);
@@ -82,7 +116,15 @@ describe('gameLogic.mergeTarget (mirror of server board.js mergeTile)', () => {
       ps.board.clear();
       ps.hand.fill(null);
       ps.recompute();
-      const id = Object.values(DATA.chess).find((c) => !c.isGolden && c.tier === 1 && c.position === 'MELEE' && m.pool.has(c.chessId) && m.gd.mergeCount(c.chessId) === 3 && !m.gd.placeableTokens(c.chessId).length).chessId;
+      const id = Object.values(DATA.chess).find(
+        (c) =>
+          !c.isGolden &&
+          c.tier === 1 &&
+          c.position === 'MELEE' &&
+          m.pool.has(c.chessId) &&
+          m.gd.mergeCount(c.chessId) === 3 &&
+          !m.gd.placeableTokens(c.chessId).length,
+      ).chessId;
       const tiles = [];
       const map = ps.deployMap();
       for (const [k, cls] of map) if (cls === 'melee') tiles.push(k.split(',').map(Number));
@@ -96,17 +138,27 @@ describe('gameLogic.mergeTarget (mirror of server board.js mergeTile)', () => {
       ps.shop.slots[0] = { kind: 'chess', id, basePrice: m.gd.chessPrice(id), frozen: false, sold: false };
       assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { ok: true });
       const view = ps.privateView().board.find((v) => v.golden);
-      assert.deepEqual([view.row, view.col, view.dir], [want.row, want.col, want.dir], `seed ${seed}: server and client agree`);
+      assert.deepEqual(
+        [view.row, view.col, view.dir],
+        [want.row, want.col, want.dir],
+        `seed ${seed}: server and client agree`,
+      );
       m.dispose();
     }
   });
 });
 
 describe('shop bar: the merge tag and the armed card', () => {
-  test('the 可晋升 tag says where the elite goes (the board copy\'s place / the hand)', () => {
+  test("the 可晋升 tag says where the elite goes (the board copy's place / the hand)", () => {
     const slot = { kind: 'chess', id: A, price: 1, basePrice: 1 };
-    const tagOf = (priv) => [...walk(ChessCard({ slot, idx: 0, priv, onBuy() {}, onDetail() {} }))].find((v) => hasClass(v, 'scard__mergetag'));
-    assert.equal(tagOf({ board: [onBoard(A, 10, 4)], hand: [inHand(A, 2)] })?.props.title, '精锐干员将出现在作战区原位置');
+    const tagOf = (priv) =>
+      [...walk(ChessCard({ slot, idx: 0, priv, onBuy() {}, onDetail() {} }))].find((v) =>
+        hasClass(v, 'scard__mergetag'),
+      );
+    assert.equal(
+      tagOf({ board: [onBoard(A, 10, 4)], hand: [inHand(A, 2)] })?.props.title,
+      '精锐干员将出现在作战区原位置',
+    );
     assert.equal(tagOf({ board: [], hand: [inHand(A, 1), inHand(A, 2)] })?.props.title, '精锐干员将进入整备区');
     assert.equal(tagOf({ board: [], hand: [inHand(A, 1)] }), undefined, 'no tag before the merge');
   });
@@ -119,19 +171,40 @@ describe('shop bar: the merge tag and the armed card', () => {
     assert.equal(mergeHint({ board: [], hand: [inHand(A, 1)] }, A), null, 'no merge yet');
     assert.equal(mergeHint(board, golden(A)), null, 'an elite card never merges');
     // the first tap: ShopBar tapCard → onDetail(id, 'chess', mergeHint) → game.js setDetail({ …, hint }) → resolveDetail
-    assert.match(read('public/js/ui/shopBar.js'), /setArmed\(key\); onDetail\(slot\.id, detailKind, detailKind === 'chess' \? mergeHint\(priv, slot\.id\) : null\)/);
+    assert.match(
+      read('public/js/ui/shopBar.js'),
+      /setArmed\(key\);\s*onDetail\(slot\.id, detailKind, detailKind === 'chess' \? mergeHint\(priv, slot\.id\) : null\)/,
+    );
     const game = read('public/js/screens/game.js');
-    assert.match(game, /onDetail=\$\{\(id, kind, hint\) => setDetail\(kind === 'chimera' \? \{ kind: 'chimera', chimera: id \}/);
-    assert.match(game, /: \{ kind: kind === 'item' \? 'item' : 'chess', id, hint: hint \|\| null, tap: \+\+cardTap\.current \}\)\}/);
+    assert.match(
+      game,
+      /onDetail=\$\{\(id, kind, hint\) =>\s*setDetail\(\s*kind === 'chimera'\s*\?\s*\{ kind: 'chimera', chimera: id \}/,
+    );
+    assert.match(
+      game,
+      /:\s*\{ kind: kind === 'item' \? 'item' : 'chess', id, hint: hint \|\| null, tap: \+\+cardTap\.current \},?\s*\)\}/,
+    );
     const r = resolveDetail({ kind: 'chess', id: A, hint: mergeHint(board, A) }, new Map());
     assert.equal(r.hint, '精锐干员将出现在作战区原位置');
-    const blocks = ChessDetail({ chess: r.chess, piece: null, editable: false, bonds: [], loadout: null, hint: r.hint });
+    const blocks = ChessDetail({
+      chess: r.chess,
+      piece: null,
+      editable: false,
+      bonds: [],
+      loadout: null,
+      hint: r.hint,
+    });
     assert.equal(blocks[0].key, 'head');
     assert.equal(blocks[1].key, 'merge', 'right under the header');
     assert.ok(hasClass(blocks[1], 'dhint'));
     const text = JSON.stringify(blocks[1].props.children);
     assert.ok(text.includes('可晋升：') && text.includes('精锐干员将出现在作战区原位置'), text);
-    assert.ok(!ChessDetail({ chess: r.chess, piece: null, editable: false, bonds: [], loadout: null }).some((b) => b.key === 'merge'), 'no hint, no line');
+    assert.ok(
+      !ChessDetail({ chess: r.chess, piece: null, editable: false, bonds: [], loadout: null }).some(
+        (b) => b.key === 'merge',
+      ),
+      'no hint, no line',
+    );
   });
   test('an elite card never merges (server completesChessMerge refuses isGolden): no pips, no tag, no target tile', () => {
     const E = golden(A);
@@ -139,10 +212,24 @@ describe('shop bar: the merge tag and the armed card', () => {
     assert.equal(mergeProgress(priv, A, getChess).copies, 2);
     assert.equal(mergeProgress(priv, E, getChess).copies, 0);
     assert.equal(mergeTarget(priv, E, getChess), null);
-    const card = ChessCard({ slot: { kind: 'chess', id: E, price: 3, basePrice: 3 }, idx: 0, priv, onBuy() {}, onDetail() {} });
+    const card = ChessCard({
+      slot: { kind: 'chess', id: E, price: 3, basePrice: 3 },
+      idx: 0,
+      priv,
+      onBuy() {},
+      onDetail() {},
+    });
     const nodes = [...walk(card)];
-    assert.equal(nodes.find((v) => hasClass(v, 'scard__mergetag')), undefined, 'no 可晋升 tag');
-    assert.equal(nodes.find((v) => hasClass(v, 'scard__pips')), undefined, 'no 已拥有 pips');
+    assert.equal(
+      nodes.find((v) => hasClass(v, 'scard__mergetag')),
+      undefined,
+      'no 可晋升 tag',
+    );
+    assert.equal(
+      nodes.find((v) => hasClass(v, 'scard__pips')),
+      undefined,
+      'no 已拥有 pips',
+    );
     assert.ok(!hasClass(card, 'is-merge'));
     // the normal card in the same state still merges onto the deployed copy's tile
     assert.deepEqual(mergeTarget(priv, A, getChess), { row: 10, col: 4, dir: 'UP' });
@@ -150,7 +237,9 @@ describe('shop bar: the merge tag and the armed card', () => {
     const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seed: 64 }).start();
     h.toPrep(1);
     const ps = h.ps('p_0');
-    const id = Object.values(DATA.chess).find((c) => !c.isGolden && c.tier === 1 && h.m.pool.has(c.chessId) && h.m.gd.mergeCount(c.chessId) === 3).chessId;
+    const id = Object.values(DATA.chess).find(
+      (c) => !c.isGolden && c.tier === 1 && h.m.pool.has(c.chessId) && h.m.gd.mergeCount(c.chessId) === 3,
+    ).chessId;
     give(h.m, ps, id);
     give(h.m, ps, id);
     assert.equal(ps.completesChessMerge(id), true);
@@ -158,7 +247,11 @@ describe('shop bar: the merge tag and the armed card', () => {
     h.m.dispose();
   });
   test('armedSlotOf: shop / reward slots by key; level card, stale and sold keys → null', () => {
-    const slots = [{ kind: 'chess', id: A }, { kind: 'chess', id: KAZE, sold: true }, { kind: 'item', id: 'chess_item_1_01_e_a' }];
+    const slots = [
+      { kind: 'chess', id: A },
+      { kind: 'chess', id: KAZE, sold: true },
+      { kind: 'item', id: 'chess_item_1_01_e_a' },
+    ];
     const reward = [{ kind: 'chess', id: 'chess_char_1_02_a' }];
     assert.equal(armedSlotOf(armKey('c', 0, slots[0]), slots), slots[0]);
     assert.equal(armedSlotOf(armKey('i', 2, slots[2]), slots), slots[2]);
@@ -172,7 +265,11 @@ describe('shop bar: the merge tag and the armed card', () => {
     const src = read('public/js/screens/game.js');
     assert.match(src, /onArm=\$\{setArmedCard\}/, 'ShopBar reports the armed card');
     assert.match(src, /mergeTarget\(priv, armedCard\.id, gd\.chess\)/, 'the target comes from gameLogic.mergeTarget');
-    assert.match(src, /view\.highlightTiles\(mergeAt \? \[\[mergeAt\.row, mergeAt\.col\]\] : \[\], MERGE_HL\)/, 'its own highlight group (cleared with [])');
+    assert.match(
+      src,
+      /view\.highlightTiles\(mergeAt \? \[\[mergeAt\.row, mergeAt\.col\]\] : \[\], MERGE_HL\)/,
+      'its own highlight group (cleared with [])',
+    );
     assert.match(read('public/js/screens/game/marks.js'), /const MERGE_HL = Object\.freeze\(\{ group: 'mergeTile'/);
   });
 });

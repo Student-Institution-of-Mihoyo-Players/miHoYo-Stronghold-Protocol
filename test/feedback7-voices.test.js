@@ -16,7 +16,13 @@ import { fileURLToPath } from 'node:url';
 import { buildPlan, VOICE_JP_LANG } from '../tools/assets/plan.mjs';
 import { indexAudio, VOICE_DIRS } from '../tools/assets/audio.mjs';
 import { RAW } from '../tools/assets/sources.mjs';
-import { artPlan, FULL_ZIP_JP_VOICE, JP_VOICE_DIR, FULL_ZIP_OPTIONAL_VOICE, OPTIONAL_VOICE_DIRS } from '../tools/package.mjs';
+import {
+  artPlan,
+  FULL_ZIP_JP_VOICE,
+  JP_VOICE_DIR,
+  FULL_ZIP_OPTIONAL_VOICE,
+  OPTIONAL_VOICE_DIRS,
+} from '../tools/package.mjs';
 import { DEFAULT_SETTINGS, VOICE_LANGS, sanitizeSettings } from '../public/js/ui/gameLogic.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,16 +31,61 @@ const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8
 /** A charword_table.json with two operators: one the game fields (planned), one it does not (a 预备干员: no voice). */
 const CHARWORD = {
   charWords: {
-    a: { charId: 'char_263_skadi', wordKey: 'char_263_skadi', placeType: 'BATTLE_SELECT', voiceId: 'CN_021', voiceIndex: 21, voiceAsset: 'char_263_skadi/CN_021' },
-    b: { charId: 'char_263_skadi', wordKey: 'char_263_skadi', placeType: 'BATTLE_SELECT', voiceId: 'CN_022', voiceIndex: 22, voiceAsset: 'char_263_skadi/CN_022' },
-    c: { charId: 'char_263_skadi', wordKey: 'char_263_skadi', placeType: 'BATTLE_START', voiceId: 'CN_019', voiceIndex: 19, voiceAsset: 'char_263_skadi/CN_019' },
-    d: { charId: 'char_263_skadi', wordKey: 'char_263_skadi', placeType: 'GACHA', voiceId: 'CN_011', voiceIndex: 11, voiceAsset: 'char_263_skadi/CN_011' },
-    e: { charId: 'char_602_cdfend', wordKey: 'char_602_cdfend', placeType: 'BATTLE_SELECT', voiceId: 'CN_021', voiceIndex: 21, voiceAsset: 'char_602_cdfend/CN_021' },
+    a: {
+      charId: 'char_263_skadi',
+      wordKey: 'char_263_skadi',
+      placeType: 'BATTLE_SELECT',
+      voiceId: 'CN_021',
+      voiceIndex: 21,
+      voiceAsset: 'char_263_skadi/CN_021',
+    },
+    b: {
+      charId: 'char_263_skadi',
+      wordKey: 'char_263_skadi',
+      placeType: 'BATTLE_SELECT',
+      voiceId: 'CN_022',
+      voiceIndex: 22,
+      voiceAsset: 'char_263_skadi/CN_022',
+    },
+    c: {
+      charId: 'char_263_skadi',
+      wordKey: 'char_263_skadi',
+      placeType: 'BATTLE_START',
+      voiceId: 'CN_019',
+      voiceIndex: 19,
+      voiceAsset: 'char_263_skadi/CN_019',
+    },
+    d: {
+      charId: 'char_263_skadi',
+      wordKey: 'char_263_skadi',
+      placeType: 'GACHA',
+      voiceId: 'CN_011',
+      voiceIndex: 11,
+      voiceAsset: 'char_263_skadi/CN_011',
+    },
+    e: {
+      charId: 'char_602_cdfend',
+      wordKey: 'char_602_cdfend',
+      placeType: 'BATTLE_SELECT',
+      voiceId: 'CN_021',
+      voiceIndex: 21,
+      voiceAsset: 'char_602_cdfend/CN_021',
+    },
   },
 };
 const OPS = { char_263_skadi: { name: '斯卡蒂', skills: [] } };
-const plan = (extra = {}) => buildPlan({ assets07: {}, ops03: {}, enemies05: {}, maps05: {}, audio: indexAudio({}), modelsData: {},
-  charword: CHARWORD, extraOperators: OPS, ...extra }).template;
+const plan = (extra = {}) =>
+  buildPlan({
+    assets07: {},
+    ops03: {},
+    enemies05: {},
+    maps05: {},
+    audio: indexAudio({}),
+    modelsData: {},
+    charword: CHARWORD,
+    extraOperators: OPS,
+    ...extra,
+  }).template;
 
 test('plan: audio.voiceJp is the JP dub (ArknightsAssets2 voice/) of the very slots and file names of audio.voice, under audio/voice/jp/', () => {
   assert.equal(VOICE_JP_LANG, 'jp');
@@ -42,15 +93,29 @@ test('plan: audio.voiceJp is the JP dub (ArknightsAssets2 voice/) of the very sl
   const t = plan();
   const cn = t.audio.voice.char_263_skadi;
   const jp = t.audio.voiceJp.char_263_skadi;
-  assert.deepEqual(Object.keys(jp).sort(), ['select', 'start'], 'the battle slots only, like the Chinese tree (干员报到 not planned)');
+  assert.deepEqual(
+    Object.keys(jp).sort(),
+    ['select', 'start'],
+    'the battle slots only, like the Chinese tree (干员报到 not planned)',
+  );
   assert.deepEqual(Object.keys(jp).sort(), Object.keys(cn).sort());
   assert.equal(jp.select.length, 2, 'one leaf per line: 选中干员1 / 2');
-  assert.deepEqual(jp.select.map((l) => l.alts[0].rel), ['audio/voice/jp/char_263_skadi/cn_021.mp3', 'audio/voice/jp/char_263_skadi/cn_022.mp3']);
+  assert.deepEqual(
+    jp.select.map((l) => l.alts[0].rel),
+    ['audio/voice/jp/char_263_skadi/cn_021.mp3', 'audio/voice/jp/char_263_skadi/cn_022.mp3'],
+  );
   assert.deepEqual(jp.select[0].alts[0].urls, [`${RAW.aa2voice}voice/char_263_skadi/cn_021.mp3`]);
-  assert.deepEqual(cn.select.map((l) => l.alts[0].rel), ['audio/voice/cn/char_263_skadi/cn_021.mp3', 'audio/voice/cn/char_263_skadi/cn_022.mp3']);
+  assert.deepEqual(
+    cn.select.map((l) => l.alts[0].rel),
+    ['audio/voice/cn/char_263_skadi/cn_021.mp3', 'audio/voice/cn/char_263_skadi/cn_022.mp3'],
+  );
   assert.deepEqual(cn.select[0].alts[0].urls, [`${RAW.aa2voice}voice_cn/char_263_skadi/cn_021.mp3`]);
   assert.equal(jp.start.alts[0].rel, 'audio/voice/jp/char_263_skadi/cn_019.mp3');
-  assert.equal(t.audio.voiceJp.char_602_cdfend, undefined, 'an operator the game does not field (a stand-in) gets neither tree');
+  assert.equal(
+    t.audio.voiceJp.char_602_cdfend,
+    undefined,
+    'an operator the game does not field (a stand-in) gets neither tree',
+  );
   assert.equal(t.audio.voice.char_602_cdfend, undefined);
   assert.deepEqual(Object.keys(t.audio), ['bgm', 'bossBgm', 'voice', 'voiceJp', 'sfx'], 'voiceJp right after voice');
   // --voice-lang puts another dub in audio.voice; voiceJp stays the JP one; voiceJp: false plans no JP tree
@@ -76,13 +141,19 @@ test('data/assets.json: voiceJp gives every voiced operator the JP twin of each 
   // the JP tree is the Chinese one with the folder swapped: same slots, same lines in the same order, same file names
   assert.deepEqual(JSON.parse(JSON.stringify(cn).replaceAll('/assets/audio/voice/cn/', '/assets/audio/voice/jp/')), jp);
   const lines = [];
-  const walk = (x) => { if (typeof x === 'string') lines.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+  const walk = (x) => {
+    if (typeof x === 'string') lines.push(x);
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === 'object') Object.values(x).forEach(walk);
+  };
   walk(jp);
   assert.equal(lines.length, 3428);
   for (const u of lines) assert.match(u, /^\/assets\/audio\/voice\/jp\/char_[^/]+\/cn_\d+\.mp3$/);
   // no voice: the 17 stand-ins of data/backups.json (预备干员 / 原型干员), the mode's 盟约·辅助干员, every summon
   const backups = readJson('data/backups.json');
-  const standIns = Object.entries(backups.units).filter(([, u]) => Array.isArray(u.standsIn) ? u.standsIn.length : u.standsIn).map(([id]) => id);
+  const standIns = Object.entries(backups.units)
+    .filter(([, u]) => (Array.isArray(u.standsIn) ? u.standsIn.length : u.standsIn))
+    .map(([id]) => id);
   assert.equal(standIns.length, 17);
   for (const id of [...standIns, 'char_616_pithst', ...Object.keys(readJson('data/tokens.json'))]) {
     assert.equal(jp[id], undefined, `${id}: no JP line`);
@@ -95,24 +166,40 @@ test('data/assets.json: voiceJp gives every voiced operator the JP twin of each 
 
 test('settings 语音语言: 中文 by default, 日本語 / English / 한국어 kept, nothing else; the row is translated in every language pack', () => {
   assert.deepEqual([...VOICE_LANGS], ['cn', 'jp', 'en', 'kr']);
-  assert.equal(DEFAULT_SETTINGS.voiceLang, 'cn', 'not tied to the interface language: 中文 until the player picks another dub');
+  assert.equal(
+    DEFAULT_SETTINGS.voiceLang,
+    'cn',
+    'not tied to the interface language: 中文 until the player picks another dub',
+  );
   assert.equal(DEFAULT_SETTINGS.voiceNative, false);
   assert.equal(sanitizeSettings({}).voiceLang, 'cn');
   assert.equal(sanitizeSettings({ voiceLang: 'jp' }).voiceLang, 'jp');
   assert.equal(sanitizeSettings({ voiceLang: 'en' }).voiceLang, 'en');
   assert.equal(sanitizeSettings({ voiceLang: 'kr' }).voiceLang, 'kr');
-  assert.equal(sanitizeSettings({ voiceLang: 'native' }).voiceLang, 'cn', 'the own-language dub is a per-operator pick, not a global');
+  assert.equal(
+    sanitizeSettings({ voiceLang: 'native' }).voiceLang,
+    'cn',
+    'the own-language dub is a per-operator pick, not a global',
+  );
   assert.equal(sanitizeSettings({ voiceNative: true }).voiceNative, true);
   assert.equal(sanitizeSettings({ voiceNative: 'yes' }).voiceNative, false);
   const ui = fs.readFileSync(path.join(ROOT, 'public/js/ui/settings.js'), 'utf8');
   assert.match(ui, /updateSettings\(\{ voiceLang: id \}\)/);
-  assert.match(ui, /const VOICE_LANG_NAMES = \{ cn: '中文', jp: '日本語', en: 'English', kr: '한국어' \};/, 'each dub named in its own language');
+  assert.match(
+    ui,
+    /const VOICE_LANG_NAMES = \{ cn: '中文', jp: '日本語', en: 'English', kr: '한국어' \};/,
+    'each dub named in its own language',
+  );
   assert.match(ui, /updateSettings\(\{ voiceNative: !s\.voiceNative \}\)/);
   assert.match(ui, /audio\.setVoiceLang\(s\.voiceLang, s\.voiceOverrides\)/);
   for (const code of ['en', 'ja', 'ko', 'zh-TW']) {
     const pack = readJson(`public/i18n/${code}.json`);
-    assert.ok(typeof pack['语音语言'] === 'string' && pack['语音语言'] && pack['语音语言'] !== '语音语言', `${code}: 语音语言`);
-    for (const id of ['voice-lang::本土语言', '有本土语言配音时使用', '试听']) assert.ok(typeof pack[id] === 'string' && pack[id], `${code}: ${id}`);
+    assert.ok(
+      typeof pack['语音语言'] === 'string' && pack['语音语言'] && pack['语音语言'] !== '语音语言',
+      `${code}: 语音语言`,
+    );
+    for (const id of ['voice-lang::本土语言', '有本土语言配音时使用', '试听'])
+      assert.ok(typeof pack[id] === 'string' && pack[id], `${code}: ${id}`);
   }
 });
 
@@ -124,11 +211,21 @@ test('package: the full zip ships the JP dub by default; FULL_ZIP_JP_VOICE off h
     const cnRel = 'public/assets/audio/voice/cn/char_263_skadi/cn_021.mp3';
     const jpRel = 'public/assets/audio/voice/jp/char_263_skadi/cn_021.mp3';
     const jpRel2 = 'public/assets/audio/voice/jp/char_263_skadi/cn_022.mp3';
-    for (const rel of [cnRel, jpRel]) { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), 'ID3'); }
+    for (const rel of [cnRel, jpRel]) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), 'ID3');
+    }
     fs.mkdirSync(path.join(dir, 'data'));
     const url = (rel) => `/${rel.slice('public/'.length)}`;
-    fs.writeFileSync(path.join(dir, 'data', 'assets.json'), JSON.stringify({ audio: {
-      voice: { char_263_skadi: { select: url(cnRel) } }, voiceJp: { char_263_skadi: { select: [url(jpRel), url(jpRel2)] } } } }));
+    fs.writeFileSync(
+      path.join(dir, 'data', 'assets.json'),
+      JSON.stringify({
+        audio: {
+          voice: { char_263_skadi: { select: url(cnRel) } },
+          voiceJp: { char_263_skadi: { select: [url(jpRel), url(jpRel2)] } },
+        },
+      }),
+    );
     const on = artPlan(dir);
     assert.ok(on.files.includes(cnRel) && on.files.includes(jpRel), 'both dubs ship');
     assert.deepEqual(on.missing, [jpRel2], 'a listed JP file not on disk is missing, like any art');
@@ -136,7 +233,11 @@ test('package: the full zip ships the JP dub by default; FULL_ZIP_JP_VOICE off h
     const off = artPlan(dir, { jpVoice: false });
     assert.ok(off.files.includes(cnRel), 'the Chinese dub ships');
     assert.ok(!off.files.includes(jpRel), 'the JP files stay out of the full zip');
-    assert.deepEqual(off.held, [jpRel, jpRel2], 'held back on purpose (setup downloads them; an update never deletes them)');
+    assert.deepEqual(
+      off.held,
+      [jpRel, jpRel2],
+      'held back on purpose (setup downloads them; an update never deletes them)',
+    );
     assert.deepEqual(off.missing, [], 'not missing');
     assert.deepEqual(off.orphans, [], 'not orphans either');
     assert.deepEqual(artPlan(dir, { lite: true }).files, [], 'the lite zip carries no art');
@@ -150,20 +251,39 @@ test('package: the full zip ships the JP dub by default; FULL_ZIP_JP_VOICE off h
 
 test('package: FULL_ZIP_OPTIONAL_VOICE ships the EN / KR / own-language dubs by default; off holds them back (not missing, not orphans)', () => {
   assert.equal(FULL_ZIP_OPTIONAL_VOICE, true, '0.3.0 ships these dubs in the full zip');
-  assert.deepEqual([...OPTIONAL_VOICE_DIRS], ['public/assets/audio/voice/en/', 'public/assets/audio/voice/kr/', 'public/assets/audio/voice/native/']);
+  assert.deepEqual(
+    [...OPTIONAL_VOICE_DIRS],
+    ['public/assets/audio/voice/en/', 'public/assets/audio/voice/kr/', 'public/assets/audio/voice/native/'],
+  );
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-voiceopt-'));
   try {
     const rel = {
-      cn: 'public/assets/audio/voice/cn/char_102_texas/cn_021.mp3', jp: 'public/assets/audio/voice/jp/char_102_texas/cn_021.mp3',
-      en: 'public/assets/audio/voice/en/char_102_texas/cn_021.mp3', kr: 'public/assets/audio/voice/kr/char_102_texas/cn_021.mp3',
+      cn: 'public/assets/audio/voice/cn/char_102_texas/cn_021.mp3',
+      jp: 'public/assets/audio/voice/jp/char_102_texas/cn_021.mp3',
+      en: 'public/assets/audio/voice/en/char_102_texas/cn_021.mp3',
+      kr: 'public/assets/audio/voice/kr/char_102_texas/cn_021.mp3',
       native: 'public/assets/audio/voice/native/char_102_texas_ita/cn_021.mp3',
     };
-    for (const r of Object.values(rel)) { fs.mkdirSync(path.dirname(path.join(dir, r)), { recursive: true }); fs.writeFileSync(path.join(dir, r), 'ID3'); }
+    for (const r of Object.values(rel)) {
+      fs.mkdirSync(path.dirname(path.join(dir, r)), { recursive: true });
+      fs.writeFileSync(path.join(dir, r), 'ID3');
+    }
     fs.mkdirSync(path.join(dir, 'data'));
     const url = (r) => `/${r.slice('public/'.length)}`;
     const tree = (r) => ({ char_102_texas: { select: url(r) } });
-    fs.writeFileSync(path.join(dir, 'data', 'assets.json'), JSON.stringify({ audio: { voice: tree(rel.cn), voiceJp: tree(rel.jp),
-      voiceEn: tree(rel.en), voiceKr: tree(rel.kr), voiceNative: tree(rel.native), voiceNativeLangType: { char_102_texas: 'ITA' } } }));
+    fs.writeFileSync(
+      path.join(dir, 'data', 'assets.json'),
+      JSON.stringify({
+        audio: {
+          voice: tree(rel.cn),
+          voiceJp: tree(rel.jp),
+          voiceEn: tree(rel.en),
+          voiceKr: tree(rel.kr),
+          voiceNative: tree(rel.native),
+          voiceNativeLangType: { char_102_texas: 'ITA' },
+        },
+      }),
+    );
     const on = artPlan(dir);
     assert.deepEqual(on.files, Object.values(rel).sort(), 'every dub ships by default');
     assert.deepEqual([on.held, on.missing, on.orphans], [[], [], []]);
@@ -171,7 +291,11 @@ test('package: FULL_ZIP_OPTIONAL_VOICE ships the EN / KR / own-language dubs by 
     assert.deepEqual(off.files, [rel.cn, rel.jp].sort(), 'JP stays; the extra dubs stay out');
     assert.deepEqual(off.held, [rel.en, rel.kr, rel.native].sort(), 'held back on purpose');
     assert.deepEqual([off.missing, off.orphans], [[], []], 'neither missing nor orphans');
-    assert.deepEqual(artPlan(dir, { jpVoice: false, optionalVoice: false }).files, [rel.cn], 'both switches off: the Chinese dub only');
+    assert.deepEqual(
+      artPlan(dir, { jpVoice: false, optionalVoice: false }).files,
+      [rel.cn],
+      'both switches off: the Chinese dub only',
+    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -185,20 +309,31 @@ test('选中干员 on every card tap (review of fb7-voices): two shop / reward c
   globalThis.fetch = async (url) => {
     const name = String(url).split('/').pop();
     let body;
-    try { body = readJson(`data/${name}`); } catch { return { ok: false, status: 404, json: async () => ({}) }; }
+    try {
+      body = readJson(`data/${name}`);
+    } catch {
+      return { ok: false, status: 404, json: async () => ({}) };
+    }
     return { ok: true, status: 200, json: async () => body };
   };
   try {
     const { resolveDetail, selectVoiceKey } = await import('../public/js/ui/detailPanel.js');
     const { data } = await import('../public/js/data.js');
     await data.loadAll('chess', 'backups');
-    const id = Object.values(readJson('data/chess.json')).find((c) => c.charId === 'char_263_skadi' && !c.isGolden).chessId;
+    const id = Object.values(readJson('data/chess.json')).find(
+      (c) => c.charId === 'char_263_skadi' && !c.isGolden,
+    ).chessId;
     const card = (tap) => resolveDetail({ kind: 'chess', id, hint: null, tap }, new Map(), { priv: null });
-    const a = card(1), b = card(2);
+    const a = card(1),
+      b = card(2);
     assert.equal(a.chess.charId, 'char_263_skadi');
     assert.deepEqual([a.tap, b.tap], [1, 2], 'the tap rides along');
     assert.notEqual(selectVoiceKey(a), selectVoiceKey(b), 'the second card of the same operator is a new opening');
-    assert.equal(selectVoiceKey(card(1)), selectVoiceKey(a), 'the same tap resolved again (a re-render) says nothing more');
+    assert.equal(
+      selectVoiceKey(card(1)),
+      selectVoiceKey(a),
+      'the same tap resolved again (a re-render) says nothing more',
+    );
     assert.equal(resolveDetail({ kind: 'chess', id }, new Map(), { priv: null }).tap, undefined, 'no tap, no field');
     // pieces and battle units keep their own identity; a non-operator card has no key
     assert.equal(selectVoiceKey({ type: 'chess', chess: { chessId: 'x' }, piece: { uid: 4 } }), 'x:4:');
@@ -206,10 +341,19 @@ test('选中干员 on every card tap (review of fb7-voices): two shop / reward c
     assert.equal(selectVoiceKey({ type: 'item' }), null);
     assert.equal(selectVoiceKey(null), null);
     // the panel keys its 选中 effect on it, and the game screen numbers every operator card it opens
-    assert.match(fs.readFileSync(path.join(ROOT, 'public/js/ui/detailPanel.js'), 'utf8'), /const selectKey = voice && detail\?\.type === 'chess' \? selectVoiceKey\(detail\) : null;/);
+    assert.match(
+      fs.readFileSync(path.join(ROOT, 'public/js/ui/detailPanel.js'), 'utf8'),
+      /const selectKey = voice && detail\?\.type === 'chess' \? selectVoiceKey\(detail\) : null;/,
+    );
     const game = fs.readFileSync(path.join(ROOT, 'public/js/screens/game.js'), 'utf8');
-    assert.match(game, /onDetail=\$\{\(id, kind, hint\) => setDetail\(kind === 'chimera' \? \{ kind: 'chimera', chimera: id \}/);
-    assert.match(game, /: \{ kind: kind === 'item' \? 'item' : 'chess', id, hint: hint \|\| null, tap: \+\+cardTap\.current \}\)\}/);
+    assert.match(
+      game,
+      /onDetail=\$\{\(id, kind, hint\) =>\s*setDetail\(\s*kind === 'chimera'\s*\?\s*\{ kind: 'chimera', chimera: id \}/,
+    );
+    assert.match(
+      game,
+      /:\s*\{ kind: kind === 'item' \? 'item' : 'chess', id, hint: hint \|\| null, tap: \+\+cardTap\.current \},?\s*\)\}/,
+    );
   } finally {
     globalThis.fetch = origFetch;
   }

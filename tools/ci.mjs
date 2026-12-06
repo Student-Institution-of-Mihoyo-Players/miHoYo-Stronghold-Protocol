@@ -14,6 +14,7 @@
 //              then node tools/doctor.mjs (its exit code is ignored, like `|| true` in ci.yml), then the server stops
 //   guards     the CI guards (npm run test:guards): the shard table and the wiring of ci.yml itself; this is what the
 //              node 24 lane runs instead of the whole suite
+//   format     prettier --check .                         (npm run format:check)
 //   lint       eslint .                                   (npm run lint; warnings do not fail it)
 //   imports    node tools/check-imports.mjs               (npm run check:imports)
 //   typecheck  tsc --noEmit --checkJs -p jsconfig.json    (npm run typecheck)
@@ -21,8 +22,8 @@
 //
 // Not mirrored: actions/checkout and actions/setup-node (GitHub runner setup) and `npm ci` (the install — run it
 // yourself; replacing node_modules is not a check). The OS × Node matrix is whatever this machine has.
-// The independent `golden` job is run locally with `npm run golden`, separately from these seven steps.
-// Every child is `process.execPath` with a script path (eslint and tsc from node_modules/<pkg>/package.json `bin`),
+// The independent `golden` job is run locally with `npm run golden`, separately from these eight steps.
+// Every child is `process.execPath` with a script path (prettier, eslint and tsc from node_modules/<pkg>/package.json `bin`),
 // never npm or a shell, so the run does not depend on PATH or on the shell npm uses for scripts.
 // test/ci.test.js keeps this list aligned with both workflows.
 
@@ -75,13 +76,30 @@ export const SKIPPED_CI_STEPS = [
   { job: 'test', uses: 'actions/upload-artifact', why: 'GitHub runner: keep per-shard timing reports' },
   { name: 'Install (npm ci → postinstall copies public/vendor)', why: 'run `npm ci` yourself; it is not a check' },
   { job: 'pr-tests', uses: 'actions/upload-artifact', why: 'GitHub runner: keep PR shard timing reports' },
-  { job: 'pr-tests', name: 'PR unit & integration tests', run: 'npm run test',
-    why: 'the local test step already runs the entire suite' },
-  { job: 'pr-golden', name: 'Full Golden tests', run: 'node --test test/golden.test.js',
-    why: 'run `npm run golden` separately for the full corpus' },
-  { job: 'tooling', name: 'Setup and server smoke checks', run: 'node tools/ci.mjs --only setup,smoke',
-    why: 'the local setup and smoke steps already run these checks' },
-  { job: 'golden', name: 'Full Golden regression check', run: 'npm run golden', why: 'run `npm run golden` separately for the full corpus' },
+  {
+    job: 'pr-tests',
+    name: 'PR unit & integration tests',
+    run: 'npm run test',
+    why: 'the local test step already runs the entire suite',
+  },
+  {
+    job: 'pr-golden',
+    name: 'Full Golden tests',
+    run: 'node --test test/golden.test.js',
+    why: 'run `npm run golden` separately for the full corpus',
+  },
+  {
+    job: 'tooling',
+    name: 'Setup and server smoke checks',
+    run: 'node tools/ci.mjs --only setup,smoke',
+    why: 'the local setup and smoke steps already run these checks',
+  },
+  {
+    job: 'golden',
+    name: 'Full Golden regression check',
+    run: 'npm run golden',
+    why: 'run `npm run golden` separately for the full corpus',
+  },
 ];
 
 /**
@@ -91,18 +109,50 @@ export const SKIPPED_CI_STEPS = [
  * @type {Step[]}
  */
 export const STEPS = [
-  { id: 'setup', ci: { job: 'test', name: 'Setup check (no downloads)' }, describe: 'node tools/setup.mjs --check --no-local' },
+  {
+    id: 'setup',
+    ci: { job: 'test', name: 'Setup check (no downloads)' },
+    describe: 'node tools/setup.mjs --check --no-local',
+  },
   // tools/test-run.mjs: the whole suite here (SHARD unset); one shard of it on CI, where the matrix sets SHARD
-  { id: 'test', ci: { job: 'test', name: 'Unit & integration tests' }, npm: 'test', describe: 'node tools/test-run.mjs' },
-  { id: 'smoke', ci: { job: 'test', name: 'Server smoke test (boot, /healthz, index.html, doctor)' },
-    describe: `server on a free port: GET ${SMOKE_PATHS.join(', ')}; node tools/doctor.mjs` },
+  {
+    id: 'test',
+    ci: { job: 'test', name: 'Unit & integration tests' },
+    npm: 'test',
+    describe: 'node tools/test-run.mjs',
+  },
+  {
+    id: 'smoke',
+    ci: { job: 'test', name: 'Server smoke test (boot, /healthz, index.html, doctor)' },
+    describe: `server on a free port: GET ${SMOKE_PATHS.join(', ')}; node tools/doctor.mjs`,
+  },
   // The node 24 lane runs the CI guards and nothing heavy: the full suite on 24 is exactly the 20-minute job the shards
   // replaced, and the guards are what would notice a 24-only break in the tooling they run on (node:test, glob, fs).
-  { id: 'guards', ci: { job: 'node24', name: 'CI guard tests (sharding and workflow wiring)' }, npm: 'test:guards',
-    describe: `node --test ${GUARD_TEST_FILES.join(' ')}` },
+  {
+    id: 'guards',
+    ci: { job: 'node24', name: 'CI guard tests (sharding and workflow wiring)' },
+    npm: 'test:guards',
+    describe: `node --test ${GUARD_TEST_FILES.join(' ')}`,
+  },
+  {
+    id: 'format',
+    ci: { job: 'tooling', name: 'Format check (Prettier)' },
+    npm: 'format:check',
+    describe: 'prettier --check .',
+  },
   { id: 'lint', ci: { job: 'tooling', name: 'Lint (warnings allowed)' }, npm: 'lint', describe: 'eslint .' },
-  { id: 'imports', ci: { job: 'tooling', name: 'Import boundaries' }, npm: 'check:imports', describe: 'node tools/check-imports.mjs' },
-  { id: 'typecheck', ci: { job: 'tooling', name: 'Typecheck' }, npm: 'typecheck', describe: 'tsc --noEmit --checkJs -p jsconfig.json' },
+  {
+    id: 'imports',
+    ci: { job: 'tooling', name: 'Import boundaries' },
+    npm: 'check:imports',
+    describe: 'node tools/check-imports.mjs',
+  },
+  {
+    id: 'typecheck',
+    ci: { job: 'tooling', name: 'Typecheck' },
+    npm: 'typecheck',
+    describe: 'tsc --noEmit --checkJs -p jsconfig.json',
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -128,7 +178,13 @@ export function parseMatrix(text) {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const indentOf = (l) => l.length - l.trimStart().length;
   const blank = (l) => l.trim() === '' || l.trim().startsWith('#');
-  const list = (v) => v.replace(/^\[/, '').replace(/\]$/, '').split(',').map((x) => unquote(x)).filter((x) => x !== '');
+  const list = (v) =>
+    v
+      .replace(/^\[/, '')
+      .replace(/\]$/, '')
+      .split(',')
+      .map((x) => unquote(x))
+      .filter((x) => x !== '');
   /** @type {Record<string, Record<string, string[]>>} */
   const out = {};
   let job = '';
@@ -140,15 +196,33 @@ export function parseMatrix(text) {
     if (blank(l)) continue;
     const ind = indentOf(l);
     const t = l.trim();
-    if (ind === 2 && t.endsWith(':')) { job = unquote(t.slice(0, -1)); matrix = null; key = ''; inStrategy = false; continue; }
+    if (ind === 2 && t.endsWith(':')) {
+      job = unquote(t.slice(0, -1));
+      matrix = null;
+      key = '';
+      inStrategy = false;
+      continue;
+    }
     if (ind === 4) {
       inStrategy = t === 'strategy:';
-      if (!inStrategy) { matrix = null; key = ''; }
+      if (!inStrategy) {
+        matrix = null;
+        key = '';
+      }
       continue;
     }
     if (!inStrategy) continue;
-    if (ind === 6 && t.startsWith('matrix:')) { matrix = {}; out[job] = matrix; key = ''; continue; }
-    if (ind === 6) { matrix = null; key = ''; continue; } // fail-fast: — the strategy's other keys
+    if (ind === 6 && t.startsWith('matrix:')) {
+      matrix = {};
+      out[job] = matrix;
+      key = '';
+      continue;
+    }
+    if (ind === 6) {
+      matrix = null;
+      key = '';
+      continue;
+    } // fail-fast: — the strategy's other keys
     if (ind === 8 && matrix) {
       const m = /^([\w-]+):\s*(.*)$/.exec(t);
       if (!m) continue;
@@ -194,14 +268,21 @@ export function parseWorkflow(text) {
     if (ind === jobIndent) {
       const m = /^([\w-]+):\s*$/.exec(t);
       job = m ? (jobs[m[1]] = { env: {}, steps: [] }) : null;
-      section = null; step = null;
+      section = null;
+      step = null;
       continue;
     }
     if (!job) continue;
-    if (section && ind <= sectionIndent) { section = null; step = null; }
+    if (section && ind <= sectionIndent) {
+      section = null;
+      step = null;
+    }
     if (!section) {
       const m = /^(env|steps):\s*$/.exec(t);
-      if (m) { section = m[1]; sectionIndent = ind; }
+      if (m) {
+        section = m[1];
+        sectionIndent = ind;
+      }
       continue;
     }
     if (section === 'env') {
@@ -230,7 +311,10 @@ export function parseWorkflow(text) {
       let blockIndent = -1;
       for (; j < lines.length; j++) {
         const l = lines[j];
-        if (l.trim() === '') { block.push(''); continue; }
+        if (l.trim() === '') {
+          block.push('');
+          continue;
+        }
         const li = indentOf(l);
         if (li < stepIndent || (blockIndent < 0 && li <= stepIndent)) break;
         if (blockIndent < 0) blockIndent = li;
@@ -248,8 +332,12 @@ export function parseWorkflow(text) {
 
 /** Is a ci.yml step one of SKIPPED_CI_STEPS? @param {{ job?: string, name?: string, uses?: string, run?: string }} s */
 export function isSkippedCiStep(s) {
-  return SKIPPED_CI_STEPS.some((k) => (!k.job || s.job === k.job) && (!k.run || s.run === k.run)
-    && (k.uses ? (s.uses || '').split('@')[0] === k.uses : s.name === k.name));
+  return SKIPPED_CI_STEPS.some(
+    (k) =>
+      (!k.job || s.job === k.job) &&
+      (!k.run || s.run === k.run) &&
+      (k.uses ? (s.uses || '').split('@')[0] === k.uses : s.name === k.name),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -270,7 +358,10 @@ export function parseArgs(argv) {
     else if (a === '--only' || a.startsWith('--only=')) {
       const v = a === '--only' ? argv[++i] : a.slice('--only='.length);
       if (!v) throw new Error('--only needs step names: ' + [...ids].join(','));
-      for (const id of v.split(',').map((x) => x.trim()).filter(Boolean)) {
+      for (const id of v
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)) {
         if (!ids.has(id)) throw new Error(`unknown step "${id}" (steps: ${[...ids].join(', ')})`);
         (o.only ??= []).push(id);
       }
@@ -288,7 +379,12 @@ export function selectSteps(only) {
 export function stepEnv(step, base = process.env) {
   const env = { ...base };
   // Local CI always runs the full suite, irrespective of an earlier shard/report command in this shell.
-  if (step.id === 'test') { delete env.SHARD; delete env.PR_SHARD; delete env.JUNIT; delete env.TEST_TIMINGS; }
+  if (step.id === 'test') {
+    delete env.SHARD;
+    delete env.PR_SHARD;
+    delete env.JUNIT;
+    delete env.TEST_TIMINGS;
+  }
   if (step.ci.job === 'test') for (const [k, v] of Object.entries(CI_TEST_ENV)) if (env[k] === undefined) env[k] = v;
   return env;
 }
@@ -313,7 +409,11 @@ export function formatSummary(results) {
     return `  ${label[r.status].padEnd(5)} ${r.id.padEnd(w)}  ${time.padStart(7)}${r.note ? '  ' + r.note : ''}`.trimEnd();
   });
   const failed = results.filter((r) => r.status === 'fail').map((r) => r.id);
-  const tail = failed.length ? `FAILED: ${failed.join(', ')}` : results.some((r) => r.status === 'ok') ? 'all steps passed' : 'nothing ran';
+  const tail = failed.length
+    ? `FAILED: ${failed.join(', ')}`
+    : results.some((r) => r.status === 'ok')
+      ? 'all steps passed'
+      : 'nothing ran';
   return ['', '── ci summary ──', ...rows, tail, ''].join('\n');
 }
 
@@ -324,7 +424,9 @@ export function formatSummary(results) {
 export function binPath(pkg, name, root = ROOT) {
   const dir = path.join(root, 'node_modules', pkg);
   let manifest;
-  try { manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')); } catch {
+  try {
+    manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  } catch {
     throw new Error(`${pkg} is not installed (node_modules/${pkg}) — run npm ci first`);
   }
   const rel = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.[name];
@@ -336,7 +438,10 @@ export function binPath(pkg, name, root = ROOT) {
 function node(args, env) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: 'inherit' });
-    child.on('error', (e) => { console.error(e.message); resolve(1); });
+    child.on('error', (e) => {
+      console.error(e.message);
+      resolve(1);
+    });
     child.on('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
   });
 }
@@ -356,15 +461,42 @@ export function freePort() {
 
 /** Live server children, killed if this process exits early. @type {Set<import('node:child_process').ChildProcess>} */
 const servers = new Set();
-process.on('exit', () => { for (const c of servers) { try { c.kill('SIGKILL'); } catch { /* gone */ } } });
+process.on('exit', () => {
+  for (const c of servers) {
+    try {
+      c.kill('SIGKILL');
+    } catch {
+      /* gone */
+    }
+  }
+});
 
 /** Stop a server child: SIGTERM (graceful on POSIX; on Windows kill() terminates), SIGKILL after 8 s. */
 function stopServer(child) {
-  if (child.exitCode !== null || child.signalCode !== null) { servers.delete(child); return Promise.resolve(); }
+  if (child.exitCode !== null || child.signalCode !== null) {
+    servers.delete(child);
+    return Promise.resolve();
+  }
   return new Promise((resolve) => {
-    const force = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* gone */ } }, 8000);
-    child.once('exit', () => { clearTimeout(force); servers.delete(child); resolve(); });
-    try { child.kill('SIGTERM'); } catch { clearTimeout(force); servers.delete(child); resolve(); }
+    const force = setTimeout(() => {
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        /* gone */
+      }
+    }, 8000);
+    child.once('exit', () => {
+      clearTimeout(force);
+      servers.delete(child);
+      resolve();
+    });
+    try {
+      child.kill('SIGTERM');
+    } catch {
+      clearTimeout(force);
+      servers.delete(child);
+      resolve();
+    }
   });
 }
 
@@ -374,12 +506,18 @@ async function smoke(env) {
   // [ASSUMED] HOST=127.0.0.1 instead of the unset-HOST default (::): the requests go to 127.0.0.1 either way, and
   // listening only on loopback spares a firewall prompt on Windows / macOS.
   const child = spawn(process.execPath, ['server/index.js'], {
-    cwd: ROOT, env: { ...env, PORT: String(port), HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: ROOT,
+    env: { ...env, PORT: String(port), HOST: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
   servers.add(child);
   let log = '';
-  child.stdout.on('data', (d) => { log += d; });
-  child.stderr.on('data', (d) => { log += d; });
+  child.stdout.on('data', (d) => {
+    log += d;
+  });
+  child.stderr.on('data', (d) => {
+    log += d;
+  });
   const base = `http://127.0.0.1:${port}`;
   const fail = async (msg) => {
     await stopServer(child);
@@ -393,7 +531,9 @@ async function smoke(env) {
       try {
         const r = await fetch(base + '/healthz', { signal: AbortSignal.timeout(2000) });
         if (r.ok) health = await r.text();
-      } catch { /* not up yet */ }
+      } catch {
+        /* not up yet */
+      }
       if (!health) await new Promise((r) => setTimeout(r, 1000));
     }
     if (!health) return await fail(`no 200 from ${base}/healthz within 30 s`);
@@ -405,7 +545,8 @@ async function smoke(env) {
     console.log(`GET / → ${index.status}, ${html.length} bytes, <html found`);
     const pixi = await fetch(base + '/vendor/pixi.min.js', { signal: AbortSignal.timeout(10000) });
     await pixi.arrayBuffer();
-    if (!pixi.ok) return await fail(`GET /vendor/pixi.min.js → HTTP ${pixi.status} (public/vendor missing? node tools/vendor.mjs)`);
+    if (!pixi.ok)
+      return await fail(`GET /vendor/pixi.min.js → HTTP ${pixi.status} (public/vendor missing? node tools/vendor.mjs)`);
     console.log(`GET /vendor/pixi.min.js → ${pixi.status}`);
     // ci.yml: `node tools/doctor.mjs || true` — its exit code does not fail the step.
     const doctor = await node(['tools/doctor.mjs', '--port', String(port), '--host', '127.0.0.1'], env);
@@ -420,32 +561,53 @@ async function smoke(env) {
 /** @param {Step} step @param {Record<string, string | undefined>} env */
 export function runStep(step, env, runNode = node) {
   switch (step.id) {
-    case 'setup': return runNode(['tools/setup.mjs', '--check', '--no-local'], env);
-    case 'test': return runNode(['tools/test-run.mjs'], env);
-    case 'guards': return runNode(['--test', ...GUARD_TEST_FILES], env);
-    case 'smoke': return smoke(env);
-    case 'lint': return runNode([binPath('eslint', 'eslint'), '.'], env);
-    case 'imports': return runNode(['tools/check-imports.mjs'], env);
-    case 'typecheck': return runNode([binPath('typescript', 'tsc'), '--noEmit', '--checkJs', '-p', 'jsconfig.json'], env);
-    default: throw new Error(`no runner for step ${step.id}`);
+    case 'setup':
+      return runNode(['tools/setup.mjs', '--check', '--no-local'], env);
+    case 'test':
+      return runNode(['tools/test-run.mjs'], env);
+    case 'guards':
+      return runNode(['--test', ...GUARD_TEST_FILES], env);
+    case 'smoke':
+      return smoke(env);
+    case 'format':
+      return runNode([binPath('prettier', 'prettier'), '--check', '.'], env);
+    case 'lint':
+      return runNode([binPath('eslint', 'eslint'), '.'], env);
+    case 'imports':
+      return runNode(['tools/check-imports.mjs'], env);
+    case 'typecheck':
+      return runNode([binPath('typescript', 'tsc'), '--noEmit', '--checkJs', '-p', 'jsconfig.json'], env);
+    default:
+      throw new Error(`no runner for step ${step.id}`);
   }
 }
 
 export async function main(argv = process.argv.slice(2)) {
   let opts;
-  try { opts = parseArgs(argv); } catch (e) { console.error(e.message); return 2; }
+  try {
+    opts = parseArgs(argv);
+  } catch (e) {
+    console.error(e.message);
+    return 2;
+  }
   if (opts.help) {
     console.log('node tools/ci.mjs [--keep-going] [--only <step,…>] [--list]  — the checks of CI and Full CI');
     console.log('steps: ' + STEPS.map((s) => s.id).join(', '));
     return 0;
   }
   if (opts.list) {
-    for (const s of STEPS) console.log(`${s.id.padEnd(10)} ${s.describe}\n${''.padEnd(10)} ← ci.yml ${s.ci.job}: ${s.ci.name}`);
+    for (const s of STEPS)
+      console.log(`${s.id.padEnd(10)} ${s.describe}\n${''.padEnd(10)} ← ci.yml ${s.ci.job}: ${s.ci.name}`);
     for (const s of SKIPPED_CI_STEPS) console.log(`(skipped)  ${s.uses || s.name} — ${s.why}`);
     return 0;
   }
   const steps = selectSteps(opts.only);
-  const results = steps.map((s) => ({ id: s.id, status: /** @type {'ok' | 'fail' | 'not run'} */ ('not run'), ms: undefined, note: undefined }));
+  const results = steps.map((s) => ({
+    id: s.id,
+    status: /** @type {'ok' | 'fail' | 'not run'} */ ('not run'),
+    ms: undefined,
+    note: undefined,
+  }));
   let stopped = false;
   for (let i = 0; i < steps.length; i++) {
     if (stopped) break;
@@ -453,7 +615,12 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`\n▶ ${step.id} — ${step.describe}`);
     const t0 = performance.now();
     let code;
-    try { code = await runStep(step, stepEnv(step)); } catch (e) { console.error(e?.message || e); code = 1; }
+    try {
+      code = await runStep(step, stepEnv(step));
+    } catch (e) {
+      console.error(e?.message || e);
+      code = 1;
+    }
     results[i].ms = performance.now() - t0;
     results[i].status = code === 0 ? 'ok' : 'fail';
     if (code !== 0) {
@@ -466,7 +633,20 @@ export async function main(argv = process.argv.slice(2)) {
 }
 
 function isMain() {
-  try { return !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+  try {
+    return !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
 }
 
-if (isMain()) main().then((code) => { process.exitCode = code; }, (e) => { console.error(e?.stack || e); process.exitCode = 1; });
+if (isMain())
+  main().then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (e) => {
+      console.error(e?.stack || e);
+      process.exitCode = 1;
+    },
+  );

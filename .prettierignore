@@ -1,0 +1,30 @@
+# Dependencies & lockfiles
+node_modules/
+package-lock.json
+.npm-cache/
+
+# Vendored & generated assets / caches
+public/vendor/
+public/assets/
+public/fonts/
+public/dev/simcheck/data/
+public/dev/recordings/
+public/dev/perf/
+.cache/
+coverage/
+out/
+reference/
+logs/
+test/e2e/out/
+plugin-zips/
+.work/
+
+# Generated data, schemas, lockfiles, i18n catalogs, research tables & golden snapshots
+data/
+sources/arknights/
+test/golden/
+packs/index.json
+schemas/records.schema.json
+schemas/operator-trait.schema.json
+plugins/**/plugin.lock.json
+public/i18n/*.json

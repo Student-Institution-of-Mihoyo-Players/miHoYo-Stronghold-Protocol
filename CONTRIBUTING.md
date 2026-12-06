@@ -3,7 +3,7 @@
 Issues are welcome for bug reports, rule corrections, and suggestions. The project is temporarily not accepting unsolicited external Pull Requests. This guide describes the workflow for the project team and invited contributors. Before editing code, skim [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the code map showing where each rule lives.
 
 > [!NOTE]
-> **Fork & Language Policy**: This fork adds *Honkai: Star Rail* content through plugins on the engine and match backend inherited from [upstream Stronghold Protocol](https://github.com/sganggs/Stronghold-Protocol). Repository docs, code, comments, and agent workflows default to **English**, while **preserving full Chinese support** (both in-game UI/data and for Chinese-speaking contributors and PRs).
+> **Fork & Language Policy**: This fork adds _Honkai: Star Rail_ content through plugins on the engine and match backend inherited from [upstream Stronghold Protocol](https://github.com/sganggs/Stronghold-Protocol). Repository docs, code, comments, and agent workflows default to **English**, while **preserving full Chinese support** (both in-game UI/data and for Chinese-speaking contributors and PRs).
 
 ## 1. Development Setup
 
@@ -47,7 +47,7 @@ After modifying `server/sim/`, verify bit-exact parity across browser engines: `
 
 ## 3. Fidelity Rules
 
-Implement Honkai characters and gameplay from the design team’s approved specs. Keep the existing *Arknights* modes faithful to their official sources:
+Implement Honkai characters and gameplay from the design team’s approved specs. Keep the existing _Arknights_ modes faithful to their official sources:
 
 - **Sources**: official data tables (`.cache/gamedata/excel/`: `character_table`, `skill_table`, `uniequip_table` / `battle_equip_table`, `activity_table`'s `act2autochess`, `enemy_database`, stage files) and [PRTS](https://prts.wiki/) (operator pages, skill/talent notes, Stronghold Protocol pages). Pull numbers from `blackboard` fields rather than memory, and attach official screenshots or recordings in Issues/PRs when helpful.
 - **`[ASSUMED]`**: details not settled by any source should take the simplest faithful approach and be marked `[ASSUMED]` in both code comments and the PR description. Maintainer rulings are noted as `"the owner's decision of YYYY-MM-DD"`. Intentional deviations from official behavior require maintainer sign-off and are recorded by the design team.
@@ -72,7 +72,7 @@ Cite the exact historical revision when an older design decision or measurement 
 - Commit messages: a single concise line describing what changed (English or Chinese) with any issue number, e.g. `Yu S2 casts with an enemy on its x-1 (#32)`. Do not add `Co-Authored-By:` or `Generated with …` trailers. Merged PRs are credited in `CHANGELOG.md`.
 - Fill out the [PR template](.github/pull_request_template.md) for every PR description (including drafts prepared in chat): select one change type, keep all sections, write `None` or `N/A` where inapplicable, and only tick completed boxes. UI changes carry before/after screenshots in the PR description itself (`gh pr edit <n> --body-file pr.md --attach ./x.png`); never commit them. Keep local and GitHub Actions results apart.
 - Keep docs synced with rule changes: `docs/SIM.md`, `docs/META.md`, `docs/DATA.md`, etc. Run `node --test test/docs-consistency.test.js test/docs-paths.test.js` afterward.
-- JavaScript uses **two-space indentation** — no Tabs.
+- JavaScript uses **two-space indentation** — no Tabs. Repository files are checked with Prettier (`npm run format:check`, auto-fix with `npm run format`).
 - Battle settlement: content kits call settlement operations directly on `battle` (`dealDamage`, `dealElementDamage`, `dealHPLose`, `heal`, `healElement`) and import shared helpers only from `server/sim/attack.js`, never from internal `server/sim/attack/` files (enforced by ESLint). See [server/sim/AGENTS.md](server/sim/AGENTS.md) and `docs/SIM.md` §4.
 - **Language & i18n**: code, comments, and primary documentation use English; contributor notes and PRs may also use Chinese. Player-facing strings use Chinese msgids wrapped in `t('…')` so `public/i18n/en.json` and all shipped packs (`zh`, `en`, `ja`, `ko`, `zh-TW`) stay compatible ([docs/I18N.md](docs/I18N.md)).
 - Adding a new UI language requires only adding a file under `public/i18n/` (`node tools/i18n.mjs template <code>`, translate, `node tools/i18n.mjs check <code>` — see [docs/I18N.md](docs/I18N.md) "Adding a language" and [docs/PACKS.md](docs/PACKS.md)).

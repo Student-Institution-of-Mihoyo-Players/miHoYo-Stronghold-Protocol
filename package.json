@@ -37,6 +37,8 @@
     "doctor": "node tools/doctor.mjs",
     "launch": "node scripts/launch.mjs",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit --checkJs -p jsconfig.json",
     "check:imports": "node tools/check-imports.mjs",
     "ci": "node tools/ci.mjs",
@@ -51,19 +53,20 @@
     "node": ">=22"
   },
   "dependencies": {
+    "acorn": "8.18.0",
     "htm": "^3.1.1",
     "pixi-spine": "^4.0.6",
     "pixi.js": "^7.4.2",
     "preact": "^10.29.8",
     "ses": "2.3.0",
     "three": "^0.186.1",
-    "ws": "^8.22.0",
-    "acorn": "8.18.0"
+    "ws": "^8.22.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.12.0",
     "globals": "^17.13.0",
+    "prettier": "^3.10.2",
     "puppeteer-core": "^25.12.0",
     "typescript": "^5.9.2",
     "yaml": "^2.9.1"

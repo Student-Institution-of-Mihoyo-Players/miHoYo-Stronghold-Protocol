@@ -17,13 +17,17 @@ const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 const factions = JSON.parse(read('data/factions.json'));
 const enemies = JSON.parse(read('data/enemies.json'));
 
-const { enemyGrade, codexEnemies, bossEnemyKeys, equipReportOn, equipReportGroups } = await import('../../public/js/screens/sweep.js');
+const { enemyGrade, codexEnemies, bossEnemyKeys, equipReportOn, equipReportGroups } =
+  await import('../../public/js/screens/sweep.js');
 
 const LEVELS = factions.handbookLevels;
 const STATS = ['maxHp', 'atk', 'def', 'res', 'moveSpeed', 'interval', 'elementRes', 'elementDmgRes'];
 
 test('handbookLevels: the official ten grades, weakest first, each stat a [min, max) band that meets the next', () => {
-  assert.deepEqual(LEVELS.map((l) => l.level), ['E', 'D', 'C', 'B', 'B+', 'A', 'A+', 'S', 'S+', 'SS']);
+  assert.deepEqual(
+    LEVELS.map((l) => l.level),
+    ['E', 'D', 'C', 'B', 'B+', 'A', 'A+', 'S', 'S+', 'SS'],
+  );
   for (const l of LEVELS) for (const k of STATS) assert.ok(Array.isArray(l[k]) && l[k].length === 2, `${l.level} ${k}`);
   for (const k of STATS) {
     const bands = LEVELS.map((l) => l[k]);
@@ -62,7 +66,7 @@ test('enemyGrade: the band a value falls in; an edge starts the next band; the i
   assert.equal(enemyGrade('nope', 300, LEVELS), '—');
 });
 
-test('enemyGrade grades every codex enemy\'s numbers (no gaps in the table)', () => {
+test("enemyGrade grades every codex enemy's numbers (no gaps in the table)", () => {
   for (const e of codexEnemies(Object.values(enemies))) {
     for (const k of ['maxHp', 'atk', 'def', 'res', 'elementRes', 'elementDmgRes']) {
       const v = e.stats?.[k] ?? 0;
@@ -86,15 +90,37 @@ test('the report is read-only and a full-screen Modal; the lobby opens it (sourc
   const src = read('public/js/screens/sweep.js');
   assert.match(src, /<\$\{Modal\} open=\$\{true\} onClose=\$\{onClose\} class="sw"/);
   assert.match(src, /<\$\{Modal\} open=\$\{true\} onClose=\$\{onClose\} class="sw-codex"/);
-  assert.doesNotMatch(src, /openLoadout|savePref\((?!TAB_PREF)|net\.|room\./, 'nothing but the remembered tab is written');
-  assert.doesNotMatch(src, /name="box"|name="dice"/, 'only icons of the project\'s set');
+  assert.doesNotMatch(
+    src,
+    /openLoadout|savePref\((?!TAB_PREF)|net\.|room\./,
+    'nothing but the remembered tab is written',
+  );
+  assert.doesNotMatch(src, /name="box"|name="dice"/, "only icons of the project's set");
   const lobby = read('public/js/screens/lobby.js');
   assert.match(lobby, /import \{ SweepReport \} from '\.\/sweep\.js';/);
-  assert.match(lobby, /\$\{sweepOpen \? html`<\$\{SweepReport\} onClose=\$\{\(\) => setSweepOpen\(false\)\} \/>` : null\}/);
+  assert.match(
+    lobby,
+    /\$\{sweepOpen \? html`<\$\{SweepReport\} onClose=\$\{\(\) => setSweepOpen\(false\)\} \/>` : null\}/,
+  );
   assert.match(read('public/index.html'), /<link rel="stylesheet" href="\/css\/screens\/sweep\.css" \/>/);
 });
 
-const TIER4 = ['寻呼模块', '蜂鸣器', '伪装服', '卡西米尔竞技旗', '灼燃维式重锤', '护盾无人机', 'M3茧甲', '莱塔尼亚小鼓', '谢拉格不融冰', '可靠怀表', '一次性促销券', '驱逐者警棍', '动能单手弩', '汲取者之喙'];
+const TIER4 = [
+  '寻呼模块',
+  '蜂鸣器',
+  '伪装服',
+  '卡西米尔竞技旗',
+  '灼燃维式重锤',
+  '护盾无人机',
+  'M3茧甲',
+  '莱塔尼亚小鼓',
+  '谢拉格不融冰',
+  '可靠怀表',
+  '一次性促销券',
+  '驱逐者警棍',
+  '动能单手弩',
+  '汲取者之喙',
+];
 
 test('equipReportOn: 装备报告 only when config.version.family is regulation', () => {
   const reg = JSON.parse(read('data/versions/act3autochess-v3_1/config.json'));
@@ -116,13 +142,23 @@ test('equipReportOn: 装备报告 only when config.version.family is regulation'
 test('equipReportGroups: 规程 base EQUIP, tiers 1–6, shopSortId, golden pairing; an absent golden record is null', () => {
   const items = JSON.parse(read('data/versions/act3autochess-v3_1/items.json'));
   const groups = equipReportGroups(items);
-  assert.deepEqual(groups.map((g) => g.tier), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(groups.map((g) => g.items.length), [7, 10, 16, 14, 12, 6]);
+  assert.deepEqual(
+    groups.map((g) => g.tier),
+    [1, 2, 3, 4, 5, 6],
+  );
+  assert.deepEqual(
+    groups.map((g) => g.items.length),
+    [7, 10, 16, 14, 12, 6],
+  );
   const names = (tier) => groups.find((g) => g.tier === tier).items.map((r) => r.item.name);
   assert.deepEqual(names(4), TIER4);
   for (const g of groups) {
     const sorts = g.items.map((r) => r.item.shopSortId);
-    assert.deepEqual(sorts, [...sorts].sort((a, b) => a - b), `tier ${g.tier} shopSortId`);
+    assert.deepEqual(
+      sorts,
+      [...sorts].sort((a, b) => a - b),
+      `tier ${g.tier} shopSortId`,
+    );
     for (const { item, golden } of g.items) {
       assert.equal(item.itemType, 'EQUIP');
       assert.notEqual(item.isGolden, true);
@@ -143,10 +179,16 @@ test('equipReportGroups: 规程 base EQUIP, tiers 1–6, shopSortId, golden pair
   assert.equal(pager.item.goldenId, null);
   // the same rows from an array as from the file object
   const fromList = equipReportGroups(Object.values(items));
-  assert.deepEqual(fromList.map((g) => g.items.map((r) => r.item.id)), groups.map((g) => g.items.map((r) => r.item.id)));
+  assert.deepEqual(
+    fromList.map((g) => g.items.map((r) => r.item.id)),
+    groups.map((g) => g.items.map((r) => r.item.id)),
+  );
   // 盟约's table is a different list; the screen must not show it (the gate above)
   const defGroups = equipReportGroups(JSON.parse(read('data/items.json')));
-  assert.notDeepEqual(defGroups.find((g) => g.tier === 4).items.map((r) => r.item.name), TIER4);
+  assert.notDeepEqual(
+    defGroups.find((g) => g.tier === 4).items.map((r) => r.item.name),
+    TIER4,
+  );
 });
 
 test('equipReportGroups: drops golden, non-EQUIP and tiers outside 1–6; missing goldenId is no pair; id breaks a shopSortId tie', () => {
@@ -167,10 +209,29 @@ test('equipReportGroups: drops golden, non-EQUIP and tiers outside 1–6; missin
     tieA: { id: 'tie-a', itemType: 'EQUIP', isGolden: false, tier: 1, shopSortId: 1, name: 'Ta' },
   };
   const groups = equipReportGroups(items);
-  assert.deepEqual(groups.map((g) => g.tier), [1, 2, 6]);
-  assert.deepEqual(groups[0].items.map((r) => [r.item.id, r.golden]), [['tie-a', null], ['tie-b', null], ['self', null]]);
-  assert.deepEqual(groups[1].items.map((r) => [r.item.id, r.golden && r.golden.id]), [['b', null], ['a', 'aB']]);
-  assert.deepEqual(groups[2].items.map((r) => r.item.id), ['c']);
+  assert.deepEqual(
+    groups.map((g) => g.tier),
+    [1, 2, 6],
+  );
+  assert.deepEqual(
+    groups[0].items.map((r) => [r.item.id, r.golden]),
+    [
+      ['tie-a', null],
+      ['tie-b', null],
+      ['self', null],
+    ],
+  );
+  assert.deepEqual(
+    groups[1].items.map((r) => [r.item.id, r.golden && r.golden.id]),
+    [
+      ['b', null],
+      ['a', 'aB'],
+    ],
+  );
+  assert.deepEqual(
+    groups[2].items.map((r) => r.item.id),
+    ['c'],
+  );
 });
 
 test('装备报告 is appended only for 规程; the three 盟约 tabs stay the base list (source contract)', () => {
@@ -188,6 +249,6 @@ test('装备报告 is appended only for 规程; the three 盟约 tabs stay the b
   assert.match(src, /itemIconUrl\(m, item\)/);
   assert.match(src, /item\.descRaw \|\| item\.desc/);
   assert.match(src, /golden\.descRaw \|\| golden\.desc/);
-  assert.match(src, /\$\{golden \? html/);
+  assert.match(src, /\$\{\s*golden\s*\?\s*html/);
   assert.match(read('public/css/screens/sweep.css'), /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
 });

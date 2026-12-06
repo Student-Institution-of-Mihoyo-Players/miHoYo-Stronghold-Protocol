@@ -41,8 +41,25 @@ test('roundsToBoss: the red strip from three rounds before the final assault, no
 
 test("phasePopupOf: 联防 gets the plate (the official faces) with the banner's words; the others keep the banner", () => {
   const b = { title: 'T', sub: 'S', micro: 'M' };
-  assert.deepEqual(P.phasePopupOf('UNITE', b), { tone: 'orange', faces: true, chev: true, duration: 2600, title: 'T', sub: 'S' });
-  for (const ph of ['ROUND_START', 'SP_DRAFT', 'HIDDEN_CORE', 'PREP', 'COMBAT', 'BATTLE_CHECK', 'FINAL_ASSAULT', 'SETTLE']) assert.equal(P.phasePopupOf(ph, b), null, ph);
+  assert.deepEqual(P.phasePopupOf('UNITE', b), {
+    tone: 'orange',
+    faces: true,
+    chev: true,
+    duration: 2600,
+    title: 'T',
+    sub: 'S',
+  });
+  for (const ph of [
+    'ROUND_START',
+    'SP_DRAFT',
+    'HIDDEN_CORE',
+    'PREP',
+    'COMBAT',
+    'BATTLE_CHECK',
+    'FINAL_ASSAULT',
+    'SETTLE',
+  ])
+    assert.equal(P.phasePopupOf(ph, b), null, ph);
   assert.equal(P.phasePopupOf('UNITE', null), null);
 });
 
@@ -59,26 +76,42 @@ test('the official roundStartDialog sprites it draws are in the asset list', () 
   for (const k of js.match(/const ART = \[([^\]]+)\]/)[1].matchAll(/'([a-z_0-9]+)'/g)) used.add(k[1]);
   assert.ok(used.size >= 12, [...used].join(','));
   for (const k of used) assert.ok(`roundStartDialog/${k}` in ui, k);
-  for (const k of js.match(/const FACES = \[([^\]]+)\]/)[1].matchAll(/'([A-Za-z_0-9/]+)'/g)) assert.ok(k[1] in ui, k[1]);
+  for (const k of js.match(/const FACES = \[([^\]]+)\]/)[1].matchAll(/'([A-Za-z_0-9/]+)'/g))
+    assert.ok(k[1] in ui, k[1]);
   assert.doesNotMatch(js, /PixBot|pixbots/, 'official art, no redrawn robots');
 });
 
 test('screens/game.js: the round plate at 回合开始, 获得 only for the players still in, the other banners kept', () => {
   const g = read('public/js/screens/game.js');
-  assert.match(g, /if \(phase === PHASE\.ROUND_START && b && pub\?\.round > 0\) \{\n\s+setBanner\(null\);\n\s+setRoundPop\(\{ round: pub\.round, left: roundsToBoss\(pub\), sub: b\.sub, watching: spectator \|\| !alive, key: phaseKey \}\);/);
-  assert.match(g, /<\$\{RoundPopup\} key=\$\{roundPop\.key\} round=\$\{roundPop\.round\} gain=\$\{roundGain\} left=\$\{roundPop\.left\} sub=\$\{roundPop\.sub\}\n\s+watching=\$\{roundPop\.watching\}/);
-  assert.match(g, /\$\{!hasOffers && banner && !banner\.plate && !roundPop \? html`<\$\{PhaseBanner\}/, 'the other phases keep the banner, while an offer dialog stays unobscured');
-  assert.match(g, /useEffect\(\(\) => \{ preloadPopupArt\(\); \}, \[\]\);/);
+  assert.match(
+    g,
+    /if \(phase === PHASE\.ROUND_START && b && pub\?\.round > 0\) \{\s*setBanner\(null\);\s*setRoundPop\(\{\s*round: pub\.round,\s*left: roundsToBoss\(pub\),\s*sub: b\.sub,\s*watching: spectator \|\| !alive,\s*key: phaseKey,?\s*\}\);/,
+  );
+  assert.match(
+    g,
+    /<\$\{RoundPopup\}\s+key=\$\{roundPop\.key\}\s+round=\$\{roundPop\.round\}\s+gain=\$\{roundGain\}\s+left=\$\{roundPop\.left\}\s+sub=\$\{roundPop\.sub\}\s+watching=\$\{roundPop\.watching\}/,
+  );
+  assert.match(
+    g,
+    /\$\{\s*!hasOffers && banner && !banner\.plate && !roundPop\s*\?\s*html`<\$\{PhaseBanner\}/,
+    'the other phases keep the banner, while an offer dialog stays unobscured',
+  );
+  assert.match(g, /useEffect\(\(\) => \{\s*preloadPopupArt\(\);\s*\}, \[\]\);/);
   const pop = read('public/js/ui/matchPopups.js');
-  assert.match(pop, /\$\{watching \? null : html`<div class="mpop__cell mpop__cell--gold"/, 'no 获得 for a watcher');
-  assert.match(pop, /\$\{watching && sub \? html`<div class="mpop__line"/, '观战中 under a watcher\'s plate');
+  assert.match(
+    pop,
+    /\$\{\s*watching\s*\?\s*null\s*:\s*html`<div class="mpop__cell mpop__cell--gold"/,
+    'no 获得 for a watcher',
+  );
+  assert.match(pop, /\$\{\s*watching && sub\s*\?\s*html`<div class="mpop__line"/, "观战中 under a watcher's plate");
 });
 
-test('the stylesheet keeps to the project\'s rules and is loaded', () => {
+test("the stylesheet keeps to the project's rules and is loaded", () => {
   const css = read('public/css/screens/match-popups.css');
   assert.doesNotMatch(css, /!important/);
   assert.doesNotMatch(css, /:has\(/);
   assert.doesNotMatch(css, /--t\s*:/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n\s+\.mpop \*/);
-  for (const page of ['public/index.html', 'public/dev/game-mock.html']) assert.match(read(page), /href="\/css\/screens\/match-popups\.css"/, page);
+  for (const page of ['public/index.html', 'public/dev/game-mock.html'])
+    assert.match(read(page), /href="\/css\/screens\/match-popups\.css"/, page);
 });

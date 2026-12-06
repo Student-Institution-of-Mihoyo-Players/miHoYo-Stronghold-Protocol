@@ -19,8 +19,17 @@ export function rulesOf(file) {
   const out = [];
   for (const m of noKeyframes(strip(read(file))).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const head = m[1].replace(/^[\s\S]*@(media|supports)[^{]*$/, '').trim();
-    const decls = Object.fromEntries([...m[2].matchAll(/([\w-]+)\s*:\s*([^;]+)/g)].map(([, p, v]) => [p.trim(), v.trim()]));
-    for (const sel of head.split(/,(?![^(]*\))/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean)) out.push({ sel, decls, body: m[2] });
+    const decls = Object.fromEntries(
+      [...m[2].matchAll(/([\w-]+)\s*:\s*([^;]+)/g)].map(([, p, v]) => [
+        p.trim(),
+        v.trim().replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')'),
+      ]),
+    );
+    for (const sel of head
+      .split(/,(?![^(]*\))/)
+      .map((s) => s.trim().replace(/\s+/g, ' '))
+      .filter(Boolean))
+      out.push({ sel, decls, body: m[2] });
   }
   return out;
 }
@@ -38,45 +47,118 @@ export function colour(value, theme) {
   let m = /^var\((--[\w-]+)\)$/.exec(v);
   if (m) return colour(theme[m[1]], theme);
   m = /^color-mix\(in srgb, (.+?) ([\d.]+)%, (.+)\)$/.exec(v);
-  if (m) { const a = colour(m[1], theme); const b = colour(m[3], theme); const p = Number(m[2]) / 100; return [0, 1, 2].map((i) => a[i] * p + b[i] * (1 - p)); }
+  if (m) {
+    const a = colour(m[1], theme);
+    const b = colour(m[3], theme);
+    const p = Number(m[2]) / 100;
+    return [0, 1, 2].map((i) => a[i] * p + b[i] * (1 - p));
+  }
   return rgbOf(v);
 }
-const lum = ([r, g, b]) => [r, g, b].map((c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+const lum = ([r, g, b]) =>
+  [r, g, b]
+    .map((c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    })
+    .reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
 /** WCAG contrast of two colour values in a theme. */
-export const contrast = (ink, face, theme) => { const [x, y] = [lum(colour(ink, theme)), lum(colour(face, theme))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+export const contrast = (ink, face, theme) => {
+  const [x, y] = [lum(colour(ink, theme)), lum(colour(face, theme))].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
 
 /** A colour as OKLab [L, a, b] (perceptual: hue = atan2(b, a), distance ×100 ≈ ΔE). */
 export function oklab([r, g, b]) {
-  const lin = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lin = (c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
   const [R, Gr, B] = [r, g, b].map(lin);
   const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * Gr + 0.0514459929 * B);
   const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * Gr + 0.1073969566 * B);
   const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * Gr + 0.6299787005 * B);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
 }
 
 /** A selector's specificity [ids, classes, elements] (:not / :is / :has count their most specific argument; :where none). */
 export function specificity(sel) {
   const n = [0, 0, 0];
-  const close = (i) => { for (let d = 0; i < sel.length; i++) { if (sel[i] === '(') d++; else if (sel[i] === ')' && !--d) return i; } return sel.length; };
-  const ident = (i) => { while (i < sel.length && /[\w-]/.test(sel[i])) i++; return i; };
-  const args = (inner) => { const out = []; let d = 0, s = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && !d) { out.push(inner.slice(s, i)); s = i + 1; } } return [...out, inner.slice(s)]; };
+  const close = (i) => {
+    for (let d = 0; i < sel.length; i++) {
+      if (sel[i] === '(') d++;
+      else if (sel[i] === ')' && !--d) return i;
+    }
+    return sel.length;
+  };
+  const ident = (i) => {
+    while (i < sel.length && /[\w-]/.test(sel[i])) i++;
+    return i;
+  };
+  const args = (inner) => {
+    const out = [];
+    let d = 0,
+      s = 0;
+    for (let i = 0; i < inner.length; i++) {
+      if (inner[i] === '(') d++;
+      else if (inner[i] === ')') d--;
+      else if (inner[i] === ',' && !d) {
+        out.push(inner.slice(s, i));
+        s = i + 1;
+      }
+    }
+    return [...out, inner.slice(s)];
+  };
   const cmp = (x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
   for (let i = 0; i < sel.length;) {
     const c = sel[i];
-    if (c === '#') { n[0]++; i = ident(i + 1); } else if (c === '.') { n[1]++; i = ident(i + 1); } else if (c === '[') { n[1]++; i = sel.indexOf(']', i) + 1; } else if (c === ':') {
-      if (sel[i + 1] === ':') { n[2]++; i = ident(i + 2); continue; }
-      const s = i + 1; i = ident(s); const name = sel.slice(s, i);
+    if (c === '#') {
+      n[0]++;
+      i = ident(i + 1);
+    } else if (c === '.') {
+      n[1]++;
+      i = ident(i + 1);
+    } else if (c === '[') {
+      n[1]++;
+      i = sel.indexOf(']', i) + 1;
+    } else if (c === ':') {
+      if (sel[i + 1] === ':') {
+        n[2]++;
+        i = ident(i + 2);
+        continue;
+      }
+      const s = i + 1;
+      i = ident(s);
+      const name = sel.slice(s, i);
       if (sel[i] === '(') {
-        const e = close(i); const inner = sel.slice(i + 1, e); i = e + 1;
+        const e = close(i);
+        const inner = sel.slice(i + 1, e);
+        i = e + 1;
         if (name === 'where') continue;
-        if (['not', 'is', 'has'].includes(name)) { const best = args(inner).map((x) => specificity(x.trim())).sort(cmp).pop(); for (let k = 0; k < 3; k++) n[k] += best[k]; } else n[1]++;
+        if (['not', 'is', 'has'].includes(name)) {
+          const best = args(inner)
+            .map((x) => specificity(x.trim()))
+            .sort(cmp)
+            .pop();
+          for (let k = 0; k < 3; k++) n[k] += best[k];
+        } else n[1]++;
       } else n[1]++;
-    } else if (/[a-z*]/i.test(c)) { if (c !== '*') n[2]++; i = c === '*' ? i + 1 : ident(i); } else i++;
+    } else if (/[a-z*]/i.test(c)) {
+      if (c !== '*') n[2]++;
+      i = c === '*' ? i + 1 : ident(i);
+    } else i++;
   }
   return n;
 }
-export const outranks = (x, y) => { const a = specificity(x); const b = specificity(y); return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) > 0; };
+export const outranks = (x, y) => {
+  const a = specificity(x);
+  const b = specificity(y);
+  return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) > 0;
+};
 
 /** Every rule of the base stylesheets (not the Astral layers): { file, sel, props }. */
 let baseCache = null;
@@ -100,21 +182,29 @@ export function split(sel) {
     else if (sel[k] === ')') depth--;
     else if (!depth && /[ >+~]/.test(sel[k])) i = k + 1;
   }
-  const last = sel.slice(i); const bare = last.replace(/:not\([^)]*\)/g, '').replace(/::?[\w-]+(\([^)]*\))?/g, '');
-  return { ctx: sel.slice(0, i).trim(), tag: /^[a-z][\w-]*/i.exec(bare)?.[0].toLowerCase() || null, cls: bare.match(/\.[\w-]+/g) || [],
+  const last = sel.slice(i);
+  const bare = last.replace(/:not\([^)]*\)/g, '').replace(/::?[\w-]+(\([^)]*\))?/g, '');
+  return {
+    ctx: sel.slice(0, i).trim(),
+    tag: /^[a-z][\w-]*/i.exec(bare)?.[0].toLowerCase() || null,
+    cls: bare.match(/\.[\w-]+/g) || [],
     not: [...last.matchAll(/:not\(([^)]*)\)/g)].flatMap((m) => m[1].match(/\.[\w-]+/g) || []),
-    pseudo: /::?[\w-]/.test(last.replace(/:not\([^)]*\)/g, '')) };
+    pseudo: /::?[\w-]/.test(last.replace(/:not\([^)]*\)/g, '')),
+  };
 }
 
 const PAINT = /^(color|background(-color|-image)?|border(-(top|right|bottom|left))?-color|box-shadow)$/;
-const paints = (a, b) => a === b || (/^background/.test(a) && /^background/.test(b)) || (/border.*color/.test(a) && /border.*color/.test(b));
+const paints = (a, b) =>
+  a === b || (/^background/.test(a) && /^background/.test(b)) || (/border.*color/.test(a) && /border.*color/.test(b));
 /**
  * The base sheets' variants (a modifier on the same element: .x.is-off, .x--gold) whose paint a generic layer rule overrides
  * without the layer styling that variant in the same context: [] when none. An element is matched by its own class (a state
  * alone — .is-on — is many elements'); a base context naming none of the layer rule's classes is another element.
  */
 export function variantCollisions(rules) {
-  const layer = rules.filter((r) => r.sel.startsWith(G)).map((r) => ({ ...r, ...split(r.sel.slice(G.length)), props: Object.keys(r.decls) }));
+  const layer = rules
+    .filter((r) => r.sel.startsWith(G))
+    .map((r) => ({ ...r, ...split(r.sel.slice(G.length)), props: Object.keys(r.decls) }));
   const ctxClasses = (c) => c.match(/\.[\w-]+/g) || [];
   const problems = [];
   for (const L of layer.filter((x) => x.cls.length === 1 && !x.pseudo && !/^\.(is|has)-/.test(x.cls[0]))) {
@@ -125,8 +215,11 @@ export function variantCollisions(rules) {
       if (b.ctx && L.ctx && !ctxClasses(b.ctx).some((c) => ctxClasses(L.ctx).includes(c))) continue;
       for (const m of b.cls.filter((c) => c !== k && !L.not.includes(c))) {
         for (const p of B.props.filter((q) => PAINT.test(q) && L.props.some((lp) => paints(lp, q)))) {
-          const covered = layer.some((X) => X.ctx === L.ctx && X.cls.includes(k) && X.cls.includes(m) && X.props.some((xp) => paints(xp, p)));
-          if (!covered) problems.push(`${B.file}: ${B.sel} { ${p} } — the layer's ${L.sel.slice(G.length)} overrides it`);
+          const covered = layer.some(
+            (X) => X.ctx === L.ctx && X.cls.includes(k) && X.cls.includes(m) && X.props.some((xp) => paints(xp, p)),
+          );
+          if (!covered)
+            problems.push(`${B.file}: ${B.sel} { ${p} } — the layer's ${L.sel.slice(G.length)} overrides it`);
         }
       }
     }
@@ -138,11 +231,15 @@ export function variantCollisions(rules) {
     for (const B of baseRules()) {
       const b = split(B.sel);
       if (b.pseudo || b.tag !== L.tag || !b.cls.length) continue;
-      if (Boolean(b.ctx) !== Boolean(L.ctx) || (b.ctx && !ctxClasses(b.ctx).some((c) => ctxClasses(L.ctx).includes(c)))) continue;
+      if (Boolean(b.ctx) !== Boolean(L.ctx) || (b.ctx && !ctxClasses(b.ctx).some((c) => ctxClasses(L.ctx).includes(c))))
+        continue;
       for (const m of b.cls.filter((c) => !L.not.includes(c))) {
         for (const p of B.props.filter((q) => PAINT.test(q) && L.props.some((lp) => paints(lp, q)))) {
-          const covered = layer.some((X) => X.ctx === L.ctx && X.tag === L.tag && X.cls.includes(m) && X.props.some((xp) => paints(xp, p)));
-          if (!covered) problems.push(`${B.file}: ${B.sel} { ${p} } — the layer's ${L.sel.slice(G.length)} overrides it`);
+          const covered = layer.some(
+            (X) => X.ctx === L.ctx && X.tag === L.tag && X.cls.includes(m) && X.props.some((xp) => paints(xp, p)),
+          );
+          if (!covered)
+            problems.push(`${B.file}: ${B.sel} { ${p} } — the layer's ${L.sel.slice(G.length)} overrides it`);
         }
       }
     }
@@ -154,12 +251,18 @@ export function variantCollisions(rules) {
 export function ungatedColorMix(file) {
   const css = strip(read(file));
   const gate = '@supports (color: color-mix(in srgb, red 50%, blue))';
-  const open = []; const bad = [];
+  const open = [];
+  const bad = [];
   for (let i = 0; i < css.length; i++) {
-    if (css.startsWith(gate, i)) { open.push('gate'); i = css.indexOf('{', i); continue; }
+    if (css.startsWith(gate, i)) {
+      open.push('gate');
+      i = css.indexOf('{', i);
+      continue;
+    }
     if (css[i] === '{') open.push('rule');
     else if (css[i] === '}') open.pop();
-    else if (css.startsWith('color-mix(', i) && !open.includes('gate')) bad.push(css.slice(Math.max(0, i - 60), i + 30).replace(/\s+/g, ' '));
+    else if (css.startsWith('color-mix(', i) && !open.includes('gate'))
+      bad.push(css.slice(Math.max(0, i - 60), i + 30).replace(/\s+/g, ' '));
   }
   return bad;
 }

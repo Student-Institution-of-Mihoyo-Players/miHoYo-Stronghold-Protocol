@@ -55,23 +55,59 @@ function cssRules(src) {
  */
 const NOT_SCALED = [
   // pinned onto board tiles by JS-computed pixels (ui/standInTags.js, ui/underframe.js)
-  /\.sitag/, /\.tempnote/, /\.uframe/, /\.ff-/,
+  /\.sitag/,
+  /\.tempnote/,
+  /\.uframe/,
+  /\.ff-/,
   // in-match HUD chrome whose box the design fixed (a later pass: shop cards, top bar, bond strip, corner buttons)
-  /\.gm__/, /\.roundbox/, /\.capsule/, /\.capfx/, /\.lp\b/, /\.lp--/, /\.misstag/, /\.bossbar/, /\.readywrap/,
-  /\.bstrip/, /\.bslot/, /\.effect/, /\.efftip/, /\.ebubble/, /\.ticker/, /\.dpbox/, /\.vswitch/,
-  /\.specpill/, /\.otwarn/, /\.team/, /\.enemybtn/, /\.readybtn/, /\.ewheel/, /\.fwheel/, /\.chud/, /\.toolbtn/,
-  /\.shopbar/, /\.scard/, /\.scr\b/,
+  /\.gm__/,
+  /\.roundbox/,
+  /\.capsule/,
+  /\.capfx/,
+  /\.lp\b/,
+  /\.lp--/,
+  /\.misstag/,
+  /\.bossbar/,
+  /\.readywrap/,
+  /\.bstrip/,
+  /\.bslot/,
+  /\.effect/,
+  /\.efftip/,
+  /\.ebubble/,
+  /\.ticker/,
+  /\.dpbox/,
+  /\.vswitch/,
+  /\.specpill/,
+  /\.otwarn/,
+  /\.team/,
+  /\.enemybtn/,
+  /\.readybtn/,
+  /\.ewheel/,
+  /\.fwheel/,
+  /\.chud/,
+  /\.toolbtn/,
+  /\.shopbar/,
+  /\.scard/,
+  /\.scr\b/,
   // text inside a fixed-height bar (the HP bar of the detail card, the boss bar's fill)
   /\.dhp\b/,
   // the 机变 card: its grid fits 7 lines of the effect text (game-panels.css), so a bigger font would clamp text away
   /\.spcard/,
   // decorative wordmarks and boot/rotate overlays whose size is the composition (the top bar's deco type: the text
   // stand-in of the official hudPanel/frame_deco_txt* sprites, at their size)
-  /\.title-cn/, /\.title-en/, /\.title-bg__target/, /\.brief-boss__q/, /\.boot__/, /\.rotate-hint/, /\.gtop__deco/,
+  /\.title-cn/,
+  /\.title-en/,
+  /\.title-bg__target/,
+  /\.brief-boss__q/,
+  /\.boot__/,
+  /\.rotate-hint/,
+  /\.gtop__deco/,
   // The cropped official next-button face uses layout rem for its label (§35.94).
   /\.settle__next/,
   // the join code's letter-spaced field, the px-floored 本局信息 dialog, the 16 px diagnostics box (iOS zoom guard)
-  /\.field--code/, /\.minfo-dlg/, /\.set-diag__text/,
+  /\.field--code/,
+  /\.minfo-dlg/,
+  /\.set-diag__text/,
   // the keyboard hints of the 快捷键 list (a shared rule with the HUD's .toolbtn kbd)
   /\.set-hint kbd/,
 ];
@@ -87,13 +123,13 @@ const NOT_SCALED_FILES = [`${CSS}/screens/game-shop.css`, `${CSS}/screens/loadou
 
 /** A font-size value that is neither scaled nor an exclusion: a plain `rem`, or `max(<rem>, …)`. */
 function plainRem(value) {
-  if (/var\(/.test(value)) return false;              // --t, or a geometry-derived size
+  if (/var\(/.test(value)) return false; // --t, or a geometry-derived size
   if (/(^|[^r])em\b|%/.test(value.replace(/rem\b/g, ''))) return false;
   return /^\s*(max\(\s*)?\d*\.?\d+rem\b/.test(value);
 }
 
 describe('文字大小: the setting', () => {
-  test('the default is 小 (the design\'s own sizes) and a saved profile without it keeps it', () => {
+  test("the default is 小 (the design's own sizes) and a saved profile without it keeps it", () => {
     assert.deepEqual([...TEXT_SIZES], ['sm', 'md', 'lg', 'xl'], 'the steps, in the settings order');
     assert.equal(DEFAULT_SETTINGS.textSize, 'sm');
     assert.equal(sanitizeSettings(null).textSize, 'sm');
@@ -105,7 +141,11 @@ describe('文字大小: the setting', () => {
     for (const bad of ['huge', 'SM', 'xl2', 'md ', 1, true, null, undefined, {}, []]) {
       assert.equal(sanitizeSettings({ textSize: bad }).textSize, 'sm', String(bad));
     }
-    assert.equal(sanitizeSettings({ textSize: 'xl', quality: 'low' }).quality, 'low', 'the other settings are untouched');
+    assert.equal(
+      sanitizeSettings({ textSize: 'xl', quality: 'low' }).quality,
+      'low',
+      'the other settings are untouched',
+    );
   });
 
   test('applyTextSize writes the step to <html data-text>, and 小 when it is not a step', async () => {
@@ -125,7 +165,8 @@ describe('文字大小: the setting', () => {
       applyTextSize(undefined);
       assert.equal(el.dataset.text, 'sm', 'the attribute is always written, never left stale');
     } finally {
-      if (prev === undefined) delete globalThis.document; else globalThis.document = prev;
+      if (prev === undefined) delete globalThis.document;
+      else globalThis.document = prev;
     }
   });
 
@@ -142,7 +183,8 @@ describe('文字大小: the setting', () => {
       assert.equal(el.dataset.text, 'sm');
     } finally {
       updateSettings({ textSize: DEFAULT_SETTINGS.textSize });
-      if (prev === undefined) delete globalThis.document; else globalThis.document = prev;
+      if (prev === undefined) delete globalThis.document;
+      else globalThis.document = prev;
     }
   });
 
@@ -150,28 +192,48 @@ describe('文字大小: the setting', () => {
     const src = read('public/js/ui/settings.js');
     assert.match(src, /data-testid="text-size"/);
     assert.match(src, /const TEXT_SCALES = \[\[?.*'sm'.*'md'.*'lg'.*'xl'/s, 'the steps with their labels');
-    assert.match(src, /applyTextSize\(settingsStore\.get\(\)\.textSize\)/, 'applied at module load (before main.js renders)');
+    assert.match(
+      src,
+      /applyTextSize\(settingsStore\.get\(\)\.textSize\)/,
+      'applied at module load (before main.js renders)',
+    );
     assert.ok(src.indexOf("t('文字大小')") > src.indexOf("t('画面质量')"), 'the row is below the quality row');
-    assert.match(read('public/css/screens/game.css'), /\.set-seg\.set-textsize button \{ min-width: \.62rem; \}/,
-      'four steps fit the row on a phone (1rem = 40 px)');
+    assert.match(
+      read('public/css/screens/game.css'),
+      /\.set-seg\.set-textsize button \{\s*min-width: 0?\.62rem;\s*\}/,
+      'four steps fit the row on a phone (1rem = 40 px)',
+    );
   });
 
   test('画面质量 is listed 低 / 中 / 高, the same direction as 官方特效 关 / 精简 / 完整', () => {
     const src = read('public/js/ui/settings.js');
-    assert.match(src, /const QUALITY = \[\['low', N_\('低'\)\], \['medium', N_\('中'\)\], \['high', N_\('高'\)\]\];/);
+    assert.match(
+      src,
+      /const QUALITY = \[\s*\['low', N_\('低'\)\],\s*\['medium', N_\('中'\)\],\s*\['high', N_\('高'\)\],?\s*\];/,
+    );
     const fx = src.indexOf('const OFFICIAL_FX');
     assert.ok(fx > src.indexOf('const QUALITY'));
-    assert.match(src.slice(fx, fx + 120), /const OFFICIAL_FX = \[\['off', N_\('关'\)\], \['lite', N_\('精简'\)\], \['full', N_\('完整'\)\]\];/);
+    assert.match(
+      src.slice(fx, fx + 150),
+      /const OFFICIAL_FX = \[\s*\['off', N_\('关'\)\],\s*\['lite', N_\('精简'\)\],\s*\['full', N_\('完整'\)\],?\s*\];/,
+    );
   });
 
   test('语音语言 wraps four across or two by two (never 3 + 1) and 本土语言 stays beside it, without a container query', () => {
     const css = read('public/css/screens/game.css');
-    assert.match(css, /\.set-voice \{[^}]*display: flex; flex-wrap: nowrap;/);
-    assert.match(css, /\.set-voice \.set-seg \{[^}]*display: flex; flex-wrap: wrap; gap: 1px;/);
-    assert.match(css, /\.set-voice \.set-seg button \{[^}]*min-width: 0;[^}]*flex: 1 1 clamp\(calc\(25% - 1px\), \(2\.4rem - 100%\) \* 999, calc\(50% - 1px\)\)/);
+    assert.match(css, /\.set-voice \{[^}]*display: flex;\s*flex-wrap: nowrap;/);
+    assert.match(css, /\.set-voice \.set-seg \{[^}]*display: flex;\s*flex-wrap: wrap;\s*gap: 1px;/);
+    assert.match(
+      css,
+      /\.set-voice \.set-seg button \{[^}]*min-width: 0;[^}]*flex: 1 1 clamp\(calc\(25% - 1px\), \(2\.4rem - 100%\) \* 999, calc\(50% - 1px\)\)/,
+    );
     assert.match(css, /\.set-native \{[^}]*display: inline-flex/);
     assert.doesNotMatch(css, /@container|container-type/);
-    assert.match(css, /\.set-seg\.set-textsize button \{ min-width: \.62rem; \}/, '文字大小 keeps its own button width');
+    assert.match(
+      css,
+      /\.set-seg\.set-textsize button \{\s*min-width: 0?\.62rem;\s*\}/,
+      '文字大小 keeps its own button width',
+    );
   });
 });
 
@@ -181,9 +243,17 @@ describe('文字大小: the CSS text root', () => {
 
   test('theme.css defines --t for 小 and every step, and nothing else defines it', () => {
     // 小 = the design's own sizes; the 64 / 76 / 88 px floors never shrink with 界面大小 (DESIGN §35.43, ui-size.test.js)
-    assert.match(theme, /:root \{ --t: 1rem; \}/, '小 = the design\'s own sizes');
-    for (const [attr, value] of [['md', /--t: max\(1rem, 64px\)/], ['lg', /--t: max\(calc\(1rem \* 1\.15\), 76px\)/], ['xl', /--t: max\(calc\(1rem \* 1\.3\), 88px\)/]]) {
-      assert.match(theme, new RegExp(`:root\\[data-text="${attr}"\\] \\{ ${value.source}; \\}`), `the ${attr} step`);
+    assert.match(theme, /:root \{\s*--t: 1rem;\s*\}/, "小 = the design's own sizes");
+    for (const [attr, value] of [
+      ['md', /--t: max\(1rem, 64px\)/],
+      ['lg', /--t: max\(calc\(1rem \* 1\.15\), 76px\)/],
+      ['xl', /--t: max\(calc\(1rem \* 1\.3\), 88px\)/],
+    ]) {
+      assert.match(
+        theme,
+        new RegExp(`:root\\[data-text=['"]${attr}['"]\\] \\{\\s*${value.source};\\s*\\}`),
+        `the ${attr} step`,
+      );
     }
     for (const { rel, src } of sheets) {
       if (rel === `${CSS}/theme.css`) continue;
@@ -192,13 +262,24 @@ describe('文字大小: the CSS text root', () => {
   });
 
   test('the layout root 1rem is untouched by 文字大小 — the five rem→px readers must not move (only 界面大小 scales it)', () => {
-    assert.match(theme, /html \{\n {2}font-size: calc\(clamp\(40px, min\(calc\(100vw \/ 19\.2\), calc\(100vh \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
-      'the desktop clamp');
-    assert.match(theme, /font-size: calc\(clamp\(40px, min\(calc\(100vw \/ 19\.2\), calc\(100svh \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
-      'the svh clamp (mobile toolbars)');
+    assert.match(
+      theme,
+      /html \{\n {2}font-size: calc\(clamp\(40px, min\(calc\(100vw \/ 19\.2\), calc\(100vh \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
+      'the desktop clamp',
+    );
+    assert.match(
+      theme,
+      /font-size: calc\(clamp\(40px, min\(calc\(100vw \/ 19\.2\), calc\(100svh \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
+      'the svh clamp (mobile toolbars)',
+    );
     assert.doesNotMatch(theme, /font-size: clamp\([^)]*var\(--t\)/, 'the root scale never reads the text root');
     // and the modules that convert it keep their own floor: a text step must not reach them
-    for (const f of ['public/js/ui/fieldHost.js', 'public/js/ui/gameLogic/panel.js', 'public/js/ui/underframe.js', 'public/js/ui/fallbackField.js']) {
+    for (const f of [
+      'public/js/ui/fieldHost.js',
+      'public/js/ui/gameLogic/panel.js',
+      'public/js/ui/underframe.js',
+      'public/js/ui/fallbackField.js',
+    ]) {
       const src = read(f);
       assert.doesNotMatch(src, /--t\b|data-text/, `${f}: the layout must not read the text root`);
       assert.match(src, /getComputedStyle\(document\.documentElement\)\.fontSize|rem\b/, `${f}: still converts 1rem`);
@@ -207,18 +288,21 @@ describe('文字大小: the CSS text root', () => {
 
   test('readable text reads --t (body, .micro, buttons, modals, panels, settings)', () => {
     const want = [
-      [theme, /body \{[^}]*font-size: calc\(\.18 \* var\(--t\)\)/s, 'theme.css body (the 7.2 px text)'],
-      [theme, /\.micro \{[^}]*font-size: calc\(\.11 \* var\(--t\)\)/s, 'theme.css .micro (92 render sites)'],
-      [theme, /:root\[data-text="md"\]/, 'the steps'],
+      [theme, /body \{[^}]*font-size: calc\(0?\.18 \* var\(--t\)\)/s, 'theme.css body (the 7.2 px text)'],
+      [theme, /\.micro \{[^}]*font-size: calc\(0?\.11 \* var\(--t\)\)/s, 'theme.css .micro (92 render sites)'],
+      [theme, /:root\[data-text=['"]md['"]\]/, 'the steps'],
     ];
     for (const [src, re, what] of want) assert.match(src, re, what);
     const byRel = new Map(sheets.map((s) => [s.rel, s.src]));
     const samples = [
-      ['components.css', /\.btn \{[^}]*font-size: calc\(\.18 \* var\(--t\)\)/s],
-      ['screens/game.css', /\.set-row__label \{[^}]*font-size: calc\(\.18 \* var\(--t\)\)/s],
-      ['screens/game-panels.css', /\.dtext \{ font-size: max\(calc\(\.15 \* var\(--t\)\), 12px\); line-height: 1\.65;/],
-      ['screens/guide.css', /\.guide__tips li \{ font-size: calc\(\.18 \* var\(--t\)\)/],
-      ['screens/lobby.css', /\.pcard__desc \{[^}]*font-size: calc\(\.16 \* var\(--t\)\)/],
+      ['components.css', /\.btn \{[^}]*font-size: calc\(0?\.18 \* var\(--t\)\)/s],
+      ['screens/game.css', /\.set-row__label \{[^}]*font-size: calc\(0?\.18 \* var\(--t\)\)/s],
+      [
+        'screens/game-panels.css',
+        /\.dtext \{\s*font-size: max\(calc\(0?\.15 \* var\(--t\)\), 12px\);\s*line-height: 1\.65;/,
+      ],
+      ['screens/guide.css', /\.guide__tips li \{\s*font-size: calc\(0?\.18 \* var\(--t\)\)/],
+      ['screens/lobby.css', /\.pcard__desc \{[^}]*font-size: calc\(0?\.16 \* var\(--t\)\)/],
     ];
     for (const [file, re] of samples) assert.match(byRel.get(`${CSS}/${file}`), re, file);
   });
@@ -231,7 +315,10 @@ describe('文字大小: the CSS text root', () => {
       for (const { selector, body } of cssRules(src)) {
         for (const m of body.matchAll(/font-size:([^;}]*)/g)) {
           const value = m[1];
-          if (/var\(--t\)/.test(value)) { scaled++; continue; }
+          if (/var\(--t\)/.test(value)) {
+            scaled++;
+            continue;
+          }
           if (!plainRem(value)) continue;
           if (notScaled(selector)) continue;
           bad.push(`${rel}: ${selector} { font-size:${value.trim()} }`);
@@ -245,16 +332,20 @@ describe('文字大小: the CSS text root', () => {
   test('the in-match HUD, the board-pinned text and the iOS zoom guards stay as they were', () => {
     const byRel = new Map(sheets.map((s) => [s.rel, s.src]));
     const plain = [
-      ['screens/game-panels.css', /\.sitag \{[^}]*font-size: max\(\.12rem, 9px\)/, '.sitag'],
-      ['screens/game-panels.css', /\.tempnote__title \{[^}]*font-size: \.15rem/, '.tempnote__title'],
-      ['screens/game-panels.css', /\.uframe__label \{[^}]*font-size: \.14rem/, '.uframe__label'],
-      ['screens/game-panels.css', /\.spcard__desc \{ flex: none; font-size: \.2rem/, '.spcard__desc (7 clamped lines)'],
-      ['screens/game-panels.css', /\.dhp span \{[^}]*font-size: \.12rem/, '.dhp span (a fixed-height HP bar)'],
-      ['screens/game-shop.css', /\.scard__name \{[^}]*font-size: \.19rem/, 'the shop card'],
-      ['screens/game.css', /\.bslot \.bond__name \{[^}]*font-size: \.14rem/, 'the bond strip'],
-      ['screens/game.css', /\.bossbar__txt \{[^}]*font-size: \.14rem/, 'the boss bar'],
-      ['screens/game.css', /\.lp--md \{ font-size: \.24rem; \}/, 'the top bar LP'],
-      ['screens/game.css', /\.sp-coarse \.set-diag__text \{ font-size: 16px; \}/, 'the 16 px iOS-zoom guard'],
+      ['screens/game-panels.css', /\.sitag \{[^}]*font-size: max\(0?\.12rem, 9px\)/, '.sitag'],
+      ['screens/game-panels.css', /\.tempnote__title \{[^}]*font-size: 0?\.15rem/, '.tempnote__title'],
+      ['screens/game-panels.css', /\.uframe__label \{[^}]*font-size: 0?\.14rem/, '.uframe__label'],
+      [
+        'screens/game-panels.css',
+        /\.spcard__desc \{\s*flex: none;\s*font-size: 0?\.2rem/,
+        '.spcard__desc (7 clamped lines)',
+      ],
+      ['screens/game-panels.css', /\.dhp span \{[^}]*font-size: 0?\.12rem/, '.dhp span (a fixed-height HP bar)'],
+      ['screens/game-shop.css', /\.scard__name \{[^}]*font-size: 0?\.19rem/, 'the shop card'],
+      ['screens/game.css', /\.bslot \.bond__name \{[^}]*font-size: 0?\.14rem/, 'the bond strip'],
+      ['screens/game.css', /\.bossbar__txt \{[^}]*font-size: 0?\.14rem/, 'the boss bar'],
+      ['screens/game.css', /\.lp--md \{\s*font-size: 0?\.24rem;\s*\}/, 'the top bar LP'],
+      ['screens/game.css', /\.sp-coarse \.set-diag__text \{\s*font-size: 16px;\s*\}/, 'the 16 px iOS-zoom guard'],
       ['theme.css', /\.rotate-hint \{[\s\S]*?font-size: 16px/, 'the rotate hint'],
     ];
     for (const [file, re, what] of plain) assert.match(byRel.get(`${CSS}/${file}`), re, what);

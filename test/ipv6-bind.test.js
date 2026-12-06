@@ -27,7 +27,7 @@ function restoreHost(saved) {
 
 test('the listen entry points default to ::, and the image stays on IPv4', () => {
   assert.match(doc('server/http/config.js'), /export const DEFAULT_BIND_HOST = '::';/);
-  assert.match(doc('server/http/config.js'), /opts\.host \|\| process\.env\.HOST\) \|\| DEFAULT_BIND_HOST/);
+  assert.match(doc('server/http/config.js'), /opts\.host \|\| process\.env\.HOST\)? \|\| DEFAULT_BIND_HOST/);
   assert.match(doc('server/http/boot.js'), /for \(const u of lanUrls\(srv\.port\)\)/);
   assert.match(doc('scripts/run-server.cmd'), /^\s*set "HOST=::"$/m);
   assert.match(doc('scripts/install-service-windows.ps1'), /\[string\]\$BindHost = '::',/);
@@ -35,7 +35,7 @@ test('the listen entry points default to ::, and the image stays on IPv4', () =>
   assert.doesNotMatch(doc('scripts/install-service-windows.ps1'), /http:\/\/\\d/);
   assert.match(doc('scripts/launch.mjs'), /process\.env\.HOST \|\| '::'/);
   assert.match(doc('tools/doctor.mjs'), /process\.env\.HOST \|\| '::'/);
-  assert.match(doc('docs/DEPLOY.md'), /\| `HOST` \| `::` \|/);
+  assert.match(doc('docs/DEPLOY.md'), /\|\s*`HOST`\s*\|\s*`::`\s*\|/);
   assert.match(doc('Dockerfile'), /HOST=0\.0\.0\.0/);
   assert.doesNotMatch(doc('Dockerfile'), /HOST=::/);
 });
@@ -79,12 +79,20 @@ test('an IPv6 literal is bracketed in a URL, a wildcard bind reads localhost', (
 
 test('classifyAddresses: IPv6 kinds, and one entry per /64', () => {
   const v6 = (name, ...addresses) => [name, addresses.map((address) => ({ family: 'IPv6', address, internal: false }))];
-  const list = classifyAddresses(Object.fromEntries([
-    v6('以太网', 'fe80::1', '240e:3b7:8c4:40f0:bb2b:c23f:a265:a95d', '240e:3b7:8c4:40f0:7c4a:8d15:f95:fc16', 'fd00::5'),
-    v6('vEthernet (Default Switch)', '2001:db8::1', '2002:c0a8:101::1'),
-    v6('Tailscale', 'fd7a:115c:a1e0::1'),
-    ['Loopback Pseudo-Interface 1', [{ family: 'IPv6', address: '::1', internal: true }]],
-  ]));
+  const list = classifyAddresses(
+    Object.fromEntries([
+      v6(
+        '以太网',
+        'fe80::1',
+        '240e:3b7:8c4:40f0:bb2b:c23f:a265:a95d',
+        '240e:3b7:8c4:40f0:7c4a:8d15:f95:fc16',
+        'fd00::5',
+      ),
+      v6('vEthernet (Default Switch)', '2001:db8::1', '2002:c0a8:101::1'),
+      v6('Tailscale', 'fd7a:115c:a1e0::1'),
+      ['Loopback Pseudo-Interface 1', [{ family: 'IPv6', address: '::1', internal: true }]],
+    ]),
+  );
   const kindOf = (address) => list.find((a) => a.address === address)?.kind;
   assert.equal(kindOf('240e:3b7:8c4:40f0:bb2b:c23f:a265:a95d'), 'public');
   assert.equal(kindOf('fe80::1'), 'linklocal');
@@ -102,7 +110,11 @@ test('lanUrls lists IPv4 first, brackets IPv6, and drops link-local', async () =
   for (const u of urls) assert.match(u, /^http:\/\/(\[[0-9a-fA-F:]+\]|\d{1,3}(?:\.\d{1,3}){3}):3000$/, u);
   assert.ok(!urls.some((u) => u.includes('[fe80:')), 'no link-local URLs');
   const firstV6 = urls.findIndex((u) => u.includes('['));
-  if (firstV6 > 0) assert.ok(urls.slice(0, firstV6).every((u) => !u.includes('[')), 'IPv4 comes before IPv6');
+  if (firstV6 > 0)
+    assert.ok(
+      urls.slice(0, firstV6).every((u) => !u.includes('[')),
+      'IPv4 comes before IPv6',
+    );
 });
 
 test('the default bind is one dual-stack socket, and an explicit host is not rewritten', async (t) => {
@@ -111,15 +123,22 @@ test('the default bind is one dual-stack socket, and an explicit host is not rew
     probe.once('error', () => resolve(false));
     probe.listen(0, '::', () => probe.close(() => resolve(true)));
   });
-  if (!hasV6) { t.skip('this host has no IPv6'); return; }
+  if (!hasV6) {
+    t.skip('this host has no IPv6');
+    return;
+  }
 
   const saved = process.env.HOST;
   delete process.env.HOST;
   const { startServer } = await import('../server/index.js');
-  const get = (srv, host) => new Promise((resolve) => {
-    const req = http.get({ host, port: srv.port, path: '/healthz' }, (res) => { res.resume(); resolve(res.statusCode); });
-    req.on('error', (e) => resolve(e.code || 0));
-  });
+  const get = (srv, host) =>
+    new Promise((resolve) => {
+      const req = http.get({ host, port: srv.port, path: '/healthz' }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on('error', (e) => resolve(e.code || 0));
+    });
   const dual = await startServer({ port: 0, quiet: true });
   try {
     assert.equal(dual.host, '::');
@@ -186,7 +205,10 @@ test('when :: cannot be bound, the default falls back to 0.0.0.0; EADDRINUSE doe
     }
 
     const refused = stub('EADDRINUSE');
-    await assert.rejects(() => startServer({ port: 0, quiet: true }), (e) => e && e.code === 'EADDRINUSE');
+    await assert.rejects(
+      () => startServer({ port: 0, quiet: true }),
+      (e) => e && e.code === 'EADDRINUSE',
+    );
     assert.deepEqual(refused, ['::'], 'a port conflict is not an IPv6-missing error');
 
     const explicit = [];

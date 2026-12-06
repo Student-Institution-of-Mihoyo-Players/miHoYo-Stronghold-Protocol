@@ -121,7 +121,10 @@ function importedNames(clause) {
       if (p) names.push(p.split(/\s+as\s+/)[0].trim());
     }
   }
-  const head = clause.replace(/\{[^}]*\}/, '').replace(/,/g, ' ').trim();
+  const head = clause
+    .replace(/\{[^}]*\}/, '')
+    .replace(/,/g, ' ')
+    .trim();
   if (head && !head.startsWith('*') && /^[\w$]+$/.test(head)) names.push('default');
   return names;
 }
@@ -149,8 +152,18 @@ const JS_FILES = [...walk(path.join(PUBLIC, 'js'), '.js'), ...walk(path.join(PUB
 
 describe('client modules parse as ES modules', () => {
   test('found client modules', () => {
-    for (const f of ['main.js', 'net.js', 'store.js', 'data.js', 'ui/components.js', 'ui/toasts.js',
-      'screens/title.js', 'screens/lobby.js', 'screens/room.js', 'screens/game.js']) {
+    for (const f of [
+      'main.js',
+      'net.js',
+      'store.js',
+      'data.js',
+      'ui/components.js',
+      'ui/toasts.js',
+      'screens/title.js',
+      'screens/lobby.js',
+      'screens/room.js',
+      'screens/game.js',
+    ]) {
       assert.ok(existsSync(path.join(PUBLIC, 'js', f)), `public/js/${f} exists`);
     }
   });
@@ -258,7 +271,11 @@ describe('store.js', () => {
     s.set(null); // ignored
     off();
     s.set({ a: 99 });
-    assert.deepEqual(seen, [[2, 1], [3, 2], [3, 3]]);
+    assert.deepEqual(seen, [
+      [2, 1],
+      [3, 2],
+      [3, 3],
+    ]);
     s.reset();
     assert.equal(s.get().a, 1);
   });
@@ -270,10 +287,16 @@ describe('store.js', () => {
     const orig = console.error;
     console.error = () => {};
     try {
-      s.subscribe(() => { throw new Error('boom'); });
-      s.subscribe(() => { ok++; });
+      s.subscribe(() => {
+        throw new Error('boom');
+      });
+      s.subscribe(() => {
+        ok++;
+      });
       s.set({ v: 1 });
-    } finally { console.error = orig; }
+    } finally {
+      console.error = orig;
+    }
     assert.equal(ok, 1);
   });
 
@@ -317,7 +340,11 @@ function fakeTimers(start = 1_000_000) {
   let now = start;
   let seq = 0;
   const q = new Map();
-  const add = (fn, ms, every) => { const id = ++seq; q.set(id, { at: now + Math.max(0, ms | 0), fn, every }); return id; };
+  const add = (fn, ms, every) => {
+    const id = ++seq;
+    q.set(id, { at: now + Math.max(0, ms | 0), fn, every });
+    return id;
+  };
   return {
     now: () => now,
     setTimeout: (fn, ms) => add(fn, ms, 0),
@@ -332,7 +359,8 @@ function fakeTimers(start = 1_000_000) {
         if (!next) break;
         const [id, t] = next;
         now = t.at;
-        if (t.every) t.at += t.every; else q.delete(id);
+        if (t.every) t.at += t.every;
+        else q.delete(id);
         t.fn();
       }
       now = end;
@@ -354,12 +382,25 @@ function makeFakeWS() {
       if (this.readyState !== 1) throw new Error('not open');
       this.sent.push(JSON.parse(data));
     }
-    close(code) { this.readyState = 3; this.closedWith = code ?? 1000; }
+    close(code) {
+      this.readyState = 3;
+      this.closedWith = code ?? 1000;
+    }
     // test helpers
-    open() { this.readyState = 1; this.onopen?.(); }
-    recv(obj) { this.onmessage?.({ data: typeof obj === 'string' ? obj : JSON.stringify(obj) }); }
-    drop(code = 1006) { this.readyState = 3; this.onclose?.({ code }); }
-    last(t) { return [...this.sent].reverse().find((m) => m.t === t); }
+    open() {
+      this.readyState = 1;
+      this.onopen?.();
+    }
+    recv(obj) {
+      this.onmessage?.({ data: typeof obj === 'string' ? obj : JSON.stringify(obj) });
+    }
+    drop(code = 1006) {
+      this.readyState = 3;
+      this.onclose?.({ code });
+    }
+    last(t) {
+      return [...this.sent].reverse().find((m) => m.t === t);
+    }
   }
   return { FakeWS, sockets };
 }
@@ -368,7 +409,15 @@ async function makeNet(extra = {}) {
   const { Net } = await mod('net.js');
   const timers = fakeTimers();
   const { FakeWS, sockets } = makeFakeWS();
-  const net = new Net({ url: 'ws://test/ws', WebSocket: FakeWS, timers, now: timers.now, random: () => 0.5, getToken: () => 'tok-1', ...extra });
+  const net = new Net({
+    url: 'ws://test/ws',
+    WebSocket: FakeWS,
+    timers,
+    now: timers.now,
+    random: () => 0.5,
+    getToken: () => 'tok-1',
+    ...extra,
+  });
   const statuses = [];
   net.on('status', (s) => statuses.push(s.status));
   return { net, timers, sockets, statuses, ws: () => sockets[sockets.length - 1] };
@@ -380,14 +429,25 @@ async function onlineNet(extra) {
   ctx.net.setName('凯尔希');
   ctx.ws().open();
   const hello = ctx.ws().last('hello');
-  ctx.ws().recv({ t: 'welcome', rid: hello.rid, playerId: 'p_1', token: 'tok-2', name: '凯尔希', serverNow: ctx.timers.now() });
+  ctx.ws().recv({
+    t: 'welcome',
+    rid: hello.rid,
+    playerId: 'p_1',
+    token: 'tok-2',
+    name: '凯尔希',
+    serverNow: ctx.timers.now(),
+  });
   return ctx;
 }
 
 const quiet = async (fn) => {
   const w = console.warn;
   console.warn = () => {};
-  try { return await fn(); } finally { console.warn = w; }
+  try {
+    return await fn();
+  } finally {
+    console.warn = w;
+  }
 };
 
 /** Answer the latest ping on a fake socket. */
@@ -419,9 +479,15 @@ describe('net.js', () => {
     assert.equal(e.message, '资金不足');
     assert.match(new NetError('BAD_MSG', 'x', 'version mismatch: server 2').message, /版本/);
     // a refusal that only names an official version is not the protocol check: its own text, no 刷新页面
-    assert.equal(new NetError('VERSION_UNSUPPORTED', 'x', 'act3autochess@V3_1 has no coop rooms').message, '该版本不能用于当前房间，请检查模拟方式与插件支持的版本');
+    assert.equal(
+      new NetError('VERSION_UNSUPPORTED', 'x', 'act3autochess@V3_1 has no coop rooms').message,
+      '该版本不能用于当前房间，请检查模拟方式与插件支持的版本',
+    );
     assert.equal(new NetError('BAD_TARGET', 'x', 'not a mode of this version').message, errorText('BAD_TARGET'));
-    assert.notEqual(new NetError('PLUGIN_BLOCKED', 'x', 'training does not support version act3autochess@V3_1').message, '客户端版本与服务器不一致，请刷新页面');
+    assert.notEqual(
+      new NetError('PLUGIN_BLOCKED', 'x', 'training does not support version act3autochess@V3_1').message,
+      '客户端版本与服务器不一致，请刷新页面',
+    );
   });
 
   test('defaultWsUrl', async () => {
@@ -442,14 +508,17 @@ describe('net.js', () => {
     const hello = ws().last('hello');
     // hello names the state-delta version it understands; a server that does not know the field ignores it.
     const { STATE_DELTA_VERSION } = await import(pathToFileURL(path.join(ROOT, 'shared/stateDelta.js')).href);
-    assert.deepEqual({ ...hello, rid: 0 }, {
-      t: 'hello',
-      rid: 0,
-      name: '凯尔希',
-      version: PROTOCOL_VERSION,
-      delta: STATE_DELTA_VERSION,
-      token: 'tok-1',
-    });
+    assert.deepEqual(
+      { ...hello, rid: 0 },
+      {
+        t: 'hello',
+        rid: 0,
+        name: '凯尔希',
+        version: PROTOCOL_VERSION,
+        delta: STATE_DELTA_VERSION,
+        token: 'tok-1',
+      },
+    );
     assert.equal(net.status, 'handshaking');
     ws().recv({ t: 'welcome', rid: hello.rid, playerId: 'p_1', token: 't', name: '凯尔希', serverNow: Date.now() });
     assert.equal(net.status, 'online');
@@ -486,7 +555,9 @@ describe('net.js', () => {
   test('invalid request fails locally with BAD_MSG; hello via request is refused', async () => {
     const { net, ws } = await onlineNet();
     const before = ws().sent.length;
-    await quiet(() => assert.rejects(net.request('room.create', { mode: 'pvp', difficulty: 'HARD' }), (e) => e.code === 'BAD_MSG'));
+    await quiet(() =>
+      assert.rejects(net.request('room.create', { mode: 'pvp', difficulty: 'HARD' }), (e) => e.code === 'BAD_MSG'),
+    );
     await assert.rejects(net.request('hello', { name: 'x' }), (e) => e.code === 'BAD_MSG');
     await quiet(() => assert.rejects(net.request('nope', {}), (e) => e.code === 'BAD_MSG'));
     assert.equal(ws().sent.length, before, 'nothing sent');
@@ -562,7 +633,9 @@ describe('net.js', () => {
 
   test('silent socket is detected and replaced', async () => {
     const { net, sockets, timers } = await quiet(() => onlineNet());
-    await quiet(async () => { timers.advance(20000); });
+    await quiet(async () => {
+      timers.advance(20000);
+    });
     assert.equal(sockets[0].closedWith, 4000);
     assert.equal(net.status, 'reconnecting');
   });
@@ -576,13 +649,15 @@ describe('net.js', () => {
     for (let i = 0; i < 5; i++) {
       const ping = ws().last('ping');
       timers.advance(30);
-      ws().recv({ t: 'pong', c: ping.c, s: ping.c });   // server answers promptly
-      timers.advance(60_000 - 30);                        // next (late) heartbeat
+      ws().recv({ t: 'pong', c: ping.c, s: ping.c }); // server answers promptly
+      timers.advance(60_000 - 30); // next (late) heartbeat
     }
     assert.equal(sockets.length, 1, 'no reconnect churn');
     assert.equal(net.status, 'online');
     // …but a socket that really stopped answering is still replaced (at the next late heartbeat).
-    await quiet(async () => { timers.advance(130_000); });
+    await quiet(async () => {
+      timers.advance(130_000);
+    });
     assert.equal(net.status, 'reconnecting');
   });
 
@@ -605,7 +680,10 @@ describe('net.js', () => {
     net.connect();
     sockets[0].open();
     assert.equal(net.status, 'connected');
-    for (let i = 0; i < 10; i++) { ws0Pong(sockets[0]); timers.advance(4000); } // idle on the title, server answers pings
+    for (let i = 0; i < 10; i++) {
+      ws0Pong(sockets[0]);
+      timers.advance(4000);
+    } // idle on the title, server answers pings
     ws0Pong(sockets[0]);
     const before = statuses.length;
     sockets[0].drop(4002);
@@ -629,7 +707,13 @@ describe('net.js', () => {
     net.setName('A');
     const p = net.request('room.leave', {});
     ws().open();
-    ws().recv({ t: 'error', rid: ws().last('hello').rid, code: 'BAD_MSG', msg: 'x', detail: 'version mismatch: server 2' });
+    ws().recv({
+      t: 'error',
+      rid: ws().last('hello').rid,
+      code: 'BAD_MSG',
+      msg: 'x',
+      detail: 'version mismatch: server 2',
+    });
     assert.equal(net.status, 'connected');
     assert.equal(errs.length, 1);
     assert.match(errs[0].message, /版本/);
@@ -646,7 +730,9 @@ describe('net.js', () => {
     net.on('unhandledError', (e) => unhandled.push(e.code));
     ws().recv({ t: 'room.state', code: 'WXYZ', seats: [] });
     ws().recv({ t: 'error', code: 'RATE', msg: 'r' });
-    await quiet(async () => { ws().recv('not json'); });
+    await quiet(async () => {
+      ws().recv('not json');
+    });
     ws().recv('[1,2]');
     ws().recv({ nope: 1 });
     off();
@@ -662,10 +748,16 @@ describe('net.js', () => {
     const orig = console.error;
     console.error = () => {};
     try {
-      net.on('m.public', () => { throw new Error('boom'); });
-      net.on('m.public', () => { ok++; });
+      net.on('m.public', () => {
+        throw new Error('boom');
+      });
+      net.on('m.public', () => {
+        ok++;
+      });
       ws().recv({ t: 'm.public', phase: 'PREP', serverNow: 1 });
-    } finally { console.error = orig; }
+    } finally {
+      console.error = orig;
+    }
     assert.equal(ok, 1);
   });
 
@@ -693,9 +785,17 @@ describe('net.js', () => {
     const { Net } = await mod('net.js');
     const timers = fakeTimers();
     let n = 0;
-    class Boom { constructor() { n++; throw new Error('SecurityError'); } }
+    class Boom {
+      constructor() {
+        n++;
+        throw new Error('SecurityError');
+      }
+    }
     const net = new Net({ url: 'ws://x/ws', WebSocket: Boom, timers, now: timers.now, random: () => 0.5 });
-    await quiet(async () => { net.connect(); timers.advance(600); });
+    await quiet(async () => {
+      net.connect();
+      timers.advance(600);
+    });
     assert.equal(n, 2);
     assert.equal(net.status, 'reconnecting');
     net.close();
@@ -708,10 +808,18 @@ function memStorage() {
   const m = new Map();
   return {
     getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => { m.set(k, String(v)); },
-    removeItem: (k) => { m.delete(k); },
+    setItem: (k, v) => {
+      m.set(k, String(v));
+    },
+    removeItem: (k) => {
+      m.delete(k);
+    },
     /** sessionStorage is copied when a tab is duplicated */
-    clone() { const c = memStorage(); for (const [k, v] of m) c.setItem(k, v); return c; },
+    clone() {
+      const c = memStorage();
+      for (const [k, v] of m) c.setItem(k, v);
+      return c;
+    },
   };
 }
 
@@ -727,11 +835,17 @@ function channelHub() {
           const copy = structuredClone(data);
           for (const m of members) {
             if (m === ch) continue;
-            queueMicrotask(() => { if (members.has(m)) for (const fn of m.listeners) fn({ data: copy }); });
+            queueMicrotask(() => {
+              if (members.has(m)) for (const fn of m.listeners) fn({ data: copy });
+            });
           }
         },
-        addEventListener(type, fn) { if (type === 'message') ch.listeners.add(fn); },
-        close() { members.delete(ch); },
+        addEventListener(type, fn) {
+          if (type === 'message') ch.listeners.add(fn);
+        },
+        close() {
+          members.delete(ch);
+        },
       };
       members.add(ch);
       return ch;
@@ -764,7 +878,7 @@ describe('identity (reconnect-token selection across tabs)', () => {
     assert.deepEqual(recent(local), ['tokB', 'tokA']);
 
     const dup = tab('Adup', A.session.clone());
-    assert.equal(dup.session.getItem('sp.token'), 'tokA', 'duplicated tab starts with a copy of A\'s token');
+    assert.equal(dup.session.getItem('sp.token'), 'tokA', "duplicated tab starts with a copy of A's token");
     assert.equal(await dup.id.init(), null, 'duplicated tab becomes a new player');
     assert.equal(dup.session.getItem('sp.token'), null, 'copied token dropped from the duplicate');
     assert.equal(A.id.getToken(), 'tokA', 'original tab keeps its session');
@@ -776,7 +890,11 @@ describe('identity (reconnect-token selection across tabs)', () => {
     A2.channel.close(); // tab closed
 
     const C = tab('C');
-    assert.equal(await C.id.init(), 'tokA', 'reopened tab resumes the most recent token no live tab holds (tokB is B\'s)');
+    assert.equal(
+      await C.id.init(),
+      'tokA',
+      "reopened tab resumes the most recent token no live tab holds (tokB is B's)",
+    );
     assert.equal(C.session.getItem('sp.token'), 'tokA');
   });
 
@@ -810,16 +928,29 @@ describe('identity (reconnect-token selection across tabs)', () => {
   ]) {
     test(`staggered channels: ${firstId} starts before ${secondId}`, async () => {
       const { createIdentity, CLAIM_QUERY_MS } = await mod('net.js');
-      const hub = channelHub(), timers = fakeTimers(), local = memStorage();
+      const hub = channelHub(),
+        timers = fakeTimers(),
+        local = memStorage();
       local.setItem('sp.tokens', JSON.stringify(['tokShared']));
-      const firstSession = memStorage(), secondSession = memStorage();
-      const first = createIdentity({ local, session: firstSession, tabId: firstId,
-        channel: hub.create(), setTimeout: timers.setTimeout });
+      const firstSession = memStorage(),
+        secondSession = memStorage();
+      const first = createIdentity({
+        local,
+        session: firstSession,
+        tabId: firstId,
+        channel: hub.create(),
+        setTimeout: timers.setTimeout,
+      });
       const firstPick = first.init();
       timers.advance(30);
       // This channel did not exist when the first tab broadcast its query.
-      const second = createIdentity({ local, session: secondSession, tabId: secondId,
-        channel: hub.create(), setTimeout: timers.setTimeout });
+      const second = createIdentity({
+        local,
+        session: secondSession,
+        tabId: secondId,
+        channel: hub.create(),
+        setTimeout: timers.setTimeout,
+      });
       const secondPick = second.init();
       await new Promise((r) => setImmediate(r));
       timers.advance(CLAIM_QUERY_MS - 30);
@@ -833,19 +964,31 @@ describe('identity (reconnect-token selection across tabs)', () => {
 
   test('staggered elections reserve fallback candidates while a live owner keeps its token', async () => {
     const { createIdentity, CLAIM_QUERY_MS } = await mod('net.js');
-    const hub = channelHub(), timers = fakeTimers(), local = memStorage();
+    const hub = channelHub(),
+      timers = fakeTimers(),
+      local = memStorage();
     const owner = createIdentity({ local, session: memStorage(), tabId: 'z-owner', channel: hub.create() });
     await owner.init();
     owner.saveToken('tokOwned');
     local.setItem('sp.tokens', JSON.stringify(['tokOwned', 'tokFree']));
-    const first = createIdentity({ local, session: memStorage(), tabId: 'a-tab',
-      channel: hub.create(), setTimeout: timers.setTimeout });
+    const first = createIdentity({
+      local,
+      session: memStorage(),
+      tabId: 'a-tab',
+      channel: hub.create(),
+      setTimeout: timers.setTimeout,
+    });
     const firstPick = first.init();
     timers.advance(30);
     const duplicateSession = memStorage();
     duplicateSession.setItem('sp.token', 'tokOwned');
-    const second = createIdentity({ local, session: duplicateSession, tabId: 'b-tab',
-      channel: hub.create(), setTimeout: timers.setTimeout });
+    const second = createIdentity({
+      local,
+      session: duplicateSession,
+      tabId: 'b-tab',
+      channel: hub.create(),
+      setTimeout: timers.setTimeout,
+    });
     const secondPick = second.init();
     await new Promise((r) => setImmediate(r));
     timers.advance(CLAIM_QUERY_MS - 30);
@@ -871,7 +1014,13 @@ describe('identity (reconnect-token selection across tabs)', () => {
     assert.equal(await p1, 'mine');
 
     const hub = channelHub();
-    const racing = createIdentity({ local: memStorage(), session: memStorage(), tabId: 'R', channel: hub.create(), queryMs: 5 });
+    const racing = createIdentity({
+      local: memStorage(),
+      session: memStorage(),
+      tabId: 'R',
+      channel: hub.create(),
+      queryMs: 5,
+    });
     racing.saveToken('fromWelcome'); // a welcome arrived before init finished
     assert.equal(await racing.init(), 'fromWelcome');
   });
@@ -958,7 +1107,9 @@ describe('data.js', () => {
       assert.equal(await d.load('../etc/passwd'), null, 'unsafe names rejected');
       await d.load('enemies');
       assert.equal(warns.filter((m) => String(m).includes('enemies')).length, 1, 'missing file warned once');
-    } finally { console.warn = w; }
+    } finally {
+      console.warn = w;
+    }
   });
 
   test('subscribe + invalidate refetches', async () => {
@@ -978,10 +1129,11 @@ describe('data.js', () => {
     const { createDataStore } = await mod('data.js');
     let n = 0;
     const releases = [];
-    const fetch = (url) => new Promise((resolve) => {
-      const v = ++n;
-      releases.push(() => resolve({ ok: true, status: 200, json: async () => ({ rec: { v } }) }));
-    });
+    const fetch = (url) =>
+      new Promise((resolve) => {
+        const v = ++n;
+        releases.push(() => resolve({ ok: true, status: 200, json: async () => ({ rec: { v } }) }));
+      });
     const d = createDataStore({ fetch });
     const seen = [];
     d.subscribe((name) => seen.push(`${name}:${d.status(name)}`));
@@ -1019,17 +1171,36 @@ describe('screen helpers', () => {
     const cut = sanitizeName(emoji);
     assert.ok(cut.length <= 12 && !/[\ud800-\udbff]$/.test(cut), 'no dangling surrogate');
     const server = await import(pathToFileURL(path.join(ROOT, 'server/net.js')).href);
-    for (const raw of ['e\u0301', '\ud800x', '\udc00', 'a \u200b b', '\u00a0\u3000A\u3000B', 'a\u2028b', '😀'.repeat(7), ' x '.repeat(9)]) {
+    for (const raw of [
+      'e\u0301',
+      '\ud800x',
+      '\udc00',
+      'a \u200b b',
+      '\u00a0\u3000A\u3000B',
+      'a\u2028b',
+      '😀'.repeat(7),
+      ' x '.repeat(9),
+    ]) {
       const c = sanitizeName(raw);
       assert.ok(c.length <= 12, 'protocol limit (UTF-16 units)');
-      assert.equal(server.sanitizeName(c) ?? '', c, `server keeps the client-sanitized ${JSON.stringify(raw)} unchanged`);
+      assert.equal(
+        server.sanitizeName(c) ?? '',
+        c,
+        `server keeps the client-sanitized ${JSON.stringify(raw)} unchanged`,
+      );
     }
     assert.equal(sanitizeName(null), '');
     assert.equal(isValidName('   '), false);
     assert.equal(isValidName('Doctor'), true);
-    assert.equal(findUiAsset({ ui: { 'entry/bkg_01': '/assets/ui/entry/bkg_01.png' } }, ['titleBackdrop', 'entry/bkg_01']), '/assets/ui/entry/bkg_01.png');
+    assert.equal(
+      findUiAsset({ ui: { 'entry/bkg_01': '/assets/ui/entry/bkg_01.png' } }, ['titleBackdrop', 'entry/bkg_01']),
+      '/assets/ui/entry/bkg_01.png',
+    );
     assert.equal(findUiAsset({ ui: { titleBackdrop: { url: '/a.png' } } }, ['titleBackdrop']), '/a.png');
-    assert.equal(findUiAsset({ files: ['/assets/ui/entry_bkg_01.webp'] }, ['entry_bkg_01']), '/assets/ui/entry_bkg_01.webp');
+    assert.equal(
+      findUiAsset({ files: ['/assets/ui/entry_bkg_01.webp'] }, ['entry_bkg_01']),
+      '/assets/ui/entry_bkg_01.webp',
+    );
     assert.equal(findUiAsset(null, ['x']), null);
     assert.equal(findUiAsset({ ui: {} }, ['x']), null);
   });
@@ -1115,7 +1286,10 @@ describe('screen helpers', () => {
   test('room: normalizeSeats / roomFacts / inviteLink', async () => {
     const { normalizeSeats, roomFacts, inviteLink } = await mod('screens/room.js');
     const room = {
-      code: 'ABCD', hostId: 'h', mode: 'coop', difficulty: 'HARD',
+      code: 'ABCD',
+      hostId: 'h',
+      mode: 'coop',
+      difficulty: 'HARD',
       seats: [
         { seat: 0, playerId: 'h', name: 'Host', isBot: false, ready: false, connected: true },
         { seat: 1, playerId: 'g', name: 'Guest', isBot: false, ready: false, connected: true },
@@ -1146,7 +1320,10 @@ describe('screen helpers', () => {
     const { roomFacts } = await mod('screens/room.js');
     const { isSpectating } = await mod('store.js');
     const room = {
-      code: 'ABCD', hostId: 'h', mode: 'coop', difficulty: 'HARD',
+      code: 'ABCD',
+      hostId: 'h',
+      mode: 'coop',
+      difficulty: 'HARD',
       seats: [{ seat: 0, playerId: 'h', name: 'Host', isBot: false, ready: false, connected: true }, null, null, null],
       spectators: [{ playerId: 's', name: 'Spec', connected: true }],
     };
@@ -1160,7 +1337,10 @@ describe('screen helpers', () => {
     assert.equal(f.mine, null);
     assert.equal(f.humans.length, 1, 'never a player');
     assert.equal(f.emptySeats, 3, 'a free player seat stays free (入座)');
-    assert.deepEqual(f.spectators.map((x) => x.playerId), ['s']);
+    assert.deepEqual(
+      f.spectators.map((x) => x.playerId),
+      ['s'],
+    );
     const hf = roomFacts(room, 'h');
     assert.equal(hf.canStart, true, 'a spectator never blocks the start');
     assert.equal(hf.spectating, false);
@@ -1204,7 +1384,6 @@ describe('screen helpers', () => {
   });
 });
 
-
 // ---- multi-device / browser compatibility (static) -----------------------------------------------------------------
 // Supported: desktop Chrome / Edge / Firefox (incl. ESR 115) / Safari 15+, iPadOS / iOS 15+ Safari, Android Chrome.
 // Guards against syntax and CSS features that silently break those (a lookbehind regex is a SyntaxError in Safari
@@ -1212,7 +1391,11 @@ describe('screen helpers', () => {
 // 15; color-mix() by Safari < 16.2; backdrop-filter needs its -webkit- twin before Safari 18).
 
 const CSS_FILES = walk(path.join(PUBLIC, 'css'), '.css');
-const BROWSER_JS = [...JS_FILES, ...walk(path.join(ROOT, 'shared'), '.js'), ...walk(path.join(ROOT, 'server/sim'), '.js').filter((f) => !/nodeData\.js$/i.test(f))];
+const BROWSER_JS = [
+  ...JS_FILES,
+  ...walk(path.join(ROOT, 'shared'), '.js'),
+  ...walk(path.join(ROOT, 'server/sim'), '.js').filter((f) => !/nodeData\.js$/i.test(f)),
+];
 /** Rules of a stylesheet as { selector, body } (flat; @media blocks are walked into). */
 function cssRules(src) {
   const out = [];
@@ -1227,12 +1410,27 @@ describe('multi-device & browser compatibility (static)', () => {
   const index = readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
 
   test('index.html: landscape viewport without page zoom, notch-aware, devices.css then the theme sheet, boot diagnostics', () => {
-    const vp = index.match(/<meta name="viewport" content="([^"]+)"/)?.[1] || '';
-    for (const k of ['width=device-width', 'initial-scale=1', 'maximum-scale=1', 'user-scalable=no', 'viewport-fit=cover']) assert.ok(vp.includes(k), `viewport has ${k}`);
+    const vp = index.match(/<meta\s+name="viewport"\s+content="([^"]+)"/)?.[1] || '';
+    for (const k of [
+      'width=device-width',
+      'initial-scale=1',
+      'maximum-scale=1',
+      'user-scalable=no',
+      'viewport-fit=cover',
+    ])
+      assert.ok(vp.includes(k), `viewport has ${k}`);
     const sheets = [...index.matchAll(/<link rel="stylesheet" href="(\/css\/[^"]+)"/g)].map((x) => x[1]);
     assert.equal(sheets[sheets.length - 2], '/css/devices.css', 'devices.css stays the last layout sheet');
-    assert.equal(sheets[sheets.length - 1], '/css/ui-theme.css', 'a local interface theme paints after the device sheet');
-    assert.match(index, /<script nomodule src="\/js\/bootLegacy\.js">/, 'a browser without ES modules gets the external fallback');
+    assert.equal(
+      sheets[sheets.length - 1],
+      '/css/ui-theme.css',
+      'a local interface theme paints after the device sheet',
+    );
+    assert.match(
+      index,
+      /<script nomodule src="\/js\/bootLegacy\.js">/,
+      'a browser without ES modules gets the external fallback',
+    );
     const boot = readFileSync(path.join(PUBLIC, 'js/boot.js'), 'utf8');
     const legacy = readFileSync(path.join(PUBLIC, 'js/bootLegacy.js'), 'utf8');
     assert.match(legacy, /__spBootFail\('old'\)/);
@@ -1263,14 +1461,25 @@ describe('multi-device & browser compatibility (static)', () => {
 
   test('vendored ES modules import no bare specifiers (hooks → ./preact.module.js, the URL the import map names)', async () => {
     const { rewriteBare, VENDOR_REWRITES } = await import('../tools/vendor.mjs');
-    assert.equal(rewriteBare('import{options as n}from"preact";', { preact: './preact.module.js' }), 'import{options as n}from"./preact.module.js";');
-    assert.equal(rewriteBare("import { h } from 'preact'; import('preact')", { preact: './p.js' }), "import { h } from './p.js'; import('./p.js')");
-    assert.equal(rewriteBare('from"preact/hooks";from"preactx"', { preact: './p.js' }), 'from"preact/hooks";from"preactx"', 'only the exact specifier');
+    assert.equal(
+      rewriteBare('import{options as n}from"preact";', { preact: './preact.module.js' }),
+      'import{options as n}from"./preact.module.js";',
+    );
+    assert.equal(
+      rewriteBare("import { h } from 'preact'; import('preact')", { preact: './p.js' }),
+      "import { h } from './p.js'; import('./p.js')",
+    );
+    assert.equal(
+      rewriteBare('from"preact/hooks";from"preactx"', { preact: './p.js' }),
+      'from"preact/hooks";from"preactx"',
+      'only the exact specifier',
+    );
     assert.deepEqual(VENDOR_REWRITES['hooks.module.js'], { preact: './preact.module.js' });
     for (const f of ['hooks.module.js', 'preact.module.js', 'htm.module.js']) {
       const file = path.join(PUBLIC, 'vendor', f);
       if (!existsSync(file)) continue;
-      for (const { spec } of staticImports(readFileSync(file, 'utf8'))) assert.match(spec, /^(\.{1,2}\/|\/)/, `vendor/${f}: bare specifier '${spec}' (run npm run vendor)`);
+      for (const { spec } of staticImports(readFileSync(file, 'utf8')))
+        assert.match(spec, /^(\.{1,2}\/|\/)/, `vendor/${f}: bare specifier '${spec}' (run npm run vendor)`);
     }
   });
 
@@ -1283,14 +1492,30 @@ describe('multi-device & browser compatibility (static)', () => {
 
   test('APIs newer than Safari 15.0 / Firefox ESR are polyfilled by ui/compat.js', () => {
     const compat = readFileSync(path.join(PUBLIC, 'js/ui/compat.js'), 'utf8');
-    const needs = { 'Object.hasOwn': 'hasOwn', '.at(': "'at'", structuredClone: 'structuredClone', '.findLast(': 'findLast' };
+    const needs = {
+      'Object.hasOwn': 'hasOwn',
+      '.at(': "'at'",
+      structuredClone: 'structuredClone',
+      '.findLast(': 'findLast',
+    };
     for (const file of BROWSER_JS) {
       const src = readFileSync(file, 'utf8');
       for (const [api, mark] of Object.entries(needs)) {
-        if (src.includes(api)) assert.ok(compat.includes(mark), `${path.relative(ROOT, file)} uses ${api}: compat.js must polyfill it`);
+        if (src.includes(api))
+          assert.ok(compat.includes(mark), `${path.relative(ROOT, file)} uses ${api}: compat.js must polyfill it`);
       }
       // never polyfillable: these would break Safari 15 / Firefox ESR outright
-      for (const bad of ['Object.groupBy', 'Promise.withResolvers', 'Array.fromAsync', 'Iterator.from', '.toSorted(', '.toReversed(', '.toSpliced(', 'Set.prototype.union', '.union(']) {
+      for (const bad of [
+        'Object.groupBy',
+        'Promise.withResolvers',
+        'Array.fromAsync',
+        'Iterator.from',
+        '.toSorted(',
+        '.toReversed(',
+        '.toSpliced(',
+        'Set.prototype.union',
+        '.union(',
+      ]) {
         assert.ok(!src.includes(bad), `${path.relative(ROOT, file)} uses ${bad}`);
       }
     }
@@ -1304,10 +1529,17 @@ describe('multi-device & browser compatibility (static)', () => {
       assert.doesNotMatch(src, /@container|container-type|@layer/, `${rel}: container queries / cascade layers`);
       for (const r of cssRules(src)) {
         assert.ok(!/(^|[\s,])&/.test(r.selector), `${rel}: CSS nesting in '${r.selector}'`);
-        const decls = r.body.split(';').map((d) => d.trim()).filter(Boolean);
+        const decls = r.body
+          .split(';')
+          .map((d) => d.trim())
+          .filter(Boolean);
         decls.forEach((d, i) => {
           const prop = d.split(':')[0].trim();
-          if (prop === 'backdrop-filter') assert.ok(decls.some((x) => x.startsWith('-webkit-backdrop-filter')), `${rel} '${r.selector}': backdrop-filter without -webkit- twin`);
+          if (prop === 'backdrop-filter')
+            assert.ok(
+              decls.some((x) => x.startsWith('-webkit-backdrop-filter')),
+              `${rel} '${r.selector}': backdrop-filter without -webkit- twin`,
+            );
           if (/color-mix\(/.test(d)) {
             const fallback = decls.slice(0, i).some((x) => x.split(':')[0].trim() === prop && !/color-mix\(/.test(x));
             assert.ok(fallback, `${rel} '${r.selector}': ${prop} uses color-mix() without a fallback before it`);
@@ -1319,7 +1551,8 @@ describe('multi-device & browser compatibility (static)', () => {
 
   test('devices.css: safe-area insets for the HUD and screens, touch-action, hit areas, overscroll', () => {
     const src = readFileSync(path.join(PUBLIC, 'css/devices.css'), 'utf8');
-    for (const k of ['safe-area-inset-left', 'safe-area-inset-right', 'safe-area-inset-top', 'safe-area-inset-bottom']) assert.ok(src.includes(k), k);
+    for (const k of ['safe-area-inset-left', 'safe-area-inset-right', 'safe-area-inset-top', 'safe-area-inset-bottom'])
+      assert.ok(src.includes(k), k);
     assert.match(src, /\.gm__hud \{[^}]*var\(--sa-l\)/);
     assert.match(src, /\.screen:not\(\.gm\) \{[^}]*var\(--sa-t\)/);
     assert.match(src, /overscroll-behavior: none/);
@@ -1332,13 +1565,43 @@ describe('multi-device & browser compatibility (static)', () => {
 describe('explicit local match recovery (#431)', () => {
   async function recoveryPair() {
     const { createIdentity } = await mod('net.js');
-    const local = memStorage(), hub = channelHub(), ownerSession = memStorage(), guestSession = memStorage();
+    const local = memStorage(),
+      hub = channelHub(),
+      ownerSession = memStorage(),
+      guestSession = memStorage();
     const ownerChannel = hub.create();
-    const owner = createIdentity({ local, session: ownerSession, tabId: 'z-owner', channel: ownerChannel, queryMs: 5, now: () => 100 });
-    const guest = createIdentity({ local, session: guestSession, tabId: 'a-guest', channel: hub.create(), queryMs: 5, now: () => 200 });
-    await owner.init(); owner.saveToken('seat-owner'); owner.rememberMatch({ name: 'Owner', code: 'ROOM1' });
-    await guest.init(); guest.saveToken('seat-guest');
-    return { createIdentity, local, hub, ownerSession, guestSession, ownerChannel, owner, guest, id: guest.recoverable()[0].id };
+    const owner = createIdentity({
+      local,
+      session: ownerSession,
+      tabId: 'z-owner',
+      channel: ownerChannel,
+      queryMs: 5,
+      now: () => 100,
+    });
+    const guest = createIdentity({
+      local,
+      session: guestSession,
+      tabId: 'a-guest',
+      channel: hub.create(),
+      queryMs: 5,
+      now: () => 200,
+    });
+    await owner.init();
+    owner.saveToken('seat-owner');
+    owner.rememberMatch({ name: 'Owner', code: 'ROOM1' });
+    await guest.init();
+    guest.saveToken('seat-guest');
+    return {
+      createIdentity,
+      local,
+      hub,
+      ownerSession,
+      guestSession,
+      ownerChannel,
+      owner,
+      guest,
+      id: guest.recoverable()[0].id,
+    };
   }
   test('live: a smaller tab id cannot reclaim an active seat', async () => {
     const { guest, owner, id } = await recoveryPair();
@@ -1350,7 +1613,13 @@ describe('explicit local match recovery (#431)', () => {
     const p = await recoveryPair();
     p.ownerChannel.close();
     assert.equal(await p.guest.resume(p.id), true, 'old document is gone');
-    const reloaded = p.createIdentity({ local: p.local, session: p.ownerSession, tabId: 'zz-reloaded', channel: p.hub.create(), queryMs: 5 });
+    const reloaded = p.createIdentity({
+      local: p.local,
+      session: p.ownerSession,
+      tabId: 'zz-reloaded',
+      channel: p.hub.create(),
+      queryMs: 5,
+    });
     assert.equal(await reloaded.init(), 'seat-owner');
     assert.equal(p.ownerSession.getItem('sp.token'), 'seat-owner');
     assert.equal(p.guest.getToken(), 'seat-guest', 'unconfirmed recovery yields before hello');
@@ -1359,7 +1628,15 @@ describe('explicit local match recovery (#431)', () => {
     const p = await recoveryPair();
     p.ownerChannel.close();
     let finish;
-    const reloaded = p.createIdentity({ local: p.local, session: p.ownerSession, tabId: 'zz-reloaded', channel: p.hub.create(), setTimeout: (fn) => { finish = fn; } });
+    const reloaded = p.createIdentity({
+      local: p.local,
+      session: p.ownerSession,
+      tabId: 'zz-reloaded',
+      channel: p.hub.create(),
+      setTimeout: (fn) => {
+        finish = fn;
+      },
+    });
     const pending = reloaded.init();
     assert.equal(await p.guest.resume(p.id), false);
     finish();
@@ -1370,7 +1647,13 @@ describe('explicit local match recovery (#431)', () => {
   test('an occupied session token never falls back to a different recent identity', async () => {
     const p = await recoveryPair();
     p.local.setItem('sp.tokens', JSON.stringify(['seat-free', 'seat-owner']));
-    const duplicate = p.createIdentity({ local: p.local, session: p.ownerSession.clone(), tabId: '0-copy', channel: p.hub.create(), queryMs: 5 });
+    const duplicate = p.createIdentity({
+      local: p.local,
+      session: p.ownerSession.clone(),
+      tabId: '0-copy',
+      channel: p.hub.create(),
+      queryMs: 5,
+    });
     assert.equal(await duplicate.init(), null);
     assert.equal(duplicate.getToken(), null);
   });
@@ -1391,29 +1674,52 @@ describe('explicit local match recovery (#431)', () => {
     assert.equal(await p.guest.resume(p.id), true);
     p.guest.saveToken('seat-owner'); // recovery's welcome is later than the original owner's
     const originalStamp = p.ownerSession.getItem('sp.tokenWelcome');
-    const reloaded = p.createIdentity({ local: p.local, session: p.ownerSession, tabId: 'zz-reloaded', channel: p.hub.create(), queryMs: 5, now: () => 300 });
+    const reloaded = p.createIdentity({
+      local: p.local,
+      session: p.ownerSession,
+      tabId: 'zz-reloaded',
+      channel: p.hub.create(),
+      queryMs: 5,
+      now: () => 300,
+    });
     assert.equal(await reloaded.init(), 'seat-owner');
     reloaded.saveToken('seat-owner');
     assert.equal(p.ownerSession.getItem('sp.tokenWelcome'), originalStamp, 'reconnect does not reset seniority');
   });
   test('a welcome received during init cannot be overwritten or erased by its pending result', async () => {
     const { createIdentity } = await mod('net.js');
-    const local = memStorage(), session = memStorage(), hub = channelHub();
+    const local = memStorage(),
+      session = memStorage(),
+      hub = channelHub();
     session.setItem('sp.token', 'old');
     let finish;
-    const id = createIdentity({ local, session, channel: hub.create(), setTimeout: (fn) => { finish = fn; } });
+    const id = createIdentity({
+      local,
+      session,
+      channel: hub.create(),
+      setTimeout: (fn) => {
+        finish = fn;
+      },
+    });
     const pending = id.init();
-    id.saveToken('new'); finish();
+    id.saveToken('new');
+    finish();
     assert.equal(await pending, 'new');
     assert.equal(session.getItem('sp.token'), 'new');
   });
   test('an idle tab can reclaim a closed match tab without taking a live one', async () => {
     const { createIdentity } = await mod('net.js');
-    const local = memStorage(), hub = channelHub(), ca = hub.create(), cb = hub.create();
+    const local = memStorage(),
+      hub = channelHub(),
+      ca = hub.create(),
+      cb = hub.create();
     const a = createIdentity({ local, session: memStorage(), tabId: 'a', channel: ca, queryMs: 5 });
     const b = createIdentity({ local, session: memStorage(), tabId: 'b', channel: cb, queryMs: 5 });
-    await a.init(); a.saveToken('idle-token');
-    await b.init(); b.saveToken('match-token'); b.rememberMatch({ name: 'Doctor B', code: 'ABC123' });
+    await a.init();
+    a.saveToken('idle-token');
+    await b.init();
+    b.saveToken('match-token');
+    b.rememberMatch({ name: 'Doctor B', code: 'ABC123' });
     const [item] = a.recoverable();
     assert.equal(item.name, 'Doctor B');
     assert.equal(JSON.stringify(item).includes('match-token'), false);
@@ -1428,14 +1734,19 @@ describe('explicit local match recovery (#431)', () => {
   });
   test('simultaneous recoveries pick one winner; absent channels and unknown ids cannot recover', async () => {
     const { createIdentity } = await mod('net.js');
-    const local = memStorage(), hub = channelHub();
+    const local = memStorage(),
+      hub = channelHub();
     local.setItem('sp.tokens', JSON.stringify(['idle-b', 'idle-a']));
-    const sa = memStorage(), sb = memStorage(); sa.setItem('sp.token', 'idle-a'); sb.setItem('sp.token', 'idle-b');
+    const sa = memStorage(),
+      sb = memStorage();
+    sa.setItem('sp.token', 'idle-a');
+    sb.setItem('sp.token', 'idle-b');
     const a = createIdentity({ local, session: sa, tabId: 'a', channel: hub.create(), queryMs: 5 });
     const b = createIdentity({ local, session: sb, tabId: 'b', channel: hub.create(), queryMs: 5 });
     await Promise.all([a.init(), b.init()]);
     const closed = createIdentity({ local, session: memStorage(), channel: null });
-    closed.saveToken('closed-token'); closed.rememberMatch({ name: 'C', code: 'XYZ' });
+    closed.saveToken('closed-token');
+    closed.rememberMatch({ name: 'C', code: 'XYZ' });
     const id = a.recoverable()[0].id;
     assert.deepEqual(await Promise.all([a.resume(id), b.resume(id)]), [true, false]);
     assert.equal(await b.resume('unknown'), false);
@@ -1443,11 +1754,15 @@ describe('explicit local match recovery (#431)', () => {
   });
   test('server replacement clears expired metadata and malformed storage remains safe', async () => {
     const { createIdentity } = await mod('net.js');
-    const local = memStorage(); const a = createIdentity({ local, session: memStorage(), channel: null });
-    a.saveToken('old'); a.rememberMatch({ name: 'D', code: 'AAA' }); a.saveToken('new');
+    const local = memStorage();
+    const a = createIdentity({ local, session: memStorage(), channel: null });
+    a.saveToken('old');
+    a.rememberMatch({ name: 'D', code: 'AAA' });
+    a.saveToken('new');
     assert.deepEqual(a.recoverable(), []);
     for (const bad of ['null', '[]', '{', '"hello"']) {
-      local.setItem('sp.matches', bad); assert.deepEqual(a.recoverable(), []);
+      local.setItem('sp.matches', bad);
+      assert.deepEqual(a.recoverable(), []);
     }
   });
 });
@@ -1455,12 +1770,12 @@ describe('explicit local match recovery (#431)', () => {
 test('the hud slot stays above the hand, plugin frames declare a dark scheme, and the test-console command row wraps', () => {
   const css = readFileSync(path.join(PUBLIC, 'css/components.css'), 'utf8');
   assert.match(css, /\.ui-slot__frame \{[^}]*color-scheme: dark/);
-  assert.match(css, /\.gm__ui-slot \{[^}]*right: \.92rem; bottom: calc\(4\.76rem \+ \.12rem\)/);
-  assert.match(css, /\.gm__ui-slot \{[^}]*max-height: calc\(100% - 4\.88rem - 1\.7rem\)/);
-  assert.match(css, /\.ui-slot__tabs \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /\.gm__ui-slot\s*\{[^}]*right:\s*0?\.92rem;\s*bottom:\s*calc\(4\.76rem \+ 0?\.12rem\)/);
+  assert.match(css, /\.gm__ui-slot\s*\{[^}]*max-height:\s*calc\(100% - 4\.88rem - 1\.7rem\)/);
+  assert.match(css, /\.ui-slot__tabs\s*\{[^}]*flex-wrap:\s*wrap/);
   const game = readFileSync(path.join(PUBLIC, 'css/screens/game.css'), 'utf8');
-  assert.match(game, /\.testconsole__run \{ flex: 0 0 auto; \}/);
-  assert.match(game, /\.testconsole__row \.testconsole__field \{ flex: 1 1 8em; \}/);
+  assert.match(game, /\.testconsole__run\s*\{\s*flex:\s*0 0 auto;\s*\}/);
+  assert.match(game, /\.testconsole__row \.testconsole__field\s*\{\s*flex:\s*1 1 8em;\s*\}/);
   const consoleSrc = readFileSync(path.join(PUBLIC, 'js/ui/testConsole.js'), 'utf8');
   const at = consoleSrc.lastIndexOf("cmd === 'choice'");
   const open = consoleSrc.lastIndexOf('class="testconsole__row"', at);

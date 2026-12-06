@@ -55,21 +55,24 @@ function prep(band, seed = 61) {
 }
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
 }
 
 describe('#6 the server names its offers (m.private shop.rewardOffer source / label)', () => {
-  test('凯瑟琳 (the players\' case): a level-up offers three different items, free, labelled 定向投放; a pick takes one into the hand', () => {
+  test("凯瑟琳 (the players' case): a level-up offers three different items, free, labelled 定向投放; a pick takes one into the hand", () => {
     const { m, ps } = prep('band_cathy');
     ps.shop.upgradePrice = 0;
     assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), OK);
     const offer = ps.privateView().shop.rewardOffer;
     assert.ok(offer, 'an offer after the level-up');
     assert.equal(offer.source, 'special');
-    assert.equal(offer.label, '定向投放', 'the strategy\'s effect name');
+    assert.equal(offer.label, '定向投放', "the strategy's effect name");
     assert.equal(offer.tier, null, 'items carry their own tiers');
     assert.equal(offer.slots.length, 3);
     assert.equal(new Set(offer.slots.map((s) => s.id)).size, 3, 'three different items');
@@ -78,26 +81,43 @@ describe('#6 the server names its offers (m.private shop.rewardOffer source / la
       assert.equal(s.price, 0);
       // any tier since 0.2.0 (community report of 2026-10-06: 「原版凯瑟琳1升2都能有6本装备」).
       // 突变细胞 joined the pool on 2026-10-14 (#631); the shop slot still never sells it.
-      assert.ok(DATA.items[s.id] && DATA.items[s.id].itemType === 'EQUIP' && !DATA.items[s.id].isGolden && (s.id === 'chess_item_5_08_e_a' || !DATA.items[s.id].shopExcluded), s.id);
+      assert.ok(
+        DATA.items[s.id] &&
+          DATA.items[s.id].itemType === 'EQUIP' &&
+          !DATA.items[s.id].isGolden &&
+          (s.id === 'chess_item_5_08_e_a' || !DATA.items[s.id].shopExcluded),
+        s.id,
+      );
     }
     const want = offer.slots[1].id;
     const funds = ps.funds;
     assert.deepEqual(m.handle('p_0', { t: 'g.reward', idx: 1 }), OK);
     assert.equal(ps.funds, funds, 'free');
-    assert.ok([...ps.hand, ...ps.temp].some((p) => p && p.kind === 'item' && (p.id === want || p.id === DATA.items[want].goldenId)), 'the item is owned');
+    assert.ok(
+      [...ps.hand, ...ps.temp].some(
+        (p) => p && p.kind === 'item' && (p.id === want || p.id === DATA.items[want].goldenId),
+      ),
+      'the item is owned',
+    );
     assert.equal(ps.privateView().shop.rewardOffer, null, 'the offer is gone');
     m.dispose();
   });
 
   test('two level-ups in one prep queue two offers: the second shows after the first pick, never stale', () => {
     const { m, ps } = prep('band_cathy', 62);
-    for (let i = 0; i < 2; i++) { ps.shop.upgradePrice = 0; assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), OK); }
+    for (let i = 0; i < 2; i++) {
+      ps.shop.upgradePrice = 0;
+      assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), OK);
+    }
     assert.equal(ps.offers.length, 2, 'two offers queued');
     assert.equal(ps.privateView().shop.rewardOffer.slots.length, 3, 'the first one is shown');
     assert.equal(ps.privateView().shop.rewardOffer.queued, 1, 'one more waits behind it');
     assert.deepEqual(m.handle('p_0', { t: 'g.reward', idx: 0 }), OK);
     const second = ps.privateView().shop.rewardOffer;
-    assert.ok(second && second.label === '定向投放' && second.slots.length === 3 && second.slots.every((s) => !s.sold), 'the second offer, all free to pick');
+    assert.ok(
+      second && second.label === '定向投放' && second.slots.length === 3 && second.slots.every((s) => !s.sold),
+      'the second offer, all free to pick',
+    );
     assert.equal(second.queued, 0);
     assert.deepEqual(m.handle('p_0', { t: 'g.reward', idx: 2 }), OK);
     assert.equal(ps.privateView().shop.rewardOffer, null);
@@ -145,7 +165,13 @@ describe('#6 the server names its offers (m.private shop.rewardOffer source / la
     assert.equal(head.queued, 1);
     assert.equal(head.more, '之后还有 1 项');
     const pill = RewardOverlay({ priv: { shop: { rewardOffer: offer } }, minimized: true, onMinimize() {} });
-    const texts = [...walk(pill)].flatMap((n) => (Array.isArray(n.props?.children) ? n.props.children.filter((x) => typeof x === 'string' || typeof x === 'number') : typeof n.props?.children === 'string' ? [n.props.children] : []));
+    const texts = [...walk(pill)].flatMap((n) =>
+      Array.isArray(n.props?.children)
+        ? n.props.children.filter((x) => typeof x === 'string' || typeof x === 'number')
+        : typeof n.props?.children === 'string'
+          ? [n.props.children]
+          : [],
+    );
     assert.ok(texts.join('').includes('+1'), `the pill says +1 (${texts.join(' | ')})`);
     assert.deepEqual(m.handle('p_0', { t: 'g.reward', idx: 0 }), OK);
     offer = ps.privateView().shop.rewardOffer;
@@ -169,24 +195,77 @@ describe('#6 the server names its offers (m.private shop.rewardOffer source / la
 });
 
 describe('#6 the shop bar draws the offer by its slots and names it', () => {
-  const ITEMS = Object.values(DATA.items).filter((it) => it.itemType === 'EQUIP' && !it.isGolden).slice(0, 3).map((it) => it.id);
-  const cathy = { tier: null, source: 'special', label: '定向投放', slots: ITEMS.map((id) => ({ kind: 'item', id, price: 0, sold: false })) };
-  const merge = { tier: 3, source: 'merge', label: null, slots: chessOfTier(3).slice(0, 3).map((id) => ({ kind: 'chess', id, price: 0, sold: false })) };
+  const ITEMS = Object.values(DATA.items)
+    .filter((it) => it.itemType === 'EQUIP' && !it.isGolden)
+    .slice(0, 3)
+    .map((it) => it.id);
+  const cathy = {
+    tier: null,
+    source: 'special',
+    label: '定向投放',
+    slots: ITEMS.map((id) => ({ kind: 'item', id, price: 0, sold: false })),
+  };
+  const merge = {
+    tier: 3,
+    source: 'merge',
+    label: null,
+    slots: chessOfTier(3)
+      .slice(0, 3)
+      .map((id) => ({ kind: 'chess', id, price: 0, sold: false })),
+  };
 
   test('offerHeader: 晋升奖励 for the promotion reward, the label for a special refresh (items: 免费选择 1 件)', () => {
-    assert.deepEqual(offerHeader(merge), { title: '晋升奖励', micro: 'PROMOTION', sub: '免费选择 1 名', icon: 'crown', items: false, pill: '晋升奖励待选择', queued: 0, more: null });
-    assert.deepEqual(offerHeader(cathy), { title: '定向投放', micro: 'SPECIAL', sub: '免费选择 1 件', icon: 'refresh', items: true, pill: '定向投放待选择', queued: 0, more: null });
+    assert.deepEqual(offerHeader(merge), {
+      title: '晋升奖励',
+      micro: 'PROMOTION',
+      sub: '免费选择 1 名',
+      icon: 'crown',
+      items: false,
+      pill: '晋升奖励待选择',
+      queued: 0,
+      more: null,
+    });
+    assert.deepEqual(offerHeader(cathy), {
+      title: '定向投放',
+      micro: 'SPECIAL',
+      sub: '免费选择 1 件',
+      icon: 'refresh',
+      items: true,
+      pill: '定向投放待选择',
+      queued: 0,
+      more: null,
+    });
     assert.equal(offerHeader({ ...cathy, queued: 2 }).more, '之后还有 2 项');
     assert.equal(offerHeader({ ...cathy, queued: -1 }).queued, 0, 'a bad count is ignored');
     assert.equal(offerHeader({ ...merge, source: 'special', label: '寻呼模块' }).title, '寻呼模块');
     assert.equal(offerHeader({ ...merge, source: 'special', label: '寻呼模块' }).sub, '免费选择 1 名');
     assert.equal(offerHeader({ ...cathy, label: null }).title, '装备补给', 'an unnamed item offer');
-    assert.equal(offerHeader({ tier: 2, slots: merge.slots }).title, '晋升奖励', 'an offer view without source (older server) is the promotion reward');
+    assert.equal(
+      offerHeader({ tier: 2, slots: merge.slots }).title,
+      '晋升奖励',
+      'an offer view without source (older server) is the promotion reward',
+    );
   });
 
   test('RewardCards: item slots → ItemCard (FREE), chess slots → ChessCard; the header says 定向投放', () => {
-    const priv = { alive: true, funds: 0, hand: Array(10).fill(null), temp: Array(5).fill(null), board: [], shop: { rewardOffer: cathy } };
-    const v = RewardCards({ offer: cathy, priv, editable: true, onPick() {}, onDetail() {}, onLater() {}, armed: null, onTap() {} });
+    const priv = {
+      alive: true,
+      funds: 0,
+      hand: Array(10).fill(null),
+      temp: Array(5).fill(null),
+      board: [],
+      shop: { rewardOffer: cathy },
+    };
+    const v = RewardCards({
+      offer: cathy,
+      priv,
+      editable: true,
+      onPick() {},
+      onDetail() {},
+      onLater() {},
+      armed: null,
+      onTap() {},
+    });
     const nodes = [...walk(v)];
     const cards = nodes.filter((n) => n.type === ItemCard || n.type === ChessCard);
     assert.equal(cards.length, 3);
@@ -200,18 +279,50 @@ describe('#6 the shop bar draws the offer by its slots and names it', () => {
     assert.equal(String(title.props.children), '定向投放');
     // the item card itself: icon, name, description, FREE (no price hex)
     const card = ItemCard({ ...cards[0].props });
-    const inner = [...walk(card.type === 'button' || card.props?.class?.includes?.('scard') ? card : card.props.children)];
+    const inner = [
+      ...walk(card.type === 'button' || card.props?.class?.includes?.('scard') ? card : card.props.children),
+    ];
     const texts = inner.flatMap((n) => (typeof n.props?.children === 'string' ? [n.props.children] : []));
     assert.ok(texts.includes(DATA.items[ITEMS[0]].name), `the name (${texts.join(' | ')})`);
-    assert.ok(inner.some((n) => typeof n.props?.class === 'string' && n.props.class.includes('scard__itemart')), 'the item art');
+    assert.ok(
+      inner.some((n) => typeof n.props?.class === 'string' && n.props.class.includes('scard__itemart')),
+      'the item art',
+    );
     // the promotion reward still draws operator cards under 晋升奖励
-    const vm = RewardCards({ offer: merge, priv: { ...priv, shop: { rewardOffer: merge } }, editable: true, onPick() {}, onDetail() {}, onLater() {}, armed: null, onTap() {} });
+    const vm = RewardCards({
+      offer: merge,
+      priv: { ...priv, shop: { rewardOffer: merge } },
+      editable: true,
+      onPick() {},
+      onDetail() {},
+      onLater() {},
+      armed: null,
+      onTap() {},
+    });
     const mcards = [...walk(vm)].filter((n) => n.type === ItemCard || n.type === ChessCard);
     assert.ok(mcards.length === 3 && mcards.every((c) => c.type === ChessCard));
-    assert.equal(String([...walk(vm)].find((n) => typeof n.props?.class === 'string' && n.props.class.includes('rwtag__title')).props.children), '晋升奖励');
-    assert.ok(!nodes.some((n) => typeof n.props?.class === 'string' && n.props.class.includes('rwtag__more')), 'nothing queued: no "之后还有" line');
+    assert.equal(
+      String(
+        [...walk(vm)].find((n) => typeof n.props?.class === 'string' && n.props.class.includes('rwtag__title')).props
+          .children,
+      ),
+      '晋升奖励',
+    );
+    assert.ok(
+      !nodes.some((n) => typeof n.props?.class === 'string' && n.props.class.includes('rwtag__more')),
+      'nothing queued: no "之后还有" line',
+    );
     // an offer with another one behind it says so in the header
-    const vq = RewardCards({ offer: { ...merge, queued: 1 }, priv: { ...priv, shop: { rewardOffer: merge } }, editable: true, onPick() {}, onDetail() {}, onLater() {}, armed: null, onTap() {} });
+    const vq = RewardCards({
+      offer: { ...merge, queued: 1 },
+      priv: { ...priv, shop: { rewardOffer: merge } },
+      editable: true,
+      onPick() {},
+      onDetail() {},
+      onLater() {},
+      armed: null,
+      onTap() {},
+    });
     const more = [...walk(vq)].find((n) => typeof n.props?.class === 'string' && n.props.class.includes('rwtag__more'));
     assert.equal(String(more.props.children), '之后还有 1 项');
   });
@@ -221,13 +332,24 @@ describe('#6 the shop bar draws the offer by its slots and names it', () => {
     const texts = [...walk(pill)].flatMap((n) => (typeof n.props?.children === 'string' ? [n.props.children] : []));
     assert.ok(texts.includes('定向投放待选择'), texts.join(' | '));
     const mp = RewardOverlay({ priv: { shop: { rewardOffer: merge } }, minimized: true, onMinimize() {} });
-    assert.ok([...walk(mp)].flatMap((n) => (typeof n.props?.children === 'string' ? [n.props.children] : [])).includes('晋升奖励待选择'));
+    assert.ok(
+      [...walk(mp)]
+        .flatMap((n) => (typeof n.props?.children === 'string' ? [n.props.children] : []))
+        .includes('晋升奖励待选择'),
+    );
   });
 });
 
-test('#617: a reward offer replaces the whole shop row — the equipment slot hides too, and only the offer\'s cards arm', () => {
+test("#617: a reward offer replaces the whole shop row — the equipment slot hides too, and only the offer's cards arm", () => {
   const src = readFileSync(path.join(ROOT, 'public/js/ui/shopBar.js'), 'utf8');
-  assert.match(src, /\$\{showReward \? null : html`<div class="shopbar__item">/, 'the equipment column is not drawn under a reward offer');
-  assert.match(src, /if \(showReward\) reward\.slots\.forEach\([^\n]*\n\s*else slots\.forEach/, 'the shop slots are not armable meanwhile');
+  assert.match(
+    src,
+    /\$\{\s*showReward\s*\?\s*null\s*:\s*html`<div class="shopbar__item">/,
+    'the equipment column is not drawn under a reward offer',
+  );
+  assert.match(
+    src,
+    /if \(showReward\)\s+reward\.slots\.forEach\([\s\S]*?\);\s+else\s+slots\.forEach/,
+    'the shop slots are not armable meanwhile',
+  );
 });
-

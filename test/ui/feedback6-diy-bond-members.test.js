@@ -49,7 +49,10 @@ const PIPER = 'chess_char_4_07_a'; // 风笛 (维多利亚), droppable: her stan
 const ENTRY = { count: 0, active: false, tier: 0, layers: 0 };
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -60,40 +63,79 @@ function expand(v, depth = 6) {
   if (Array.isArray(v)) return v.map((x) => expand(x, depth));
   if (!v || typeof v !== 'object') return v;
   if (typeof v.type === 'function' && depth > 0) {
-    try { return expand(v.type(v.props || {}), depth - 1); } catch { return v; }
+    try {
+      return expand(v.type(v.props || {}), depth - 1);
+    } catch {
+      return v;
+    }
   }
   const children = v.props?.children;
   return children === undefined ? v : { ...v, props: { ...v.props, children: expand(children, depth) } };
 }
-const textOf = (v) => [...walk(v)].flatMap((n) => (Array.isArray(n.props?.children) ? n.props.children : [n.props?.children])).filter((x) => typeof x === 'string' || typeof x === 'number').join('');
+const textOf = (v) =>
+  [...walk(v)]
+    .flatMap((n) => (Array.isArray(n.props?.children) ? n.props.children : [n.props?.children]))
+    .filter((x) => typeof x === 'string' || typeof x === 'number')
+    .join('');
 
 /** The own m.private: 推进之王 in the first tier-5 slot, 煌 in the second, nothing bought. */
 const privOf = (extra = {}) => ({
-  playerId: 'p_1', diy: { [T5A]: SIEGE_PICK, [T5B]: HUANG_PICK }, diyBanned: [], loadout: {}, standIns: [], board: [], hand: [], temp: [], ...extra,
+  playerId: 'p_1',
+  diy: { [T5A]: SIEGE_PICK, [T5B]: HUANG_PICK },
+  diyBanned: [],
+  loadout: {},
+  standIns: [],
+  board: [],
+  hand: [],
+  temp: [],
+  ...extra,
 });
 /** The member rows as the own popup reads them (the own getter: gameLogic/diy.js diyGetter). */
 const rowsOf = (bondId, priv) => G.bondMembers(DATA.bonds[bondId], priv, [], G.diyGetter(getChess, priv, D));
 const popup = (props) => expand(BondPopup({ entry: ENTRY, onClose() {}, ...props }));
 const memberButtons = (pop) => [...walk(pop)].filter((v) => hasClass(v, 'bpop__member'));
-const piece = (uid, id, at = null) => ({ uid, kind: 'chess', id, items: [], ...(at ? { row: at[0], col: at[1] } : {}) });
+const piece = (uid, id, at = null) => ({
+  uid,
+  kind: 'chess',
+  id,
+  items: [],
+  ...(at ? { row: at[0], col: at[1] } : {}),
+});
 
-describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', () => {
-  test('an unowned pick is a dimmed row of its operator\'s bond (not bought, not in the shop yet); 在场 and the 成员 header count it for nothing', () => {
+describe("feedback6 R21C: the 自选 picks in the bond popup's member list", () => {
+  test("an unowned pick is a dimmed row of its operator's bond (not bought, not in the shop yet); 在场 and the 成员 header count it for nothing", () => {
     const priv = privOf();
     const vic = rowsOf('victoriaShip', priv);
     const n = DATA.bonds.victoriaShip.visibleMembers.length;
     const siege = vic.find((r) => r.id === T5A);
     assert.ok(siege, 'the unbought 推进之王 is a 维多利亚 row');
-    assert.deepEqual([siege.diy, siege.name, siege.tier, siege.owned, siege.onBoard, siege.inHand, siege.banned, siege.rec.charId],
-      [true, SIEGE_NAME, 5, false, false, false, false, SIEGE]);
+    assert.deepEqual(
+      [siege.diy, siege.name, siege.tier, siege.owned, siege.onBoard, siege.inHand, siege.banned, siege.rec.charId],
+      [true, SIEGE_NAME, 5, false, false, false, false, SIEGE],
+    );
     assert.equal(vic.length, n + 2, 'the members + 推进之王 and 煌');
     assert.equal(G.memberHeadCount(vic), 0);
     assert.equal(G.memberHeadCount(vic, true), 0, 'nor when the bond counts the hand');
     // the order rule (on board, owned, tier, id): after the unowned tier-5 members, before the tier-6 ones
     const ids = vic.map((r) => r.id);
-    assert.ok(ids.indexOf('chess_char_5_08_a') < ids.indexOf(T5A) && ids.indexOf(T5A) < ids.indexOf(T5B) && ids.indexOf(T5B) < ids.indexOf('chess_char_6_07_a'), ids.join(' '));
-    assert.deepEqual(rowsOf('yanShip', priv).filter((r) => r.diy).map((r) => r.id), [T5B], '炎: 煌 only');
-    assert.deepEqual(rowsOf('emptyShip', priv).filter((r) => r.diy), [], '协防: neither');
+    assert.ok(
+      ids.indexOf('chess_char_5_08_a') < ids.indexOf(T5A) &&
+        ids.indexOf(T5A) < ids.indexOf(T5B) &&
+        ids.indexOf(T5B) < ids.indexOf('chess_char_6_07_a'),
+      ids.join(' '),
+    );
+    assert.deepEqual(
+      rowsOf('yanShip', priv)
+        .filter((r) => r.diy)
+        .map((r) => r.id),
+      [T5B],
+      '炎: 煌 only',
+    );
+    assert.deepEqual(
+      rowsOf('emptyShip', priv).filter((r) => r.diy),
+      [],
+      '协防: neither',
+    );
     assert.equal(rowsOf('victoriaShip', privOf({ diy: {} })).length, n, 'no picks: the members alone');
 
     // the popup: the operator's name and portrait with the 「自选」 tag, dimmed like an unowned member, header 0 / n + 2
@@ -103,14 +145,24 @@ describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', ()
     assert.ok(btn, 'the 推进之王 row');
     assert.ok(textOf(btn).includes(SIEGE_NAME));
     assert.ok(!hasClass(btn, 'is-on') && !hasClass(btn, 'is-owned'));
-    assert.ok([...walk(btn)].some((v) => hasClass(v, 'uthumb') && hasClass(v, 'is-dim')), 'dimmed');
-    assert.ok([...walk(btn)].some((v) => hasClass(v, 'bpop__diy')), 'tagged 自选');
+    assert.ok(
+      [...walk(btn)].some((v) => hasClass(v, 'uthumb') && hasClass(v, 'is-dim')),
+      'dimmed',
+    );
+    assert.ok(
+      [...walk(btn)].some((v) => hasClass(v, 'bpop__diy')),
+      'tagged 自选',
+    );
     const head = [...walk(pop)].find((v) => v.type === 'h4' && textOf(v).includes('成员'));
     assert.ok(textOf(head).includes(`0/${n + 2}`), textOf(head));
     // a tap opens the operator's card, as a member's does
     btn.props.onClick();
     assert.deepEqual(calls, [[T5A, null]]);
-    const card = resolveDetail({ kind: 'chess', id: T5A, owner: 'p_1', items: null, standInFor: null, diy: null }, new Map(), { priv, backups: D.backups });
+    const card = resolveDetail(
+      { kind: 'chess', id: T5A, owner: 'p_1', items: null, standInFor: null, diy: null },
+      new Map(),
+      { priv, backups: D.backups },
+    );
     assert.equal(card.chess.charId, SIEGE);
     assert.deepEqual(card.diy, SIEGE_PICK);
   });
@@ -120,8 +172,18 @@ describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', ()
       ['not bought', privOf(), { owned: false, onBoard: false, inHand: false }, [0, 0]],
       ['in the hand', privOf({ hand: [piece(1, T5A)] }), { owned: true, onBoard: false, inHand: true }, [0, 1]],
       ['in the 临时整备区', privOf({ temp: [piece(1, T5A)] }), { owned: true, onBoard: false, inHand: false }, [0, 0]],
-      ['on the board', privOf({ board: [piece(1, T5A, [10, 4])] }), { owned: true, onBoard: true, inHand: false }, [1, 1]],
-      ['the elite on the board, a normal copy in the hand', privOf({ board: [piece(1, T5A_ELITE, [10, 4])], hand: [piece(2, T5A)] }), { owned: true, onBoard: true, inHand: true }, [1, 1]],
+      [
+        'on the board',
+        privOf({ board: [piece(1, T5A, [10, 4])] }),
+        { owned: true, onBoard: true, inHand: false },
+        [1, 1],
+      ],
+      [
+        'the elite on the board, a normal copy in the hand',
+        privOf({ board: [piece(1, T5A_ELITE, [10, 4])], hand: [piece(2, T5A)] }),
+        { owned: true, onBoard: true, inHand: true },
+        [1, 1],
+      ],
     ];
     for (const [label, priv, want, [head, headHand]] of steps) {
       const rows = rowsOf('victoriaShip', priv);
@@ -129,7 +191,11 @@ describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', ()
       assert.equal(mine.length, 1, `${label}: one row`);
       const [r] = mine;
       assert.deepEqual({ owned: r.owned, onBoard: r.onBoard, inHand: r.inHand }, want, label);
-      assert.deepEqual([r.diy, r.rec.charId, r.rec.isGolden, r.name], [true, SIEGE, false, SIEGE_NAME], `${label}: the operator, normal form (one row per member)`);
+      assert.deepEqual(
+        [r.diy, r.rec.charId, r.rec.isGolden, r.name],
+        [true, SIEGE, false, SIEGE_NAME],
+        `${label}: the operator, normal form (one row per member)`,
+      );
       assert.equal(G.memberHeadCount(rows), head, `${label}: 成员 header`);
       assert.equal(G.memberHeadCount(rows, true), headHand, `${label}: 成员 header of a bond that counts the hand`);
       if (r.owned) assert.equal(rows[0].id, T5A, `${label}: owned rows first`);
@@ -153,12 +219,23 @@ describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', ()
     const buttons = memberButtons(pop);
     const si = buttons.find((v) => v.props['data-standin'] === 'char_601_cguard');
     assert.ok(si && hasClass(si, 'is-on'), '风笛 on the board, drawn as her stand-in');
-    assert.deepEqual(buttons.filter((v) => v.props['data-diy']).map((v) => v.props['data-diy']).sort(), [HUANG, SIEGE].sort(), 'both picks listed');
+    assert.deepEqual(
+      buttons
+        .filter((v) => v.props['data-diy'])
+        .map((v) => v.props['data-diy'])
+        .sort(),
+      [HUANG, SIEGE].sort(),
+      'both picks listed',
+    );
     // bought and deployed: on in both
     const owned = privOf({ board: [piece(3, T5B_ELITE, [10, 5])] });
     for (const b of ['yanShip', 'victoriaShip']) {
       const rows = rowsOf(b, owned);
-      assert.deepEqual(rows.filter((x) => x.diy && x.onBoard).map((x) => x.id), [T5B], b);
+      assert.deepEqual(
+        rows.filter((x) => x.diy && x.onBoard).map((x) => x.id),
+        [T5B],
+        b,
+      );
       assert.equal(G.memberHeadCount(rows), 1, b);
     }
   });
@@ -171,12 +248,15 @@ describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', ()
     assert.equal(rows.find((x) => x.id === T5B).banned, false, '煌 keeps its stock');
     const btn = memberButtons(popup({ bondId: 'victoriaShip', priv })).find((v) => v.props['data-diy'] === SIEGE);
     assert.ok(hasClass(btn, 'is-banned'));
-    assert.ok([...walk(btn)].some((v) => hasClass(v, 'bpop__ban')), 'the red ✕');
+    assert.ok(
+      [...walk(btn)].some((v) => hasClass(v, 'bpop__ban')),
+      'the red ✕',
+    );
     assert.ok([...walk(btn)].some((v) => hasClass(v, 'uthumb') && hasClass(v, 'is-dim')));
     assert.ok(btn.props.title.endsWith('（本局禁用）'), btn.props.title);
   });
 
-  test('a watched teammate: their 自选 pieces on the field are rows (their picks are not sent), ours never are; the row opens THEIR operator\'s card', () => {
+  test("a watched teammate: their 自选 pieces on the field are rows (their picks are not sent), ours never are; the row opens THEIR operator's card", () => {
     // their elite 煌 on the field (UnitInfo diy, kept by ui/watchBonds.js ownerBoard); the board BondPopup gets for them
     const field = { units: [{ id: 9, kind: 'op', ownerId: 'p_2', defId: T5B_ELITE, diy: HUANG_PICK }] };
     const mate = ownerBoard(field, 'p_2');
@@ -184,28 +264,59 @@ describe('feedback6 R21C: the 自选 picks in the bond popup\'s member list', ()
     const get = G.diyGetter(getChess, mate, D);
     const yan = G.bondMembers(DATA.bonds.yanShip, mate, [], get, () => null, pieceRecord);
     const r = yan.find((x) => x.diy);
-    assert.deepEqual([r.id, r.name, r.onBoard, r.owned, r.rec.charId, r.rec.isGolden], [T5B, HUANG_NAME, true, true, HUANG, false]);
-    assert.deepEqual(r.pick, HUANG_PICK, 'the unit\'s pick, for the card');
+    assert.deepEqual(
+      [r.id, r.name, r.onBoard, r.owned, r.rec.charId, r.rec.isGolden],
+      [T5B, HUANG_NAME, true, true, HUANG, false],
+    );
+    assert.deepEqual(r.pick, HUANG_PICK, "the unit's pick, for the card");
     const vic = G.bondMembers(DATA.bonds.victoriaShip, mate, [], get, () => null, pieceRecord);
-    assert.deepEqual(vic.filter((x) => x.diy).map((x) => x.id), [T5B], 'only what their field shows — never our own picks');
-    assert.equal(G.bondMembers(DATA.bonds.victoriaShip, null, [], getChess).length, DATA.bonds.victoriaShip.visibleMembers.length, 'no board on screen');
+    assert.deepEqual(
+      vic.filter((x) => x.diy).map((x) => x.id),
+      [T5B],
+      'only what their field shows — never our own picks',
+    );
+    assert.equal(
+      G.bondMembers(DATA.bonds.victoriaShip, null, [], getChess).length,
+      DATA.bonds.victoriaShip.visibleMembers.length,
+      'no board on screen',
+    );
 
     // the popup row hands the unit's pick on; the card composes their 煌, not the empty 甄选干员 slot
     const calls = [];
-    const pop = popup({ bondId: 'yanShip', priv: mate, owner: 'Mate', entry: { ...ENTRY, count: 1 }, onMember: (...a) => calls.push(a) });
+    const pop = popup({
+      bondId: 'yanShip',
+      priv: mate,
+      owner: 'Mate',
+      entry: { ...ENTRY, count: 1 },
+      onMember: (...a) => calls.push(a),
+    });
     const btn = memberButtons(pop).find((v) => v.props['data-diy'] === HUANG);
     assert.ok(btn && hasClass(btn, 'is-on'));
     btn.props.onClick();
     assert.deepEqual(calls, [[T5B, null, null, HUANG_PICK]]);
     const own = privOf(); // our own 煌 pick is in the same slot: the card must still be theirs
-    const card = resolveDetail({ kind: 'chess', id: T5B, owner: 'p_2', items: null, standInFor: null, diy: HUANG_PICK }, new Map(), { priv: own, backups: D.backups });
+    const card = resolveDetail(
+      { kind: 'chess', id: T5B, owner: 'p_2', items: null, standInFor: null, diy: HUANG_PICK },
+      new Map(),
+      { priv: own, backups: D.backups },
+    );
     assert.deepEqual([card.chess.charId, card.chess.name, card.diy], [HUANG, HUANG_NAME, HUANG_PICK]);
-    const alien = resolveDetail({ kind: 'chess', id: T5A, owner: 'p_2', diy: HUANG_PICK }, new Map(), { priv: own, backups: D.backups });
+    const alien = resolveDetail({ kind: 'chess', id: T5A, owner: 'p_2', diy: HUANG_PICK }, new Map(), {
+      priv: own,
+      backups: D.backups,
+    });
     assert.equal(alien.chess.charId, HUANG, 'their pick, whatever our own slot holds');
     const bare = resolveDetail({ kind: 'chess', id: T5B, owner: 'p_2' }, new Map(), { priv: own, backups: D.backups });
-    assert.equal(bare.diy, undefined, 'without a pick (the banned list, an older caller) the slot\'s own card, as before');
+    assert.equal(
+      bare.diy,
+      undefined,
+      "without a pick (the banned list, an older caller) the slot's own card, as before",
+    );
     // the game screen hands the pick on to the card
     const src = readFileSync(path.join(ROOT, 'public/js/screens/game.js'), 'utf8');
-    assert.match(src, /onMember=\$\{\(id, items, standInFor, diy\) => \{[\s\S]*?setDetail\(\{ kind: 'chess', id, owner: bondPop\.ownerId, items: items \|\| null, standInFor: standInFor \|\| null, diy: diy \|\| null \}\);/);
+    assert.match(
+      src,
+      /onMember=\$\{\(id, items, standInFor, diy\) => \{[\s\S]*?setDetail\(\{\s+kind: 'chess',\s+id,\s+owner: bondPop\.ownerId,\s+items: items \|\| null,\s+standInFor: standInFor \|\| null,\s+diy: diy \|\| null,?\s+\}\);/,
+    );
   });
 });
