@@ -1,0 +1,353 @@
+{
+  "lock": 1,
+  "id": "hsr-aglaea",
+  "version": "1.1.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "b1c2eee7bdef6eb6940e3ef077f3439c7f6ff247e9969c951357d3cb78e65872",
+      "bytes": 2771
+    },
+    "assets/art/aglaea/avatar.png": {
+      "sha256": "6930f984632e211c31e944021c00e1e4a5339939387aa89067ac18645bcf316b",
+      "bytes": 55922
+    },
+    "assets/art/aglaea/illustration.png": {
+      "sha256": "99edc2e8b1bc955408f561490009040a7ae2fe01b6e5eb4ef05fe57ddbd6302c",
+      "bytes": 2382829
+    },
+    "assets/art/aglaea/portrait.png": {
+      "sha256": "cfbc305a780668020759206e99f9a8b6bb1b319405d04a842008e49dbb53b343",
+      "bytes": 438687
+    },
+    "assets/art/aglaea/skill.png": {
+      "sha256": "8cac34e7d10f98921c620f83d28e8b581dfd775b7e81e9f2a17bc4d496ab7039",
+      "bytes": 14373
+    },
+    "assets/spine/aglaea/1402.atlas": {
+      "sha256": "7ed9bc6a8e942d917f606f76d0685c04601dbc248ca513e58d58bf7c02dcd091",
+      "bytes": 4030
+    },
+    "assets/spine/aglaea/1402.png": {
+      "sha256": "f27f4f62c7f534ce95e61beaeb564a37120724b7ce4a4a106c2357218fa50248",
+      "bytes": 271214
+    },
+    "assets/spine/aglaea/1402.skel": {
+      "sha256": "0b7af4f9beb93921412da4d9db77d990d7a286862494d682f7f3789ab13c7ab0",
+      "bytes": 194232
+    },
+    "assets/spine/aglaea/rapier.png": {
+      "sha256": "84ebb4c340001098c9914328a84526dc7ba0b97dc106d5ef8f9ce8eafc5e214a",
+      "bytes": 175
+    },
+    "assets/spine/garmentmaker/avatar.png": {
+      "sha256": "6460d3542b92f95f373a31e6adb4ca09aaa446cee2fe741182c003b81c4efbbe",
+      "bytes": 19656
+    },
+    "assets/spine/garmentmaker/puppet.atlas": {
+      "sha256": "43bbabcd66088760dafa729929e167423cbdc8912bd34aad1192d7c10812d17d",
+      "bytes": 448
+    },
+    "assets/spine/garmentmaker/puppet.png": {
+      "sha256": "f465c3432c90b6b31293b1c39c8d802cc23f160c6655ade79cacf913f0299203",
+      "bytes": 442304
+    },
+    "assets/spine/garmentmaker/puppet.skel": {
+      "sha256": "51ec8e2e5001be57f2e98a7f124d19214c41e541e1c137dd65074d71315d64b1",
+      "bytes": 2891
+    },
+    "data/operator.json": {
+      "sha256": "e5a818d2734d5a7d80b6397ddcb91fb3730c9d88535dccc9fbe0d907a7207e73",
+      "bytes": 2129
+    },
+    "data/trait.json": {
+      "sha256": "f50b522ef9e069238e541fd40b8c0804d117b2ca6cc6ea77a9fd8e387670f237",
+      "bytes": 644
+    },
+    "fx/garmentmaker.png": {
+      "sha256": "c152a865f725ba08d68573a5b5f863507d9b579c85a4fc83969ccb9178bf9074",
+      "bytes": 5841
+    },
+    "i18n/en.json": {
+      "sha256": "5ff1b5124b53877af6635a2b95d4766ccf397d6019252a2a6070a6baf078fc92",
+      "bytes": 5880
+    },
+    "plugin.json": {
+      "sha256": "b0b3d138f8ebc2159a0065b6293b8030599313ff5a2f51e02a0899d9156dd05d",
+      "bytes": 3669
+    },
+    "sim/index.js": {
+      "sha256": "ba3bf97ff5d7a46991c7fc946c539a8a3f88225febb9ab13ed859a4f2f6307c5",
+      "bytes": 6231
+    },
+    "test/aglaea.test.js": {
+      "sha256": "9c2aeafcc8abc15d654727051402610f38480b88ede65eb9f67f078aa140294a",
+      "bytes": 11126
+    },
+    "voice/cn/attack.mp3": {
+      "sha256": "dc639e173cd40e9e10fb52a6b37758e6da8187ac8a242b7edc1beb9cb348ced7",
+      "bytes": 57644
+    },
+    "voice/cn/die.mp3": {
+      "sha256": "60f154614ee6543613c08bf1cda90f95eeb19ad9e1c2950e5fe87665981edf3b",
+      "bytes": 89324
+    },
+    "voice/cn/place.mp3": {
+      "sha256": "df263ee05677af2efa749adb9eee671dd73135b6cb74b9b2ef38147d17880e2b",
+      "bytes": 71084
+    },
+    "voice/cn/select.mp3": {
+      "sha256": "3ee6b852f2b2854b7c30b00e7eda1da5c986d4e758459b6dd2a90422dd39dfcf",
+      "bytes": 111404
+    },
+    "voice/cn/skill1.mp3": {
+      "sha256": "71d10949b3e31cb8769fa517b7635046195b640787bfb42c419e0e2f59bb5078",
+      "bytes": 116204
+    },
+    "voice/cn/start.mp3": {
+      "sha256": "0d73559b9e7624751b88cec818818c135e73770e262c9d3623a50121a67d7711",
+      "bytes": 74924
+    },
+    "voice/cn/victory.mp3": {
+      "sha256": "52655ad42084ae4b06765f0d487848ed9605ed5fd6bd55d05a7d71963124c4f6",
+      "bytes": 90284
+    },
+    "voice/en/attack.mp3": {
+      "sha256": "cb9c3498aeed2b430be62afd36583f410a234fb96fffbab77266af4f3704681c",
+      "bytes": 54764
+    },
+    "voice/en/die.mp3": {
+      "sha256": "4859d207ff7085e47f13ea798ee8d539c3644f6d458f78dee28e3e65ee304fae",
+      "bytes": 89324
+    },
+    "voice/en/place.mp3": {
+      "sha256": "484d984ad8e5a46175e77fc16612ed7b805076d1dee0415d76a0d2043821afaf",
+      "bytes": 110444
+    },
+    "voice/en/select.mp3": {
+      "sha256": "a59d42d757c9c61dfa0e89ee78fa778363f54f812a4405cacf832f00b98a4560",
+      "bytes": 147884
+    },
+    "voice/en/skill1.mp3": {
+      "sha256": "269edfbf7c50fb3e80fa135b7e153285ed21413313c23e4a6b64300c23f63446",
+      "bytes": 148844
+    },
+    "voice/en/start.mp3": {
+      "sha256": "95f6cacac5a159029ea714d888cc29d6c4a4e77e6ef3b11468a880b47c7993ee",
+      "bytes": 112364
+    },
+    "voice/en/victory.mp3": {
+      "sha256": "9a3aab273629bd5326610e29b21b2d7c766d4acd24946b0fae15a63191257dbe",
+      "bytes": 102764
+    },
+    "voice/jp/attack.mp3": {
+      "sha256": "e241be313c6099d5a03089035686abba0b5676c402cbfe2d2a96fbde47141ee2",
+      "bytes": 59564
+    },
+    "voice/jp/die.mp3": {
+      "sha256": "a0780ac6931344105ceb0c093d03c3012f7cfe7235760df7fb1ccfe254ff6e1d",
+      "bytes": 57644
+    },
+    "voice/jp/place.mp3": {
+      "sha256": "d65ae50942f1bb419021228357a5d5dae56e041de089f791fee17cf7e7a471b8",
+      "bytes": 65324
+    },
+    "voice/jp/select.mp3": {
+      "sha256": "8dda856f7042e1240c5c93aae0829e0a039977320b84b6c3409c3fa2916884c1",
+      "bytes": 101804
+    },
+    "voice/jp/skill1.mp3": {
+      "sha256": "d0fdf29abec9281727f06fd1d34d3bb948666d500e0c9dae0d25df0e8e921856",
+      "bytes": 111404
+    },
+    "voice/jp/start.mp3": {
+      "sha256": "36187fdb5217a0e3f8daa9e5d734585724c4195002ddbd22af0a5650329348e1",
+      "bytes": 83564
+    },
+    "voice/jp/victory.mp3": {
+      "sha256": "db2931453e323171ad37d79b72ad5355650cabbc893b493ae3e9b4f2549ab2f1",
+      "bytes": 100844
+    },
+    "voice/kr/attack.mp3": {
+      "sha256": "9695d1370d8ef71f33a675b66793db70683b5d55d3e4d01a101828ecf7cffd38",
+      "bytes": 45164
+    },
+    "voice/kr/die.mp3": {
+      "sha256": "1e3a699d5e9dbcc286b9a85a6cc9ed27810d0c577902298dc8fe8276325f8029",
+      "bytes": 81644
+    },
+    "voice/kr/place.mp3": {
+      "sha256": "889720873a60afbc0aaed1c8caa7765c5f08cc9848783339fd2ff0741883f9a3",
+      "bytes": 80684
+    },
+    "voice/kr/select.mp3": {
+      "sha256": "6660707dcd323bd2f21c0d09e10a5da33f3d62707c26f6cbdb5989eb2dbce03f",
+      "bytes": 115244
+    },
+    "voice/kr/skill1.mp3": {
+      "sha256": "fa9ba7ff7d1d86ed127092d1cd3b95fccfb5904d34ec975e0d0ee1df8e6812b3",
+      "bytes": 103724
+    },
+    "voice/kr/start.mp3": {
+      "sha256": "bf4f361e5d3b70f386967635c7e98beeb194a61016854cc3465bddd7dbfdc361",
+      "bytes": 93164
+    },
+    "voice/kr/victory.mp3": {
+      "sha256": "4c303e24991361c06f6b2f6273ee626027c4bd5d80b27b5edb893b9b3a5b8321",
+      "bytes": 95084
+    }
+  },
+  "spine": {
+    "assets/spine/aglaea/1402.skel": {
+      "sha256": "0b7af4f9beb93921412da4d9db77d990d7a286862494d682f7f3789ab13c7ab0",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "emoji_0": 3.333,
+        "emoji_1": 0,
+        "emoji_2": 3.333,
+        "emoji_3": 3.333,
+        "emoji_4": 3.333,
+        "emoji_5": 3.333,
+        "Idle": 4,
+        "Attack": 0.44,
+        "Skill_1_Loop": 0.44,
+        "Skill_1_Begin": 0.55,
+        "Start": 0.55,
+        "Die": 0.5
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.2
+        ],
+        "Skill_1_Loop": [
+          0.2
+        ]
+      },
+      "bounds": {
+        "x": -141.318,
+        "y": 0,
+        "width": 243.182,
+        "height": 384.908
+      }
+    },
+    "assets/spine/garmentmaker/puppet.skel": {
+      "sha256": "51ec8e2e5001be57f2e98a7f124d19214c41e541e1c137dd65074d71315d64b1",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill_1_Loop",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill_1_Loop",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Start": 0.6,
+        "Idle": 1.6,
+        "Attack": 0.48,
+        "Skill_1_Loop": 0.55,
+        "Die": 0.45
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.2
+        ],
+        "Skill_1_Loop": [
+          0.22
+        ]
+      },
+      "bounds": {
+        "x": -130,
+        "y": 0,
+        "width": 276,
+        "height": 326
+      }
+    }
+  }
+}

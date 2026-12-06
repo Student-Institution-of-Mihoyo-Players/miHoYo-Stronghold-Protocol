@@ -154,3 +154,53 @@ test('the look-ahead passes a cast of the attack\'s own tick to windUp, null for
   assert.equal(calls.length, 1);
   assert.equal(starts.length, 4, 'the cast effects start with each wind-up');
 });
+
+test('explicit strike cast tuple winds up and continues Skill_1_Loop cleanly across atk without restarting', async () => {
+  const entry = {
+    anims: {
+      idle: 'Idle',
+      deploy: 'Start',
+      attack: { begin: null, loop: 'Attack', end: null },
+      skill: { begin: null, loop: 'Skill_1_Loop', end: null, index: 0, idle: null },
+      die: 'Die',
+      move: null,
+      stun: null,
+      skills: {
+        0: { begin: null, loop: 'Skill_1_Loop', end: null, index: 0, idle: null },
+      },
+    },
+    animations: { Start: 0.6, Idle: 1.6, Attack: 0.48, Skill_1_Loop: 0.55, Die: 0.45 },
+    hits: { Attack: [0.2], Skill_1_Loop: [0.22] },
+  };
+  const assets = {
+    picture: () => null,
+    image: async () => null,
+    spineEntry: () => entry,
+    spine: { acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }), release() {} },
+  };
+  const v = new UnitView(fakeViewCtx(fake.P, { assets, cam }), {
+    id: 7, side: 'ally', kind: 'token', defId: 'token_x_hsr_aglaea_garmentmaker', x: 6, y: 10, maxHp: 819, atkInterval: 1.2,
+  }, {});
+  await tick(); await tick();
+  assert.ok(v.actor, 'summon actor built');
+
+  const { createWindUpLookahead } = await import('../../public/js/render/app/windup.js');
+  const views = new Map([[7, v]]);
+  const la = createWindUpLookahead({ views, woundUp: new WeakSet(), castStart: () => {} });
+  const events = [[['cast', 7, 0, 'strike'], 2.2], [['atk', 7, 99, 'none'], 2.2]];
+  la.run({ forEachUpcoming(a, b, fn) { for (const [e, t] of events) if (t > a && t <= b) fn(e, t); } }, 2.02);
+  assert.equal(v.actor.current, 'Skill_1_Loop', 'wound up directly onto the strike slot clip');
+  assert.equal(v.actor.wound, true);
+  const track = v.actor.spine.state.tracks[0];
+
+  run(v, 0.18, 2.02);
+  v.setSkillSlot(0);
+  v.onCast(0, 2.2, null, true);
+  v.onAttack(null, 2.2, 'none');
+  assert.equal(v.actor.current, 'Skill_1_Loop');
+  assert.equal(v.actor.spine.state.tracks[0], track, 'continues the wound-up strike track without restarting');
+
+  run(v, 0.4, 2.2);
+  v.onAttack(null, 2.6, 'none');
+  assert.equal(v.actor.current, 'Attack', 'subsequent plain swing returns to Attack without waiting STRIKE_WINDOW');
+});

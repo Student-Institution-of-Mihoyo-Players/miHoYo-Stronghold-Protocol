@@ -285,11 +285,14 @@ function targetCount(u, prof) {
 /** Perform an attack/heal with profile `prof` against `targets`. opts: { noAmmo } (Battle.forceAttack). */
 export function performAttack(b, u, prof, targets, opts = null) {
   const isSkill = !!prof.isSkill;
-  if (b._hooks.beforeAttack) {
+  let strikeSlot = null;
+  if (prof.beforeAttack || b._hooks.beforeAttack) {
     const ctx = { attacker: u, targets, isSkill, profile: prof };
-    b.emit('beforeAttack', ctx);
+    if (prof.beforeAttack) b._safe(() => prof.beforeAttack(b, u, ctx), 'profile.beforeAttack', u);
+    if (b._hooks.beforeAttack) b.emit('beforeAttack', ctx);
     targets = (ctx.targets || []).filter((t) => t && t.alive);
     if (!targets.length || !u.alive) return;
+    if (Number.isInteger(ctx.strikeSlot) && ctx.strikeSlot >= 0) strikeSlot = ctx.strikeSlot;
   }
   u.lastAttackAt = b.time;
   u.stats.attacks++;
@@ -305,6 +308,7 @@ export function performAttack(b, u, prof, targets, opts = null) {
   const vis = prof._fortressMelee ? 'none' : (prof.projectile || 'none');
   // 秘术师: the stored energies leave with this attack, at its main target (professions.js installMystic)
   const energy = !isHeal && prof.releaseEnergy ? prof.releaseEnergy(b, u) : 0;
+  if (strikeSlot != null) b._ev(['cast', u.id, strikeSlot, 'strike']);
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i];
     b._ev(['atk', u.id, t.id, vis]);
@@ -373,7 +377,7 @@ function throwBoomerang(b, u, prof, t, info) {
 
 /** Apply one attack hit (called on impact for projectiles). `target` may be null (splash on a dead target's spot). */
 export function resolveHit(b, u, prof, target, info, x, y) {
-  const atk = u.s.atk;
+  const atk = Number.isFinite(prof.atk) ? prof.atk : u.s.atk;
   const scale = (prof.atkScale ?? 1) * u.s.atkScaleMul;
   let dealtTotal = 0;
   const baseType = prof.dmgType === 'heal' || prof.dmgType === 'none' ? 'phys' : prof.dmgType;

@@ -304,3 +304,40 @@ test('Worker overhead budget (8-tick batches, 240 ticks)', async t => {
   t.diagnostic(JSON.stringify({ ticks: 240, localMs, workerMs: remoteMs, overheadMsPerTick: (remoteMs - localMs) / 240 }));
   assert.ok(remoteMs < 2000, '240 ticks fit inside a batch watchdog budget on this fixture');
 });
+
+test('gameplay plugin set on an official version (e.g. act3autochess@V3_1) still routes to WorkerSimHost', async (t) => {
+  const baseSet = makeScriptSet(operatorScript);
+  const set = { ...baseSet, version: 'act3autochess@V3_1', vanilla: false };
+  const spec = { ...fixtureSpec(), cs: set.cs };
+  let seenSim = null;
+  const sent = [];
+  let now = 1000;
+  const runner = createBattleRunner({
+    net: {
+      on: () => () => {},
+      send: (kind, fields) => sent.push({ kind, ...fields }),
+      request: (kind, fields) => { sent.push({ kind, ...fields }); return Promise.resolve(); },
+    },
+    store: createStore(initialState),
+    contentFor: async () => set,
+    simContent: () => set,
+    vanillaCs: () => 'b'.repeat(64),
+    createHost: (sim, onFailure) => {
+      seenSim = sim;
+      return remote({ onFailure });
+    },
+    raf: () => 1, caf: () => {}, setInterval: () => 1, clearInterval: () => {}, now: () => now, doc: null,
+  });
+  t.after(() => runner.dispose());
+  await runner.onStart({ battleId: 'ver-script', fieldId: 'n:p1', authoritative: true, spec });
+  const e = runner._entries.get('ver-script');
+  assert.ok(e && !e.failed, 'versioned script plugin battle prepared without SES error');
+  assert.equal(seenSim?.remote, true);
+  assert.equal(e.host.remote, true);
+  for (let i = 0; i < 20 && !e.done; i++) {
+    now += 1000; runner._frame();
+    while (e.stepping) await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(e.done, true);
+  assert.ok(sent.some((m) => m.kind === 'b.result' && m.cs === set.cs));
+});

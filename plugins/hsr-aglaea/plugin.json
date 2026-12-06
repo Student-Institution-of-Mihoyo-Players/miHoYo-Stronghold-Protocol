@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "name": {
+    "en": "HSR · Aglaea",
+    "zh": "星穹铁道 · 阿格莱雅"
+  },
+  "version": "1.1.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 2,
+  "class": "script",
+  "scope": [
+    "room"
+  ],
+  "id": "hsr-aglaea",
+  "permissions": [
+    "sim.code",
+    "data.add",
+    "assets.add"
+  ],
+  "data": ["data/trait.json"],
+  "operators": [
+    "data/operator.json"
+  ],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "versions": [
+    "act2autochess",
+    "act2autochess@V2_1",
+    "act1autochess",
+    "act1autochess@V1_1",
+    "act3autochess@V3_1"
+  ],
+  "requires": {
+    "currency-protocol": "^0.1.5"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_aglaea_one": {
+        "avatar": "assets/art/aglaea/avatar.png",
+        "portrait": "assets/art/aglaea/portrait.png",
+        "illust": "assets/art/aglaea/illustration.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/aglaea/1402.skel",
+            "atlas": "assets/spine/aglaea/1402.atlas",
+            "textures": [
+              "assets/spine/aglaea/1402.png",
+              "assets/spine/aglaea/rapier.png"
+            ]
+          }
+        }
+      },
+      "char_x_hsr_aglaea_garmentmaker": {
+        "avatar": "assets/spine/garmentmaker/avatar.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/garmentmaker/puppet.skel",
+            "atlas": "assets/spine/garmentmaker/puppet.atlas",
+            "textures": [
+              "assets/spine/garmentmaker/puppet.png"
+            ]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_aglaea_thousandfold": "assets/art/aglaea/skill.png"
+    },
+    "audio": {
+      "voice": {
+        "char_x_hsr_aglaea_one": {
+          "select": "voice/cn/select.mp3",
+          "place": "voice/cn/place.mp3",
+          "start": "voice/cn/start.mp3",
+          "attack": "voice/cn/attack.mp3",
+          "skill1": "voice/cn/skill1.mp3",
+          "die": "voice/cn/die.mp3",
+          "resultThree": "voice/cn/victory.mp3",
+          "resultFour": "voice/cn/victory.mp3"
+        }
+      },
+      "voiceEn": {
+        "char_x_hsr_aglaea_one": {
+          "select": "voice/en/select.mp3",
+          "place": "voice/en/place.mp3",
+          "start": "voice/en/start.mp3",
+          "attack": "voice/en/attack.mp3",
+          "skill1": "voice/en/skill1.mp3",
+          "die": "voice/en/die.mp3",
+          "resultThree": "voice/en/victory.mp3",
+          "resultFour": "voice/en/victory.mp3"
+        }
+      },
+      "voiceKr": {
+        "char_x_hsr_aglaea_one": {
+          "select": "voice/kr/select.mp3",
+          "place": "voice/kr/place.mp3",
+          "start": "voice/kr/start.mp3",
+          "attack": "voice/kr/attack.mp3",
+          "skill1": "voice/kr/skill1.mp3",
+          "die": "voice/kr/die.mp3",
+          "resultThree": "voice/kr/victory.mp3",
+          "resultFour": "voice/kr/victory.mp3"
+        }
+      },
+      "voiceJp": {
+        "char_x_hsr_aglaea_one": {
+          "select": "voice/jp/select.mp3",
+          "place": "voice/jp/place.mp3",
+          "start": "voice/jp/start.mp3",
+          "attack": "voice/jp/attack.mp3",
+          "skill1": "voice/jp/skill1.mp3",
+          "die": "voice/jp/die.mp3",
+          "resultThree": "voice/jp/victory.mp3",
+          "resultFour": "voice/jp/victory.mp3"
+        }
+      }
+    },
+    "fx": {
+      "flipbooks": {
+        "garmentmaker": {
+          "image": "fx/garmentmaker.png",
+          "frames": 6,
+          "cols": 6,
+          "fps": 24,
+          "blend": "add",
+          "scale": 1.15
+        }
+      }
+    }
+  }
+}

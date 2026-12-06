@@ -546,7 +546,7 @@ function MatchScreen() {
   const lastFieldRef = useRef(null);
   const viewModeRef = useRef(null);
   const snapUnitsRef = useRef(new Map());
-  const bondTimerSnapRef = useRef(null);
+  const detailSnapRef = useRef(null);
   // the shown battle's device units (crates / “双眼皮” turrets: UnitInfo by id) — the meta's `units` plus the 'spawn' events,
   // for the tap on a device (gameLogic.deviceTipAt); the renderer's pick skips devices, a tap on one lands in tileClick
   const deviceUnitsRef = useRef(new Map());
@@ -663,7 +663,7 @@ function MatchScreen() {
     reentryRef.current = null;
     viewModeRef.current = 'battle';
     snapUnitsRef.current = new Map();
-    bondTimerSnapRef.current = null;
+    detailSnapRef.current = null;
     const early = evBufRef.current.get(field.fieldId);
     evBufRef.current.delete(field.fieldId);
     // Crates and turrets are absent from a start-of-battle meta and arrive once, as spawn events. Re-entering the
@@ -713,7 +713,7 @@ function MatchScreen() {
       });
     }
     if (earlySnap) {
-      bondTimerSnapRef.current = earlySnap;
+      detailSnapRef.current = earlySnap;
       view.pushSnapshot(earlySnap);
       if (Array.isArray(earlySnap.units)) {
         snapUnitsRef.current = new Map(earlySnap.units.filter(Array.isArray).map((t) => [t[0], t]));
@@ -755,7 +755,7 @@ function MatchScreen() {
       snapBufRef.current.delete(msg.fieldId);
       if (msg.fieldId === lastFieldRef.current) {
         reentryRef.current = msg.fieldId;
-        bondTimerSnapRef.current = null;
+        detailSnapRef.current = null;
       }
     };
     // the field the view shows now (null while a re-entry of it is pending: its frames are buffered)
@@ -767,7 +767,7 @@ function MatchScreen() {
         if (typeof snap.fieldId === 'string') snapBufRef.current.set(snap.fieldId, snap);
         return;
       }
-      bondTimerSnapRef.current = snap;
+      detailSnapRef.current = snap;
       view?.pushSnapshot(snap);
       if (Array.isArray(snap.units)) {
         const mp = new Map();
@@ -1720,11 +1720,16 @@ function MatchScreen() {
     };
   })();
 
-  // One snapshot path for local/Worker/server fields, spectators and reconnects; no wall-clock countdown.
-  const bondTimers = playerSettings.bondTimers && !showPrep && !field?.prep && field?.fieldId ? () => {
-    const id = resolved?.unitId ?? (Number.isInteger(resolved?.piece?.uid)
-      ? field.units?.find(u => u.uid === resolved.piece.uid && u.ownerId === myId)?.id : null);
-    return selectedBondTimers(bondTimerSnapRef.current, field.fieldId, id);
+  // The same battle snapshot supplies detail readouts on local and watched fields.
+  const battleDetail = !showPrep && !field?.prep && field?.fieldId;
+  const detailUnitId = resolved?.unitId ?? (Number.isInteger(resolved?.piece?.uid)
+    ? field?.units?.find(u => u.uid === resolved.piece.uid && u.ownerId === myId)?.id : null);
+  const bondTimers = playerSettings.bondTimers && battleDetail
+    ? () => selectedBondTimers(detailSnapRef.current, field.fieldId, detailUnitId) : null;
+  const stackLabels = (resolved?.standIn || resolved?.chess)?.trait?.stacks;
+  const traitStacks = battleDetail && resolved?.type === 'chess' && detailUnitId != null && stackLabels && typeof stackLabels === 'object' ? () => {
+    const snap = detailSnapRef.current;
+    return snap?.fieldId === field.fieldId ? snap.traitStacks?.filter(row => row[0] === detailUnitId) : null;
   } : null;
 
   // ---- keyboard ---------------------------------------------------------------------------------------------
@@ -2077,7 +2082,7 @@ function MatchScreen() {
 
       ${resolved ? html`<${DetailPanel} detail=${resolved} snapHp=${snapHp} onClose=${() => { setDetail(null); setSel(null); }}
         claimable=${showShop && editable && resolved.type === 'chimera'}
-        bonds=${detailBonds} offBonds=${offBonds} loadout=${detailLoadout} ops=${priv?.ops ?? null} side=${dSide} shopOpen=${shopOpen} live=${liveStats} bondTimers=${bondTimers} voice=${true}
+        bonds=${detailBonds} offBonds=${offBonds} loadout=${detailLoadout} ops=${priv?.ops ?? null} side=${dSide} shopOpen=${shopOpen} live=${liveStats} bondTimers=${bondTimers} traitStacks=${traitStacks} voice=${true}
         morphMode=${morphMode} unequipAllowed=${unequipAllow}
         onUnequip=${editable && unequipAllow ? (itemUid) => actions.unequip(itemUid) : null}
         onBond=${(id) => openBond(id, detailOwner, 'detail')} />` : null}

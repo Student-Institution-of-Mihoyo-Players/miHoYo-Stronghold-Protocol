@@ -15,8 +15,9 @@ export function createWindUpLookahead({ views, woundUp, castStart }) {
   // the look-ahead's skill state: a ['skill', id, on] queued before an 'atk' of that unit (an instant skill sends 1, its
   // attack and 0 in one tick) — the official cast effects of the wind-up are the skill's own then
   const upSkill = new Map();
-  // … and its casts: a ['cast', id, slot] in the tick of an 'atk' of that enemy — an attack-class skill cast in the
-  // attack's `before` hook; a `strike` slot winds that attack up on the slot's clip (UnitView.onCast, DESIGN §35.48).
+  // … and its casts: a ['cast', id, slot] (or ['cast', id, slot, 'strike']) in the tick of an 'atk' — an
+  // attack-class cast in the attack's `before` hook; a `strike` slot (or explicit 'strike' tag) winds that attack up
+  // on the slot's clip (UnitView.onCast, DESIGN §35.48).
   // A cast in the attack's turn (['cast', id, slot, dur, clip]: no 'atk' with it) winds up its own clip, so the clip's
   // strike frame lands with the cast (UnitView.windUpCast, DESIGN §35.57)
   const upCast = new Map();
@@ -24,7 +25,7 @@ export function createWindUpLookahead({ views, woundUp, castStart }) {
   function onUpcoming(e, t) {
     if (e[0] === 'skill') { upSkill.set(e[1], !!e[2]); return; }
     if (e[0] === 'cast') {
-      upCast.set(e[1], { slot: e[2] | 0, t });
+      upCast.set(e[1], { slot: e[2] | 0, t, strike: e[3] === 'strike' });
       if (e.length > 4 && !woundUp.has(e)) {
         const v = views.get(e[1]);
         if (v && v.windUpCast && v.windUpCast(t - upcomingT, e[2] | 0, Number(e[4]) || 0)) woundUp.add(e);
@@ -41,7 +42,8 @@ export function createWindUpLookahead({ views, woundUp, castStart }) {
       interval = rate.value;
     }
     const target = views.get(e[2]);
-    if (v.windUp(t - upcomingT, e[3], cast && cast.t === t ? cast.slot : null, interval, target)) {
+    const sameTick = cast && cast.t === t;
+    if (v.windUp(t - upcomingT, e[3], sameTick ? cast.slot : null, interval, target, sameTick ? !!cast.strike : false)) {
       woundUp.add(e);
       const a = v.actor;
       const skillOn = upSkill.has(e[1]) ? upSkill.get(e[1]) : undefined;

@@ -95,6 +95,7 @@ export class BattleEvents {
    *         official sand armour of her charges;
    *   bondTimers: [[id, [{ id: effectId, count, remaining }]]] — selected-unit timed bond readouts (#746);
    *         count + next expiry in simulation seconds; omitted when no declared effect is active.
+   *   traitStacks: [[unitId, stackId, count, max]] — live character-detail counters, including zero.
    *   motes: [[id, count, wide]] — the orbiting 「微尘」 of a unit (snapshot.js moteView; 魔王's T1 过往尘埃): how many
    *         still circle her and whether S2's wider radius is up (display only: render/motes.js draws them);
    *   stand: [[id, until]] — when each enemy's attack recovery ends (atkStandUntil; alive, deployed, visible, not
@@ -162,6 +163,13 @@ export class BattleEvents {
       }
       const timers = bondTimerView(u, this.time);
       if (timers.length) (snap.bondTimers || (snap.bondTimers = [])).push([u.id, timers]);
+      if (u.kind === 'op' && Array.isArray(u.mem.traitStacks)) {
+        for (const stack of u.mem.traitStacks) {
+          if (typeof stack?.id !== 'string' || !Number.isSafeInteger(stack.count) || !Number.isSafeInteger(stack.max)
+            || stack.count < 0 || stack.max < 1 || stack.count > stack.max) continue;
+          (snap.traitStacks ||= []).push([u.id, stack.id, stack.count, stack.max]);
+        }
+      }
       const v = elementView(u, this.time);
       if (v) (elem || (elem = [])).push([u.id, v[0], v[1], v[2], v[3]]);
       const am = ammoView(u);

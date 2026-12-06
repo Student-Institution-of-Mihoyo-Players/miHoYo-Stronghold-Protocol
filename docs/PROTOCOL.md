@@ -453,6 +453,9 @@ wall-clock countdown are required. `tools/golden.mjs` already excludes optional 
 [ASSUMED] Numeric HUD and rounding are presentation choices (maintainer decision 2026-10-18); effect semantics are
 from official `activity_table` bond descriptions and `server/sim/content/bonds/core.js` (SIM.md).
 
+Optional `traitStacks: [[unitId, stackId, count, max]]` supplies display-only counters for the selected operator's
+detail panel, rendered using templates from the operator's `trait.stacks[stackId]` field. It includes zero counts and travels with the same snapshots in server and browser combat.
+
 Preparation state carries read-only `prepMapChars` for 外勤医疗. The owner's entries can be clicked for a detail card
 and board-space range preview without adding a placement intent or a combat entity. Boss-mate and scouting metadata
 include them in displayed field coordinates. Draft cards expose optional `soldOut` when equipment stock is unavailable; the client

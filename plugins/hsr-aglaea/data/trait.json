@@ -1,0 +1,23 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_aglaea_bond_recovery",
+      "value": {
+        "effectKey": "act1autochess_gar_eff_attrByBond",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>自身羁绊每叠加1层，使能量自然回复速度+0.01/s",
+        "descRaw": "<战斗中>自身羁绊每叠加1层，使能量自然回复速度+0.01/s",
+        "bb": {
+          "sp_recovery_per_sec": 0.01
+        },
+        "bbStr": {
+          "bond_type": "bond_self"
+        }
+      }
+    }
+  ]
+}

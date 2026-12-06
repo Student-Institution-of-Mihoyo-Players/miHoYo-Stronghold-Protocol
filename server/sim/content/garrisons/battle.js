@@ -504,7 +504,9 @@ const READERS = new Set([
 export function stepsOf(battle, it) {
   const div = Math.max(1, S.num(it.bb.divide_num, 1));
   let sum = 0;
-  for (const b of it.bonds ?? (it.bonds = ids(it.bbStr.bond_id))) if (S.bondActive(battle, it.unit.ownerId, b)) sum += S.bondLayers(battle, it.unit.ownerId, b);
+  // bond_self includes bonds the holder gains from equipment.
+  const bonds = it.bbStr.bond_type === 'bond_self' ? S.unitBonds(it.unit) : (it.bonds ??= ids(it.bbStr.bond_id));
+  for (const b of bonds) if (S.bondActive(battle, it.unit.ownerId, b)) sum += S.bondLayers(battle, it.unit.ownerId, b);
   return Math.floor(sum / div);
 }
 

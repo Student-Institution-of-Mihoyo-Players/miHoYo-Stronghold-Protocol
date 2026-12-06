@@ -1582,10 +1582,10 @@ export class UnitView {
    * 'atk' projKind (a one-off cast winds up at the clip's own speed). `target` = that attack's view: the model faces
    * it as the clip starts, by the same rule as onAttack.
    */
-  windUp(lead, kind, castSlot = null, interval = this.atkInterval, target = null) {
+  windUp(lead, kind, castSlot = null, interval = this.atkInterval, target = null, forceStrike = false) {
     if (!this.alive || !this.actor || !this.spineReady) return false;
     this._attackForm(kind);
-    this.actor.castStrike?.(this._strikeClip(castSlot));
+    this.actor.castStrike?.(this._strikeClip(castSlot, forceStrike));
     const ok = this.actor.windUp(clampAtkInterval(interval), lead, !!PROJ[kind]?.once);
     if (!ok) this.actor.castStrike?.(null);
     else this._faceAttack(target);
@@ -1624,8 +1624,8 @@ export class UnitView {
    * 杰斯顿·威廉姆斯, “碎铳之簧”) is the attack of the same tick, so the next attack (onAttack, within STRIKE_WINDOW) plays that
    * clip in place of the attack clip. Any other slot changes nothing here.
    */
-  onCast(index, now, turnClip = null) {
-    this._cast = this._strikeClip(index) ? { index, t: now } : null;
+  onCast(index, now, turnClip = null, forceStrike = false) {
+    this._cast = this._strikeClip(index, forceStrike) ? { index, t: now, strike: !!forceStrike, usedAt: null } : null;
     if (turnClip != null) this._turnCast(index, turnClip);
   }
 
@@ -1670,18 +1670,27 @@ export class UnitView {
     return ok;
   }
 
-  /** The `strike` clip of skill slot `index` in this unit's model (`anims.skills`), else null. */
-  _strikeClip(index) {
+  /** The `strike` clip of skill slot `index` in this unit's model (`anims.skills`), or any slot clip when `force` is set. */
+  _strikeClip(index, force = false) {
     if (!Number.isInteger(index) || index < 0) return null;
-    const c = this.actor?.entry?.anims?.skills?.[String(index)];
-    return c && c.strike ? c : null;
+    const an = this.actor?.entry?.anims;
+    const c = an?.skills?.[String(index)] || (force && index === 0 ? an?.skill : null);
+    return c && (c.strike || force) ? c : null;
   }
 
   /** The strike clip of the cast this attack (at `now`) makes — every target's 'atk' of that tick —; null for a plain attack. */
   _takeStrike(now) {
     const c = this._cast;
-    if (c && now - c.t > STRIKE_WINDOW) this._cast = null;
-    return c && now - c.t >= 0 && now - c.t <= STRIKE_WINDOW ? this._strikeClip(c.index) : null;
+    if (!c) return null;
+    if (now - c.t > STRIKE_WINDOW || (c.usedAt != null && c.usedAt !== now)) {
+      this._cast = null;
+      return null;
+    }
+    if (now - c.t >= 0 && now - c.t <= STRIKE_WINDOW) {
+      c.usedAt = now;
+      return this._strikeClip(c.index, !!c.strike);
+    }
+    return null;
   }
 
   onDeploy() {

@@ -44,7 +44,7 @@ export function gameData() {
   }
   return DATA;
 }
-/** Tests only: swap the data object (null → reload the singleton). Also drops derived caches. */
+/** Install the simulation host’s data object (null → reload the singleton). Also drops derived caches. */
 export function setGameData(d) { DATA = d ?? null; CORE = null; EFFECT_ITEMS = new WeakMap(); }
 
 export const bondRecord = (id) => own(gameData().bonds, id);

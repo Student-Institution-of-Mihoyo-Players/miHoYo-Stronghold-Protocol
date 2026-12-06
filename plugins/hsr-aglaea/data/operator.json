@@ -1,0 +1,90 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_aglaea_one",
+  "name": "阿格莱雅",
+  "profession": "PIONEER",
+  "subProfessionId": "charger",
+  "position": "MELEE",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": [
+      "bond_x_currency_protocol_chimera_garden",
+      "bond_x_currency_protocol_combo"
+    ],
+    "garrisonIds": ["garrison_x_hsr_aglaea_bond_recovery"]
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1820,
+        "atk": 465,
+        "def": 295,
+        "res": 0,
+        "aspd": 100,
+        "bat": 0.9,
+        "cost": 11,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2250,
+        "atk": 565,
+        "def": 345,
+        "res": 0,
+        "aspd": 100,
+        "bat": 0.9,
+        "cost": 11,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_aglaea_thousandfold",
+      "name": "至高之姿",
+      "desc": "持续8秒，共享衣匠的攻速层数。对同一金线目标每完成两次有效主击，若衣匠可触及目标，它的下一次普攻改为造成主人攻击力60%的法术伤害。衣匠已退场时重新召唤。",
+      "duration": 8,
+      "spCost": 16,
+      "initSp": 8,
+      "spType": "INCREASE_WITH_TIME",
+      "skillType": "MANUAL",
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "部署时在相邻地面召唤衣匠。主人击杀回复1点部署费用，有效主击为一个目标挂上3秒金线。衣匠独立近战攻击，造成主人攻击力35%的物理伤害，优先攻击可触及的金线目标。衣匠命中金线目标并扣血时，自身攻速+6，最多4层。",
+    "stacks": {
+      "garmentmaker-speed": "衣匠攻速：{count}/{max} 层"
+    }
+  },
+  "kit": "generic",
+  "art": {
+    "assets": {
+      "voice": "char_x_hsr_aglaea_one"
+    }
+  },
+  "subProfessionName": "冲锋手"
+}

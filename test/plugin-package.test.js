@@ -29,6 +29,9 @@ const REQUIRED = ['tools/plugin.mjs', 'test/helpers/battleHarness.js', 'schemas/
   'plugins/hsr-hysilens/plugin.json', 'plugins/hsr-hysilens/plugin.lock.json',
   'plugins/hsr-hysilens/README.md', 'plugins/hsr-hysilens/data/operator.json', 'plugins/hsr-hysilens/i18n/en.json',
   'plugins/currency-protocol/plugin.json', 'plugins/currency-protocol/plugin.lock.json', 'plugins/currency-protocol/README.md',
+  'plugins/hsr-aglaea/README.md', 'plugins/hsr-aglaea/plugin.json', 'plugins/hsr-aglaea/plugin.lock.json',
+  'plugins/hsr-aglaea/data/operator.json', 'plugins/hsr-aglaea/i18n/en.json', 'plugins/hsr-aglaea/sim/index.js',
+  'plugins/hsr-aglaea/test/aglaea.test.js',
   'plugins/hsr-mydei/plugin.json', 'plugins/hsr-mydei/plugin.lock.json', 'plugins/hsr-mydei/README.md',
   'plugins/hsr-mydei/data/operator.json', 'plugins/hsr-mydei/i18n/en.json',
   'plugins/currency-protocol/modules/bonds/grand-restaurant/bond.json', 'plugins/currency-protocol/modules/bonds/counter/bond.json',
@@ -51,6 +54,7 @@ const PRIVATE = ['plugins/mine/plugin.json', 'plugins/config.json', 'plugins/.st
   'plugins/hsr-welt/assets/art/welt/avatar.png', 'plugins/hsr-welt/assets/spine/welt/welt.skel', 'plugins/hsr-welt/voice/local.ogg',
   'plugins/hsr-hysilens/assets/spine/hysilens/hysilens.skel', 'plugins/hsr-hysilens/voice/local.ogg',
   'plugins/currency-protocol/assets/chimeras/shuoguaihua/walk-00.png',
+  'plugins/hsr-aglaea/assets/art/aglaea/avatar.png', 'plugins/hsr-aglaea/fx/garmentmaker.png', 'plugins/hsr-aglaea/voice/en/skill1.mp3',
   'plugins/hsr-mydei/assets/art/mydei/avatar.png', 'plugins/hsr-mydei/assets/spine/mydei/1404.skel', 'plugins/hsr-mydei/voice/skill-1.mp3',
   'plugins/currency-protocol/assets/bonds/golden-hotel.png', 'plugins/currency-protocol/assets/bonds/counter.png',
   'plugins/currency-protocol/assets/bonds/beast-garden.png', 'plugins/currency-protocol/assets/bonds/trailblaze-silver-rail.png'];

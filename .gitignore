@@ -51,6 +51,11 @@ plugins/*
 !plugins/AGENTS.md
 !plugins/_template/
 !plugins/hsr-march-test/
+!plugins/hsr-aglaea/
+plugins/hsr-aglaea/.*
+plugins/hsr-aglaea/assets/
+plugins/hsr-aglaea/voice/
+plugins/hsr-aglaea/fx/
 !plugins/hsr-anaxa-test/
 !plugins/hsr-evernight-test/
 plugins/hsr-anaxa-test/.*
