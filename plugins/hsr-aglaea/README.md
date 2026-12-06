@@ -2,6 +2,8 @@
 
 Aglaea is a tier-5 melee Charger with one block, Beast Garden and Combo. Enable Currency Protocol and Aglaea in a room on a server started with `HOST=127.0.0.1 PORT=3000 SP_TEST_MODE=1 SP_PLUGIN_SCRIPTS=sandbox npm start`. The script implements the character in both her normal and elite forms.
 
+During battle, each layer of Aglaea’s own active bonds adds 0.01 SP/s to her natural recovery. This includes layers already held at battle start. Garmentmaker tracks its own attack speed separately.
+
 On deployment Aglaea weaves one targetable, zero-block Garmentmaker on adjacent ground. Leave an open tile in front for overlapping melee coverage. Garmentmaker attacks independently every 1.2 seconds at 35% of Aglaea’s ATK. Aglaea marks one enemy for three seconds. Garmentmaker prioritizes that enemy in reach and gains +6 ASPD on each damaging strike against it, up to four stacks. Only Aglaea’s own kills grant 1 DP.
 
 Supreme Stance starts at 8/16 SP and lasts eight seconds. Aglaea inherits Garmentmaker’s speed bonus. Every two damaging primary hits on the same threaded enemy can prime one joint strike. Garmentmaker spends its next normal swing dealing 60% of Aglaea’s ATK as Arts damage. A broken thread or the end of the stance cancels the pair. A defeated sprite returns on the next cast. Both leave together when Aglaea retreats.

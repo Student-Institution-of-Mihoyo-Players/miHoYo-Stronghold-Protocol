@@ -66,7 +66,7 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
   // The default data and plugin sets carry no config.version: their raw stays without `config`, as before.
   if (data?.config?.version && typeof data.config.version === 'object') raw.config = deepFreeze({ version: structuredClone(data.config.version) });
   simdata.setSimData(raw);
-  if (typeof support.setGameData === 'function') support.setGameData(null); // re-read through the injected data
+  if (typeof support.setGameData === 'function') support.setGameData(raw); // content helpers and unit definitions use the same set
   await installSimBounds(base, raw, data ? bounds : undefined);
   if (!deferScripts && scripts.length) {
     const sdkUrl = /^file:/i.test(base) ? new URL('../../shared/plugins/sdk.js',base).href : new URL('/shared/plugins/sdk.js',globalThis.location.href).href;

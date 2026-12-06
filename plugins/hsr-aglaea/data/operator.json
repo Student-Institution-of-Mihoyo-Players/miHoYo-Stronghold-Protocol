@@ -12,7 +12,8 @@
     "bonds": [
       "bond_x_currency_protocol_chimera_garden",
       "bond_x_currency_protocol_combo"
-    ]
+    ],
+    "garrisonIds": ["garrison_x_hsr_aglaea_bond_recovery"]
   },
   "forms": {
     "normal": {
@@ -73,7 +74,7 @@
       "default": true
     }
   ],
-  "trait": {
+  "traitBase": {
     "desc": "部署时在相邻地面召唤衣匠。主人击杀回复1点部署费用，有效主击为一个目标挂上3秒金线。衣匠独立近战攻击，造成主人攻击力35%的物理伤害，优先攻击可触及的金线目标。衣匠命中金线目标并扣血时，自身攻速+6，最多4层。",
     "stacks": {
       "garmentmaker-speed": "衣匠攻速：{count}/{max} 层"

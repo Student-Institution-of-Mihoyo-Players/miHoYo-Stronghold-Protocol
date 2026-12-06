@@ -166,6 +166,7 @@ test('zero sprite ATK debuffs keep owner ATK scaling, out-of-rect summon tiles a
   assert.ok(g?.alive, 'skips out-of-rect col 6 and picks an in-rect tile instead');
   assert.ok(g.tileC <= 5);
   const e = h.spawn(dummy, { pos: [g.tileR, g.tileC] });
+  h.step(); // refresh the target index used to check Garmentmaker’s reach
   h.b.addBuff(g, { key: 'atk-zero', mods: { atkMul: 0 } });
   assert.equal(g.s.atk, 0);
   const hpBefore = e.hp;
@@ -173,8 +174,9 @@ test('zero sprite ATK debuffs keep owner ATK scaling, out-of-rect summon tiles a
   assert.ok(Math.abs((hpBefore - e.hp) - 465 * 0.35) < 1, 'normal strike still scales off owner ATK');
 
   h.b.drainEvents();
-  h.b.giveSp(u, 16);
-  u.skill.activate('test', { free: true });
+  h.b.forceAttack(u, [e]); // establish the thread before the two qualifying hits
+  u.skill.gainSp(16, 'test');
+  assert.ok(u.skill.activate('test'));
   h.b.forceAttack(u, [e]);
   h.b.forceAttack(u, [e]);
   assert.ok(state.ready);

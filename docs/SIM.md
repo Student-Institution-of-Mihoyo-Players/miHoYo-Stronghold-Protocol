@@ -1960,7 +1960,9 @@ server's digests (DESIGN §32.14.16). The match adds phase credits into its sing
 - Optional snapshot `coins: [[id, balance, cap]]` comes from `snapshot.js coinView`: a live allied Swire skill's nonnegative integer balance and blackboard cap, including zero. Invalid/missing entries are omitted; interpolation clears absent values.
 - Optional snapshot `traitStacks: [[unitId, stackId, count, max]]` reads each living, deployed, visible operator's
   `unit.mem.traitStacks` records for the character detail panel, formatted from each operator's declared `trait.stacks[stackId]` template. Aglaea shares one record with her Garmentmaker kit
-  and resets its count when the summon leaves.
+  and resets its count when the summon leaves. Her character trait uses the existing
+  `act1autochess_gar_eff_attrByBond` reader with `bbStr.bond_type: "bond_self"`. This selects the holder’s
+  active bonds, including equipment-granted membership, and recomputes the attribute from settled layers.
 - Optional snapshot `energy: [[id, stored, cap]]` comes from `snapshot.js mysticView` (GitHub #633): a 秘术师's stored attack energies — the trait's `trait.stored` against its `profile.storeMax` (3 by default, 4 with 深靛's MSC-X module) — including zero. Invalid/missing entries are omitted; interpolation clears absent values. A kit whose store is its own (维伊's 转置能量, 黑键's elite energies) keeps no `trait.stored` and reports no row.
 - Raid's one reselect after a revive orders by taunt, then remaining route distance, then id, and jumps while the operator is not blocking (contact on the current tile is refreshed first). Ordinary polls keep remaining-distance order and the empty-range prerequisite.
 - Healing skill activation includes elemental-only injury when the operator's heal profile can cure it. Pinecone S2 growth is deployment-local. Skadi S1 and Stead preserve redirect ancestry and reserve shares from one post-barrier amount. Skadi receives HP loss; Stead recipients receive resolved true damage. The mixed sharing and Stead/barrier order are [ASSUMED] (DESIGN §35.32).

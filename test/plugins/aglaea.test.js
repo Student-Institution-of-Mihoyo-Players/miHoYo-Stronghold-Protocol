@@ -11,6 +11,7 @@ import { packPlugin } from '../../server/plugins/pack.js';
 import { nodeSha256 } from '../../server/plugins/identity.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { DataSource } from '../../server/sim/simdata.js';
+import { setGameData } from '../../server/sim/content/support/index.js';
 import { resetExtensions } from '../../server/sim/content/extensions.js';
 import { loadScripts } from '../../shared/plugins/scriptLoad.js';
 import { installOfficialBounds } from '../../shared/plugins/officialBounds.js';
@@ -21,6 +22,9 @@ import { WORKER_LOAD_MS } from '../helpers/simHostFixture.js';
 
 const chess = 'chess_x_hsr_aglaea_one_';
 const dummy = 'enemy_thread_dummy';
+const garden = 'bond_x_currency_protocol_chimera_garden';
+const combo = 'bond_x_currency_protocol_combo';
+const bond = (layers, active = true) => ({ layers, active, tier: active ? 1 : 0 });
 
 after(() => resetExtensions());
 
@@ -80,13 +84,13 @@ function makeFetch(built) {
   };
 }
 
-function arena(baseData, second = false) {
+function arena(baseData, second = false, bonds = {}) {
   const units = [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }];
   if (second) units.push({ uid: 'elite', chessId: chess + 'b', row: 11, col: 5 });
   const data = new DataSource({
     enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 20, speed: 0, atk: 0 }) },
   }, baseData);
-  const h = makeBattle({ data, units });
+  const h = makeBattle({ data, units, bonds });
   h.step();
   return h;
 }
@@ -95,6 +99,11 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   const sandboxSet = copyMediaFree(t, 'sandbox');
   const enOverlay = JSON.parse(contentSetFiles(sandboxSet).get('i18n/en.json').body.toString('utf8'));
   for (const suffix of ['a', 'b']) {
+    const record = sandboxSet.data.chess[chess + suffix];
+    const [traitId] = record.garrisonIds;
+    assert.match(sandboxSet.data.garrisons[traitId].desc, /羁绊.*自然回复速度\+0\.01/);
+    assert.match(enOverlay.files.garrisons[traitId].desc, /natural SP recovery by 0\.01/);
+    assert.match(record.trait.desc, /衣匠/);
     assert.equal(
       enOverlay.files.chess[chess + suffix]?.trait?.stacks?.['garmentmaker-speed'],
       'Garmentmaker ASPD: {count}/{max} stacks',
@@ -125,7 +134,7 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   const spec = {
     v: 1, seed: 1, kind: 'normal', fieldId: 'n:p1', battleId: 'aglaea-sandbox',
     stageId: 'act1autochess_m01', rect: { r0: 9, r1: 12, c0: 0, c1: 10 }, timeLimit: 8,
-    players: [{ playerId: 'p1', seat: 0, units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 9, col: 5 }], bonds: {} }],
+    players: [{ playerId: 'p1', seat: 0, units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 9, col: 5 }], bonds: { [garden]: bond(100) } }],
     routes: [{ start: [9, 8], end: [9, 0], motion: 'WALK' }],
     spawns: [{ time: 0, enemyKey: 'enemy_1001_bigbo', count: 1, routeIndex: 0 }],
   };
@@ -133,6 +142,8 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   const { snap } = await host.step(30);
   assert.equal(snap.traitStacks?.length, 1);
   assert.deepEqual(snap.traitStacks[0].slice(1), ['garmentmaker-speed', 0, 4]);
+  const owner = snap.units.find(row => row[0] === snap.traitStacks[0][0]);
+  assert.equal(owner[5], 10, 'one second at 2 SP/s from 8 initial SP');
 });
 
 test('Aglaea and Garmentmaker mechanics run in CI without local media', async t => {
@@ -144,8 +155,31 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   });
   const data = new DataSource(built.data);
 
-  const h = arena(data, true);
+  setGameData(built.data);
+  t.after(() => setGameData(null));
+  const h = arena(data, true, { [garden]: bond(3), [combo]: bond(2), yanShip: bond(50) });
   const normal = h.unit('normal'), elite = h.unit('elite'), g = normal.mem.aglaea.sprite;
+  const copies = [normal, elite];
+  for (const unit of copies) assert.equal(unit.s.spRecovery, 1.05);
+  assert.equal(h.b.addLayers('p1', garden, 2), 2);
+  h.step(2);
+  for (const unit of copies) assert.equal(unit.s.spRecovery, 1.07);
+  const initialSp = copies.map(u => u.skill.sp);
+  h.step(30);
+  copies.forEach((u, i) => assert.ok(Math.abs(u.skill.sp - initialSp[i] - 1.07) < 1e-8));
+  h.b.addBuff(normal, { key: 'test:noSp', flags: { noSp: true } });
+  const held = normal.skill.sp;
+  h.step(3);
+  assert.equal(normal.skill.sp, held);
+  h.b.removeBuff(normal, 'test:noSp');
+  const other = makeBattle({ data, players: [
+    { playerId: 'p1', seat: 0, units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 10, col: 5 }], bonds: { [garden]: bond(5, false) } },
+    { playerId: 'p2', seat: 1, units: [{ kind: 'chess', uid: 2, chessId: chess + 'b', row: 11, col: 4 }], bonds: { [garden]: bond(998) } },
+  ] });
+  assert.equal(other.b.addLayers('p2', garden, 5), 1);
+  other.step(2);
+  assert.equal(other.unit(chess + 'b').s.spRecovery, 1 + 999 * 0.01, 'gain is clamped before computing recovery');
+  assert.equal(other.unit(chess + 'a').s.spRecovery, 1, 'inactive layers and another player’s gains are excluded');
   assert.ok(g?.alive && g.kind === 'token');
   assert.deepEqual([g.tileR, g.tileC, g.base.blockCnt, g.base.maxHp, g.base.def], [10, 6, 0, 819, 177]);
   assert.equal(normal.def.raw.trait.stacks['garmentmaker-speed'], '衣匠攻速：{count}/{max} 层');
@@ -160,7 +194,7 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   h.b.removeBuff(g, 'atk-zero');
 
   for (let i = 0; i < 4; i++) h.b.forceAttack(g, [e]);
-  assert.deepEqual([g.s.aspd, normal.s.aspd], [124, 100]);
+  assert.deepEqual([g.s.aspd, normal.s.aspd, normal.s.spRecovery], [124, 100, 1.07]);
   assert.deepEqual(h.b.snapshot().traitStacks, [
     [normal.id, 'garmentmaker-speed', 4, 4],
     [elite.id, 'garmentmaker-speed', 0, 4],
@@ -168,6 +202,9 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
 
   h.runUntil(() => normal.skill.active, 12);
   assert.equal(normal.s.aspd, 124);
+  const castingSp = normal.skill.sp;
+  h.step();
+  assert.equal(normal.skill.sp, castingSp);
   h.b.forceAttack(normal, [e]);
   h.b.forceAttack(normal, [e]);
   assert.ok(normal.mem.aglaea.ready);
@@ -185,6 +222,7 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async t 
   h.b.retreat(g, { permanent: true });
   h.b.retreat(normal);
   assert.ok(h.b.redeploy(normal, { free: true }));
+  assert.equal(normal.s.spRecovery, 1.07, 'redeploy keeps the settled rate exactly once');
   const re = normal.mem.aglaea.sprite;
   assert.ok(re?.alive);
   h.b.retreat(re, { permanent: true });

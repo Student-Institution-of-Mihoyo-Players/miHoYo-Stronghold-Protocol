@@ -18,6 +18,7 @@
     "data.add",
     "assets.add"
   ],
+  "data": ["data/trait.json"],
   "operators": [
     "data/operator.json"
   ],
