@@ -4,7 +4,9 @@
     "token_10002_kalts_mon3tr": {
       "skel": "token_10002_kalts_mon3tr.skel",
       "atlas": "token_10002_kalts_mon3tr.atlas",
-      "textures": ["token_10002_kalts_mon3tr.png"],
+      "textures": [
+        "token_10002_kalts_mon3tr.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -35,11 +37,20 @@
         "Skill_2": 1.267,
         "Start": 1.667
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.233],
-        "Skill": [0.367],
-        "Skill_2": [0.667]
+        "Attack": [
+          0.233
+        ],
+        "Skill": [
+          0.367
+        ],
+        "Skill_2": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -518.63,
@@ -51,7 +62,9 @@
     "token_10003_cgbird_bird": {
       "skel": "token_10003_cgbird_bird.skel",
       "atlas": "token_10003_cgbird_bird.atlas",
-      "textures": ["token_10003_cgbird_bird.png"],
+      "textures": [
+        "token_10003_cgbird_bird.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -92,7 +105,9 @@
     "token_10005_mgllan_drone1": {
       "skel": "token_10005_mgllan_drone1.skel",
       "atlas": "token_10005_mgllan_drone1.atlas",
-      "textures": ["token_10005_mgllan_drone1.png"],
+      "textures": [
+        "token_10005_mgllan_drone1.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -122,7 +137,10 @@
         "Idle": 1,
         "Start": 0.5
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {},
       "bounds": {
         "x": -104.293,
@@ -134,7 +152,9 @@
     "token_10005_mgllan_drone2": {
       "skel": "token_10005_mgllan_drone2.skel",
       "atlas": "token_10005_mgllan_drone2.atlas",
-      "textures": ["token_10005_mgllan_drone2.png"],
+      "textures": [
+        "token_10005_mgllan_drone2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -164,9 +184,14 @@
         "Idle": 1,
         "Start": 0.5
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.233]
+        "Attack": [
+          0.233
+        ]
       },
       "bounds": {
         "x": -81.215,
@@ -178,7 +203,9 @@
     "token_10005_mgllan_drone3": {
       "skel": "token_10005_mgllan_drone3.skel",
       "atlas": "token_10005_mgllan_drone3.atlas",
-      "textures": ["token_10005_mgllan_drone3.png"],
+      "textures": [
+        "token_10005_mgllan_drone3.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -208,9 +235,14 @@
         "Idle": 1,
         "Start": 0.5
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.7]
+        "Attack": [
+          0.7
+        ]
       },
       "bounds": {
         "x": -82.282,
@@ -222,7 +254,9 @@
     "token_10007_phatom_twin": {
       "skel": "token_10007_phatom_twin.skel",
       "atlas": "token_10007_phatom_twin.atlas",
-      "textures": ["token_10007_phatom_twin.png"],
+      "textures": [
+        "token_10007_phatom_twin.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -253,18 +287,29 @@
         "Skill": 1,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.267],
-        "Attack_2": [0.4],
-        "Skill": [0.433]
+        "Attack": [
+          0.267
+        ],
+        "Attack_2": [
+          0.4
+        ],
+        "Skill": [
+          0.433
+        ]
       },
       "bounds": null
     },
     "token_10008_cqbw_box": {
       "skel": "token_10008_cqbw_box.skel",
       "atlas": "token_10008_cqbw_box.atlas",
-      "textures": ["token_10008_cqbw_box.png"],
+      "textures": [
+        "token_10008_cqbw_box.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -294,9 +339,14 @@
         "Idle": 0,
         "Start": 0.5
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [1.5]
+        "Attack": [
+          1.5
+        ]
       },
       "bounds": {
         "x": -44.388,
@@ -308,7 +358,9 @@
     "token_10009_weedy_cannon": {
       "skel": "token_10009_weedy_cannon.skel",
       "atlas": "token_10009_weedy_cannon.atlas",
-      "textures": ["token_10009_weedy_cannon.png"],
+      "textures": [
+        "token_10009_weedy_cannon.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -347,13 +399,26 @@
         "Skill_Down": 0.867,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack_Down_Loop": [0.033],
-        "Attack_Loop": [0.033],
-        "Skill": [0.333],
-        "Skill_Down": [0.333],
-        "Start": [0.133]
+        "Attack_Down_Loop": [
+          0.033
+        ],
+        "Attack_Loop": [
+          0.033
+        ],
+        "Skill": [
+          0.333
+        ],
+        "Skill_Down": [
+          0.333
+        ],
+        "Start": [
+          0.133
+        ]
       },
       "bounds": {
         "x": -171.668,
@@ -365,7 +430,9 @@
     "token_10018_robrta_mach": {
       "skel": "token_10018_robrta_mach.skel",
       "atlas": "token_10018_robrta_mach.atlas",
-      "textures": ["token_10018_robrta_mach.png"],
+      "textures": [
+        "token_10018_robrta_mach.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -395,9 +462,14 @@
         "Idle": 0.267,
         "Start": 0.333
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Idle": [0]
+        "Idle": [
+          0
+        ]
       },
       "bounds": {
         "x": -61.564,
@@ -409,7 +481,9 @@
     "token_10020_ling_soul1": {
       "skel": "token_10020_ling_soul1.skel",
       "atlas": "token_10020_ling_soul1.atlas",
-      "textures": ["token_10020_ling_soul1.png"],
+      "textures": [
+        "token_10020_ling_soul1.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -444,9 +518,14 @@
         "Start": 1,
         "Stun": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.367]
+        "Attack": [
+          0.367
+        ]
       },
       "bounds": {
         "x": 527.795,
@@ -458,7 +537,9 @@
     "token_10020_ling_soul2": {
       "skel": "token_10020_ling_soul2.skel",
       "atlas": "token_10020_ling_soul2.atlas",
-      "textures": ["token_10020_ling_soul2.png"],
+      "textures": [
+        "token_10020_ling_soul2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -493,10 +574,17 @@
         "Start": 1,
         "Stun": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.367],
-        "Skill": [0.5]
+        "Attack": [
+          0.367
+        ],
+        "Skill": [
+          0.5
+        ]
       },
       "bounds": {
         "x": 527.795,
@@ -508,7 +596,9 @@
     "token_10020_ling_soul3": {
       "skel": "token_10020_ling_soul3.skel",
       "atlas": "token_10020_ling_soul3.atlas",
-      "textures": ["token_10020_ling_soul3.png"],
+      "textures": [
+        "token_10020_ling_soul3.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -549,10 +639,17 @@
         "Stun": 1,
         "Stun_02": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.367],
-        "Attack_02": [0.5]
+        "Attack": [
+          0.367
+        ],
+        "Attack_02": [
+          0.5
+        ]
       },
       "bounds": {
         "x": -1165.665,
@@ -564,7 +661,9 @@
     "token_10024_ebnhlz_rcube": {
       "skel": "token_10024_ebnhlz_rcube.skel",
       "atlas": "token_10024_ebnhlz_rcube.atlas",
-      "textures": ["token_10024_ebnhlz_rcube.png"],
+      "textures": [
+        "token_10024_ebnhlz_rcube.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -594,9 +693,14 @@
         "Idle": 1,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": {
         "x": -114.083,
@@ -608,7 +712,9 @@
     "token_10025_doroth_recttp": {
       "skel": "token_10025_doroth_recttp.skel",
       "atlas": "token_10025_doroth_recttp.atlas",
-      "textures": ["token_10025_doroth_recttp.png"],
+      "textures": [
+        "token_10025_doroth_recttp.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -638,9 +744,14 @@
         "Idle": 1.667,
         "Start": 0.433
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.267, 0.333]
+        "Attack": [
+          0.267,
+          0.333
+        ]
       },
       "bounds": {
         "x": -97.195,
@@ -652,7 +763,9 @@
     "token_10026_bgsnow_subbow": {
       "skel": "token_10026_bgsnow_subbow.skel",
       "atlas": "token_10026_bgsnow_subbow.atlas",
-      "textures": ["token_10026_bgsnow_subbow.png"],
+      "textures": [
+        "token_10026_bgsnow_subbow.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -689,10 +802,17 @@
         "Start": 0.667,
         "Start_Down": 0.667
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.067],
-        "Attack_Down": [0.067]
+        "Attack": [
+          0.067
+        ],
+        "Attack_Down": [
+          0.067
+        ]
       },
       "bounds": {
         "x": -155.441,
@@ -704,7 +824,9 @@
     "token_10027_ironmn_pile1": {
       "skel": "token_10027_ironmn_pile1.skel",
       "atlas": "token_10027_ironmn_pile1.atlas",
-      "textures": ["token_10027_ironmn_pile1.png"],
+      "textures": [
+        "token_10027_ironmn_pile1.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -734,7 +856,9 @@
         "Idle": 2.8,
         "Start": 1
       },
-      "events": ["OnStart"],
+      "events": [
+        "OnStart"
+      ],
       "hits": {},
       "bounds": {
         "x": -125.131,
@@ -746,7 +870,9 @@
     "token_10027_ironmn_pile2": {
       "skel": "token_10027_ironmn_pile2.skel",
       "atlas": "token_10027_ironmn_pile2.atlas",
-      "textures": ["token_10027_ironmn_pile2.png"],
+      "textures": [
+        "token_10027_ironmn_pile2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -776,7 +902,9 @@
         "Idle": 2.8,
         "Start": 1
       },
-      "events": ["OnStart"],
+      "events": [
+        "OnStart"
+      ],
       "hits": {},
       "bounds": {
         "x": -125.131,
@@ -788,7 +916,9 @@
     "token_10027_ironmn_pile3": {
       "skel": "token_10027_ironmn_pile3.skel",
       "atlas": "token_10027_ironmn_pile3.atlas",
-      "textures": ["token_10027_ironmn_pile3.png"],
+      "textures": [
+        "token_10027_ironmn_pile3.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -818,9 +948,14 @@
         "Idle": 1,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.067]
+        "Attack": [
+          0.067
+        ]
       },
       "bounds": {
         "x": -144.444,
@@ -832,7 +967,9 @@
     "token_10029_slent2_protrb": {
       "skel": "token_10029_slent2_protrb.skel",
       "atlas": "token_10029_slent2_protrb.atlas",
-      "textures": ["token_10029_slent2_protrb.png"],
+      "textures": [
+        "token_10029_slent2_protrb.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -862,7 +999,9 @@
         "Idle": 1.2,
         "Start": 1
       },
-      "events": ["Start"],
+      "events": [
+        "Start"
+      ],
       "hits": {},
       "bounds": {
         "x": -54.473,
@@ -874,7 +1013,9 @@
     "token_10031_swire2_gdtrap": {
       "skel": "token_10031_swire2_gdtrap.skel",
       "atlas": "token_10031_swire2_gdtrap.atlas",
-      "textures": ["token_10031_swire2_gdtrap.png"],
+      "textures": [
+        "token_10031_swire2_gdtrap.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -904,9 +1045,14 @@
         "Idle": 2,
         "Start": 0.667
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.2]
+        "Attack": [
+          0.2
+        ]
       },
       "bounds": {
         "x": -75.631,
@@ -918,7 +1064,9 @@
     "token_10032_jesca2_jckshd": {
       "skel": "token_10032_jesca2_jckshd.skel",
       "atlas": "token_10032_jesca2_jckshd.atlas",
-      "textures": ["token_10032_jesca2_jckshd.png"],
+      "textures": [
+        "token_10032_jesca2_jckshd.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -960,7 +1108,9 @@
     "token_10034_ray_sndbst": {
       "skel": "token_10034_ray_sndbst.skel",
       "atlas": "token_10034_ray_sndbst.atlas",
-      "textures": ["token_10034_ray_sndbst.png"],
+      "textures": [
+        "token_10034_ray_sndbst.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -989,14 +1139,18 @@
         "Idle": 1,
         "Start": 1
       },
-      "events": ["OnStart"],
+      "events": [
+        "OnStart"
+      ],
       "hits": {},
       "bounds": null
     },
     "token_10035_wisdel_wward": {
       "skel": "token_10035_wisdel_wward.skel",
       "atlas": "token_10035_wisdel_wward.atlas",
-      "textures": ["token_10035_wisdel_wward.png"],
+      "textures": [
+        "token_10035_wisdel_wward.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1025,16 +1179,23 @@
         "Idle": 2,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.033]
+        "Attack": [
+          0.033
+        ]
       },
       "bounds": null
     },
     "token_10037_mitm_trshrb": {
       "skel": "token_10037_mitm_trshrb.skel",
       "atlas": "token_10037_mitm_trshrb.atlas",
-      "textures": ["token_10037_mitm_trshrb.png"],
+      "textures": [
+        "token_10037_mitm_trshrb.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle_1",
@@ -1075,16 +1236,22 @@
         "Stun_3": 0,
         "Waste": 0
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": null
     },
     "token_10041_cathy_catsld": {
       "skel": "token_10041_cathy_catsld.skel",
       "atlas": "token_10041_cathy_catsld.atlas",
-      "textures": ["token_10041_cathy_catsld.png"],
+      "textures": [
+        "token_10041_cathy_catsld.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1114,7 +1281,9 @@
         "Idle": 0.7,
         "Start": 0.667
       },
-      "events": ["OnStart"],
+      "events": [
+        "OnStart"
+      ],
       "hits": {},
       "bounds": {
         "x": 160.056,
@@ -1126,7 +1295,9 @@
     "token_10043_necras_skeltn": {
       "skel": "token_10043_necras_skeltn.skel",
       "atlas": "token_10043_necras_skeltn.atlas",
-      "textures": ["token_10043_necras_skeltn.png"],
+      "textures": [
+        "token_10043_necras_skeltn.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1171,12 +1342,23 @@
         "Stun": 1,
         "Stun_2": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.567],
-        "Attack_2": [0.5],
-        "Skill_Down_Loop": [0.067],
-        "Skill_Loop": [0.067]
+        "Attack": [
+          0.567
+        ],
+        "Attack_2": [
+          0.5
+        ],
+        "Skill_Down_Loop": [
+          0.067
+        ],
+        "Skill_Loop": [
+          0.067
+        ]
       },
       "bounds": {
         "x": -265.35,
@@ -1188,7 +1370,9 @@
     "token_10050_monstr_prosts": {
       "skel": "token_10050_monstr_prosts.skel",
       "atlas": "token_10050_monstr_prosts.atlas",
-      "textures": ["token_10050_monstr_prosts.png"],
+      "textures": [
+        "token_10050_monstr_prosts.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1220,16 +1404,23 @@
         "Skill_3_Begin": 0.667,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.033]
+        "Attack": [
+          0.033
+        ]
       },
       "bounds": null
     },
     "token_10051_radian_tower1": {
       "skel": "token_10051_radian_tower1.skel",
       "atlas": "token_10051_radian_tower1.atlas",
-      "textures": ["token_10051_radian_tower1.png"],
+      "textures": [
+        "token_10051_radian_tower1.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "C_Skill1_Idle",
@@ -1259,16 +1450,23 @@
         "C_Skill1_Idle": 4,
         "C_Skill1_Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "C_Skill1_Attack": [0.267]
+        "C_Skill1_Attack": [
+          0.267
+        ]
       },
       "bounds": null
     },
     "token_10052_radian_tower2": {
       "skel": "token_10052_radian_tower2.skel",
       "atlas": "token_10052_radian_tower2.atlas",
-      "textures": ["token_10052_radian_tower2.png"],
+      "textures": [
+        "token_10052_radian_tower2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1298,10 +1496,17 @@
         "Skill_Idle": 3,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Idle": [0.5],
-        "Skill_Idle": [0.367]
+        "Idle": [
+          0.5
+        ],
+        "Skill_Idle": [
+          0.367
+        ]
       },
       "bounds": {
         "x": -157.661,
@@ -1313,7 +1518,9 @@
     "token_10053_radian_tower3": {
       "skel": "token_10053_radian_tower3.skel",
       "atlas": "token_10053_radian_tower3.atlas",
-      "textures": ["token_10053_radian_tower3.png"],
+      "textures": [
+        "token_10053_radian_tower3.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1346,10 +1553,17 @@
         "Skill_Loop": 2,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.267],
-        "Skill_Loop": [0.233]
+        "Attack": [
+          0.267
+        ],
+        "Skill_Loop": [
+          0.233
+        ]
       },
       "bounds": {
         "x": -684.731,
@@ -1361,7 +1575,9 @@
     "token_10054_phatm2_encdool": {
       "skel": "token_10054_phatm2_encdool.skel",
       "atlas": "token_10054_phatm2_encdool.atlas",
-      "textures": ["token_10054_phatm2_encdool.png"],
+      "textures": [
+        "token_10054_phatm2_encdool.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Loop",
@@ -1391,14 +1607,19 @@
         "Loop": 5,
         "Start": 1
       },
-      "events": ["On_Attack", "On_Start"],
+      "events": [
+        "On_Attack",
+        "On_Start"
+      ],
       "hits": {},
       "bounds": null
     },
     "token_10057_svash2_eagle1": {
       "skel": "token_10057_svash2_eagle.skel",
       "atlas": "token_10057_svash2_eagle.atlas",
-      "textures": ["token_10057_svash2_eagle.png"],
+      "textures": [
+        "token_10057_svash2_eagle.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Default",
@@ -1437,7 +1658,9 @@
     "token_10057_svash2_eagle2": {
       "skel": "token_10057_svash2_eagle.skel",
       "atlas": "token_10057_svash2_eagle.atlas",
-      "textures": ["token_10057_svash2_eagle.png"],
+      "textures": [
+        "token_10057_svash2_eagle.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Default",
@@ -1476,7 +1699,9 @@
     "token_10057_svash2_eagle3": {
       "skel": "token_10057_svash2_eagle.skel",
       "atlas": "token_10057_svash2_eagle.atlas",
-      "textures": ["token_10057_svash2_eagle.png"],
+      "textures": [
+        "token_10057_svash2_eagle.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Default",
@@ -1515,7 +1740,9 @@
     "token_10059_nasti_nstdef": {
       "skel": "token_10059_nasti_nstdef.skel",
       "atlas": "token_10059_nasti_nstdef.atlas",
-      "textures": ["token_10059_nasti_nstdef.png"],
+      "textures": [
+        "token_10059_nasti_nstdef.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1547,14 +1774,19 @@
         "Skill_Loop": 1.333,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {},
       "bounds": null
     },
     "token_10060_nasti_nstchr": {
       "skel": "token_10060_nasti_nstchr.skel",
       "atlas": "token_10060_nasti_nstchr.atlas",
-      "textures": ["token_10060_nasti_nstchr.png"],
+      "textures": [
+        "token_10060_nasti_nstchr.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle_1",
@@ -1593,14 +1825,19 @@
         "Skill_Up_Loop": 0.333,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {},
       "bounds": null
     },
     "token_10061_nasti_nstbld": {
       "skel": "token_10061_nasti_nstbld.skel",
       "atlas": "token_10061_nasti_nstbld.atlas",
-      "textures": ["token_10061_nasti_nstbld.png"],
+      "textures": [
+        "token_10061_nasti_nstbld.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle_1",
@@ -1633,14 +1870,19 @@
         "Skill": 1.433,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {},
       "bounds": null
     },
     "token_10064_wang_stone1": {
       "skel": "token_10064_wang_stone1.skel",
       "atlas": "token_10064_wang_stone1.atlas",
-      "textures": ["token_10064_wang_stone1.png"],
+      "textures": [
+        "token_10064_wang_stone1.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1669,16 +1911,23 @@
         "Idle": 1.667,
         "Start": 0.333
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.167]
+        "Attack": [
+          0.167
+        ]
       },
       "bounds": null
     },
     "token_10066_closur_ourbase": {
       "skel": "token_10066_closur_ourbase.skel",
       "atlas": "token_10066_closur_ourbase.atlas",
-      "textures": ["token_10066_closur_ourbase.png"],
+      "textures": [
+        "token_10066_closur_ourbase.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1708,14 +1957,18 @@
         "Idle": 1.333,
         "Start": 1
       },
-      "events": ["OnStart"],
+      "events": [
+        "OnStart"
+      ],
       "hits": {},
       "bounds": null
     },
     "token_10068_kalts2_mtship": {
       "skel": "token_10068_kalts2_mtship.skel",
       "atlas": "token_10068_kalts2_mtship.atlas",
-      "textures": ["token_10068_kalts2_mtship.png"],
+      "textures": [
+        "token_10068_kalts2_mtship.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Default",
@@ -1745,7 +1998,9 @@
         "Idle": 1,
         "Start": 1
       },
-      "events": ["OnStart"],
+      "events": [
+        "OnStart"
+      ],
       "hits": {},
       "bounds": {
         "x": -218.217,
@@ -1757,7 +2012,9 @@
     "token_10069_mcnist_mcgraf": {
       "skel": "token_10069_mcnist_mcgraf.skel",
       "atlas": "token_10069_mcnist_mcgraf.atlas",
-      "textures": ["token_10069_mcnist_mcgraf.png"],
+      "textures": [
+        "token_10069_mcnist_mcgraf.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1789,10 +2046,17 @@
         "Skill_Loop": 0,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.667],
-        "Skill_End": [0.4]
+        "Attack": [
+          0.667
+        ],
+        "Skill_End": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -124.804,
@@ -1804,7 +2068,9 @@
     "token_10070_aphris_pc": {
       "skel": "token_10070_aphris_pc.skel",
       "atlas": "token_10070_aphris_pc.atlas",
-      "textures": ["token_10070_aphris_pc.png"],
+      "textures": [
+        "token_10070_aphris_pc.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1834,7 +2100,10 @@
         "Idle": 3,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {},
       "bounds": null
     }

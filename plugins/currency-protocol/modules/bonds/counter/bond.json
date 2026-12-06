@@ -7,7 +7,11 @@
       "value": {
         "name": "反击",
         "desc": "流派羁绊，按在场成员人数计数。",
-        "thresholds": [2, 4, 6],
+        "thresholds": [
+          2,
+          4,
+          6
+        ],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

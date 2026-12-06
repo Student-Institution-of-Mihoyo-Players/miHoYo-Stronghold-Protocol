@@ -1,6 +1,6 @@
 // Editable advisory knowledge, NOT generated game data. Every recommendation is [ASSUMED].
 // Names below are source labels for the AI catalogue, not interface msgids.
-// i18n-ignore-file: maintainer's Chinese strategy names, retained alongside stable IDs
+// i18n-ignore: maintainer's Chinese strategy names, retained alongside stable IDs
 const source = 'Maintainer first-hand/community guidance, 2026-10-19';
 export const COMMUNITY = {
   revision: '2026-10-19',
@@ -32,8 +32,8 @@ export const COMMUNITY = {
     // [ASSUMED] Roles, substitutions and stages adapt the recipes to the visible roster; mechanics win below.
     {
       id: 'kjerag-freeze',
-      name: '谢拉格冰冻叠层',
-      final: '谢讯',
+      name: '谢拉格冰冻叠层', // i18n-ignore: community strategy data
+      final: '谢讯', // i18n-ignore: community strategy data
       status: 'community',
       archetype: 'freeze', // i18n-ignore: sourced AI build names, not UI msgids
       source,
@@ -47,16 +47,16 @@ export const COMMUNITY = {
         'https://www.qieyou.com/content/146194',
       ],
       members: [
-        { name: '初雪', role: 'collector' },
+        { name: '初雪', role: 'collector' }, // i18n-ignore: community strategy data
         { name: '银灰', role: 'collector' }, // i18n-ignore: sourced operator names resolved against chess data
-        { name: '灵知', role: 'freezer' },
+        { name: '灵知', role: 'freezer' }, // i18n-ignore: community strategy data
         { name: '耶拉', role: 'ice' }, // i18n-ignore: sourced operator names resolved against chess data
-        { name: '角峰', role: 'early' },
-        { name: '空弦', role: 'support' },
+        { name: '角峰', role: 'early' }, // i18n-ignore: community strategy data
+        { name: '空弦', role: 'support' }, // i18n-ignore: community strategy data
         { name: '魔王', role: 'support' }, // i18n-ignore: sourced operator names resolved against chess data
-        { name: '归溟幽灵鲨', alias: '异鲨', role: 'optional' },
+        { name: '归溟幽灵鲨', alias: '异鲨', role: 'optional' }, // i18n-ignore: community strategy data
         { name: '阿斯卡纶', role: 'optional' }, // i18n-ignore: community aliases and operator names
-        { name: '凛御银灰', alias: '异银', role: 'late' },
+        { name: '凛御银灰', alias: '异银', role: 'late' }, // i18n-ignore: community strategy data
         { name: '妮芙', role: 'late' }, // i18n-ignore: community aliases and operator names
       ],
       requiredRoles: ['collector', 'freezer'],
@@ -138,8 +138,8 @@ export const COMMUNITY = {
     },
     {
       id: 'kazimierz-redeploy',
-      name: '卡西米尔部署叠层 / 突袭卡西米尔',
-      final: '卡突袭迅',
+      name: '卡西米尔部署叠层 / 突袭卡西米尔', // i18n-ignore: community strategy data
+      final: '卡突袭迅', // i18n-ignore: community strategy data
       status: 'community',
       archetype: 'redeploy', // i18n-ignore: sourced AI build names, not UI msgids
       source,
@@ -151,13 +151,13 @@ export const COMMUNITY = {
         'https://www.bilibili.com/video/BV1XLwhz8ESa/',
       ],
       members: [
-        { name: '远牙', role: 'grant' },
-        { name: '砾', role: 'redeployer' },
+        { name: '远牙', role: 'grant' }, // i18n-ignore: community strategy data
+        { name: '砾', role: 'redeployer' }, // i18n-ignore: community strategy data
         { name: '瑕光', role: 'redeployer' }, // i18n-ignore: sourced operator names resolved against chess data
-        { name: '野鬃', role: 'early' },
-        { name: '灰毫', role: 'defense' },
+        { name: '野鬃', role: 'early' }, // i18n-ignore: community strategy data
+        { name: '灰毫', role: 'defense' }, // i18n-ignore: community strategy data
         { name: '焰尾', role: 'economy' }, // i18n-ignore: sourced operator names resolved against chess data
-        { name: '铃兰', role: 'economy' },
+        { name: '铃兰', role: 'economy' }, // i18n-ignore: community strategy data
         { name: '耀骑士临光', role: 'late' }, // i18n-ignore: sourced operator names resolved against chess data
       ],
       requiredRoles: ['grant', 'redeployer'],
@@ -245,7 +245,7 @@ export const COMMUNITY = {
     },
     {
       id: 'meter-backwards',
-      name: '电表倒转',
+      name: '电表倒转', // i18n-ignore: community strategy data
       bonds: ['visiShip', 'investShip'],
       status: 'community', // i18n-ignore: AI knowledge data (community build / operator names matched against game data), never shown in the UI
       role: 'economy',
@@ -296,14 +296,14 @@ export const COMMUNITY = {
         {
           id: 'yan-victoria',
           damageBonds: ['yanShip', 'victoriaShip', 'arcaneShip'],
-          namedMembers: ['伊桑', '万顷', '林', '山', '琳琅诗怀雅'],
+          namedMembers: ['伊桑', '万顷', '林', '山', '琳琅诗怀雅'], // i18n-ignore: community strategy data
           package: true,
           source: 'https://www.qieyou.com/content/148509',
         }, // i18n-ignore: AI knowledge data (community build / operator names matched against game data), never shown in the UI
         {
           id: 'suzuran-pinus',
           damageBonds: ['kazimierzShip', 'swiftShip'],
-          namedMembers: ['焰尾'],
+          namedMembers: ['焰尾'], // i18n-ignore: community strategy data
           band: 'band_lisa', // i18n-ignore: AI knowledge data (community build / operator names matched against game data), never shown in the UI
           source: 'https://forum.gamer.com.tw/C.php?bsn=33651&snA=12316',
         },

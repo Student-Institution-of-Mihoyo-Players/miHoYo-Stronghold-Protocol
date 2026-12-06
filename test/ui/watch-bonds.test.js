@@ -759,7 +759,7 @@ test('§20.15 wiring: the game screen feeds the strip, the popup and the detail 
     /const strip = screenStrip\(\{[^}]*field,\s*layers,\s*layer,\s*who: watchWho,\s*bondLayers:/,
     'the field on screen, the ‹ › layers, the picked teammate',
   );
-  assert.match(src, /<\$\{BondStrip\}\s+bonds=\$\{stripBonds\}[\s\S]*?owner=\$\{strip\.name\}/);
+  assert.match(src, /<\$\{BondStrip\}\s+bonds=\$\{stripBonds\}[^>]*\bowner=\$\{strip\.name\}/);
   // the popup carries the player it was opened for: the strip's owner from the strip, the unit owner from a card's chip
   assert.match(
     src,
@@ -772,7 +772,7 @@ test('§20.15 wiring: the game screen feeds the strip, the popup and the detail 
   );
   assert.match(
     src,
-    /bondId=\$\{bondPop\.bondId\}\s+entry=\$\{bondPop\.entry\}\s+priv=\$\{bondPop\.priv\}[\s\S]*?owner=\$\{bondPop\.name\}/,
+    /bondId=\$\{bondPop\.bondId\}\s+entry=\$\{bondPop\.entry\}\s+priv=\$\{bondPop\.priv\}[^>]*\bowner=\$\{bondPop\.name\}/,
   );
   assert.match(
     src,

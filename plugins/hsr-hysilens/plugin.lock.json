@@ -5,7 +5,7 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4ff22d8fe2c59bad22644c166b75db576b37690ee977077be23d250d02516dc0",
+      "sha256": "98891d947b90e3e5cecf4032cc74fdc0d2411c0485d34b3c1a15c50dbe214eda",
       "bytes": 3702
     },
     "assets/art/hysilens/avatar.png": {
@@ -37,16 +37,16 @@
       "bytes": 27398
     },
     "data/operator.json": {
-      "sha256": "4096774d7e9c762b660b7f0647f342ced92f58c97cbe9e4e87c7803d2a861db9",
-      "bytes": 2682
+      "sha256": "c9db852e4968b9fadf18c019de7dc9a36eebc139834ce69b394403a473c30de0",
+      "bytes": 2876
     },
     "i18n/en.json": {
       "sha256": "1edf53ecc423dc0eea852a6e648d652448d39c54d9b6c1a3a8c55096f48a9c77",
       "bytes": 2395
     },
     "plugin.json": {
-      "sha256": "7f3768929b4c0d90879c53f2be54af4f564e928c5a1e8fd41b1758993c8f17e8",
-      "bytes": 1745
+      "sha256": "8dc32bde8455484d5ca67b38dd16bcfe07a1223496bde02acda2262b6ae32d81",
+      "bytes": 1679
     },
     "voice/basic-attack.mp3": {
       "sha256": "2c061f86fe67c5553e6fb5d70ed6deefa591f7710609e836fb5e56b5e03b2000",

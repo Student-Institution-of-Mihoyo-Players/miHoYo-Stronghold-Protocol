@@ -4,7 +4,9 @@
     "enemy_10003_trwlpl_2": {
       "skel": "enemy_10003_trwlpl_2.skel",
       "atlas": "enemy_10003_trwlpl_2.atlas",
-      "textures": ["enemy_10003_trwlpl_2.png"],
+      "textures": [
+        "enemy_10003_trwlpl_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -42,16 +44,22 @@
         "Idle": 4,
         "Move": 1.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_Begin": [0.8]
+        "Attack_Begin": [
+          0.8
+        ]
       },
       "bounds": null
     },
     "enemy_10077_mpbarr": {
       "skel": "enemy_10077_mpbarr.skel",
       "atlas": "enemy_10077_mpbarr.atlas",
-      "textures": ["enemy_10077_mpbarr.png"],
+      "textures": [
+        "enemy_10077_mpbarr.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -85,17 +93,25 @@
         "Move": 0.333,
         "Skill": 2.5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667],
-        "Skill": [0.9]
+        "Attack": [
+          0.667
+        ],
+        "Skill": [
+          0.9
+        ]
       },
       "bounds": null
     },
     "enemy_10123_uareap": {
       "skel": "enemy_10123_uareap.skel",
       "atlas": "enemy_10123_uareap.atlas",
-      "textures": ["enemy_10123_uareap.png"],
+      "textures": [
+        "enemy_10123_uareap.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "F_Idle",
@@ -132,18 +148,28 @@
         "F_Move": 2,
         "F_Skill": 2.233
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "F_Attack": [0.733],
-        "F_Combat": [0.733],
-        "F_Skill": [0.833]
+        "F_Attack": [
+          0.733
+        ],
+        "F_Combat": [
+          0.733
+        ],
+        "F_Skill": [
+          0.833
+        ]
       },
       "bounds": null
     },
     "enemy_10146_nscola": {
       "skel": "enemy_10146_nscola.skel",
       "atlas": "enemy_10146_nscola.atlas",
-      "textures": ["enemy_10146_nscola.png"],
+      "textures": [
+        "enemy_10146_nscola.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -178,16 +204,22 @@
         "Move": 0.667,
         "Start": 0.967
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567]
+        "Attack": [
+          0.567
+        ]
       },
       "bounds": null
     },
     "enemy_10147_nsbomb": {
       "skel": "enemy_10147_nsbomb.skel",
       "atlas": "enemy_10147_nsbomb.atlas",
-      "textures": ["enemy_10147_nsbomb.png"],
+      "textures": [
+        "enemy_10147_nsbomb.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -222,16 +254,22 @@
         "Move": 0.667,
         "Start": 0.933
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567]
+        "Attack": [
+          0.567
+        ]
       },
       "bounds": null
     },
     "enemy_10163_mnctur_2": {
       "skel": "enemy_10163_mnctur_2.skel",
       "atlas": "enemy_10163_mnctur_2.atlas",
-      "textures": ["enemy_10163_mnctur_2.png"],
+      "textures": [
+        "enemy_10163_mnctur_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -273,16 +311,22 @@
         "Stun": 4,
         "Stun_Begin": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1]
+        "Attack": [
+          1
+        ]
       },
       "bounds": null
     },
     "enemy_10196_ubba": {
       "skel": "enemy_10196_ubba.skel",
       "atlas": "enemy_10196_ubba.atlas",
-      "textures": ["enemy_10196_ubba.png"],
+      "textures": [
+        "enemy_10196_ubba.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -317,16 +361,23 @@
         "Move": 1.333,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.633]
+        "Attack": [
+          0.633
+        ]
       },
       "bounds": null
     },
     "enemy_10196_ubba_2": {
       "skel": "enemy_10196_ubba_2.skel",
       "atlas": "enemy_10196_ubba_2.atlas",
-      "textures": ["enemy_10196_ubba_2.png"],
+      "textures": [
+        "enemy_10196_ubba_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -361,16 +412,23 @@
         "Move": 1.333,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.633]
+        "Attack": [
+          0.633
+        ]
       },
       "bounds": null
     },
     "enemy_10229_agactr_2": {
       "skel": "enemy_10229_agactr_2.skel",
       "atlas": "enemy_10229_agactr_2.atlas",
-      "textures": ["enemy_10229_agactr_2.png"],
+      "textures": [
+        "enemy_10229_agactr_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -404,16 +462,22 @@
         "Idle": 1.667,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.733]
+        "Attack": [
+          0.733
+        ]
       },
       "bounds": null
     },
     "enemy_1064_snsbr": {
       "skel": "enemy_1064_snsbr.skel",
       "atlas": "enemy_1064_snsbr.atlas",
-      "textures": ["enemy_1064_snsbr.png"],
+      "textures": [
+        "enemy_1064_snsbr.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -452,9 +516,13 @@
         "Idle": 1,
         "Run_Loop": 0.8
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.4]
+        "Attack": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -185.58,
@@ -466,7 +534,9 @@
     "enemy_1067_snslime_2": {
       "skel": "enemy_1067_snslime_2.skel",
       "atlas": "enemy_1067_snslime_2.atlas",
-      "textures": ["enemy_1067_snslime_2.png"],
+      "textures": [
+        "enemy_1067_snslime_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -500,9 +570,13 @@
         "Idle": 1,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -180.065,
@@ -514,7 +588,9 @@
     "enemy_1103_wdkght_2": {
       "skel": "enemy_1103_wdkght_2.skel",
       "atlas": "enemy_1103_wdkght_2.atlas",
-      "textures": ["enemy_1103_wdkght_2.png"],
+      "textures": [
+        "enemy_1103_wdkght_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -548,10 +624,16 @@
         "Move": 1.333,
         "Skill": 2
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1],
-        "Skill": [1]
+        "Attack": [
+          1
+        ],
+        "Skill": [
+          1
+        ]
       },
       "bounds": {
         "x": -184.32,
@@ -563,7 +645,9 @@
     "enemy_1104_lfkght": {
       "skel": "enemy_1104_lfkght.skel",
       "atlas": "enemy_1104_lfkght.atlas",
-      "textures": ["enemy_1104_lfkght.png"],
+      "textures": [
+        "enemy_1104_lfkght.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -619,10 +703,16 @@
         "Skill_2": 5.833,
         "Stun": 3.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.967],
-        "Skill_1": [0.4]
+        "Attack": [
+          0.967
+        ],
+        "Skill_1": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -212.197,
@@ -634,7 +724,9 @@
     "enemy_1104_lfkght_3": {
       "skel": "enemy_1104_lfkght_3.skel",
       "atlas": "enemy_1104_lfkght_3.atlas",
-      "textures": ["enemy_1104_lfkght_3.png"],
+      "textures": [
+        "enemy_1104_lfkght_3.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -690,10 +782,16 @@
         "Skill_2": 5.833,
         "Stun": 3.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.967],
-        "Skill_1": [0.4]
+        "Attack": [
+          0.967
+        ],
+        "Skill_1": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -212.197,
@@ -705,7 +803,9 @@
     "enemy_1131_sbeast": {
       "skel": "enemy_1131_sbeast.skel",
       "atlas": "enemy_1131_sbeast.atlas",
-      "textures": ["enemy_1131_sbeast.png"],
+      "textures": [
+        "enemy_1131_sbeast.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -739,9 +839,13 @@
         "Idle": 1.667,
         "Move": 0.867
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -183.543,
@@ -753,7 +857,9 @@
     "enemy_1131_sbeast_2": {
       "skel": "enemy_1131_sbeast_2.skel",
       "atlas": "enemy_1131_sbeast_2.atlas",
-      "textures": ["enemy_1131_sbeast_2.png"],
+      "textures": [
+        "enemy_1131_sbeast_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -788,9 +894,13 @@
         "Move": 0.867,
         "Move1": 0.867
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -183.543,
@@ -802,7 +912,9 @@
     "enemy_1132_sarchn": {
       "skel": "enemy_1132_sarchn.skel",
       "atlas": "enemy_1132_sarchn.atlas",
-      "textures": ["enemy_1132_sarchn.png"],
+      "textures": [
+        "enemy_1132_sarchn.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -836,9 +948,13 @@
         "Idle": 1,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -174.529,
@@ -850,7 +966,9 @@
     "enemy_1132_sarchn_2": {
       "skel": "enemy_1132_sarchn_2.skel",
       "atlas": "enemy_1132_sarchn_2.atlas",
-      "textures": ["enemy_1132_sarchn_2.png"],
+      "textures": [
+        "enemy_1132_sarchn_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -884,9 +1002,13 @@
         "Idle": 1,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -174.529,
@@ -898,7 +1020,9 @@
     "enemy_1133_harchn": {
       "skel": "enemy_1133_harchn.skel",
       "atlas": "enemy_1133_harchn.atlas",
-      "textures": ["enemy_1133_harchn.png"],
+      "textures": [
+        "enemy_1133_harchn.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -932,10 +1056,16 @@
         "Move": 1.667,
         "Skill": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.7],
-        "Skill": [0.567]
+        "Attack": [
+          0.7
+        ],
+        "Skill": [
+          0.567
+        ]
       },
       "bounds": {
         "x": -196.654,
@@ -947,7 +1077,9 @@
     "enemy_1133_harchn_2": {
       "skel": "enemy_1133_harchn_2.skel",
       "atlas": "enemy_1133_harchn_2.atlas",
-      "textures": ["enemy_1133_harchn_2.png"],
+      "textures": [
+        "enemy_1133_harchn_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -981,10 +1113,16 @@
         "Move": 1.667,
         "Skill": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.7],
-        "Skill": [0.567]
+        "Attack": [
+          0.7
+        ],
+        "Skill": [
+          0.567
+        ]
       },
       "bounds": {
         "x": -196.654,
@@ -996,7 +1134,9 @@
     "enemy_1137_plasm": {
       "skel": "enemy_1137_plasm.skel",
       "atlas": "enemy_1137_plasm.atlas",
-      "textures": ["enemy_1137_plasm.png"],
+      "textures": [
+        "enemy_1137_plasm.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1031,9 +1171,14 @@
         "Move": 1,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.4]
+        "Attack": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -108.088,
@@ -1045,7 +1190,9 @@
     "enemy_1138_tumor": {
       "skel": "enemy_1138_tumor.skel",
       "atlas": "enemy_1138_tumor.atlas",
-      "textures": ["enemy_1138_tumor.png"],
+      "textures": [
+        "enemy_1138_tumor.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1080,9 +1227,14 @@
         "Move": 1,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.4]
+        "Attack": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -106.427,
@@ -1094,7 +1246,9 @@
     "enemy_1191_krgrg": {
       "skel": "enemy_1191_krgrg.skel",
       "atlas": "enemy_1191_krgrg.atlas",
-      "textures": ["enemy_1191_krgrg.png"],
+      "textures": [
+        "enemy_1191_krgrg.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1128,10 +1282,16 @@
         "Idle": 1.333,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.967],
-        "Die": [1.233]
+        "Attack": [
+          0.967
+        ],
+        "Die": [
+          1.233
+        ]
       },
       "bounds": {
         "x": -154.952,
@@ -1143,7 +1303,9 @@
     "enemy_1191_krgrg_2": {
       "skel": "enemy_1191_krgrg_2.skel",
       "atlas": "enemy_1191_krgrg_2.atlas",
-      "textures": ["enemy_1191_krgrg_2.png"],
+      "textures": [
+        "enemy_1191_krgrg_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1177,10 +1339,16 @@
         "Idle": 1.333,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.967],
-        "Die": [1.233]
+        "Attack": [
+          0.967
+        ],
+        "Die": [
+          1.233
+        ]
       },
       "bounds": {
         "x": -154.952,
@@ -1192,7 +1360,9 @@
     "enemy_1201_sfzhi": {
       "skel": "enemy_1201_sfzhi.skel",
       "atlas": "enemy_1201_sfzhi.atlas",
-      "textures": ["enemy_1201_sfzhi.png"],
+      "textures": [
+        "enemy_1201_sfzhi.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1226,9 +1396,13 @@
         "Idle": 1.333,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.5]
+        "Attack": [
+          0.5
+        ]
       },
       "bounds": {
         "x": -283.5,
@@ -1240,7 +1414,9 @@
     "enemy_1213_mtrsnp": {
       "skel": "enemy_1213_mtrsnp.skel",
       "atlas": "enemy_1213_mtrsnp.atlas",
-      "textures": ["enemy_1213_mtrsnp.png"],
+      "textures": [
+        "enemy_1213_mtrsnp.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1275,10 +1451,16 @@
         "Idle": 1.333,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.5],
-        "Attack_2": [0.533]
+        "Attack": [
+          0.5
+        ],
+        "Attack_2": [
+          0.533
+        ]
       },
       "bounds": {
         "x": -227.135,
@@ -1290,7 +1472,9 @@
     "enemy_1216_cansld": {
       "skel": "enemy_1216_cansld.skel",
       "atlas": "enemy_1216_cansld.atlas",
-      "textures": ["enemy_1216_cansld.png"],
+      "textures": [
+        "enemy_1216_cansld.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1327,10 +1511,16 @@
         "Idle": 1.5,
         "Move": 1.2
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_A": [0.833],
-        "Attack_B": [1.333]
+        "Attack_A": [
+          0.833
+        ],
+        "Attack_B": [
+          1.333
+        ]
       },
       "bounds": {
         "x": -259.342,
@@ -1342,7 +1532,9 @@
     "enemy_1219_mtrbty": {
       "skel": "enemy_1219_mtrbty.skel",
       "atlas": "enemy_1219_mtrbty.atlas",
-      "textures": ["enemy_1219_mtrbty.png"],
+      "textures": [
+        "enemy_1219_mtrbty.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1378,10 +1570,16 @@
         "Idle": 1.333,
         "Move": 1.067
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_A": [0.5],
-        "Attack_B": [0.4]
+        "Attack_A": [
+          0.5
+        ],
+        "Attack_B": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -204.12,
@@ -1393,7 +1591,9 @@
     "enemy_1220_dzoms": {
       "skel": "enemy_1220_dzoms.skel",
       "atlas": "enemy_1220_dzoms.atlas",
-      "textures": ["enemy_1220_dzoms.png"],
+      "textures": [
+        "enemy_1220_dzoms.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1428,9 +1628,13 @@
         "Move": 1,
         "Start": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.4]
+        "Attack": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -147.343,
@@ -1442,7 +1646,9 @@
     "enemy_1220_dzoms_2": {
       "skel": "enemy_1220_dzoms_2.skel",
       "atlas": "enemy_1220_dzoms_2.atlas",
-      "textures": ["enemy_1220_dzoms_2.png"],
+      "textures": [
+        "enemy_1220_dzoms_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1477,9 +1683,13 @@
         "Move": 1,
         "Start": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.4]
+        "Attack": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -147.343,
@@ -1491,7 +1701,9 @@
     "enemy_1221_dzomg": {
       "skel": "enemy_1221_dzomg.skel",
       "atlas": "enemy_1221_dzomg.atlas",
-      "textures": ["enemy_1221_dzomg.png"],
+      "textures": [
+        "enemy_1221_dzomg.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1526,9 +1738,14 @@
         "Move": 1.333,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.7]
+        "Attack": [
+          0.7
+        ]
       },
       "bounds": {
         "x": -253.819,
@@ -1540,7 +1757,9 @@
     "enemy_1221_dzomg_2": {
       "skel": "enemy_1221_dzomg_2.skel",
       "atlas": "enemy_1221_dzomg_2.atlas",
-      "textures": ["enemy_1221_dzomg_2.png"],
+      "textures": [
+        "enemy_1221_dzomg_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1575,9 +1794,14 @@
         "Move": 1.333,
         "Start": 1
       },
-      "events": ["OnAttack", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnStart"
+      ],
       "hits": {
-        "Attack": [0.7]
+        "Attack": [
+          0.7
+        ]
       },
       "bounds": {
         "x": -253.819,
@@ -1589,7 +1813,9 @@
     "enemy_1222_dpvt": {
       "skel": "enemy_1222_dpvt.skel",
       "atlas": "enemy_1222_dpvt.atlas",
-      "textures": ["enemy_1222_dpvt.png"],
+      "textures": [
+        "enemy_1222_dpvt.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1623,9 +1849,13 @@
         "Idle": 4,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1.167]
+        "Attack": [
+          1.167
+        ]
       },
       "bounds": {
         "x": -158.814,
@@ -1637,7 +1867,9 @@
     "enemy_1222_dpvt_2": {
       "skel": "enemy_1222_dpvt_2.skel",
       "atlas": "enemy_1222_dpvt_2.atlas",
-      "textures": ["enemy_1222_dpvt_2.png"],
+      "textures": [
+        "enemy_1222_dpvt_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1671,9 +1903,13 @@
         "Idle": 4,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1.167]
+        "Attack": [
+          1.167
+        ]
       },
       "bounds": {
         "x": -158.814,
@@ -1685,7 +1921,9 @@
     "enemy_1223_dmech": {
       "skel": "enemy_1223_dmech.skel",
       "atlas": "enemy_1223_dmech.atlas",
-      "textures": ["enemy_1223_dmech.png"],
+      "textures": [
+        "enemy_1223_dmech.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1721,9 +1959,13 @@
         "Skill_Loop": 2.667,
         "Skill_Start": 0.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": {
         "x": -180.169,
@@ -1735,7 +1977,9 @@
     "enemy_1223_dmech_2": {
       "skel": "enemy_1223_dmech_2.skel",
       "atlas": "enemy_1223_dmech_2.atlas",
-      "textures": ["enemy_1223_dmech_2.png"],
+      "textures": [
+        "enemy_1223_dmech_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1771,9 +2015,13 @@
         "Skill_Loop": 2.667,
         "Skill_Start": 0.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": {
         "x": -180.169,
@@ -1785,7 +2033,9 @@
     "enemy_1224_dsuply": {
       "skel": "enemy_1224_dsuply.skel",
       "atlas": "enemy_1224_dsuply.atlas",
-      "textures": ["enemy_1224_dsuply.png"],
+      "textures": [
+        "enemy_1224_dsuply.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1819,9 +2069,13 @@
         "Idle": 1.333,
         "Move": 1.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": {
         "x": -263.054,
@@ -1833,7 +2087,9 @@
     "enemy_1224_dsuply_2": {
       "skel": "enemy_1224_dsuply_2.skel",
       "atlas": "enemy_1224_dsuply_2.atlas",
-      "textures": ["enemy_1224_dsuply_2.png"],
+      "textures": [
+        "enemy_1224_dsuply_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1867,9 +2123,13 @@
         "Idle": 1.333,
         "Move": 1.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": {
         "x": -263.054,
@@ -1881,7 +2141,9 @@
     "enemy_1225_dkmage": {
       "skel": "enemy_1225_dkmage.skel",
       "atlas": "enemy_1225_dkmage.atlas",
-      "textures": ["enemy_1225_dkmage.png"],
+      "textures": [
+        "enemy_1225_dkmage.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1915,9 +2177,13 @@
         "Idle": 1.833,
         "Move": 1.4
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1.233]
+        "Attack": [
+          1.233
+        ]
       },
       "bounds": {
         "x": -146.323,
@@ -1929,7 +2195,9 @@
     "enemy_1225_dkmage_2": {
       "skel": "enemy_1225_dkmage_2.skel",
       "atlas": "enemy_1225_dkmage_2.atlas",
-      "textures": ["enemy_1225_dkmage_2.png"],
+      "textures": [
+        "enemy_1225_dkmage_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -1963,9 +2231,13 @@
         "Idle": 1.833,
         "Move": 1.4
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1.233]
+        "Attack": [
+          1.233
+        ]
       },
       "bounds": {
         "x": -146.323,
@@ -1977,7 +2249,9 @@
     "enemy_1226_dklord": {
       "skel": "enemy_1226_dklord.skel",
       "atlas": "enemy_1226_dklord.atlas",
-      "textures": ["enemy_1226_dklord.png"],
+      "textures": [
+        "enemy_1226_dklord.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2011,9 +2285,13 @@
         "Idle": 1.333,
         "Move": 1.5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1.033]
+        "Attack": [
+          1.033
+        ]
       },
       "bounds": {
         "x": -271.442,
@@ -2025,7 +2303,9 @@
     "enemy_1226_dklord_2": {
       "skel": "enemy_1226_dklord_2.skel",
       "atlas": "enemy_1226_dklord_2.atlas",
-      "textures": ["enemy_1226_dklord_2.png"],
+      "textures": [
+        "enemy_1226_dklord_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2059,9 +2339,13 @@
         "Idle": 1.333,
         "Move": 1.5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1.033]
+        "Attack": [
+          1.033
+        ]
       },
       "bounds": {
         "x": -271.442,
@@ -2073,7 +2357,9 @@
     "enemy_1249_lysdb": {
       "skel": "enemy_1249_lysdb.skel",
       "atlas": "enemy_1249_lysdb.atlas",
-      "textures": ["enemy_1249_lysdb.png"],
+      "textures": [
+        "enemy_1249_lysdb.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2107,9 +2393,13 @@
         "Idle": 1.333,
         "Move": 1.067
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.333]
+        "Attack": [
+          0.333
+        ]
       },
       "bounds": {
         "x": -158.365,
@@ -2121,7 +2411,9 @@
     "enemy_1254_lypa": {
       "skel": "enemy_1254_lypa.skel",
       "atlas": "enemy_1254_lypa.atlas",
-      "textures": ["enemy_1254_lypa.png"],
+      "textures": [
+        "enemy_1254_lypa.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2157,10 +2449,16 @@
         "Idle": 2,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_A": [0.167],
-        "Attack_B": [0.167]
+        "Attack_A": [
+          0.167
+        ],
+        "Attack_B": [
+          0.167
+        ]
       },
       "bounds": {
         "x": -161.659,
@@ -2172,7 +2470,9 @@
     "enemy_1275_dwlock": {
       "skel": "enemy_1275_dwlock.skel",
       "atlas": "enemy_1275_dwlock.atlas",
-      "textures": ["enemy_1275_dwlock.png"],
+      "textures": [
+        "enemy_1275_dwlock.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2208,9 +2508,13 @@
         "Skill_End": 1.167,
         "Skill_Loop": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.767]
+        "Attack": [
+          0.767
+        ]
       },
       "bounds": {
         "x": -218.505,
@@ -2222,7 +2526,9 @@
     "enemy_1305_mhslim": {
       "skel": "enemy_1305_mhslim.skel",
       "atlas": "enemy_1305_mhslim.atlas",
-      "textures": ["enemy_1305_mhslim.png"],
+      "textures": [
+        "enemy_1305_mhslim.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2256,9 +2562,13 @@
         "Idle": 2,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667]
+        "Attack": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -118.121,
@@ -2270,7 +2580,9 @@
     "enemy_1305_mhslim_2": {
       "skel": "enemy_1305_mhslim_2.skel",
       "atlas": "enemy_1305_mhslim_2.atlas",
-      "textures": ["enemy_1305_mhslim_2.png"],
+      "textures": [
+        "enemy_1305_mhslim_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2304,9 +2616,13 @@
         "Idle": 2,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667]
+        "Attack": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -118.121,
@@ -2318,7 +2634,9 @@
     "enemy_1309_mhboar_2": {
       "skel": "enemy_1309_mhboar_2.skel",
       "atlas": "enemy_1309_mhboar_2.atlas",
-      "textures": ["enemy_1309_mhboar_2.png"],
+      "textures": [
+        "enemy_1309_mhboar_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2352,9 +2670,13 @@
         "Idle": 2,
         "Move": 0.4
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.233]
+        "Attack": [
+          0.233
+        ]
       },
       "bounds": {
         "x": -243.749,
@@ -2366,7 +2688,9 @@
     "enemy_1360_dfello": {
       "skel": "enemy_1360_dfello.skel",
       "atlas": "enemy_1360_dfello.atlas",
-      "textures": ["enemy_1360_dfello.png"],
+      "textures": [
+        "enemy_1360_dfello.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2401,10 +2725,16 @@
         "Idle": 2,
         "Move": 2.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.3],
-        "Combat": [0.4]
+        "Attack": [
+          0.3
+        ],
+        "Combat": [
+          0.4
+        ]
       },
       "bounds": {
         "x": -75.592,
@@ -2416,7 +2746,9 @@
     "enemy_1361_dthrow": {
       "skel": "enemy_1361_dthrow.skel",
       "atlas": "enemy_1361_dthrow.atlas",
-      "textures": ["enemy_1361_dthrow.png"],
+      "textures": [
+        "enemy_1361_dthrow.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2450,9 +2782,13 @@
         "Idle": 1.333,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1]
+        "Attack": [
+          1
+        ]
       },
       "bounds": {
         "x": -163.336,
@@ -2464,7 +2800,9 @@
     "enemy_1361_dthrow_2": {
       "skel": "enemy_1361_dthrow_2.skel",
       "atlas": "enemy_1361_dthrow_2.atlas",
-      "textures": ["enemy_1361_dthrow_2.png"],
+      "textures": [
+        "enemy_1361_dthrow_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2498,9 +2836,13 @@
         "Idle": 1.333,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [1]
+        "Attack": [
+          1
+        ]
       },
       "bounds": {
         "x": -163.512,
@@ -2512,7 +2854,9 @@
     "enemy_1362_dfat": {
       "skel": "enemy_1362_dfat.skel",
       "atlas": "enemy_1362_dfat.atlas",
-      "textures": ["enemy_1362_dfat.png"],
+      "textures": [
+        "enemy_1362_dfat.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2546,10 +2890,16 @@
         "Move": 1.2,
         "Skill": 1.6
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.533],
-        "Skill": [0.567]
+        "Attack": [
+          0.533
+        ],
+        "Skill": [
+          0.567
+        ]
       },
       "bounds": {
         "x": -207.34,
@@ -2561,7 +2911,9 @@
     "enemy_1362_dfat_2": {
       "skel": "enemy_1362_dfat_2.skel",
       "atlas": "enemy_1362_dfat_2.atlas",
-      "textures": ["enemy_1362_dfat_2.png"],
+      "textures": [
+        "enemy_1362_dfat_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2595,10 +2947,16 @@
         "Move": 1.2,
         "Skill": 1.6
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.533],
-        "Skill": [0.567]
+        "Attack": [
+          0.533
+        ],
+        "Skill": [
+          0.567
+        ]
       },
       "bounds": {
         "x": -207.34,
@@ -2610,7 +2968,9 @@
     "enemy_1363_spnshd_2": {
       "skel": "enemy_1363_spnshd_2.skel",
       "atlas": "enemy_1363_spnshd_2.atlas",
-      "textures": ["enemy_1363_spnshd_2.png"],
+      "textures": [
+        "enemy_1363_spnshd_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2644,9 +3004,13 @@
         "Idle": 2,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.633]
+        "Attack": [
+          0.633
+        ]
       },
       "bounds": {
         "x": -182.864,
@@ -2658,7 +3022,9 @@
     "enemy_1373_ltnhor": {
       "skel": "enemy_1373_ltnhor.skel",
       "atlas": "enemy_1373_ltnhor.atlas",
-      "textures": ["enemy_1373_ltnhor.png"],
+      "textures": [
+        "enemy_1373_ltnhor.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2692,9 +3058,13 @@
         "Idle": 1.5,
         "Move": 2.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667]
+        "Attack": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -130.637,
@@ -2706,7 +3076,9 @@
     "enemy_1373_ltnhor_2": {
       "skel": "enemy_1373_ltnhor_2.skel",
       "atlas": "enemy_1373_ltnhor_2.atlas",
-      "textures": ["enemy_1373_ltnhor_2.png"],
+      "textures": [
+        "enemy_1373_ltnhor_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2740,9 +3112,13 @@
         "Idle": 1.5,
         "Move": 2.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667]
+        "Attack": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -130.637,
@@ -2754,7 +3130,9 @@
     "enemy_1375_ltnclr": {
       "skel": "enemy_1375_ltnclr.skel",
       "atlas": "enemy_1375_ltnclr.atlas",
-      "textures": ["enemy_1375_ltnclr.png"],
+      "textures": [
+        "enemy_1375_ltnclr.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2788,9 +3166,13 @@
         "Idle": 1.333,
         "Move": 1.067
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.8]
+        "Attack": [
+          0.8
+        ]
       },
       "bounds": {
         "x": -220.081,
@@ -2802,7 +3184,9 @@
     "enemy_1375_ltnclr_2": {
       "skel": "enemy_1375_ltnclr_2.skel",
       "atlas": "enemy_1375_ltnclr_2.atlas",
-      "textures": ["enemy_1375_ltnclr_2.png"],
+      "textures": [
+        "enemy_1375_ltnclr_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2836,9 +3220,13 @@
         "Idle": 1.333,
         "Move": 1.067
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.8]
+        "Attack": [
+          0.8
+        ]
       },
       "bounds": {
         "x": -220.081,
@@ -2850,7 +3238,9 @@
     "enemy_1376_ltndru": {
       "skel": "enemy_1376_ltndru.skel",
       "atlas": "enemy_1376_ltndru.atlas",
-      "textures": ["enemy_1376_ltndru.png"],
+      "textures": [
+        "enemy_1376_ltndru.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2884,9 +3274,13 @@
         "Idle": 2.667,
         "Move": 2
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667]
+        "Attack": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -197.807,
@@ -2898,7 +3292,9 @@
     "enemy_1376_ltndru_2": {
       "skel": "enemy_1376_ltndru_2.skel",
       "atlas": "enemy_1376_ltndru_2.atlas",
-      "textures": ["enemy_1376_ltndru_2.png"],
+      "textures": [
+        "enemy_1376_ltndru_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2932,9 +3328,13 @@
         "Idle": 2.667,
         "Move": 2
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.667]
+        "Attack": [
+          0.667
+        ]
       },
       "bounds": {
         "x": -197.807,
@@ -2946,7 +3346,9 @@
     "enemy_1385_winbom": {
       "skel": "enemy_1385_winbom.skel",
       "atlas": "enemy_1385_winbom.atlas",
-      "textures": ["enemy_1385_winbom.png"],
+      "textures": [
+        "enemy_1385_winbom.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -2987,18 +3389,28 @@
         "Skill_Up_End": 0.267,
         "Skill_Up_Loop": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_Loop": [0],
-        "Skill_Down_Loop": [0],
-        "Skill_Up_Loop": [0]
+        "Attack_Loop": [
+          0
+        ],
+        "Skill_Down_Loop": [
+          0
+        ],
+        "Skill_Up_Loop": [
+          0
+        ]
       },
       "bounds": null
     },
     "enemy_1385_winbom_2": {
       "skel": "enemy_1385_winbom_2.skel",
       "atlas": "enemy_1385_winbom_2.atlas",
-      "textures": ["enemy_1385_winbom_2.png"],
+      "textures": [
+        "enemy_1385_winbom_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3039,18 +3451,28 @@
         "Skill_Up_End": 0.267,
         "Skill_Up_Loop": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_Loop": [0],
-        "Skill_Down_Loop": [0],
-        "Skill_Up_Loop": [0]
+        "Attack_Loop": [
+          0
+        ],
+        "Skill_Down_Loop": [
+          0
+        ],
+        "Skill_Up_Loop": [
+          0
+        ]
       },
       "bounds": null
     },
     "enemy_1388_wingnt": {
       "skel": "enemy_1388_wingnt.skel",
       "atlas": "enemy_1388_wingnt.atlas",
-      "textures": ["enemy_1388_wingnt.png"],
+      "textures": [
+        "enemy_1388_wingnt.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "A_Idle",
@@ -3089,10 +3511,16 @@
         "B_Idle": 1.667,
         "B_Move": 1.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "A_Attack": [0.567],
-        "B_Attack": [0.467]
+        "A_Attack": [
+          0.567
+        ],
+        "B_Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -143.638,
@@ -3104,7 +3532,9 @@
     "enemy_1388_wingnt_2": {
       "skel": "enemy_1388_wingnt_2.skel",
       "atlas": "enemy_1388_wingnt_2.atlas",
-      "textures": ["enemy_1388_wingnt_2.png"],
+      "textures": [
+        "enemy_1388_wingnt_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "A_Idle",
@@ -3143,10 +3573,16 @@
         "B_Idle": 1.667,
         "B_Move": 1.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "A_Attack": [0.567],
-        "B_Attack": [0.467]
+        "A_Attack": [
+          0.567
+        ],
+        "B_Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -143.638,
@@ -3158,7 +3594,9 @@
     "enemy_1403_gunsho": {
       "skel": "enemy_1403_gunsho.skel",
       "atlas": "enemy_1403_gunsho.atlas",
-      "textures": ["enemy_1403_gunsho.png"],
+      "textures": [
+        "enemy_1403_gunsho.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3194,19 +3632,31 @@
         "Skill_Down": 1.567,
         "Skill_Up": 1.567
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433],
-        "Skill": [1.033],
-        "Skill_Down": [1.033],
-        "Skill_Up": [1.033]
+        "Attack": [
+          0.433
+        ],
+        "Skill": [
+          1.033
+        ],
+        "Skill_Down": [
+          1.033
+        ],
+        "Skill_Up": [
+          1.033
+        ]
       },
       "bounds": null
     },
     "enemy_1403_gunsho_2": {
       "skel": "enemy_1403_gunsho_2.skel",
       "atlas": "enemy_1403_gunsho_2.atlas",
-      "textures": ["enemy_1403_gunsho_2.png"],
+      "textures": [
+        "enemy_1403_gunsho_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3242,19 +3692,31 @@
         "Skill_Down": 1.567,
         "Skill_Up": 1.567
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433],
-        "Skill": [1.033],
-        "Skill_Down": [1.033],
-        "Skill_Up": [1.033]
+        "Attack": [
+          0.433
+        ],
+        "Skill": [
+          1.033
+        ],
+        "Skill_Down": [
+          1.033
+        ],
+        "Skill_Up": [
+          1.033
+        ]
       },
       "bounds": null
     },
     "enemy_1405_boomer_2": {
       "skel": "enemy_1405_boomer_2.skel",
       "atlas": "enemy_1405_boomer_2.atlas",
-      "textures": ["enemy_1405_boomer_2.png"],
+      "textures": [
+        "enemy_1405_boomer_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle_1",
@@ -3293,18 +3755,28 @@
         "Move_2": 0.667,
         "Skill_1": 1.467
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_1": [0.433],
-        "Attack_2": [0.433],
-        "Skill_1": [0.567]
+        "Attack_1": [
+          0.433
+        ],
+        "Attack_2": [
+          0.433
+        ],
+        "Skill_1": [
+          0.567
+        ]
       },
       "bounds": null
     },
     "enemy_1406_chghmr": {
       "skel": "enemy_1406_chghmr.skel",
       "atlas": "enemy_1406_chghmr.atlas",
-      "textures": ["enemy_1406_chghmr.png"],
+      "textures": [
+        "enemy_1406_chghmr.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3338,17 +3810,25 @@
         "Move": 1.333,
         "Skill": 2.767
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.633],
-        "Skill": [1.9]
+        "Attack": [
+          0.633
+        ],
+        "Skill": [
+          1.9
+        ]
       },
       "bounds": null
     },
     "enemy_1409_bdguad_2": {
       "skel": "enemy_1409_bdguad_2.skel",
       "atlas": "enemy_1409_bdguad_2.atlas",
-      "textures": ["enemy_1409_bdguad_2.png"],
+      "textures": [
+        "enemy_1409_bdguad_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3384,19 +3864,37 @@
         "Skill_1_Down": 3.033,
         "Skill_1_Up": 3.033
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.5],
-        "Skill_1": [1.867, 2.033, 2.233],
-        "Skill_1_Down": [1.867, 2.033, 2.233],
-        "Skill_1_Up": [1.867, 2.033, 2.233]
+        "Attack": [
+          0.5
+        ],
+        "Skill_1": [
+          1.867,
+          2.033,
+          2.233
+        ],
+        "Skill_1_Down": [
+          1.867,
+          2.033,
+          2.233
+        ],
+        "Skill_1_Up": [
+          1.867,
+          2.033,
+          2.233
+        ]
       },
       "bounds": null
     },
     "enemy_1413_mmstck": {
       "skel": "enemy_1413_mmstck.skel",
       "atlas": "enemy_1413_mmstck.atlas",
-      "textures": ["enemy_1413_mmstck.png"],
+      "textures": [
+        "enemy_1413_mmstck.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3430,16 +3928,22 @@
         "Idle": 1,
         "Move": 0.8
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": null
     },
     "enemy_1424_lrboom": {
       "skel": "enemy_1424_lrboom.skel",
       "atlas": "enemy_1424_lrboom.atlas",
-      "textures": ["enemy_1424_lrboom.png"],
+      "textures": [
+        "enemy_1424_lrboom.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3473,9 +3977,13 @@
         "Idle": 1,
         "Move": 1.067
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -161.354,
@@ -3487,7 +3995,9 @@
     "enemy_1428_lrsoul": {
       "skel": "enemy_1428_lrsoul.skel",
       "atlas": "enemy_1428_lrsoul.atlas",
-      "textures": ["enemy_1428_lrsoul.png"],
+      "textures": [
+        "enemy_1428_lrsoul.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3521,9 +4031,13 @@
         "Idle": 0.4,
         "Move": 0.4
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.467]
+        "Attack": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -115.768,
@@ -3535,7 +4049,9 @@
     "enemy_1429_lrwzrd": {
       "skel": "enemy_1429_lrwzrd.skel",
       "atlas": "enemy_1429_lrwzrd.atlas",
-      "textures": ["enemy_1429_lrwzrd.png"],
+      "textures": [
+        "enemy_1429_lrwzrd.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3571,16 +4087,22 @@
         "Skill_End": 0.2,
         "Skill_Loop": 0.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.633]
+        "Attack": [
+          0.633
+        ]
       },
       "bounds": null
     },
     "enemy_1429_lrwzrd_2": {
       "skel": "enemy_1429_lrwzrd_2.skel",
       "atlas": "enemy_1429_lrwzrd_2.atlas",
-      "textures": ["enemy_1429_lrwzrd_2.png"],
+      "textures": [
+        "enemy_1429_lrwzrd_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3616,9 +4138,13 @@
         "Skill_End": 0.2,
         "Skill_Loop": 0.667
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.633]
+        "Attack": [
+          0.633
+        ]
       },
       "bounds": {
         "x": -161.752,
@@ -3630,7 +4156,9 @@
     "enemy_1431_lrmzrd": {
       "skel": "enemy_1431_lrmzrd.skel",
       "atlas": "enemy_1431_lrmzrd.atlas",
-      "textures": ["enemy_1431_lrmzrd.png"],
+      "textures": [
+        "enemy_1431_lrmzrd.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3664,10 +4192,16 @@
         "Move": 1.333,
         "Skill": 1.5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433],
-        "Skill": [0.467]
+        "Attack": [
+          0.433
+        ],
+        "Skill": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -220.106,
@@ -3679,7 +4213,9 @@
     "enemy_1431_lrmzrd_2": {
       "skel": "enemy_1431_lrmzrd_2.skel",
       "atlas": "enemy_1431_lrmzrd_2.atlas",
-      "textures": ["enemy_1431_lrmzrd_2.png"],
+      "textures": [
+        "enemy_1431_lrmzrd_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3713,10 +4249,16 @@
         "Move": 1.333,
         "Skill": 1.5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433],
-        "Skill": [0.467]
+        "Attack": [
+          0.433
+        ],
+        "Skill": [
+          0.467
+        ]
       },
       "bounds": {
         "x": -220.106,
@@ -3728,7 +4270,9 @@
     "enemy_1434_dsshel": {
       "skel": "enemy_1434_dsshel.skel",
       "atlas": "enemy_1434_dsshel.atlas",
-      "textures": ["enemy_1434_dsshel.png"],
+      "textures": [
+        "enemy_1434_dsshel.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3769,7 +4313,9 @@
     "enemy_1435_dsflys": {
       "skel": "enemy_1435_dsflys.skel",
       "atlas": "enemy_1435_dsflys.atlas",
-      "textures": ["enemy_1435_dsflys.png"],
+      "textures": [
+        "enemy_1435_dsflys.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3803,16 +4349,22 @@
         "Idle": 1.5,
         "Move": 1.4
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.833]
+        "Attack": [
+          0.833
+        ]
       },
       "bounds": null
     },
     "enemy_1436_dsdivi": {
       "skel": "enemy_1436_dsdivi.skel",
       "atlas": "enemy_1436_dsdivi.atlas",
-      "textures": ["enemy_1436_dsdivi.png"],
+      "textures": [
+        "enemy_1436_dsdivi.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3846,16 +4398,22 @@
         "Move": 1.333,
         "Skill": 1.833
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.267]
+        "Attack": [
+          0.267
+        ]
       },
       "bounds": null
     },
     "enemy_1436_dsdivi_2": {
       "skel": "enemy_1436_dsdivi_2.skel",
       "atlas": "enemy_1436_dsdivi_2.atlas",
-      "textures": ["enemy_1436_dsdivi_2.png"],
+      "textures": [
+        "enemy_1436_dsdivi_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3889,16 +4447,22 @@
         "Move": 1.333,
         "Skill": 1.833
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.267]
+        "Attack": [
+          0.267
+        ]
       },
       "bounds": null
     },
     "enemy_1437_dsfull": {
       "skel": "enemy_1437_dsfull.skel",
       "atlas": "enemy_1437_dsfull.atlas",
-      "textures": ["enemy_1437_dsfull.png"],
+      "textures": [
+        "enemy_1437_dsfull.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3932,16 +4496,22 @@
         "Idle": 1,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": null
     },
     "enemy_1437_dsfull_2": {
       "skel": "enemy_1437_dsfull_2.skel",
       "atlas": "enemy_1437_dsfull_2.atlas",
-      "textures": ["enemy_1437_dsfull_2.png"],
+      "textures": [
+        "enemy_1437_dsfull_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -3975,16 +4545,22 @@
         "Idle": 1,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": null
     },
     "enemy_2123_dyjsww": {
       "skel": "enemy_2123_dyjsww.skel",
       "atlas": "enemy_2123_dyjsww.atlas",
-      "textures": ["enemy_2123_dyjsww.png"],
+      "textures": [
+        "enemy_2123_dyjsww.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle_A",
@@ -4043,19 +4619,33 @@
         "Skill_B": 1.5,
         "Start": 1.833
       },
-      "events": ["OnAttack", "OnPlayAudio", "OnStart"],
+      "events": [
+        "OnAttack",
+        "OnPlayAudio",
+        "OnStart"
+      ],
       "hits": {
-        "Skill_2_A": [4.833],
-        "Skill_2_B": [6.667],
-        "Skill_A": [3.433],
-        "Skill_B": [0.667]
+        "Skill_2_A": [
+          4.833
+        ],
+        "Skill_2_B": [
+          6.667
+        ],
+        "Skill_A": [
+          3.433
+        ],
+        "Skill_B": [
+          0.667
+        ]
       },
       "bounds": null
     },
     "enemy_2124_dyjsfg": {
       "skel": "enemy_2124_dyjsfg.skel",
       "atlas": "enemy_2124_dyjsfg.atlas",
-      "textures": ["enemy_2124_dyjsfg.png"],
+      "textures": [
+        "enemy_2124_dyjsfg.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4090,16 +4680,23 @@
         "Move": 1,
         "Start": 1.2
       },
-      "events": ["OnAttack", "OnPlayAudio"],
+      "events": [
+        "OnAttack",
+        "OnPlayAudio"
+      ],
       "hits": {
-        "Attack": [0.6]
+        "Attack": [
+          0.6
+        ]
       },
       "bounds": null
     },
     "enemy_2135_shkrbt": {
       "skel": "enemy_2135_shkrbt.skel",
       "atlas": "enemy_2135_shkrbt.atlas",
-      "textures": ["enemy_2135_shkrbt.png"],
+      "textures": [
+        "enemy_2135_shkrbt.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4135,16 +4732,22 @@
         "Skill_End": 0.5,
         "Skill_Loop": 0
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.433]
+        "Attack": [
+          0.433
+        ]
       },
       "bounds": null
     },
     "enemy_9024_acsgnt": {
       "skel": "enemy_9024_acsgnt.skel",
       "atlas": "enemy_9024_acsgnt.atlas",
-      "textures": ["enemy_9024_acsgnt.png"],
+      "textures": [
+        "enemy_9024_acsgnt.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "A_Idle",
@@ -4186,17 +4789,25 @@
         "B_Idle": 2.667,
         "B_Skill": 5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "A_Attack": [0.733],
-        "B_Attack": [0.8]
+        "A_Attack": [
+          0.733
+        ],
+        "B_Attack": [
+          0.8
+        ]
       },
       "bounds": null
     },
     "enemy_9025_aclts": {
       "skel": "enemy_9025_aclts.skel",
       "atlas": "enemy_9025_aclts.atlas",
-      "textures": ["enemy_9025_aclts.png"],
+      "textures": [
+        "enemy_9025_aclts.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4230,16 +4841,22 @@
         "Idle": 1.667,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567]
+        "Attack": [
+          0.567
+        ]
       },
       "bounds": null
     },
     "enemy_9026_acltm": {
       "skel": "enemy_9026_acltm.skel",
       "atlas": "enemy_9026_acltm.atlas",
-      "textures": ["enemy_9026_acltm.png"],
+      "textures": [
+        "enemy_9026_acltm.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4273,17 +4890,26 @@
         "Move": 1.333,
         "Skill": 1.167
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.633],
-        "Skill": [0.533, 0.767]
+        "Attack": [
+          0.633
+        ],
+        "Skill": [
+          0.533,
+          0.767
+        ]
       },
       "bounds": null
     },
     "enemy_9027_acfnca": {
       "skel": "enemy_9027_acfnca.skel",
       "atlas": "enemy_9027_acfnca.atlas",
-      "textures": ["enemy_9027_acfnca.png"],
+      "textures": [
+        "enemy_9027_acfnca.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4321,16 +4947,22 @@
         "Move_A_Loop": 2.667,
         "Start": 2.5
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Move_A_End": [1.1]
+        "Move_A_End": [
+          1.1
+        ]
       },
       "bounds": null
     },
     "enemy_9028_acfncb": {
       "skel": "enemy_9028_acfncb.skel",
       "atlas": "enemy_9028_acfncb.atlas",
-      "textures": ["enemy_9028_acfncb.png"],
+      "textures": [
+        "enemy_9028_acfncb.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4365,16 +4997,22 @@
         "Move": 1.2,
         "Start": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.767]
+        "Attack": [
+          0.767
+        ]
       },
       "bounds": null
     },
     "enemy_9029_acfnc": {
       "skel": "enemy_9029_acfnc.skel",
       "atlas": "enemy_9029_acfnc.atlas",
-      "textures": ["enemy_9029_acfnc.png"],
+      "textures": [
+        "enemy_9029_acfnc.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "A_Idle",
@@ -4412,20 +5050,35 @@
         "B_Skill_1": 3.467,
         "B_Skill_2": 3.333
       },
-      "events": ["OnAttack", "OnPlayAudio"],
+      "events": [
+        "OnAttack",
+        "OnPlayAudio"
+      ],
       "hits": {
-        "A_Attack": [0.733],
-        "A_Skill_1": [2],
-        "B_Attack": [0.733],
-        "B_Skill_1": [2],
-        "B_Skill_2": [0.833]
+        "A_Attack": [
+          0.733
+        ],
+        "A_Skill_1": [
+          2
+        ],
+        "B_Attack": [
+          0.733
+        ],
+        "B_Skill_1": [
+          2
+        ],
+        "B_Skill_2": [
+          0.833
+        ]
       },
       "bounds": null
     },
     "enemy_9029_acfnc_2": {
       "skel": "enemy_9029_acfnc.skel",
       "atlas": "enemy_9029_acfnc.atlas",
-      "textures": ["enemy_9029_acfnc.png"],
+      "textures": [
+        "enemy_9029_acfnc.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "A_Idle",
@@ -4463,20 +5116,35 @@
         "B_Skill_1": 3.467,
         "B_Skill_2": 3.333
       },
-      "events": ["OnAttack", "OnPlayAudio"],
+      "events": [
+        "OnAttack",
+        "OnPlayAudio"
+      ],
       "hits": {
-        "A_Attack": [0.733],
-        "A_Skill_1": [2],
-        "B_Attack": [0.733],
-        "B_Skill_1": [2],
-        "B_Skill_2": [0.833]
+        "A_Attack": [
+          0.733
+        ],
+        "A_Skill_1": [
+          2
+        ],
+        "B_Attack": [
+          0.733
+        ],
+        "B_Skill_1": [
+          2
+        ],
+        "B_Skill_2": [
+          0.833
+        ]
       },
       "bounds": null
     },
     "enemy_9030_acpara": {
       "skel": "enemy_9030_acpara.skel",
       "atlas": "enemy_9030_acpara.atlas",
-      "textures": ["enemy_9030_acpara.png"],
+      "textures": [
+        "enemy_9030_acpara.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4510,16 +5178,22 @@
         "Idle": 1.333,
         "Move": 1.6
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.633]
+        "Attack": [
+          0.633
+        ]
       },
       "bounds": null
     },
     "enemy_9031_acrefd": {
       "skel": "enemy_9031_acrefd.skel",
       "atlas": "enemy_9031_acrefd.atlas",
-      "textures": ["enemy_9031_acrefd.png"],
+      "textures": [
+        "enemy_9031_acrefd.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4553,16 +5227,22 @@
         "Idle": 0.667,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567]
+        "Attack": [
+          0.567
+        ]
       },
       "bounds": null
     },
     "enemy_9034_acblk": {
       "skel": "enemy_9034_acblk.skel",
       "atlas": "enemy_9034_acblk.atlas",
-      "textures": ["enemy_9034_acblk.png"],
+      "textures": [
+        "enemy_9034_acblk.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4601,17 +5281,25 @@
         "Idle": 1.667,
         "Move": 1
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.4],
-        "Attack_Down": [0.4]
+        "Attack": [
+          0.4
+        ],
+        "Attack_Down": [
+          0.4
+        ]
       },
       "bounds": null
     },
     "enemy_9035_acspider": {
       "skel": "enemy_9035_acspider.skel",
       "atlas": "enemy_9035_acspider.atlas",
-      "textures": ["enemy_9035_acspider.png"],
+      "textures": [
+        "enemy_9035_acspider.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4657,17 +5345,25 @@
         "Skill_1": 2.1,
         "Skill_2": 1.833
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567],
-        "Skill_1": [1.033]
+        "Attack": [
+          0.567
+        ],
+        "Skill_1": [
+          1.033
+        ]
       },
       "bounds": null
     },
     "enemy_9035_acspider_2": {
       "skel": "enemy_9035_acspider_2.skel",
       "atlas": "enemy_9035_acspider_2.atlas",
-      "textures": ["enemy_9035_acspider_2.png"],
+      "textures": [
+        "enemy_9035_acspider_2.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4713,17 +5409,25 @@
         "Skill_1": 2.1,
         "Skill_2": 1.833
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567],
-        "Skill_1": [1.033]
+        "Attack": [
+          0.567
+        ],
+        "Skill_1": [
+          1.033
+        ]
       },
       "bounds": null
     },
     "enemy_9037_aceel": {
       "skel": "enemy_9037_aceel.skel",
       "atlas": "enemy_9037_aceel.atlas",
-      "textures": ["enemy_9037_aceel.png"],
+      "textures": [
+        "enemy_9037_aceel.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4774,18 +5478,29 @@
         "Skill1": 2.933,
         "Skill2": 1.667
       },
-      "events": ["OnAttack", "OnPlayAudio"],
+      "events": [
+        "OnAttack",
+        "OnPlayAudio"
+      ],
       "hits": {
-        "Attack": [0.967],
-        "Skill1": [2.433],
-        "Skill2": [0.867]
+        "Attack": [
+          0.967
+        ],
+        "Skill1": [
+          2.433
+        ],
+        "Skill2": [
+          0.867
+        ]
       },
       "bounds": null
     },
     "enemy_9037_aceel_2": {
       "skel": "enemy_9037_aceel.skel",
       "atlas": "enemy_9037_aceel.atlas",
-      "textures": ["enemy_9037_aceel.png"],
+      "textures": [
+        "enemy_9037_aceel.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4836,18 +5551,29 @@
         "Skill1": 2.933,
         "Skill2": 1.667
       },
-      "events": ["OnAttack", "OnPlayAudio"],
+      "events": [
+        "OnAttack",
+        "OnPlayAudio"
+      ],
       "hits": {
-        "Attack": [0.967],
-        "Skill1": [2.433],
-        "Skill2": [0.867]
+        "Attack": [
+          0.967
+        ],
+        "Skill1": [
+          2.433
+        ],
+        "Skill2": [
+          0.867
+        ]
       },
       "bounds": null
     },
     "enemy_9038_achest": {
       "skel": "enemy_9038_achest.skel",
       "atlas": "enemy_9038_achest.atlas",
-      "textures": ["enemy_9038_achest.png"],
+      "textures": [
+        "enemy_9038_achest.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4883,7 +5609,9 @@
     "enemy_9039_acrefm": {
       "skel": "enemy_9039_acrefm.skel",
       "atlas": "enemy_9039_acrefm.atlas",
-      "textures": ["enemy_9039_acrefm.png"],
+      "textures": [
+        "enemy_9039_acrefm.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4917,16 +5645,22 @@
         "Idle": 1.333,
         "Move": 1.333
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack": [0.567]
+        "Attack": [
+          0.567
+        ]
       },
       "bounds": null
     },
     "enemy_9040_accrit": {
       "skel": "enemy_9040_accrit.skel",
       "atlas": "enemy_9040_accrit.atlas",
-      "textures": ["enemy_9040_accrit.png"],
+      "textures": [
+        "enemy_9040_accrit.png"
+      ],
       "pma": false,
       "anims": {
         "idle": "Idle",
@@ -4962,10 +5696,16 @@
         "Idle": 2,
         "Move": 2
       },
-      "events": ["OnAttack"],
+      "events": [
+        "OnAttack"
+      ],
       "hits": {
-        "Attack_A": [1.033],
-        "Attack_B": [1.033]
+        "Attack_A": [
+          1.033
+        ],
+        "Attack_B": [
+          1.033
+        ]
       },
       "bounds": null
     }

@@ -217,7 +217,7 @@ export class PlayerEconomy {
     const chess = old.slice(0, layout.chess);
     const items = old.slice(layout.chess);
     while (chess.length < nChess) chess.push(null); // loop-cap: shopSlots chess max 8
-    while (items.length < nItem) items.push(null);
+    while (items.length < nItem) items.push(null); // loop-cap: item slots at the current shop level
     this.shop.slots = [...chess, ...items];
     this.shop.layout = { chess: chess.length, item: items.length };
     resizeGardenOverlays(this, layout.chess, chess.length, old.length, this.shop.slots.length);

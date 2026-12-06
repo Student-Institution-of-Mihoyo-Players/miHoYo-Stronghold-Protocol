@@ -21,6 +21,8 @@ The Node 24 guard always verifies that the minimum Python version matches the wo
 Locally, `npm run ci` (`node tools/ci.mjs`) runs setup, full tests, smoke tests, CI guards, Prettier format checks, lint, import boundaries, and type checks in sequence.
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for `--only`, `--keep-going`, and `--list`. Local test steps clear inherited shard and reporter variables; run `npm run golden` separately for full Golden verification.
 
+The default guard also checks tracked first-party plugin inputs against the byte counts and SHA-256 digests in their committed locks. It can run without the separately distributed media.
+
 The plugin media guard checks the Git index under `plugins/`, `local-art/`, and `public/assets/`. It reports media
 and ZIP paths added to Git, with exact exceptions for the two template samples. Run `npm run test:guards` before
 opening a PR that moves plugin files. [Plugin asset locations](PLUGINS.md#plugin-asset-locations)

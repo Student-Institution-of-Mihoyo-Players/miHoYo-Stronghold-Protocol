@@ -33,8 +33,8 @@
       "bytes": 281557
     },
     "data/operator.json": {
-      "sha256": "f076d3ac804ffe3aedc20aa2431434e6414984bc2366110e0ee436442fdf8c22",
-      "bytes": 3443
+      "sha256": "af2df212d4860d4c1ae16860de46471c28660ea0007eb51dd3c1585d72da8870",
+      "bytes": 3143
     },
     "fx/flying-sword.png": {
       "sha256": "704cb8ae7696d0f24870fb1ed59255670df69b957771b2746b8a8568abce61a7",
@@ -45,8 +45,8 @@
       "bytes": 54596
     },
     "plugin.json": {
-      "sha256": "e689f04758cbded85f2a759f834c119aabd6bdab0dc51cb9eebcddc5cf57cc13",
-      "bytes": 2619
+      "sha256": "4b548bb45a61ee378774fd743ce0c5ba43b64864bf7d38c4fb4b1fbc85998185",
+      "bytes": 2379
     },
     "voice/VO_ZH_Archive_March_7th_1.ogg": {
       "sha256": "6f6120134fdf2ee0086ed5c6f23bda5a5e67cf56b15702cae8c0e35736cbf6be",

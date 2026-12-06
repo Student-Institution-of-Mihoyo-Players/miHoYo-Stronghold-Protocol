@@ -9,10 +9,7 @@
   "as": "chess",
   "chess": {
     "tier": 5,
-    "bonds": [
-      "bond_x_currency_protocol_chimera_garden",
-      "bond_x_currency_protocol_combo"
-    ],
+    "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_combo"],
     "garrisonIds": ["garrison_x_hsr_aglaea_bond_recovery"]
   },
   "forms": {
@@ -28,14 +25,8 @@
         "blockCnt": 1
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ]
     },
     "elite": {
@@ -50,14 +41,8 @@
         "blockCnt": 1
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ]
     }
   },

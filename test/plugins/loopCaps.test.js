@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { parse } from 'acorn';
 import path from 'node:path';
 import { getData } from '../../server/data.js';
 import { applyPatches } from '../../shared/plugins/patch.js';
@@ -534,6 +535,42 @@ test('three times an official interval still validates, and the shared bounds sn
   assert.equal(STEP_TICK, TICK);
 });
 
+// A cap belongs to this loop if it introduces the loop, opens its block, or trails its statement.
+function uncappedLoops(source) {
+  const lines = source.split('\n');
+  const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module', locations: true });
+  const missing = [];
+  const note = /^\s*\/\/\s*loop-cap:/;
+  function visit(node) {
+    if (node.type === 'WhileStatement' || node.type === 'DoWhileStatement') {
+      const start = node.loc.start.line - 1;
+      const end = node.loc.end.line - 1;
+      const body = node.body;
+      const afterBrace = body.type === 'BlockStatement' ? source.slice(body.start + 1).trimStart() : '';
+      if (
+        !note.test(lines[start - 1] || '') &&
+        !note.test(afterBrace) &&
+        !note.test(lines[end].slice(node.loc.end.column))
+      ) {
+        missing.push(start + 1);
+      }
+    }
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child))
+        child.forEach((item) => {
+          if (item?.type) visit(item);
+        });
+      else if (child?.type) visit(child);
+    }
+  }
+  visit(ast);
+  return missing;
+}
+
+test('a cap on an adjacent loop only covers its own statement', () => {
+  assert.deepEqual(uncappedLoops('while (a) a--; // loop-cap: a\nwhile (b) b--;'), [2]);
+});
+
 test('every while in the sim and the match names its loop cap', () => {
   const missing = [];
   const walk = (dir) => {
@@ -544,14 +581,9 @@ test('every while in the sim and the match names its loop cap', () => {
         continue;
       }
       if (!name.endsWith('.js')) continue;
-      const lines = fs.readFileSync(abs, 'utf8').split(/\n/);
-      lines.forEach((line, i) => {
-        const s = line.trim();
-        if (s.startsWith('//') || s.startsWith('*') || s.startsWith('/*')) return;
-        if (!/\bwhile\s*\(/.test(line)) return;
-        const window = lines.slice(Math.max(0, i - 2), i + 4).join('\n');
-        if (!window.includes('loop-cap')) missing.push(`${path.relative(process.cwd(), abs)}:${i + 1}`);
-      });
+      for (const line of uncappedLoops(fs.readFileSync(abs, 'utf8'))) {
+        missing.push(`${path.relative(process.cwd(), abs)}:${line}`);
+      }
     }
   };
   walk('server/sim');

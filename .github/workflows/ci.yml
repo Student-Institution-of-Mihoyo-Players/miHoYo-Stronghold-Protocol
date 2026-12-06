@@ -96,7 +96,7 @@ jobs:
   # Runs on every trigger, independently of the test matrix.
   # Lint warnings do not fail the job (npm run lint does not pass --max-warnings=0).
   tooling:
-    name: tooling (format, lint, imports, typecheck)
+    name: tooling (lint, imports, typecheck)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

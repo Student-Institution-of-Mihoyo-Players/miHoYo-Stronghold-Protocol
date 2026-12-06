@@ -215,7 +215,7 @@ test('PR and main pushes run sharded tests and tooling, and Full CI covers both 
   assert.deepEqual(Object.keys(automatic.jobs).sort(), ['node24', 'pr-golden', 'pr-tests', 'tooling']);
   assert.deepEqual(Object.keys(full.jobs).sort(), ['golden', 'test']);
   assert.equal(automatic.jobs.node24.name, 'node 24 (CI guards)');
-  assert.equal(automatic.jobs.tooling.name, 'tooling (format, lint, imports, typecheck)');
+  assert.equal(automatic.jobs.tooling.name, 'tooling (lint, imports, typecheck)');
   const serverSmoke = automatic.jobs.tooling.steps.find((step) => step.name === 'Setup and server smoke checks');
   assert.deepEqual(serverSmoke, {
     name: 'Setup and server smoke checks',

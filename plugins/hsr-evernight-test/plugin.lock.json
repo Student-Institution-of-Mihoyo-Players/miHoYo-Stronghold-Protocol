@@ -65,24 +65,24 @@
       "bytes": 299
     },
     "data/operator.json": {
-      "sha256": "1f183d63de2fb12275704e41fe331f6ffa4886ada4e53b6987c49d5d4dd6e458",
-      "bytes": 2470
+      "sha256": "6e761fdbfe649a135eebf9133dc4973137b60ac4e25ba43ef9bb2643d81f82aa",
+      "bytes": 2896
     },
     "data/token.json": {
-      "sha256": "7d84534ec197b073e978b91486724e26ee10696594d748a9d10338d2ee67fa5e",
-      "bytes": 1576
+      "sha256": "87499287518add27dbe3438d8250c7e9a04a39cce6d6e24eb8064d3b9fd794bb",
+      "bytes": 2044
     },
     "fx/jellyfish-projectile.png": {
       "sha256": "bd915dbcd536963bc3b528137ec4efbdc224c2c8d997b5e363b60f211618c66d",
       "bytes": 599546
     },
     "i18n/en.json": {
-      "sha256": "305e8db9269556314deea3f921efd1dd94387a109a3d8553f19f4e43635e9ddd",
-      "bytes": 777
+      "sha256": "21bf6d9c5d1216f9a9d88e87a3d3c56e005866ac2bf70e0dc944adbd25cc0a02",
+      "bytes": 833
     },
     "plugin.json": {
-      "sha256": "1213d79ef0f64ed6bb21cc50746a00e002c49db83ac75291cb370b8fa0a36241",
-      "bytes": 3916
+      "sha256": "738562d0209f87e288df02f77a667f08c0e4d09da7271ffbddfec333b7062082",
+      "bytes": 3942
     },
     "voice/cn/attack-assist.ogg": {
       "sha256": "43dafa8ce4c903e9e989a0430106382eb1595931f75c2beb1c66d3451f21a1a6",

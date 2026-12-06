@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "80e531be123e26ae377602ae06239e0e7d144985024099b20cc6e20baf3d0126",
-      "bytes": 3253
+      "sha256": "85338e5d323c5403999917dd3e760563985e6927f0c4467dc21c6c6db2ffb3bc",
+      "bytes": 4192
     },
     "assets/art/mydei/avatar.png": {
       "sha256": "6a30629ed687531e2710305f5e89ac0d0124cfb816fa16dcfccf0ea9457e15be",
@@ -33,16 +33,16 @@
       "bytes": 134839
     },
     "data/operator.json": {
-      "sha256": "7db3b31798510393e99a8478c122d15e64aa784429bc24688b8f17dbf5250a37",
-      "bytes": 2789
+      "sha256": "dde68c78cf3cbc6ebb0f97a62dd84f29409175f2198ff8b996a2715976610b24",
+      "bytes": 3149
     },
     "i18n/en.json": {
       "sha256": "1ff7295f2cb43e4e93163770bda30595cebeff8dbb34b2c79daa3900593eafd3",
       "bytes": 2511
     },
     "plugin.json": {
-      "sha256": "d75c8ba706bdbd128ae0d5dd5ab34283d05ffb5b154eb2d792d2f81195e73bfb",
-      "bytes": 1640
+      "sha256": "4f46ec5686a83dc960fb12c0b23e07cc1c77889ca6a7e6313e8dbea626530595",
+      "bytes": 1520
     },
     "voice/attack.mp3": {
       "sha256": "9c8f0fe09814a1c2035ed73505e6ddfd65089624961d6537d2fa77f680487f16",
