@@ -53,7 +53,7 @@
 // Pure logic, no Preact / DOM: Node-testable (test/ui/stats.test.js); localStorage is touched only by loadStats /
 // saveStats / their helpers.
 
-import { PHASE } from '../../../shared/constants.js';
+import { PHASE, DIFFICULTY_COLORS } from '../../../shared/constants.js';
 import { sanitizeName } from './playerName.js';
 import { DEFAULT_VERSION, versionById } from '../../../shared/versions.js';
 
@@ -72,6 +72,19 @@ export const IMPORT_MAX_CHARS = 8_000_000;
 
 const FULL_KEY = `sp.pref.${STATS_PREF_KEY}`;
 const DAMAGED_KEY = `${FULL_KEY}.damaged`;
+
+/** How much of a difficulty's own colour its name keeps on the Astral statistics table, the rest white (stats-astral.css). */
+export const DIFFICULTY_INK_SHARE = 0.6;
+/** `#rrggbb` blended with white in sRGB, `share` of the colour kept: what color-mix(in srgb, c share, white) gives. */
+export function liftToWhite(hex, share = DIFFICULTY_INK_SHARE) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return null;
+  const ch = [0, 2, 4].map((i) => Math.round(parseInt(m[1].slice(i, i + 2), 16) * share + 255 * (1 - share)));
+  return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+/** Each difficulty's name as ink on the Astral statistics table where color-mix() is missing (Safari before 16.2): its
+ *  colour lifted toward white, as the color-mix() rule lifts it toward the theme's --text-hi (the raw reds read 3.1–4.5:1). */
+export const DIFFICULTY_INKS = Object.freeze(Object.fromEntries(Object.entries(DIFFICULTY_COLORS).map(([d, c]) => [d, liftToWhite(c)])));
 
 /** @returns {{ v: number, records: Array }} a fresh empty envelope */
 export const emptyStats = () => ({ v: STATS_VERSION, records: [] });

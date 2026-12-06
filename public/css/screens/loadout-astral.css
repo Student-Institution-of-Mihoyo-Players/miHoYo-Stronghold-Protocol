@@ -1,0 +1,297 @@
+/* ==========================================================================================
+   screens/loadout-astral.css — 干员调配 (Operator Loadout: the list, the detail, 干员持有, 自选编队 and the card view) in the
+   built-in look (Astral: Currency Wars; docs/UI-STYLE.md §4). Drawn from Currency Wars' data screens side by side
+   (reference/currency-wars/, gitignored: curr_7 Character Index, curr_5 Strategy, curr_8 store cards, curr_11 the
+   equipment card), in their shapes, not only their colours:
+   - the screen stands on the sky; its header is white type over one full-width hairline, the tabs Strategy's dark rounded
+     track with the chosen one the light pill (Hot Strategies), the actions bare white links (Enter Strategy Code);
+   - the filters are the Character Index's cost tabs: no boxes, a row on a hairline, the chosen one lit and underlined; a
+     tier keeps its colour as its underline;
+   - a row is a Strategy row: a near-black slab with a grey rim, the chosen one rimmed white; the portrait round in a ring
+     of its tier's colour (Currency Wars rings its characters by cost); a choice among values is the white-rimmed pill
+     (the Hot ▾ sort);
+   - the detail is the Character Index's right column: the name on a band of its tier's colour (Firefly's cost band), the
+     class and alliances dark chips with a light rim, each section a small caption over a hairline (Recommended Equipment),
+     a skill a dark box rimmed white when chosen, the few choices the dark track with the light cell.
+   The layout is Stronghold Protocol's: every control keeps its box (test/ui/loadout-astral.browser.test.js measures them
+   with the layer off and on). It steps aside for an official-art theme (html[data-sp-official]). Loaded after
+   menus-astral.css (the shapes of lobby-astral.css) and before devices.css and ui-theme.css.
+   ========================================================================================== */
+
+/* ---- the screen: the sky ------------------------------------------------------------------------------------------- */
+/* (on the screen's own backdrop layer, which covers it: .lo__bg) */
+html:not([data-sp-official]) .lo__bg { background: var(--accent-800); background: var(--astral-sky); }
+
+/* ---- the header: white type over a hairline; the tabs the dark track with the light pill (curr_5 Hot Strategies) ---- */
+html:not([data-sp-official]) .lo-top { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .5), rgb(var(--bg-0-rgb) / 0)); border-bottom-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-top::after { display: none; }
+/* (the English caption over the tabs or a title; the card view's own caption is its only title, so it stays: .lo-top__heading) */
+html:not([data-sp-official]) .lo-top__center > .micro:not(.lo-top__heading) { visibility: hidden; }
+html:not([data-sp-official]) .lo-top__heading { color: var(--text-hi); } /* (the header's white type: the caption's accent is the sky's own glow) */
+html:not([data-sp-official]) .lo-top__icon { color: var(--text-hi); }
+html:not([data-sp-official]) .lo-tabs { border-radius: var(--radius-pill); background: rgb(var(--bg-0-rgb) / .55); box-shadow: inset 0 0 0 1px var(--rim-hi); }
+html:not([data-sp-official]) .lo-tab { border-radius: var(--radius-pill); border-bottom-color: transparent; color: var(--text-md); }
+html:not([data-sp-official]) .lo-tab:hover { color: var(--text-hi); }
+html:not([data-sp-official]) .lo-tab.is-on {
+  border-bottom-color: transparent; color: var(--text-on-paper);
+  background: var(--cw-diamond) left .02rem center / .07rem .07rem no-repeat, var(--cw-diamond) right .02rem center / .07rem .07rem no-repeat, var(--paper);
+}
+html:not([data-sp-official]) .lo-tab.is-on .lo-top__icon { color: var(--text-on-paper); }
+/* the actions: bare white links with their icon (Enter Strategy Code, Icon Details) */
+html:not([data-sp-official]) .lo-top__right .btn:not(:disabled):not(.btn--primary) {
+  --btn-bg: transparent; --btn-bg-hover: rgb(var(--paper-rgb) / .1); --btn-fg: var(--text-hi); --btn-bd: transparent; --btn-bd-hover: var(--rim-hi); --btn-sheen: none;
+}
+/* (a link that cannot act yet is dimmer text, not a box) */
+html:not([data-sp-official]) .lo-top__right .btn:disabled { background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; }
+html:not([data-sp-official]) .lo-top__right .btn .btn__icon,
+html:not([data-sp-official]) .lo-top__left .btn .btn__icon { color: var(--text-hi); }
+html:not([data-sp-official]) .lo-count b { color: var(--text-hi); }
+html:not([data-sp-official]) .lo-sync { border-color: var(--rim-hi); color: var(--text-md); }
+html:not([data-sp-official]) .lo-sync.is-ok { border-color: var(--rim-hi); color: var(--text-hi); }
+/* the note under it: a quiet line, no wash */
+html:not([data-sp-official]) .lo-note { background: rgb(var(--bg-0-rgb) / .35); border-bottom-color: var(--rim); color: var(--text-md); }
+html:not([data-sp-official]) .lo-note .icon { color: var(--text-hi); }
+
+/* ---- the filters: the Character Index's cost tabs (curr_7) — no boxes, the chosen one lit and underlined ------------- */
+html:not([data-sp-official]) .lo-chip { clip-path: none; border-color: transparent; background: transparent; color: var(--text-md); box-shadow: inset 0 -1px 0 var(--rim); }
+html:not([data-sp-official]) .lo-chip:hover { border-color: transparent; color: var(--text-hi); background: rgb(var(--paper-rgb) / .06); }
+html:not([data-sp-official]) .lo-chip.is-on { border-color: transparent; color: var(--text-hi); background: rgb(var(--paper-rgb) / .12); box-shadow: inset 0 -3px 0 var(--paper); }
+/* a tier: its colour on its numeral and its underline; chosen, the underline thick and the cell lit */
+html:not([data-sp-official]) .lo-chip.lo-chip--tier { color: var(--tc); box-shadow: inset 0 -2px 0 var(--tc); }
+html:not([data-sp-official]) .lo-chip.lo-chip--tier.is-on { color: var(--text-hi); background: rgb(var(--paper-rgb) / .12); box-shadow: inset 0 -4px 0 var(--tc); }
+html:not([data-sp-official]) .lo-chip.is-on .lo-profglyph { filter: invert(1); mix-blend-mode: screen; }
+/* a choice among values: the white-rimmed pill (the Hot ▾ sort, curr_5) */
+html:not([data-sp-official]) .lo-filters .lo-select { border-radius: var(--radius-pill); border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .55); }
+html:not([data-sp-official]) .lo-filters .lo-select:focus-within { border-color: var(--paper); }
+html:not([data-sp-official]) .lo-select select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23f5f6ff' d='M7 9l5 6 5-6z'/></svg>"); }
+html:not([data-sp-official]) .lo-select__k { color: var(--text-lo); }
+html:not([data-sp-official]) .lo-search .field__box { border-radius: var(--radius-pill); border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .55); }
+/* the check: a square with a white edge, filled light with a dark tick */
+html:not([data-sp-official]) .lo-toggle__box { border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-toggle.is-on { color: var(--text-hi); }
+html:not([data-sp-official]) .lo-toggle.is-on .lo-toggle__box { background: var(--paper); border-color: var(--paper); }
+html:not([data-sp-official]) .lo-toggle.is-on .lo-toggle__box .icon { color: var(--text-on-paper); }
+
+/* ---- the rows: Strategy rows (curr_5) — a near-black slab, a grey rim, the chosen one rimmed white; the portrait round
+   in its tier's ring (the left edge keeps its width, in the rim's colour: the ring says the tier) ---------------------- */
+html:not([data-sp-official]) .lo-list__head { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .85) 70%, rgb(var(--bg-0-rgb) / .6)); box-shadow: inset 0 -1px 0 var(--rim-hi); color: var(--text-lo); }
+html:not([data-sp-official]) .lo .lo-card { background: rgb(var(--bg-0-rgb) / .62); border-color: var(--rim); border-left-color: var(--rim); }
+html:not([data-sp-official]) .lo .lo-card:hover { background: rgb(var(--bg-0-rgb) / .74); border-color: var(--rim-hi); border-left-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo .lo-card.is-sel { background: rgb(var(--bg-1-rgb) / .82); border-color: var(--paper); border-left-color: var(--paper); box-shadow: inset 0 0 0 1px var(--paper); }
+/* the ring's tier: the base's default (`.lo .lo-card { --tc: tier 1 }`) outranks its own `.lo-card--tN`, so every row kept
+   tier 1's colour — harmless while the stripe was the only user, but the ring is the tier here; restated above it */
+html:not([data-sp-official]) .lo .lo-card--t1 { --tc: var(--tier-1); }
+html:not([data-sp-official]) .lo .lo-card--t2 { --tc: var(--tier-2); }
+html:not([data-sp-official]) .lo .lo-card--t3 { --tc: var(--tier-3); }
+html:not([data-sp-official]) .lo .lo-card--t4 { --tc: var(--tier-4); }
+html:not([data-sp-official]) .lo .lo-card--t5 { --tc: var(--tier-5); }
+html:not([data-sp-official]) .lo .lo-card--t6 { --tc: var(--tier-6); }
+/* (the round clip is the picture's own: the frame lets its corner badge out — the tier chip sits on the ring's corner) */
+html:not([data-sp-official]) .lo-card__art { overflow: visible; border-radius: 50%; border-color: var(--tc); background: rgb(var(--bg-2-rgb) / .9); box-shadow: 0 0 0 2px var(--tc); }
+html:not([data-sp-official]) .lo-card__art > img { border-radius: 50%; }
+html:not([data-sp-official]) .lo-card__flag { background: linear-gradient(225deg, var(--paper) 50%, transparent 50%); }
+/* a skill's frame: white for the chosen one (the official sprite frame belongs to the official-art look) */
+html:not([data-sp-official]) .lo-sicon { border-color: var(--rim-hi); background: rgb(var(--bg-1-rgb) / .9); }
+html:not([data-sp-official]) .lo-sicon.is-on { border-color: var(--paper); box-shadow: 0 0 0 1px var(--paper); }
+html:not([data-sp-official]) .lo-sicon .lo-sicon__outline { visibility: hidden; }
+html:not([data-sp-official]) .lo-sicon__ring { border-color: var(--paper); }
+html:not([data-sp-official]) .lo-q--empty { border-color: var(--rim); }
+/* 潜能 / 练度 in a row: dark pills; a changed one white-rimmed */
+html:not([data-sp-official]) .lo .lo-cult .lo-select { border-color: var(--rim); background: rgb(var(--bg-0-rgb) / .45); }
+html:not([data-sp-official]) .lo .lo-cult .lo-select:hover,
+html:not([data-sp-official]) .lo .lo-cult .lo-select:focus-within { border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo .lo-cult .lo-select.is-off { border-color: var(--paper); background: rgb(var(--paper-rgb) / .1); }
+html:not([data-sp-official]) .lo .lo-cult .lo-select.is-off select,
+html:not([data-sp-official]) .lo .lo-cult .lo-select.is-off .combo__btn { color: var(--text-hi); }
+
+/* ---- the detail: the Character Index's right column (curr_7) -------------------------------------------------------- */
+html:not([data-sp-official]) .lo-detail { background: rgb(var(--bg-0-rgb) / .86); border-color: var(--rim-hi); box-shadow: 0 .1rem .3rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .lo-dhead { border-bottom-color: var(--rim); }
+html:not([data-sp-official]) .lo-dhead[data-tier="1"] { --tc: var(--tier-1); }
+html:not([data-sp-official]) .lo-dhead[data-tier="2"] { --tc: var(--tier-2); }
+html:not([data-sp-official]) .lo-dhead[data-tier="3"] { --tc: var(--tier-3); }
+html:not([data-sp-official]) .lo-dhead[data-tier="4"] { --tc: var(--tier-4); }
+html:not([data-sp-official]) .lo-dhead[data-tier="5"] { --tc: var(--tier-5); }
+html:not([data-sp-official]) .lo-dhead[data-tier="6"] { --tc: var(--tier-6); }
+html:not([data-sp-official]) .lo-dhead__art { border-color: var(--rim-hi); background: rgb(var(--bg-2-rgb) / .9); }
+/* the name on its tier's band (Firefly's cost band): the colour from the left, fading out (the plain name without
+   color-mix()). The leading edge is the tier's colour darkened on the panel's ink (opaque, so what is under it does not
+   matter): 40% keeps the white name at 4.5:1 or more for every tier in the built-in look and Classic (Classic's near-white
+   tier 2 the lowest, 4.9:1), at the smallest name (17 px, not large text) */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  html:not([data-sp-official]) .lo-dhead__name {
+    background: none; /* fallback: no color-mix() (the static guard; supported here) */
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tc, var(--tier-1)) 40%, var(--bg-0)), color-mix(in srgb, var(--tc, var(--tier-1)) 18%, transparent) 70%, transparent);
+    text-shadow: 0 1px .04rem rgba(0, 0, 0, .45);
+  }
+}
+html:not([data-sp-official]) .lo-dhead__en { color: var(--text-lo); } /* (the codename: information, kept) */
+html:not([data-sp-official]) .lo-dhead__class { color: var(--text-hi); }
+html:not([data-sp-official]) .lo-sep { background: var(--rim-hi); }
+/* the alliances: dark chips with a light rim and their icon (Stellaron Hunters, Break) */
+html:not([data-sp-official]) .lo-bond { color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .7); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-bond__dot { background: var(--paper-2); }
+/* a section: a small white caption over a hairline (Recommended Equipment) — the accent bar before it goes, its room kept */
+html:not([data-sp-official]) .lo-sec__head { box-shadow: inset 0 -1px 0 var(--rim); }
+html:not([data-sp-official]) .lo-sec__head h3::before { background: transparent; }
+html:not([data-sp-official]) .lo-sec__head h3 > .micro { visibility: hidden; }
+html:not([data-sp-official]) .lo-sec__note { color: var(--text-lo); }
+html:not([data-sp-official]) .lo-sec__note b { color: var(--text-hi); }
+/* a few choices: the dark track, the chosen cell light (as 设置's) */
+html:not([data-sp-official]) .lo-seg { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); }
+html:not([data-sp-official]) .lo-seg button { color: var(--text-md); }
+html:not([data-sp-official]) .lo-seg button + button { border-left-color: var(--rim); }
+html:not([data-sp-official]) .lo-seg button.is-on { color: var(--text-on-paper); background: var(--paper); }
+/* 潜能与练度: a dark slab with a hairline */
+html:not([data-sp-official]) .lo-sec--cult { background: rgb(var(--bg-1-rgb) / .5); border-color: var(--rim); border-left-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-cult__k { color: var(--text-lo); }
+html:not([data-sp-official]) .lo-cult__eff b { color: var(--text-hi); }
+/* a skill: a dark box, the chosen one rimmed white with a white pointer (the official deco sprite is the official look's) */
+html:not([data-sp-official]) .lo-skill { background: rgb(var(--bg-1-rgb) / .5); border-color: var(--rim); }
+html:not([data-sp-official]) .lo-skill:hover { background: rgb(var(--bg-1-rgb) / .7); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-skill.is-on { background: rgb(var(--bg-2-rgb) / .7); border-color: var(--paper); box-shadow: inset 0 0 0 1px var(--paper); }
+html:not([data-sp-official]) .lo-skill__deco img { visibility: hidden; }
+html:not([data-sp-official]) .lo-skill__deco { background: var(--paper); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+html:not([data-sp-official]) .lo-skill__deco i { background: var(--paper); }
+html:not([data-sp-official]) .lo-skill__slot { border-color: var(--rim-hi); color: var(--text-md); }
+html:not([data-sp-official]) .lo-skill.is-on .lo-skill__slot { border-color: var(--paper); background: var(--paper); color: var(--text-on-paper); }
+/* the tags: square solid chips (Ultimate / Talent); 已装备 the light one, the default the gold outline as before */
+html:not([data-sp-official]) .lo-badge--on { color: var(--text-on-paper); background: var(--paper); }
+html:not([data-sp-official]) .lo-badge--plain { border-color: var(--rim-hi); color: var(--text-md); }
+html:not([data-sp-official]) .lo-attr { background: rgb(var(--bg-0-rgb) / .6); border-color: var(--rim-hi); color: var(--text-md); }
+/* a module: a dark box, the chosen one in its gold (a module's colour in the game) */
+html:not([data-sp-official]) .lo-mod { background: rgb(var(--bg-1-rgb) / .5); border-color: var(--rim); }
+html:not([data-sp-official]) .lo-mod:hover { border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-mglyph { background: rgb(var(--bg-2-rgb) / .9); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-minfo { background: rgb(var(--bg-1-rgb) / .5); border-color: var(--rim); }
+html:not([data-sp-official]) .lo-minfo__k,
+html:not([data-sp-official]) .lo-minfo__lead,
+html:not([data-sp-official]) .lo-stats__cap { color: var(--text-lo); }
+
+/* ---- type: Currency Wars' medium weight for the header's tabs and the operator's name (Arknights' black, widely tracked
+   labels were the old look's). Only these two: the tabs are centred in the header (nothing beside them moves), the name
+   has its own line. A section's caption keeps its weight — lighter, a long one at 特大 on a phone fits one line where it
+   wrapped, and its section moves (measured with the layer off and on: test/ui/loadout-astral.browser.test.js) */
+html:not([data-sp-official]) .lo-tab { font-weight: 700; letter-spacing: .04em; }
+/* (below 1200 px the base's tighter padding, .08rem, is less than the chosen pill's diamonds take, .02rem out and .07rem
+   wide: they touched its first and last letters on a phone. Room for them and 2 px, all three tabs alike so a choice moves
+   nothing; with the lighter type no tab is wider than the base's: test/ui/loadout-astral.browser.test.js) */
+@media (max-width: 1200px) {
+  html:not([data-sp-official]) .lo-tab { padding-left: calc(.09rem + 2px); padding-right: calc(.09rem + 2px); }
+}
+html:not([data-sp-official]) .lo-dhead__name { font-weight: 700; letter-spacing: .02em; }
+
+/* ---- 干员持有 and 自选编队: the tier's caption Currency Wars' band (「5-Cost Character [0/9]」, curr_7); a row a dark slab
+   with its operator round in its tier's ring; an empty slot the dark empty card frame (curr_12 / Apply Strategy) ------ */
+html:not([data-sp-official]) .own-tier__head {
+  background: linear-gradient(90deg, rgb(var(--accent-700-rgb) / .55), rgb(var(--accent-800-rgb) / .25) 45%, rgb(var(--accent-800-rgb) / 0));
+  box-shadow: inset 0 -1px 0 var(--rim); color: var(--text-hi);
+}
+html:not([data-sp-official]) .own__lead { color: var(--text-md); }
+html:not([data-sp-official]) .own-card { background: rgb(var(--bg-0-rgb) / .62); border-color: var(--rim); border-left-color: var(--rim); }
+html:not([data-sp-official]) .own-card:hover { background: rgb(var(--bg-0-rgb) / .74); border-color: var(--rim-hi); border-left-color: var(--rim-hi); }
+html:not([data-sp-official]) .own-card__op .own-card__ava { border-radius: 50%; border-color: var(--tc, var(--rim-hi)); box-shadow: 0 0 0 2px var(--tc, var(--rim-hi)); }
+html:not([data-sp-official]) .own-card__sub .own-card__ava { border-radius: 50%; border-color: var(--rim-hi); }
+html:not([data-sp-official]) .own-card__arrow .icon { color: var(--text-lo); }
+html:not([data-sp-official]) .own-card__txt small { color: var(--text-lo); }
+/* 持有: the switch white on the accent; 未持有 keeps its information blue (the stand-in fields) */
+html:not([data-sp-official]) .own-card__state { color: var(--text-hi); }
+html:not([data-sp-official]) .own-switch { background: var(--accent-600); }
+html:not([data-sp-official]) .own-card.is-off { background: rgb(var(--info-rgb) / .1); border-color: rgb(var(--info-rgb) / .45); border-left-color: rgb(var(--info-rgb) / .45); }
+html:not([data-sp-official]) .own-card.is-off .own-card__state { color: var(--info); }
+/* 自选编队 */
+html:not([data-sp-official]) .diy-slot { background: rgb(var(--bg-0-rgb) / .62); border-color: var(--rim); border-left-color: var(--tc, var(--rim)); }
+html:not([data-sp-official]) .diy-slot.is-empty {
+  border-style: solid; border-color: var(--rim-hi); border-left-color: var(--tc, var(--rim-hi));
+  background: rgb(var(--bg-0-rgb) / .45);
+  box-shadow: inset 0 0 0 .05rem rgb(var(--bg-0-rgb) / .35), inset 0 0 0 calc(.05rem + 1px) var(--rim);
+}
+html:not([data-sp-official]) .diy-slot__fill:hover { background: rgb(var(--paper-rgb) / .06); }
+html:not([data-sp-official]) .diy-slot__plus { border-color: var(--rim-hi); color: var(--text-hi); background: rgb(var(--bg-1-rgb) / .8); }
+html:not([data-sp-official]) .diy-slot__fill small,
+html:not([data-sp-official]) .diy-slot__label,
+html:not([data-sp-official]) .diy-slot__class { color: var(--text-lo); }
+html:not([data-sp-official]) .diy-slot__art { border-color: var(--rim-hi); background: rgb(var(--bg-2-rgb) / .9); }
+html:not([data-sp-official]) .diy-slot__micon--none { border-color: var(--rim-hi); }
+html:not([data-sp-official]) .diy-tag { border-radius: 0; }
+html:not([data-sp-official]) .diy-tag--own { color: var(--text-on-paper); background: var(--paper); }
+html:not([data-sp-official]) .diy-pick { background: var(--accent-800); background: var(--astral-sky); }
+html:not([data-sp-official]) .diy-pick__note { color: var(--text-lo); }
+html:not([data-sp-official]) .diy-pick__x { border-color: var(--rim-hi); color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .6); }
+html:not([data-sp-official]) .diy-opt.is-sel { border-color: var(--paper); border-left-color: var(--paper); background: rgb(var(--bg-1-rgb) / .82); }
+html:not([data-sp-official]) .own-tier__head .t-dim { color: var(--text-lo); }
+
+/* ---- 卡片视图: Currency Wars' store cards (curr_8 / curr_2) — a near-black frame with a grey rim, the portrait on its
+   cost's colour fading up from the bottom (not the grey paper), the tier a small solid tag; the chosen card rimmed white.
+   The tier column (the event's NO. marker) a dark slab; the bottom bar a dark strip with the light tab; 干员持有 and
+   快速配置 a dark and a light block as the HUD's Store card ---- */
+html:not([data-sp-official]) .lo--deck .lo__bg { background: var(--accent-800); background: var(--astral-sky); }
+html:not([data-sp-official]) .lo-op__card { background: rgb(var(--bg-0-rgb) / .78); border-color: var(--rim); box-shadow: 0 .05rem .16rem rgba(0, 0, 0, .35); }
+html:not([data-sp-official]) .lo-op:hover .lo-op__card { border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-op.is-sel .lo-op__card { border-color: var(--paper); box-shadow: 0 0 0 1px var(--paper), 0 .05rem .16rem rgba(0, 0, 0, .35); }
+/* (the face without color-mix(): a dark slab, never the base's pale paper under the layer's light inks) */
+html:not([data-sp-official]) .lo-op__pick { border-color: rgb(var(--paper-rgb) / .28); background: var(--bg-2); }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  html:not([data-sp-official]) .lo-op__pick {
+    background: var(--bg-2); /* fallback: no color-mix() (the static guard; supported here) */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 14%, var(--bg-2)), color-mix(in srgb, var(--tc) 55%, var(--bg-1)) 82%);
+  }
+}
+/* a portrait that fails to load: its initial on a dark plate of its own (no tier's gradient is ground for type) */
+html:not([data-sp-official]) .lo-op__glyph { color: var(--text-md); background: var(--bg-1); }
+html:not([data-sp-official]) .lo-op__kit { background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / .4), rgb(var(--bg-0-rgb) / .88)); }
+html:not([data-sp-official]) .lo-op__slot { border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-op__lv { border-radius: 0; border-color: var(--rim); background: rgb(var(--bg-1-rgb) / .7); }
+html:not([data-sp-official]) .lo-op__mark { background: var(--paper); box-shadow: none; }
+html:not([data-sp-official]) .lo-op__bond { border-radius: 0; transform: rotate(45deg) scale(.78); background: var(--paper); border-color: var(--paper); }
+html:not([data-sp-official]) .lo-op__bond img { transform: rotate(-45deg); filter: brightness(0); }
+/* (an icon that fails to load: its dot is the badge's ink, as the icon is) */
+html:not([data-sp-official]) .lo-op__bond .lo-bond__dot { background: var(--text-on-paper); }
+html:not([data-sp-official]) .lo-op__pot i.is-on { background: var(--paper); }
+html:not([data-sp-official]) .lo-op__quick { background: rgb(var(--bg-0-rgb) / .86); border-color: var(--rim); }
+html:not([data-sp-official]) .lo-op--diy { background: rgb(var(--bg-0-rgb) / .5); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-op--diy:hover { background: rgb(var(--bg-0-rgb) / .65); border-color: var(--tc); }
+html:not([data-sp-official]) .lo-diy__frame { border-left-color: var(--rim-hi); border-right-color: var(--rim-hi); }
+/* the tier column: the drawn marker (the event's sprite is the official look's: screens/loadout.js TierMark), a dark slab */
+html:not([data-sp-official]) .lo-tmark__css { background: rgb(var(--bg-0-rgb) / .6); box-shadow: inset 0 0 0 1px var(--rim); }
+html:not([data-sp-official]) .lo-tmark__no { visibility: hidden; }
+html:not([data-sp-official]) .lo-tmark__n { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); }
+html:not([data-sp-official]) .lo-tmark__cnt { color: var(--text-md); }
+/* the header's blocks: 干员持有 dark, 快速配置 light (the HUD's Store card), their icons bare */
+html:not([data-sp-official]) .lo-info,
+html:not([data-sp-official]) .lo-tbtn { background: rgb(var(--bg-0-rgb) / .55); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-info:hover,
+html:not([data-sp-official]) .lo-tbtn:hover,
+html:not([data-sp-official]) .lo-tbtn.is-on { border-color: var(--paper); color: var(--text-hi); }
+html:not([data-sp-official]) .lo-tbtn__n { color: var(--text-on-paper); background: var(--paper); }
+html:not([data-sp-official]) .lo-assist { color: var(--text-hi); background: rgb(var(--bg-0-rgb) / .7); box-shadow: inset 0 0 0 1px var(--rim-hi); }
+html:not([data-sp-official]) .lo-assist:hover { background: rgb(var(--bg-1-rgb) / .85); }
+html:not([data-sp-official]) .lo-assist__icon { color: var(--text-hi); background: rgb(var(--paper-rgb) / .1); }
+html:not([data-sp-official]) .lo-quickbtn__txt small { visibility: hidden; }
+html:not([data-sp-official]) .lo-quickbtn__icon { color: var(--text-hi); background: var(--bg-1); }
+html:not([data-sp-official]) .lo-qseg { border-color: var(--rim-hi); background: rgb(var(--bg-0-rgb) / .6); }
+html:not([data-sp-official]) .lo-pop { background: rgb(var(--bg-0-rgb) / .96); border-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-pop__row { border-top-color: var(--rim); }
+html:not([data-sp-official]) .lo-pop--menu button:hover:not(:disabled) { background: rgb(var(--paper-rgb) / .08); }
+/* the drawer: the detail's slab, its 收起 a quiet link */
+html:not([data-sp-official]) .lo-drawer { background: rgb(var(--bg-0-rgb) / .94); border-right-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-drawer__close { background: none; border-bottom-color: var(--rim); color: var(--text-hi); }
+html:not([data-sp-official]) .lo-drawer__close:hover { color: var(--text-md); }
+/* the bottom bar: a dark strip, the tier the light pill with its numeral */
+html:not([data-sp-official]) .lo-bbar { background: rgb(var(--bg-0-rgb) / .75); border-top-color: var(--rim-hi); }
+html:not([data-sp-official]) .lo-bbar__tier + .lo-bbar__tier::before { background: var(--rim); }
+html:not([data-sp-official]) .lo-bbar__tier { border-radius: var(--radius-pill); color: var(--text-md); }
+html:not([data-sp-official]) .lo-bbar__tier.is-on { border-bottom-color: transparent; color: var(--text-on-paper); background: var(--paper); }
+html:not([data-sp-official]) .lo-bbar__roman { border-radius: 0; }
+html:not([data-sp-official]) .lo-bbar__diy { border-radius: 0; color: var(--text-hi); background: rgb(var(--bg-1-rgb) / .9); }
+html:not([data-sp-official]) .lo-confirm .icon { background: var(--bg-1); }
+html:not([data-sp-official]) .lo-help dt { color: var(--text-hi); }
+
+/* ---- states the base sheet tells apart, kept apart (the gate outranks them: test/helpers/astralLayer.js) ------------ */
+html:not([data-sp-official]) .lo-sync.is-busy { color: var(--text-md); }
+html:not([data-sp-official]) .lo-sync.is-warn { color: var(--amber); border-color: rgb(var(--amber-rgb) / .55); }
+html:not([data-sp-official]) .lo-sync.is-bad { color: var(--red-premium); border-color: rgb(var(--red-premium-rgb) / .55); }
+html:not([data-sp-official]) .lo-note.is-locked { color: var(--amber); background: linear-gradient(90deg, rgb(var(--amber-rgb) / .16), rgb(var(--bg-0-rgb) / .35) 70%); }
+html:not([data-sp-official]) .lo-note.is-locked .icon { color: var(--amber); }
+html:not([data-sp-official]) .lo-mod.is-on { background: rgb(var(--gold-2-rgb) / .14); border-color: rgb(var(--gold-2-rgb) / .75); }
+html:not([data-sp-official]) .diy-slot.is-bad { border-color: rgb(var(--amber-rgb) / .55); }

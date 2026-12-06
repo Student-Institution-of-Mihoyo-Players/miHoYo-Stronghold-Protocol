@@ -38,6 +38,7 @@
 // lists two slots.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
+import { useOfficialLook } from '../ui/officialLook.js';
 import { html, Icon, MicroLabel, Button, TierChip, TextField, Countdown, Spinner, confirmDialog, hasDeadline, Modal, Fragment } from '../ui/components.js';
 import { ComboBox } from '../ui/comboBox.js';
 import { OperatorImage, Img, UnitThumb, PromotionIcon } from '../ui/gameComponents.js';
@@ -233,7 +234,7 @@ function Detail({ m, chess, golden, entries, ops = {}, onChange, onOps, onReset,
   const cv = cultivationView(chess.charId, ops);
   const changed = choice.changed || cv.changed;
   return html`<aside class="lo-detail" aria-label=${t('{name} 调配', { name: chess.name })}>
-    <div class="lo-dhead">
+    <div class="lo-dhead" data-tier=${chess.tier}>
       <div class=${cx('lo-dhead__art', `lo-dhead__art--t${chess.tier}`)}>
         <${OperatorImage} m=${m} chess=${golden || chess} illustration fallback=${html`<${UnitThumb} kind="chess" id=${chess.chessId} size="lg" />`} />
       </div>
@@ -375,13 +376,19 @@ export function DeckCard({ m, chess, golden, entries, ops = {}, selected = false
   </div>`;
 }
 
+/** The event's sprite under an official-art theme only; the built-in look draws the fallback (ui/officialLook.js). */
+function OfficialImg({ src, ...props }) {
+  const official = useOfficialLook();
+  return html`<${Img} src=${official ? src : null} ...${props} />`;
+}
+
 /**
  * A tier group's tall marker: the official shopLevelSprite/shop_level_tag_N (it carries 'NO.', the numeral and the
  * event's own vertical line) or, without that art, the CSS marker (NO. and the Roman numeral); the group's count below.
  */
 export function TierMark({ m, tier, count }) {
   return html`<div class=${cx('lo-tmark', `tier--${tier}`)} aria-hidden="true">
-    <${Img} src=${uiUrl(m, `shopLevelSprite/shop_level_tag_${tier}`)} class="lo-tmark__art"
+    <${OfficialImg} src=${uiUrl(m, `shopLevelSprite/shop_level_tag_${tier}`)} class="lo-tmark__art"
       fallback=${html`<span class="lo-tmark__css"><span class="lo-tmark__no">NO.</span><b class="lo-tmark__n">${ROMAN[tier]}</b></span>`} />
     <span class="lo-tmark__cnt num">${count}</span>
   </div>`;
@@ -874,7 +881,7 @@ function LoadoutScreen({ st }) {
         ${deck ? html`<button type="button" class="lo-info" data-testid="loadout-help" onClick=${() => setHelp(true)} aria-label=${t('卡片视图说明')} title=${t('卡片视图说明')}><${Icon} name="info" /></button>` : null}
       </div>
       ${deck ? html`<div class="lo-top__center">
-        ${tab === 'loadout' ? html`<${MicroLabel} tone="mint">${quick ? 'QUICK ASSEMBLE' : 'OPERATOR LOADOUT'}<//>
+        ${tab === 'loadout' ? html`<${MicroLabel} tone="mint" class="lo-top__heading">${quick ? 'QUICK ASSEMBLE' : 'OPERATOR LOADOUT'}<//>
           ${deckNote ? html`<p class="lo-top__note" title=${deckNote}>${deckNote}</p>` : null}`
         : html`<${MicroLabel} tone="mint">${tab === 'ownership' ? 'OPERATOR ROSTER' : 'SELF-SELECT SQUAD'}<//>
           <h2 class="lo-top__title">${tab === 'ownership' ? t('干员持有') : t('自选编队')}</h2>`}

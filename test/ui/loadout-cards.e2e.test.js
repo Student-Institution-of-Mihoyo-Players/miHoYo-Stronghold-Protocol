@@ -176,11 +176,16 @@ describe('干员调配 卡片视图 (real server, headless Chrome)', { skip: !EN
       assert.ok(deck.marks.every((k) => k === 'art' || k === 'css'), `a tier tag or the CSS marker before every group ${deck.marks}`);
       assert.ok(deck.slogan === 'none' || deck.slogan === 'normal', `no invented slogan on the marker (${deck.slogan})`);
       if (deck.tagInManifest) {
-        // the official shopLevelSprite tag, drawn at its own proportions (150 × 595)
+        // the built-in look draws the CSS marker (the sprite is the event's art: screens/loadout.js OfficialImg); under an
+        // official-art theme, the official shopLevelSprite tag, drawn at its own proportions (150 × 595)
+        assert.equal(await page.$('.lo-tgroup[data-tier="1"] img.lo-tmark__art'), null, 'the built-in look: no sprite');
+        assert.ok(await page.$('.lo-tgroup[data-tier="1"] .lo-tmark__css'), 'the built-in look: the CSS marker');
+        await page.evaluate(() => document.documentElement.setAttribute('data-sp-official', ''));
         await page.waitForFunction(() => document.querySelector('.lo-tgroup[data-tier="1"] img.lo-tmark__art')?.complete, { timeout: 10000 });
         const tag = await page.$eval('.lo-tgroup[data-tier="1"] img.lo-tmark__art', (img) => ({ w: img.naturalWidth, h: img.naturalHeight, src: img.getAttribute('src') }));
         assert.ok(/shop_level_tag_1\.png$/.test(tag.src), tag.src);
         assert.deepEqual([tag.w, tag.h], [150, 595]);
+        await page.evaluate(() => document.documentElement.removeAttribute('data-sp-official'));
       }
       await page.waitForFunction(() => !document.querySelector('.lo')?.getAnimations({ subtree: true })
         .some((a) => /^lo-tr-/.test(String(a.animationName)) && a.playState === 'running'));
