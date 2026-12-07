@@ -29,6 +29,56 @@ function prepMatch(stageId = 'act2autochess_m01', o = {}) {
   return { h, m: h.m, ps };
 }
 
+test('plugin character deployment checks the board after swaps', () => {
+  const baseId = 'chess_char_1_02_a';
+  const eliteId = 'chess_char_1_02_b';
+  const charId = 'char_x_example_guard';
+  const data = {
+    ...DATA,
+    chess: {
+      ...DATA.chess,
+      [baseId]: { ...DATA.chess[baseId], charId },
+      [eliteId]: { ...DATA.chess[eliteId], charId },
+    },
+  };
+  const { m, ps } = prepMatch('act2autochess_m01', { data, rules: { pluginCharacterDeployment: 'onePerCharacter' } });
+  const normal = give(m, ps, baseId, 'board', [9, 3]);
+  const elite = give(m, ps, eliteId);
+  const other = give(m, ps, 'chess_char_1_01_a', 'board', [9, 4]);
+  const slot = ps.hand.findIndex((p) => p?.uid === elite.uid);
+  assert.deepEqual(ps.move(elite.uid, { area: 'board', row: 9, col: 5 }), { error: ERR.DUPLICATE_DEPLOYMENT });
+  assert.deepEqual(ps.move(other.uid, { area: 'hand', idx: slot }), { error: ERR.DUPLICATE_DEPLOYMENT });
+  assert.equal(ps.board.get('9,3').uid, normal.uid);
+  assert.equal(ps.board.get('9,4').uid, other.uid);
+  assert.equal(ps.hand[slot].uid, elite.uid);
+  assert.deepEqual(ps.move(elite.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+  assert.equal(ps.board.get('9,3').uid, elite.uid);
+  while (ps.hand.some((piece) => piece == null)) give(m, ps, 'chess_char_1_01_a');
+  const temporary = give(m, ps, baseId, 'temp', 0);
+  assert.deepEqual(ps.move(temporary.uid, { area: 'board', row: 9, col: 5 }), { error: ERR.DUPLICATE_DEPLOYMENT });
+  assert.equal(ps.temp[0].uid, temporary.uid);
+  m.dispose();
+});
+
+test('official characters and rooms without the plugin rule retain duplicate deployments', () => {
+  for (const enabled of [false, true]) {
+    const id = 'chess_char_1_02_a';
+    const data = enabled
+      ? DATA
+      : { ...DATA, chess: { ...DATA.chess, [id]: { ...DATA.chess[id], charId: 'char_x_example_guard' } } };
+    const rules = enabled ? { pluginCharacterDeployment: 'onePerCharacter' } : undefined;
+    const { m, ps } = prepMatch('act2autochess_m01', { data, rules });
+    try {
+      const first = give(m, ps, id);
+      const second = give(m, ps, id);
+      assert.deepEqual(ps.move(first.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+      assert.deepEqual(ps.move(second.uid, { area: 'board', row: 9, col: 4 }), { ok: true });
+    } finally {
+      m.dispose();
+    }
+  }
+});
+
 test('deploy map from the stage legend equals stages[id].deployTiles.normal for every stage', () => {
   for (const [id, st] of Object.entries(DATA.stages)) {
     const map = buildDeployMap(st);
@@ -129,7 +179,7 @@ test('positionClass: a MELEE chess whose trait reads 「可以放置于远程位
 });
 
 test('g.move: legality per chess position, BAD_TILE outside, deploy cap 8, swaps allowed at cap', () => {
-  const { h, m, ps } = prepMatch();
+  const { m, ps } = prepMatch();
   const meleeId = chessOfTier(1, MELEE).find((id) => m.pool.has(id));
   const rangedId = chessOfTier(1, RANGED).find((id) => m.pool.has(id));
   const a = give(m, ps, meleeId);

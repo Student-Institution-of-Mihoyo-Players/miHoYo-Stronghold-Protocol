@@ -20,7 +20,8 @@ import {
 import { contentHashInput as hashInput } from '../../shared/plugins/identity.js';
 import { importForge } from '../../server/plugins/forgeImport.js';
 import { readVanillaAssets } from '../../server/plugins/registry.js';
-import { fixture } from '../helpers/contentFixtures.js';
+import { fixture, guard } from '../helpers/contentFixtures.js';
+import { makeMatch, give } from '../match/harness.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { createContentSets } from '../../server/plugins/contentSets.js';
 import { createRoomSets } from '../../server/plugins/roomSets.js';
@@ -42,11 +43,14 @@ function collector() {
 }
 
 test('the closed table is the only list of names and options', () => {
-  assert.deepEqual(RULE_NAMES, ['shopBias', 'prepLoadout', 'morphPairing', 'unequip']);
+  assert.deepEqual(RULE_NAMES, ['shopBias', 'prepLoadout', 'morphPairing', 'unequip', 'pluginCharacterDeployment']);
   assert.deepEqual(RULE_SWITCHES.shopBias.options, ['official', 'bondBias']);
   assert.deepEqual(RULE_SWITCHES.prepLoadout.options, ['locked', 'prep']);
   assert.deepEqual(RULE_SWITCHES.morphPairing.options, ['official', 'plus']);
   assert.deepEqual(RULE_SWITCHES.unequip.options, ['official', 'allow']);
+  assert.deepEqual(RULE_SWITCHES.pluginCharacterDeployment.options, ['unrestricted', 'onePerCharacter']);
+  assert.equal(ruleOption(null, 'pluginCharacterDeployment'), 'unrestricted');
+  assert.deepEqual(rulePhrases({ pluginCharacterDeployment: 'onePerCharacter' }), ['每种插件角色只能上场一个']);
   assert.equal(ruleOption(null, 'unequip'), 'official');
   assert.equal(ruleOption({ unequip: 'nope' }, 'unequip'), 'official');
   assert.equal(ruleOption({ unequip: 'allow' }, 'unequip'), 'allow');
@@ -176,6 +180,39 @@ test('rules-only manifests load, hash and compose through the room summary and b
   f.put('alpha', { permissions: [], rules: { unequip: 'official' } });
   assert.notEqual(f.registry.plugin('alpha').content.hash, before, 'the declaration enters the plugin hash');
   assert.notEqual(buildContentSet({ registry: f.registry, ids: ['alpha'] }).cs, set.cs);
+});
+
+test('currency protocol restricts a character supplied by an independent plugin', (t) => {
+  const f = fixture(t);
+  const root = path.join(ROOT, 'plugins/currency-protocol');
+  const { assets: _assets, ...manifest } = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
+  manifest.permissions = manifest.permissions.filter((permission) => permission !== 'assets.add');
+  const files = [...manifest.data, ...Object.values(manifest.i18n)];
+  f.put(
+    'currency-protocol',
+    manifest,
+    Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')])),
+  );
+  f.put('data-demo', { operators: ['guard.json'] }, { 'guard.json': guard() });
+  const set = buildContentSet({ registry: f.registry, ids: ['currency-protocol', 'data-demo'] });
+  assert.deepEqual(set.problems, []);
+  assert.equal(set.rules.pluginCharacterDeployment, 'onePerCharacter');
+  const h = makeMatch({ mode: 'solo', data: set.data, rules: set.rules }).start().toPrep(1);
+  const { m } = h;
+  const ps = h.ps('p_0');
+  try {
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.recompute();
+    const normal = give(m, ps, 'chess_x_data_demo_guard_a');
+    const elite = give(m, ps, 'chess_x_data_demo_guard_b');
+    assert.deepEqual(ps.move(normal.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+    assert.deepEqual(ps.move(elite.uid, { area: 'board', row: 9, col: 4 }), { error: 'DUPLICATE_DEPLOYMENT' });
+    assert.deepEqual(ps.move(elite.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+  } finally {
+    m.dispose();
+  }
 });
 
 test('shopBias filters within the drawn tier, respects stock, and falls back in that same tier', () => {

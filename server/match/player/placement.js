@@ -20,6 +20,7 @@ import {
 } from '../board.js';
 import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../../shared/loadoutRecord.js';
 import { summonPlacementGrid } from '../../../shared/summonPlacement.js';
+import { duplicatePluginDeployment } from '../../../shared/pluginDeployment.js';
 import { OK, fail, TEMP_SIZE } from './common.js';
 
 export class PlayerPlacement {
@@ -258,6 +259,8 @@ export class PlayerPlacement {
       return OK;
     }
     // hand/temp → board: a chess swap reuses the source slot, even with a full bench (round53).
+    if (duplicatePluginDeployment(this.m.rules, piece, this.board.values(), (id) => this.gd.chess(id), occ?.uid))
+      return fail(ERR.DUPLICATE_DEPLOYMENT);
     if (!occ || occ.kind !== 'chess') {
       if (this.deployCount >= this.deployCap) return fail(ERR.BOARD_FULL);
     }
@@ -405,6 +408,8 @@ export class PlayerPlacement {
       } else if (occ.kind === 'chess') {
         const [sr, sc] = parseKey(loc.key);
         if (!this._legal(occ, sr, sc)) return fail(ERR.BAD_TILE);
+        if (duplicatePluginDeployment(this.m.rules, occ, this.board.values(), (id) => this.gd.chess(id), piece.uid))
+          return fail(ERR.DUPLICATE_DEPLOYMENT);
         // the bench card takes the withdrawn piece's tile with that tile's facing
         occ.dir = pieceDir(piece);
         this.board.set(loc.key, occ);

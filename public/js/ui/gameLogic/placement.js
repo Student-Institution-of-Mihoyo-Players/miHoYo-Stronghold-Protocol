@@ -11,6 +11,7 @@ import { deployedRecord, fieldsStandIn, standInOf } from './standIn.js';
 import { t } from '../../../../shared/i18n.js';
 import { morphSlotPolicy } from '../../../../shared/plugins/rules.js';
 import { chessIsDiy, itemForbidsDiy, equipmentCapacity } from '../../../../shared/itemRules.js';
+import { duplicatePluginDeployment } from '../../../../shared/pluginDeployment.js';
 
 // ---- placement (canPlace mirror) ------------------------------------------------------------------------
 
@@ -225,6 +226,7 @@ export function placementContext({
   backups = null,
   morphMode = 'official',
   config = null,
+  rules = null,
 }) {
   const pieces = indexPieces(priv);
   const boardAt = new Map();
@@ -263,6 +265,7 @@ export function placementContext({
     getItem,
     backups,
     chestTiles,
+    rules,
     equipPerChess: config?.economy?.equipPerChess,
     equipHand: config?.version?.rules?.equipHand === true,
     morphMode: morphMode === 'plus' ? 'plus' : 'official',
@@ -414,6 +417,16 @@ export function canPlace(ctx, uid, target) {
       if (piece.kind === 'token') return { ok: true, action: 'move' }; // back onto its stack
       if (occ.piece.kind === 'chess') {
         if (!tileAllows(ctx, occ.piece, src.row, src.col)) return no('BAD_TILE', t('交换后的单位无法部署在原位置'));
+        if (
+          duplicatePluginDeployment(
+            ctx.rules,
+            occ.piece,
+            [...ctx.boardAt.values()].map((e) => e.piece),
+            ctx.getChess,
+            piece.uid,
+          )
+        )
+          return no('DUPLICATE_DEPLOYMENT', t('该角色已上场'));
         return { ok: true, action: 'swap' };
       }
       // Withdrawal removes the operator's own summon stacks, freeing their hand slots too.
@@ -479,6 +492,16 @@ export function canPlace(ctx, uid, target) {
       if (Number.isInteger(piece.ownerUid) && !ownerDeployed) return no('BAD_TARGET', t('召唤者尚未部署'));
       return { ok: true, action: 'move' };
     }
+    if (
+      duplicatePluginDeployment(
+        ctx.rules,
+        piece,
+        [...ctx.boardAt.values()].map((e) => e.piece),
+        ctx.getChess,
+        occ?.piece.uid,
+      )
+    )
+      return no('DUPLICATE_DEPLOYMENT', t('该角色已上场'));
     if ((!occ || occ.piece.kind !== 'chess') && ctx.count >= ctx.cap) return no('BOARD_FULL', t('已达到部署上限'));
     return { ok: true, action: occ ? 'swap' : 'move' };
   }
@@ -611,7 +634,7 @@ export function dropIntent(ctx, uid, target) {
  */
 export function dropFailureReason(ctx, uid, tile) {
   if (!ctx?.editable || !ctx.pieces?.get(uid) || !isObj(tile)) return null;
-  let target = null;
+  let target;
   if (tile.area === 'board') target = { area: 'board', row: tile.row, col: tile.col };
   else if (tile.area === 'hand') target = { area: 'hand', idx: Number.isInteger(tile.idx) ? tile.idx : tile.col };
   else if (tile.area === 'temp') {

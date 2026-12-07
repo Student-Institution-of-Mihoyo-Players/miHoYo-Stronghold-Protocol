@@ -542,3 +542,5 @@ Live display hosts opt into Battle `resourceNumbers`; optional `b.ev` tuples are
 `['resource', unitId, 'cost'|'sp', actualSignedDelta, reason]`. They carry post-settlement receipts, never mutable
 SP requests or bar differences sampled by the renderer. These cosmetic events may be dropped when stale; they
 change no gameplay state and are absent from headless/golden observation. See [§37.3](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/history/0.4.0.md).
+
+With the plugin character deployment rule enabled, `g.move` returns `DUPLICATE_DEPLOYMENT` when a move would deploy another copy of a plugin character already on that player’s board.

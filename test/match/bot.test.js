@@ -13,6 +13,7 @@ import {
   LAYOUT_PARAMS,
   botPickCard,
   botPickBand,
+  arrange,
 } from '../../server/match/bot.js';
 import { createRegistry } from '../../server/match/effectsMeta.js';
 import { registerMeta, registerExtensionMeta, resetExtensions } from '../../server/sim/content/extensions.js';
@@ -28,6 +29,37 @@ const soloBot = (o = {}) =>
     seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }],
     ...o,
   });
+
+test('bot fills its lineup with distinct plugin characters', () => {
+  const id = 'chess_char_1_02_a';
+  const eliteId = 'chess_char_1_02_b';
+  const charId = 'char_x_example_guard';
+  const data = {
+    ...DATA,
+    chess: { ...DATA.chess, [id]: { ...DATA.chess[id], charId }, [eliteId]: { ...DATA.chess[eliteId], charId } },
+  };
+  const h = soloBot({ data, rules: { pluginCharacterDeployment: 'onePerCharacter' } })
+    .start()
+    .toPrep(1);
+  const { m } = h;
+  const ps = m.order[0];
+  try {
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.deployCapMin = 2;
+    give(m, ps, id);
+    give(m, ps, eliteId);
+    const other = give(m, ps, 'chess_char_1_01_a');
+    arrange(m, ps);
+    const deployed = [...ps.board.values()].filter((p) => p.kind === 'chess');
+    assert.equal(deployed.length, 2);
+    assert.ok(deployed.some((p) => p.uid === other.uid));
+    assert.equal(deployed.filter((p) => ps.gd.chess(p.id).charId === charId).length, 1);
+  } finally {
+    m.dispose();
+  }
+});
 
 test('user: Given two medics with different ranges, When planning a boss formation, Then provide healing coverage to both ranged damage dealers', () => {
   const { m } = makeMatch({ mode: 'coop', humans: 3, difficulty: 'HARD', seed: 204 }).start().toPrep();

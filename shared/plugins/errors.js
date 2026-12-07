@@ -334,8 +334,8 @@ export const PLUGIN_ERRORS = Object.freeze({
     zh: '清单里的 rules 写错了：开关或选项不在规定的四种里，或者这个类别的插件不能声明规则',
     en: 'The manifest rules are wrong: an unknown switch or option, or this plugin class cannot declare rules',
     fix: {
-      zh: 'rules 只能写 shopBias、prepLoadout、morphPairing、unequip，每个用规定的两个选项；只有 content、script、trusted 可以写。',
-      en: 'rules may name only shopBias, prepLoadout, morphPairing and unequip, each with its two options; only content, script and trusted plugins may declare them.',
+      zh: 'rules 只能写 shopBias、prepLoadout、morphPairing、unequip、pluginCharacterDeployment，每个用规定的两个选项；只有 content、script、trusted 可以写。',
+      en: 'rules may name only shopBias, prepLoadout, morphPairing, unequip and pluginCharacterDeployment, each with its two options; only content, script and trusted plugins may declare them.',
     },
   },
   PLUGIN_LIMIT: {

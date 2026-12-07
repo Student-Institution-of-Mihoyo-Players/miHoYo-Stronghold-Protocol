@@ -158,6 +158,7 @@ export function buildSurface(extra = {}) {
   const added040 = new Set([
     'manifest.field.versions',
     'error.PLUGIN_VERSIONS',
+    'rule.pluginCharacterDeployment',
     'dsl.trigger.damageDealt',
     'dsl.condition.damageType',
     'dsl.action.statusZone',

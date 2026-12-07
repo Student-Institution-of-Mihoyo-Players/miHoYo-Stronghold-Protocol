@@ -8,6 +8,7 @@ import { makeBattle, enemyRec } from '../helpers/battleHarness.js';
 import { fixture } from '../helpers/contentFixtures.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { PlayerPieces } from '../../server/match/player/pieces.js';
+import { makeMatch, give } from '../match/harness.js';
 
 const id = 'chess_x_hsr_evernight_test_evernight_a';
 const tokenId = 'token_x_hsr_evernight_test_jellyfish_cluster';
@@ -35,7 +36,7 @@ test('prep placement puts the deployable in front and falls back to hand if bloc
   assert.equal(hand[0]?.id, tokenId, 'occupied front tile leaves the piece in hand');
 });
 
-function composedData(t) {
+function composedSet(t) {
   const f = fixture(t);
   // CI checks out plugin definitions without the separately distributed media ZIP.
   // Compose the actual gameplay records in a media-free fixture so these battle tests
@@ -54,8 +55,55 @@ function composedData(t) {
   }
   const set = buildContentSet({ registry: f.registry, ids: ['currency-protocol', 'hsr-evernight-test'] });
   assert.deepEqual(set.problems, []);
-  return new DataSource(set.data);
+  return set;
 }
+
+function composedData(t) {
+  return new DataSource(composedSet(t).data);
+}
+
+test('currency protocol permits replacing Evernight but rejects a second deployed copy', (t) => {
+  const set = composedSet(t);
+  const h = makeMatch({ mode: 'solo', data: set.data, rules: set.rules }).start().toPrep(1);
+  const { m } = h;
+  const ps = h.ps('p_0');
+  try {
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.recompute();
+    const normal = give(m, ps, id);
+    const elite = give(m, ps, 'chess_x_hsr_evernight_test_evernight_b');
+    assert.deepEqual(ps.move(normal.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+    assert.deepEqual(ps.move(elite.uid, { area: 'board', row: 9, col: 4 }), { error: 'DUPLICATE_DEPLOYMENT' });
+    assert.equal(ps.board.get('9,3').uid, normal.uid);
+    assert.deepEqual(ps.move(elite.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+    assert.equal(ps.board.get('9,3').uid, elite.uid);
+  } finally {
+    m.dispose();
+  }
+});
+
+test('merging Evernight replaces the deployed normal form under the deployment rule', (t) => {
+  const set = composedSet(t);
+  const h = makeMatch({ mode: 'solo', data: set.data, rules: set.rules }).start().toPrep(1);
+  const { m } = h;
+  const ps = h.ps('p_0');
+  try {
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.recompute();
+    const normal = ps.acquireChess(id, { fromPool: false });
+    assert.deepEqual(ps.move(normal.uid, { area: 'board', row: 9, col: 3 }), { ok: true });
+    ps.acquireChess(id, { fromPool: false });
+    const elite = ps.acquireChess(id, { fromPool: false });
+    assert.equal(elite.id, 'chess_x_hsr_evernight_test_evernight_b');
+    assert.equal(ps.board.get('9,3').uid, elite.uid);
+  } finally {
+    m.dispose();
+  }
+});
 
 test('Evernight uses a preplaced blocking jellyfish deployable', (t) => {
   const h = makeBattle({
